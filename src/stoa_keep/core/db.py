@@ -7,7 +7,7 @@ from pathlib import Path
 from sqlalchemy.engine import Engine
 from sqlmodel import Session, SQLModel, create_engine
 
-from stoa_keep.config import get_settings
+from stoa_keep.core.config import get_settings
 
 
 @lru_cache
