@@ -65,17 +65,25 @@ uv add <tên-thư-viện>             # thêm thư viện
 Stoa-Keep/
 ├── src/stoa_keep/          # Toàn bộ code của app
 │   ├── __init__.py         # Hàm main(): lệnh `uv run stoa-keep` gọi vào đây
-│   ├── main.py             # Tạo FastAPI app, gắn các router
-│   ├── config.py           # Đọc cấu hình từ .env (nơi DUY NHẤT đọc bí mật)
-│   ├── db.py               # Kết nối database
-│   ├── templating.py       # Cấu hình Jinja2
-│   ├── routers/            # Mỗi file là một nhóm đường dẫn (URL)
-│   │   ├── health.py       #   GET /health
-│   │   └── pages.py        #   GET /  (trang chủ)
-│   ├── templates/          # File HTML
-│   └── static/             # CSS, ảnh, JS
-├── tests/                  # Test tự động (pytest)
-├── docs/                   # ADR (quyết định kỹ thuật) và quy trình làm việc
+│   ├── main.py             # Tạo FastAPI app, gắn router của mọi phần
+│   ├── core/               # Hạ tầng dùng chung, không có logic nghiệp vụ
+│   │   ├── config.py       #   Đọc cấu hình từ .env (nơi DUY NHẤT đọc bí mật)
+│   │   ├── db.py           #   Kết nối database
+│   │   └── health.py       #   GET /health
+│   ├── web/                # Giao diện chung
+│   │   ├── pages.py        #   GET /  (trang chủ)
+│   │   ├── templating.py   #   Cấu hình Jinja2
+│   │   ├── templates/      #   File HTML
+│   │   └── static/         #   CSS, ảnh, JS
+│   ├── modules/            # Tính năng nghiệp vụ, mỗi tính năng một thư mục con
+│   │                       #   (reflection, expenses, schedule...), xem docs/architecture.md
+│   └── ai/                 # Module AI dùng chung cho mọi tính năng
+│       ├── types.py        #   ChatMessage, AIError
+│       ├── factory.py      #   Chọn nhà cung cấp AI theo STOA_AI_PROVIDER
+│       ├── providers/      #   Interface AIProvider và các cài đặt cụ thể
+│       └── prompts/        #   Prompt dạng file .md
+├── tests/                  # Test tự động (pytest), cùng cấu trúc với src/
+├── docs/                   # Kiến trúc, ADR (quyết định kỹ thuật), quy trình làm việc
 ├── data/                   # File database SQLite (bị gitignore, chỉ nằm trên máy bạn)
 ├── .github/
 │   ├── workflows/ci.yml    # GitHub tự chạy lint + test + quét bí mật mỗi lần push/PR
@@ -94,9 +102,9 @@ Stoa-Keep/
 
 1. `uv run stoa-keep` gọi `main()` trong `__init__.py`, hàm này khởi động **uvicorn** (web server).
 2. Uvicorn nạp `app` trong `main.py`. Lúc khởi động, `init_db()` tạo bảng trong database nếu chưa có.
-3. Khi trình duyệt mở `/`, FastAPI tìm router khớp đường dẫn (`pages.py`), router render
-   `templates/index.html` thành HTML và trả về.
-4. Mọi cấu hình (cổng, database, secret key) được đọc từ `.env` qua `config.py`. Biến môi trường
+3. Khi trình duyệt mở `/`, FastAPI tìm router khớp đường dẫn (`web/pages.py`), router render
+   `web/templates/index.html` thành HTML và trả về.
+4. Mọi cấu hình (cổng, database, secret key) được đọc từ `.env` qua `core/config.py`. Biến môi trường
    đều có tiền tố `STOA_`.
 
 ## Quy ước làm việc

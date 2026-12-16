@@ -5,6 +5,7 @@ Xem `.env.example` để biết danh sách biến.
 """
 
 from functools import lru_cache
+from typing import Literal
 
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -27,6 +28,12 @@ class Settings(BaseSettings):
     secret_key: SecretStr = SecretStr("dev-only-change-me")
 
     database_url: str = "sqlite:///./data/stoa_keep.db"
+
+    # Module AI. "disabled" = tắt, app vẫn chạy bình thường khi chưa có key.
+    # Thêm nhà cung cấp mới: thêm tên vào Literal và đăng ký trong stoa_keep/ai/factory.py.
+    ai_provider: Literal["disabled"] = "disabled"
+    ai_model: str | None = None
+    ai_api_key: SecretStr | None = None
 
     @property
     def is_production(self) -> bool:

@@ -7,7 +7,7 @@ def main() -> None:
     """Chạy server bằng lệnh `uv run stoa-keep`."""
     import uvicorn
 
-    from stoa_keep.config import get_settings
+    from stoa_keep.core.config import get_settings
 
     settings = get_settings()
     uvicorn.run(

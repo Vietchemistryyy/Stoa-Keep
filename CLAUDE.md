@@ -3,11 +3,14 @@
 - Người dùng viết tiếng Việt; trả lời và viết comment/docs bằng tiếng Việt.
 - Quản lý Python bằng `uv` (không dùng pip trực tiếp): `uv add <pkg>`, `uv run <cmd>`.
 - Trước khi commit: `uv run ruff check . && uv run ruff format . && uv run pytest`.
-- Không bao giờ ghi key/mật khẩu vào code. Thêm cấu hình mới vào `config.py` (prefix `STOA_`)
+- Không bao giờ ghi key/mật khẩu vào code. Thêm cấu hình mới vào `core/config.py` (prefix `STOA_`)
   và `.env.example` với giá trị mẫu. Giá trị bí mật dùng `SecretStr`.
-- Mỗi tính năng mới (chi tiêu, lịch trình, suy ngẫm) là một router riêng trong
-  `src/stoa_keep/routers/`, model trong `src/stoa_keep/models/`, template trong `templates/`.
-- Mỗi tính năng cần có test trong `tests/`.
+- Tổ chức code theo `docs/architecture.md`: hạ tầng ở `core/`, giao diện chung ở `web/`,
+  mỗi tính năng (reflection, expenses, schedule...) là một package trong `modules/<tên>/`
+  gồm `models.py`, `schemas.py`, `service.py`, `router.py`. Module không import lẫn nhau.
+- Mọi lời gọi AI đi qua `stoa_keep.ai` (`get_ai_provider()`), không gọi thẳng SDK trong module.
+  Prompt để trong `ai/prompts/*.md`, không viết prompt dài trong code.
+- Mỗi tính năng cần có test trong `tests/`, cùng cấu trúc thư mục với `src/stoa_keep/`.
 
 ## Quy ước đặt tên và viết
 

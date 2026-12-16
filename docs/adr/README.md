@@ -10,3 +10,4 @@ Tên file: số thứ tự 4 chữ số (để xếp theo thời gian) + chủ �
 | [0001](0001-tech-stack.md) | Stack công nghệ | Chấp nhận |
 | [0002](0002-environments-and-deployment.md) | Ba môi trường, CI/CD và rollback | Chấp nhận |
 | [0003](0003-free-hosting-first-month.md) | Host miễn phí trên Render + Neon trong tháng đầu | Chấp nhận |
+| [0004](0004-module-structure-and-ai-layer.md) | Cấu trúc theo lớp và module AI dùng chung | Chấp nhận |
