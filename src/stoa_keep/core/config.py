@@ -27,7 +27,8 @@ class Settings(BaseSettings):
     # SecretStr giấu giá trị khi in ra log: print(settings) chỉ hiện "**********"
     secret_key: SecretStr = SecretStr("dev-only-change-me")
 
-    database_url: str = "sqlite:///./data/stoa_keep.db"
+    # Mặc định trỏ tới Postgres của `docker compose up db` trên máy local.
+    database_url: str = "postgresql+psycopg://stoa_keep:stoa_keep@localhost:5432/stoa_keep"
 
     # Module AI. "disabled" = tắt, app vẫn chạy bình thường khi chưa có key.
     # Thêm nhà cung cấp mới: thêm tên vào Literal và đăng ký trong stoa_keep/ai/factory.py.
