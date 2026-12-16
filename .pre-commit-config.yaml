@@ -1,0 +1,37 @@
+# Các kiểm tra tự chạy mỗi lần `git commit`.
+# Cài một lần: uv run pre-commit install
+repos:
+  # Quét key, token, mật khẩu lỡ nằm trong code. Có thì chặn commit.
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: detect-private-key
+      - id: check-added-large-files
+        args: ["--maxkb=500"]
+      - id: check-merge-conflict
+      - id: check-toml
+      - id: check-yaml
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+
+  # Chặn commit nhầm file .env (phòng khi .gitignore bị sửa)
+  - repo: local
+    hooks:
+      - id: forbid-env-files
+        name: Không commit file .env
+        entry: "File .env chứa bí mật, không được commit. Chỉ commit .env.example."
+        language: fail
+        files: '(^|/)\.env($|\.)'
+        exclude: '(^|/)\.env\.example$'
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.7
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format

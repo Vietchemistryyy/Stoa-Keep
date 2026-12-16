@@ -1,0 +1,45 @@
+[project]
+name = "stoa-keep"
+version = "0.1.0"
+description = "Nhật ký tối kiểu Stoic + quản lý chi tiêu, lịch trình cá nhân"
+readme = "README.md"
+authors = [{ name = "Vietchemistryyy" }]
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi>=0.168.1",
+    "jinja2>=3.1.6",
+    "pydantic-settings>=2.16.4",
+    "python-multipart>=0.0.34",
+    "sqlmodel>=0.0.50",
+    "uvicorn[standard]>=0.57.0",
+]
+
+[project.scripts]
+stoa-keep = "stoa_keep:main"
+
+[build-system]
+requires = ["uv_build>=0.11.32,<0.12.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.18.1",
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.7",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+# E/F: lỗi cơ bản, I: sắp xếp import, B: bug thường gặp, UP: cú pháp Python mới, S: bảo mật (bandit)
+select = ["E", "F", "I", "B", "UP", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]  # cho phép dùng assert trong test
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
