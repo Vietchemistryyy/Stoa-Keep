@@ -8,3 +8,7 @@
 - Mỗi tính năng mới (chi tiêu, lịch trình, suy ngẫm) là một router riêng trong
   `src/stoa_keep/routers/`, model trong `src/stoa_keep/models/`, template trong `templates/`.
 - Mỗi tính năng cần có test trong `tests/`.
+- Tuân theo quy trình và quy ước đặt tên trong `docs/process.md`: nhánh `<loại>/<mô-tả-ngắn>`
+  (không dùng tên ngẫu nhiên), Conventional Commits, tên biến/hàm/bảng tiếng Anh đủ nghĩa.
+- Không dùng emoji trong code, commit, PR, issue và tài liệu.
+- Quyết định kỹ thuật lớn ghi thành ADR trong `docs/adr/`.

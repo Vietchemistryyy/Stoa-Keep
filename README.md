@@ -75,6 +75,7 @@ Stoa-Keep/
 │   ├── templates/          # File HTML
 │   └── static/             # CSS, ảnh, JS
 ├── tests/                  # Test tự động (pytest)
+├── docs/                   # ADR (quyết định kỹ thuật) và quy trình làm việc
 ├── data/                   # File database SQLite (bị gitignore, chỉ nằm trên máy bạn)
 ├── .github/
 │   ├── workflows/ci.yml    # GitHub tự chạy lint + test + quét bí mật mỗi lần push/PR
