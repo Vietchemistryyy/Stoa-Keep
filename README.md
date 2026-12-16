@@ -83,6 +83,7 @@ Stoa-Keep/
 │       ├── providers/      #   Interface AIProvider và các cài đặt cụ thể
 │       └── prompts/        #   Prompt dạng file .md
 ├── tests/                  # Test tự động (pytest), cùng cấu trúc với src/
+├── docs/                   # Kiến trúc, ADR (quyết định kỹ thuật), quy trình làm việc
 ├── data/                   # File database SQLite (bị gitignore, chỉ nằm trên máy bạn)
 ├── .github/
 │   ├── workflows/ci.yml    # GitHub tự chạy lint + test + quét bí mật mỗi lần push/PR
@@ -93,7 +94,6 @@ Stoa-Keep/
 ├── .env.example            # Mẫu cấu hình, được commit
 ├── .gitignore              # Danh sách file không bao giờ được commit
 ├── .pre-commit-config.yaml # Kiểm tra chạy trước mỗi commit
-├── docs/architecture.md    # Kiến trúc và quy tắc tổ chức code
 ├── SECURITY.md             # Quy tắc bảo mật
 └── CLAUDE.md               # Hướng dẫn cho Claude khi code tiếp trong repo
 ```
@@ -114,6 +114,7 @@ Stoa-Keep/
 - **Commit**: theo [Conventional Commits](https://www.conventionalcommits.org/), ví dụ
   `feat: thêm trang ghi chi tiêu`. Loại hay dùng: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`.
 - **Đặt tên**: biến, hàm, file, nhánh phải có nghĩa. Không dùng emoji trong code, docs, commit.
+- **Chi tiết**: quy trình đầy đủ và bảng quy ước nằm trong [docs/process.md](docs/process.md).
 
 ## Giữ bí mật an toàn
 
