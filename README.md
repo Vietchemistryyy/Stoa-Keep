@@ -75,6 +75,7 @@ Stoa-Keep/
 │   ├── templates/          # File HTML
 │   └── static/             # CSS, ảnh, JS
 ├── tests/                  # Test tự động (pytest)
+├── docs/                   # ADR (quyết định kỹ thuật) và quy trình làm việc
 ├── data/                   # File database SQLite (bị gitignore, chỉ nằm trên máy bạn)
 ├── .github/
 │   ├── workflows/ci.yml    # GitHub tự chạy lint + test + quét bí mật mỗi lần push/PR
@@ -105,6 +106,7 @@ Stoa-Keep/
 - **Commit**: theo [Conventional Commits](https://www.conventionalcommits.org/), ví dụ
   `feat: thêm trang ghi chi tiêu`. Loại hay dùng: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`.
 - **Đặt tên**: biến, hàm, file, nhánh phải có nghĩa. Không dùng emoji trong code, docs, commit.
+- **Chi tiết**: quy trình đầy đủ và bảng quy ước nằm trong [docs/process.md](docs/process.md).
 
 ## Giữ bí mật an toàn
 

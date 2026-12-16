@@ -19,3 +19,5 @@
   Loại: `feat` (tính năng), `fix` (sửa lỗi), `docs` (tài liệu), `refactor` (sửa cấu trúc),
   `test` (test), `chore` (cấu hình, thư viện, CI).
 - Tiêu đề PR dùng cùng định dạng với commit.
+- Quy trình đầy đủ (các bước của một task, Definition of Done, sprint) và bảng quy ước đặt tên
+  nằm trong `docs/process.md`. Quyết định kỹ thuật lớn ghi thành ADR trong `docs/adr/`.
