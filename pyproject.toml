@@ -6,8 +6,10 @@ readme = "README.md"
 authors = [{ name = "Vietchemistryyy" }]
 requires-python = ">=3.13"
 dependencies = [
+    "alembic>=1.20.1",
     "fastapi>=0.168.1",
     "jinja2>=3.1.6",
+    "psycopg[binary]>=3.3.10",
     "pydantic-settings>=2.16.4",
     "python-multipart>=0.0.34",
     "sqlmodel>=0.0.50",

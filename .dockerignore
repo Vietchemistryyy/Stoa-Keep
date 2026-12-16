@@ -1,0 +1,25 @@
+# Không đưa vào image: bí mật, dữ liệu local, môi trường ảo, file của git và editor
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+data/
+*.db
+*.sqlite*
+
+.git/
+.github/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.vscode/
+.idea/
+
+tests/
+docs/

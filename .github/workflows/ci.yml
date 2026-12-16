@@ -23,6 +23,23 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
+    # Test chạy với Postgres thật, cùng phiên bản với production
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: stoa_keep
+          POSTGRES_PASSWORD: stoa_keep
+          POSTGRES_DB: stoa_keep_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U stoa_keep"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      STOA_TEST_DATABASE_URL: postgresql+psycopg://stoa_keep:stoa_keep@localhost:5432/stoa_keep_test
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2
@@ -38,6 +55,21 @@ jobs:
         run: uv run ruff format --check .
       - name: Test
         run: uv run pytest
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build image và chạy app + Postgres bằng docker compose
+        run: docker compose up --build --detach --wait --wait-timeout 120
+      - name: Kiểm tra /health
+        run: curl --fail --silent --show-error http://127.0.0.1:8000/health
+      - name: Log khi lỗi
+        if: failure()
+        run: docker compose logs
+      - name: Dừng container
+        if: always()
+        run: docker compose down
 
   secret-scan:
     runs-on: ubuntu-latest

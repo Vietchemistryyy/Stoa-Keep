@@ -26,24 +26,39 @@ Hiện tại repo mới có **bộ khung**: server chạy được, trang chủ,
 | Quản lý Python | [uv](https://docs.astral.sh/uv/) | Nhanh, một công cụ lo cả Python, venv và thư viện |
 | Web framework | [FastAPI](https://fastapi.tiangolo.com/) | Gọn, dễ đọc, có sẵn trang tài liệu API tại `/docs` |
 | Giao diện | Jinja2 (HTML render từ server) | Không cần học React/Node; sau này có thể thêm HTMX |
-| Database | SQLite + [SQLModel](https://sqlmodel.tiangolo.com/) | Một file, không cần cài server; đổi sang Postgres khi có nhiều user |
+| Database | PostgreSQL 17 + [SQLModel](https://sqlmodel.tiangolo.com/) + [Alembic](https://alembic.sqlalchemy.org/) | Chuẩn công nghiệp; migration có version, rollback được |
+| Đóng gói | Docker, docker compose | Máy local, CI và server chạy cùng một image |
 | Cấu hình | pydantic-settings + `.env` | Tách bí mật ra khỏi code |
 | Chất lượng code | ruff (lint + format), pytest | Tiêu chuẩn phổ biến của Python |
 | Bảo vệ bí mật | gitleaks, pre-commit, GitHub Actions | Chặn lộ key ở cả máy bạn và trên GitHub |
 
 ## Chạy lần đầu
 
-Cần cài [uv](https://docs.astral.sh/uv/getting-started/installation/) trước.
+Cần cài [uv](https://docs.astral.sh/uv/getting-started/installation/) và
+[Docker](https://docs.docker.com/get-docker/) (Docker Desktop đã có sẵn `docker compose`).
 
 ```bash
 git clone https://github.com/Vietchemistryyy/Stoa-Keep.git
 cd Stoa-Keep
-
-uv sync                      # cài Python đúng phiên bản + mọi thư viện vào .venv
 cp .env.example .env         # tạo file cấu hình riêng (không bị commit)
-uv run pre-commit install    # bật kiểm tra tự động trước mỗi commit
+```
 
-uv run stoa-keep             # chạy server
+Có hai cách chạy:
+
+**Cách 1: chạy toàn bộ bằng Docker** (giống hệt môi trường server)
+
+```bash
+docker compose up --build    # build image, chạy Postgres + app, tự chạy migration
+```
+
+**Cách 2: database trong Docker, app chạy trực tiếp** (sửa code thấy ngay, dùng khi đang code)
+
+```bash
+uv sync                      # cài Python đúng phiên bản + mọi thư viện vào .venv
+uv run pre-commit install    # bật kiểm tra tự động trước mỗi commit
+docker compose up -d db      # chỉ chạy Postgres
+uv run alembic upgrade head  # tạo bảng trong database
+uv run stoa-keep             # chạy server (STOA_DEBUG=true thì tự tải lại khi sửa code)
 ```
 
 Mở http://127.0.0.1:8000 để xem trang chủ, http://127.0.0.1:8000/docs để xem API.
@@ -52,12 +67,19 @@ Mở http://127.0.0.1:8000 để xem trang chủ, http://127.0.0.1:8000/docs đ�
 
 ```bash
 uv run stoa-keep                  # chạy server
-uv run pytest                     # chạy test
+uv run pytest                     # chạy test (dùng SQLite tạm, không cần Postgres)
 uv run ruff check .               # tìm lỗi code
 uv run ruff format .              # tự định dạng code
 uv run pre-commit run --all-files # chạy toàn bộ kiểm tra như lúc commit
 uv add <tên-thư-viện>             # thêm thư viện
+uv run alembic upgrade head       # áp dụng migration database
+docker compose up --build         # chạy app + database bằng Docker
+docker compose down               # dừng container, giữ dữ liệu
 ```
+
+Chạy test với Postgres thật (như CI): đặt
+`STOA_TEST_DATABASE_URL=postgresql+psycopg://stoa_keep:stoa_keep@localhost:5432/stoa_keep_test`
+sau khi tạo database `stoa_keep_test`.
 
 ## Cấu trúc thư mục
 
@@ -83,8 +105,12 @@ Stoa-Keep/
 │       ├── providers/      #   Interface AIProvider và các cài đặt cụ thể
 │       └── prompts/        #   Prompt dạng file .md
 ├── tests/                  # Test tự động (pytest), cùng cấu trúc với src/
+├── migrations/             # Migration database (Alembic), xem migrations/README.md
+├── docker/entrypoint.sh    # Chạy migration rồi khởi động app trong container
+├── Dockerfile              # Đóng gói app thành image, chạy bằng user thường
+├── compose.yaml            # Chạy app + PostgreSQL trên máy local
+├── alembic.ini             # Cấu hình Alembic (URL database lấy từ .env)
 ├── docs/                   # Kiến trúc, ADR (quyết định kỹ thuật), quy trình làm việc
-├── data/                   # File database SQLite (bị gitignore, chỉ nằm trên máy bạn)
 ├── .github/
 │   ├── workflows/ci.yml    # GitHub tự chạy lint + test + quét bí mật mỗi lần push/PR
 │   └── dependabot.yml      # Tự mở PR khi thư viện có bản vá bảo mật
@@ -101,7 +127,8 @@ Stoa-Keep/
 ## App hoạt động thế nào
 
 1. `uv run stoa-keep` gọi `main()` trong `__init__.py`, hàm này khởi động **uvicorn** (web server).
-2. Uvicorn nạp `app` trong `main.py`. Lúc khởi động, `init_db()` tạo bảng trong database nếu chưa có.
+2. Uvicorn nạp `app` trong `main.py`. Bảng database được tạo trước đó bằng `alembic upgrade head`
+   (trong Docker, `docker/entrypoint.sh` tự chạy lệnh này trước khi khởi động app).
 3. Khi trình duyệt mở `/`, FastAPI tìm router khớp đường dẫn (`web/pages.py`), router render
    `web/templates/index.html` thành HTML và trả về.
 4. Mọi cấu hình (cổng, database, secret key) được đọc từ `.env` qua `core/config.py`. Biến môi trường
