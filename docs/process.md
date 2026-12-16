@@ -41,8 +41,9 @@ commit, PR, issue và tài liệu.
 | Thứ được đặt tên | Quy ước | Ví dụ |
 |---|---|---|
 | Nhánh | `<loại>/<mô-tả-ngắn>`, chữ thường, nối bằng gạch ngang; loại là `feat`, `fix`, `docs`, `chore`, `refactor`, `test`, `ci` | `feat/expense-entry-form`, `docs/tech-stack-and-process` |
-| Commit | Conventional Commits, loại bằng tiếng Anh, mô tả bằng tiếng Việt | `feat(expense): thêm form ghi khoản chi` |
-| Tiêu đề issue, PR | Động từ + đối tượng, tiếng Việt | `Thêm form ghi khoản chi` |
+| Commit | Conventional Commits `<loại>(<phạm vi, tùy chọn>): <mô tả>`, loại bằng tiếng Anh, mô tả bằng tiếng Việt | `feat(expense): thêm form ghi khoản chi` |
+| Tiêu đề PR | Cùng định dạng với commit | `feat(expense): thêm form ghi khoản chi` |
+| Tiêu đề issue | Động từ + đối tượng, tiếng Việt | `Thêm form ghi khoản chi` |
 | Biến, hàm, bảng, cột | Tiếng Anh, đủ nghĩa, không viết tắt trừ `id`, `url`, `db` | `expense_amount`, không phải `amt` hay `x1` |
 | File ADR | Số thứ tự 4 chữ số + chủ đề | `docs/adr/0001-tech-stack.md` |
 | Version, tag | Semantic Versioning | `v0.2.0`, `v0.3.0-rc.1` |

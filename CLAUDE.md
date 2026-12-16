@@ -8,7 +8,16 @@
 - Mỗi tính năng mới (chi tiêu, lịch trình, suy ngẫm) là một router riêng trong
   `src/stoa_keep/routers/`, model trong `src/stoa_keep/models/`, template trong `templates/`.
 - Mỗi tính năng cần có test trong `tests/`.
-- Tuân theo quy trình và quy ước đặt tên trong `docs/process.md`: nhánh `<loại>/<mô-tả-ngắn>`
-  (không dùng tên ngẫu nhiên), Conventional Commits, tên biến/hàm/bảng tiếng Anh đủ nghĩa.
-- Không dùng emoji trong code, commit, PR, issue và tài liệu.
-- Quyết định kỹ thuật lớn ghi thành ADR trong `docs/adr/`.
+
+## Quy ước đặt tên và viết
+
+- Không dùng emoji ở bất kỳ đâu: code, comment, docs, commit, PR, tên nhánh.
+- Tên biến, hàm, file, nhánh phải có nghĩa, đọc là hiểu. Không dùng chuỗi số hay mã ngẫu nhiên.
+- Tên nhánh: `<loại>/<mô-tả-ngắn>`, chữ thường, nối bằng gạch ngang.
+  Ví dụ: `feat/expense-tracking`, `fix/login-redirect`, `docs/setup-guide`, `chore/update-deps`.
+- Commit theo Conventional Commits: `<loại>: <mô tả>`, ví dụ `feat: thêm trang ghi chi tiêu`.
+  Loại: `feat` (tính năng), `fix` (sửa lỗi), `docs` (tài liệu), `refactor` (sửa cấu trúc),
+  `test` (test), `chore` (cấu hình, thư viện, CI).
+- Tiêu đề PR dùng cùng định dạng với commit.
+- Quy trình đầy đủ (các bước của một task, Definition of Done, sprint) và bảng quy ước đặt tên
+  nằm trong `docs/process.md`. Quyết định kỹ thuật lớn ghi thành ADR trong `docs/adr/`.

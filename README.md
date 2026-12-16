@@ -99,6 +99,15 @@ Stoa-Keep/
 4. Mọi cấu hình (cổng, database, secret key) được đọc từ `.env` qua `config.py`. Biến môi trường
    đều có tiền tố `STOA_`.
 
+## Quy ước làm việc
+
+- **Nhánh**: `<loại>/<mô-tả-ngắn>`, ví dụ `feat/expense-tracking`, `fix/login-redirect`.
+  Không làm trực tiếp trên `main`; mọi thay đổi đi qua pull request.
+- **Commit**: theo [Conventional Commits](https://www.conventionalcommits.org/), ví dụ
+  `feat: thêm trang ghi chi tiêu`. Loại hay dùng: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`.
+- **Đặt tên**: biến, hàm, file, nhánh phải có nghĩa. Không dùng emoji trong code, docs, commit.
+- **Chi tiết**: quy trình đầy đủ và bảng quy ước nằm trong [docs/process.md](docs/process.md).
+
 ## Giữ bí mật an toàn
 
 Repo này **public**, nên ai cũng đọc được mọi thứ bạn commit. Bốn lớp bảo vệ:
