@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <p class="date">{{ today.strftime("%d/%m/%Y") }}</p>
+  <h1>Hôm nay của bạn thế nào?</h1>
+  <blockquote>
+    "Hãy xem xét lại ngày của mình mỗi tối: ta đã làm gì, điều gì chưa tốt, điều gì đã làm được."
+    <cite>Seneca</cite>
+  </blockquote>
+</section>
+
+<section class="modules">
+  <article class="card"><h2>Suy ngẫm</h2><p>Nhật ký cuối ngày. Sắp có.</p></article>
+  <article class="card"><h2>Chi tiêu</h2><p>Ghi lại tiền đã tiêu. Sắp có.</p></article>
+  <article class="card"><h2>Lịch trình</h2><p>Kế hoạch và việc cần làm. Sắp có.</p></article>
+</section>
+{% endblock %}
