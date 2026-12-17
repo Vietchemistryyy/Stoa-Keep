@@ -11,3 +11,8 @@ Tên file: số thứ tự 4 chữ số (để xếp theo thời gian) + chủ �
 | [0002](0002-environments-and-deployment.md) | Ba môi trường, CI/CD và rollback | Chấp nhận |
 | [0003](0003-free-hosting-first-month.md) | Host miễn phí trên Render + Neon trong tháng đầu | Chấp nhận |
 | [0004](0004-module-structure-and-ai-layer.md) | Cấu trúc theo lớp và module AI dùng chung | Chấp nhận |
+| [0005](0005-money-storage.md) | Lưu tiền bằng số nguyên theo đơn vị nhỏ nhất | Đề xuất |
+| [0006](0006-time-and-logical-day.md) | Ba loại thời gian và ngày logic | Đề xuất |
+| [0007](0007-data-ownership-and-identifiers.md) | Mọi dữ liệu thuộc về một user, khóa chính bigint | Đề xuất |
+| [0008](0008-recurring-events.md) | Sự kiện lặp lưu bằng quy tắc RRULE, tính khi đọc | Đề xuất |
+| [0009](0009-daily-review-composition.md) | Trang tổng kết ghép các mục do module tự đăng ký | Đề xuất |

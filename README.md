@@ -17,6 +17,9 @@ tâm trạng không tốt.
 | Chi tiêu | Ghi và thống kê chi tiêu | Chưa làm |
 | Lịch trình | Kế hoạch, việc cần làm, lịch | Chưa làm |
 
+Yêu cầu chi tiết nằm trong [docs/requirements.md](docs/requirements.md), thiết kế hệ thống trong
+[docs/system-design.md](docs/system-design.md).
+
 Hiện tại repo mới có **bộ khung**: server chạy được, trang chủ, kiểm tra sức khỏe, test, và các lớp bảo vệ bí mật.
 
 ## Công nghệ
@@ -110,7 +113,7 @@ Stoa-Keep/
 ├── Dockerfile              # Đóng gói app thành image, chạy bằng user thường
 ├── compose.yaml            # Chạy app + PostgreSQL trên máy local
 ├── alembic.ini             # Cấu hình Alembic (URL database lấy từ .env)
-├── docs/                   # Kiến trúc, ADR (quyết định kỹ thuật), quy trình làm việc
+├── docs/                   # Requirements, system design, kiến trúc, ADR, quy trình làm việc
 ├── .github/
 │   ├── workflows/ci.yml    # GitHub tự chạy lint + test + quét bí mật mỗi lần push/PR
 │   └── dependabot.yml      # Tự mở PR khi thư viện có bản vá bảo mật
