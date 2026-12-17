@@ -1,0 +1,135 @@
+# Requirements
+
+Tài liệu này trả lời câu hỏi "app phải làm gì và tốt tới mức nào". Cách làm (kiến trúc, dữ liệu,
+luồng) nằm trong [system-design.md](system-design.md). Hai tài liệu đi cùng nhau: mỗi yêu cầu ở đây
+có mã (ví dụ `EXP-01`) để bản thiết kế và issue trỏ ngược về.
+
+> **Kiến thức: vì sao đánh mã cho yêu cầu?** Đây là *traceability* (truy vết). Khi một issue ghi
+> "làm EXP-03" và test ghi "kiểm tra EXP-03", ta biết yêu cầu nào đã có code, có test, và khi đổi
+> yêu cầu thì biết phải sửa chỗ nào. Dự án lớn dùng công cụ riêng; dự án nhỏ chỉ cần mã nhất quán.
+
+- Trạng thái: Bản nháp, chờ chủ dự án duyệt
+- Ngày: 2026-12-17
+
+## 1. Tầm nhìn
+
+Stoa Keep là nơi mỗi tối người dùng ngồi lại 10 phút với chính mình: xem hôm nay đã tiêu gì, đã làm
+gì, viết vài dòng suy ngẫm theo ba câu hỏi của Seneca, rồi chọn việc cho ngày mai.
+
+Điểm khác với một app chi tiêu hay app to-do thông thường: ba phần không đứng riêng, chúng gặp nhau
+ở **Tổng kết cuối ngày**. Mọi yêu cầu bên dưới nên được cân theo câu hỏi: nó có giúp nghi thức buổi
+tối nhanh hơn, nhẹ hơn, thật hơn không?
+
+## 2. Người dùng
+
+| Vai trò | Mô tả | Giai đoạn |
+|---|---|---|
+| Chủ app | Một người, dùng chủ yếu trên điện thoại buổi tối và trên laptop ban ngày | Từ Sprint 1 |
+| Người dùng khác | Người được mời dùng chung hệ thống, dữ liệu tách biệt hoàn toàn | Chưa làm, nhưng thiết kế dữ liệu phải sẵn sàng |
+
+Hệ quả thiết kế quan trọng nhất của bảng này: dù chỉ có một user, **mọi dữ liệu nghiệp vụ đều thuộc
+về một user** (xem [ADR-0007](adr/0007-data-ownership-and-identifiers.md)). Thêm cột `user_id` từ đầu
+gần như miễn phí; thêm sau khi đã có dữ liệu thật thì tốn một lần migration rủi ro.
+
+## 3. Phạm vi và thứ tự ưu tiên
+
+Mức ưu tiên dùng **MoSCoW**: *Must* (thiếu thì không ra mắt), *Should* (nên có trong đợt này),
+*Could* (có thì tốt), *Won't* (cố ý chưa làm lần này).
+
+> **Kiến thức: vì sao cần mục "Won't"?** Ghi rõ điều *không* làm cũng là một quyết định. Nó chặn
+> phạm vi phình dần (*scope creep*) và giúp lúc review biết một thiếu sót là cố ý hay bị quên.
+
+### 3.1. Chi tiêu (module `expenses`)
+
+| Mã | Yêu cầu | Ưu tiên |
+|---|---|---|
+| EXP-01 | Ghi một khoản chi trong dưới 10 giây trên điện thoại: số tiền, danh mục, ghi chú (tùy chọn); ngày mặc định là "hôm nay" theo ngày logic (xem `CORE-03`) | Must |
+| EXP-02 | Sửa, xóa khoản chi; xóa phải xác nhận | Must |
+| EXP-03 | Danh mục do người dùng tự quản lý (thêm, đổi tên, ẩn); có sẵn bộ danh mục mặc định khi tạo user | Must |
+| EXP-04 | Danh sách khoản chi theo ngày và theo tháng, có tổng | Must |
+| EXP-05 | Thống kê tháng theo danh mục (tổng và tỷ lệ), so sánh với tháng trước | Should |
+| EXP-06 | Ngân sách tháng cho từng danh mục, cảnh báo khi vượt 80% và 100% | Could |
+| EXP-07 | Tiền tệ khác VND (ghi đúng loại tiền, chưa quy đổi) | Could |
+| EXP-08 | Ghi thu nhập, nhiều ví/tài khoản, quy đổi tỷ giá, nhập sao kê ngân hàng | Won't |
+
+### 3.2. Suy ngẫm (module `reflection`)
+
+| Mã | Yêu cầu | Ưu tiên |
+|---|---|---|
+| REF-01 | Mỗi ngày logic có tối đa một bài suy ngẫm, gồm ba câu hỏi của Seneca (làm tốt điều gì, chưa tốt điều gì, mai làm khác điều gì) và một ô viết tự do | Must |
+| REF-02 | Tự lưu nháp khi đang gõ, không mất chữ khi mất mạng hay đóng tab giữa chừng | Must |
+| REF-03 | Ghi tâm trạng trong ngày theo thang 1 đến 5 (tùy chọn) | Should |
+| REF-04 | Xem lại bài cũ theo lịch; xem "ngày này năm trước" | Should |
+| REF-05 | Sửa trên hai thiết bị cùng lúc không âm thầm ghi đè nhau (xem mục 5.7 của system design) | Should |
+| REF-06 | Tìm kiếm toàn văn trong các bài cũ, gõ không dấu vẫn tìm được | Could |
+| REF-07 | AI gợi ý suy ngẫm từ bài viết và số liệu trong ngày; chỉ chạy khi người dùng bấm, không tự gửi | Could, phụ thuộc #22 |
+| REF-08 | Chia sẻ bài viết công khai, mạng xã hội | Won't |
+
+### 3.3. Lịch trình (module `schedule`)
+
+| Mã | Yêu cầu | Ưu tiên |
+|---|---|---|
+| SCH-01 | Việc cần làm: tiêu đề, ghi chú, hạn chót (tùy chọn), trạng thái (cần làm, xong, bỏ) | Must |
+| SCH-02 | Chọn việc cho một ngày cụ thể ("kế hoạch ngày mai"), tách khỏi hạn chót | Must |
+| SCH-03 | Việc chưa xong của hôm qua hiện ra để chọn: dời sang hôm nay, đổi ngày, hoặc bỏ | Must |
+| SCH-04 | Sự kiện có giờ bắt đầu, kết thúc hoặc cả ngày; xem theo ngày và tuần | Should |
+| SCH-05 | Sự kiện lặp lại (hằng ngày, hằng tuần vào các thứ, hằng tháng), sửa hoặc hủy một lần lặp riêng lẻ | Should |
+| SCH-06 | Việc lặp lại (thói quen) | Could |
+| SCH-07 | Nhắc việc qua thông báo, đồng bộ Google Calendar | Won't |
+
+### 3.4. Tổng kết cuối ngày (trang `review`)
+
+| Mã | Yêu cầu | Ưu tiên |
+|---|---|---|
+| REV-01 | Một trang gom: tổng chi và các khoản chi trong ngày, việc đã xong và chưa xong, sự kiện đã qua | Must |
+| REV-02 | Ngay trên trang đó viết suy ngẫm (REF-01) và chọn việc cho ngày mai (SCH-02) | Must |
+| REV-03 | Mỗi phần trên trang lỗi thì chỉ phần đó báo lỗi, các phần khác vẫn dùng được | Must |
+| REV-04 | Xem lại tổng kết của một ngày bất kỳ trong quá khứ | Should |
+| REV-05 | Tổng kết tuần và tháng | Could |
+
+### 3.5. Yêu cầu chung (thuộc `core`)
+
+| Mã | Yêu cầu | Ưu tiên |
+|---|---|---|
+| CORE-01 | Phải đăng nhập mới xem được dữ liệu, trừ `/health` (#17) | Must |
+| CORE-02 | Mọi thời điểm lưu theo UTC, hiển thị theo múi giờ của user (#16) | Must |
+| CORE-03 | "Hôm nay" là **ngày logic**: một ngày kết thúc lúc 4 giờ sáng hôm sau (giờ cắt ngày chỉnh được) | Must |
+| CORE-04 | Xuất toàn bộ dữ liệu của mình ra JSON và CSV | Should |
+| CORE-05 | Giao diện tiếng Việt, dùng tốt trên màn hình điện thoại 360px | Must |
+| CORE-06 | Xóa tài khoản và toàn bộ dữ liệu | Won't (khi có nhiều user) |
+
+## 4. Yêu cầu phi chức năng
+
+Yêu cầu phi chức năng (*non-functional requirements*, NFR) mô tả app tốt tới mức nào. Mỗi dòng phải
+**đo được**, nếu không thì không kiểm tra được là đã đạt hay chưa.
+
+| Mã | Thuộc tính | Mục tiêu đo được | Ghi chú |
+|---|---|---|---|
+| NFR-01 | Hiệu năng | 95% request (p95) xử lý dưới 300 ms trên server, không tính lần thức dậy của Render Free | Đo bằng log thời gian xử lý |
+| NFR-02 | Khởi động lạnh | Chấp nhận khoảng 1 phút trong tháng đầu (ADR-0003); xét lại cuối Sprint 2 | Đánh đổi lấy chi phí 0 |
+| NFR-03 | Mất dữ liệu tối đa (RPO) | 24 giờ | Backup `pg_dump` hằng ngày (#11) |
+| NFR-04 | Thời gian khôi phục (RTO) | 2 giờ | Diễn tập restore mỗi sprint |
+| NFR-05 | Riêng tư | Nội dung suy ngẫm và ghi chú không bao giờ xuất hiện trong log, Sentry, hay gửi AI khi người dùng chưa bấm | Áp dụng cho cả thông báo lỗi |
+| NFR-06 | Bảo mật | Không lỗi nào trong OWASP Top 10 ở mức dễ khai thác: CSRF, XSS, IDOR, brute-force đăng nhập | #15, #17, ADR-0007 |
+| NFR-07 | Cô lập dữ liệu | Không truy vấn nào trả dữ liệu của user khác; có test tự động chứng minh | ADR-0007 |
+| NFR-08 | Dung lượng | Dữ liệu một user dưới 10 MB/năm | Ước tính ở mục 3 của system design |
+| NFR-09 | Khả năng bảo trì | Coverage test của `service.py` từ 80% trở lên; mọi migration có `downgrade` | #20 |
+| NFR-10 | Tiếp cận | Dùng được bằng bàn phím; tương phản chữ đạt WCAG AA | |
+
+> **Kiến thức: RPO và RTO.** *Recovery Point Objective* là lượng dữ liệu tối đa được phép mất (tính
+> bằng thời gian từ bản backup cuối). *Recovery Time Objective* là thời gian tối đa để app chạy lại.
+> Hai con số này quyết định chiến lược backup: RPO 24 giờ thì backup hằng ngày là đủ; RPO 5 phút thì
+> phải dùng *point-in-time recovery* (lưu WAL liên tục), đắt và phức tạp hơn nhiều.
+
+## 5. Câu hỏi còn mở
+
+Các câu này ảnh hưởng tới thiết kế. Đề xuất mặc định đã được dùng trong bản thiết kế; nếu chủ dự án
+chọn khác thì sửa tài liệu trước khi tách issue.
+
+| # | Câu hỏi | Đề xuất mặc định |
+|---|---|---|
+| Q1 | Giờ cắt ngày logic là mấy giờ? | 4 giờ sáng |
+| Q2 | Có cần ghi thu nhập trong đợt đầu không? | Không (EXP-08 là Won't) |
+| Q3 | Session lưu phía server (thu hồi được) thay cho cookie ký sẵn như #17 đang ghi? | Có, xem mục 5.6 của system design |
+| Q4 | Đăng nhập bằng email hay tên đăng nhập (#17)? | Email |
+| Q5 | Xóa dữ liệu là xóa hẳn hay xóa mềm (vào thùng rác)? | Xóa hẳn, có xác nhận và backup |
