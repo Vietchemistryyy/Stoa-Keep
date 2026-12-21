@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Chi tiêu - Stoa Keep{% endblock %}
+{% block content %}
+<h1>Ghi khoản chi</h1>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+
+<form method="post" action="/expenses" class="stacked-form">
+  {% with autofocus=true %}{% include "expenses/_expense_fields.html" %}{% endwith %}
+  <label>Ngày (để trống là hôm nay, {{ today.strftime("%d/%m/%Y") }})
+    <input type="date" name="spent_on" value="{{ form.spent_on or '' }}">
+  </label>
+  <button type="submit">Ghi</button>
+</form>
+<p class="muted"><a href="/expenses/categories">Quản lý danh mục</a></p>
+
+<section class="month-summary">
+  <nav class="month-nav">
+    <a href="/expenses?month={{ summary.previous_month.strftime('%Y-%m') }}" aria-label="Tháng trước">&larr;</a>
+    <h2>Tháng {{ summary.first_day.strftime("%m/%Y") }}</h2>
+    <a href="/expenses?month={{ summary.next_month.strftime('%Y-%m') }}" aria-label="Tháng sau">&rarr;</a>
+  </nav>
+  <p>Tổng tháng: {% with totals=summary.totals %}{% include "expenses/_totals.html" %}{% endwith %}</p>
+
+  {% for day_summary in summary.days %}
+  <h3 class="day-heading">
+    <a href="/expenses/day/{{ day_summary.day.isoformat() }}">{{ day_summary.day.strftime("%d/%m") }}</a>
+    {% if day_summary.day == today %}<span class="muted">(hôm nay)</span>{% endif %}
+    <span class="day-total">{% with totals=day_summary.totals %}{% include "expenses/_totals.html" %}{% endwith %}</span>
+  </h3>
+  {% include "expenses/_expense_rows.html" %}
+  {% else %}
+  <p class="muted">Tháng này chưa có khoản chi nào.</p>
+  {% endfor %}
+</section>
+{% endblock %}

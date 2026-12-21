@@ -72,6 +72,9 @@ def password() -> str:
 def make_user(db_session, password):
     """Tạo user nhanh trong test: `make_user("a@example.com")`."""
     from stoa_keep.core.users import create_user
+    from stoa_keep.main import register_module_hooks
+
+    register_module_hooks()  # để user mới có dữ liệu mặc định như khi tạo qua app
 
     def _make_user(email: str = "viet@example.com", **options):
         return create_user(db_session, email, password, **options)
@@ -90,7 +93,7 @@ def client(migrated_database):
     login_throttle.clear()
 
 
-def log_in(test_client: TestClient, email: str, password: str) -> None:
+def _log_in(test_client: TestClient, email: str, password: str) -> None:
     response = test_client.post(
         "/login", data={"email": email, "password": password}, follow_redirects=False
     )
@@ -98,9 +101,15 @@ def log_in(test_client: TestClient, email: str, password: str) -> None:
 
 
 @pytest.fixture
+def log_in():
+    """Hàm đăng nhập cho test: `log_in(client, email, password)`."""
+    return _log_in
+
+
+@pytest.fixture
 def logged_in_client(client, make_user, password):
     """Client đã đăng nhập bằng user `viet@example.com`; user nằm ở `client.user`."""
     user = make_user("viet@example.com")
-    log_in(client, user.email, password)
+    _log_in(client, user.email, password)
     client.user = user
     return client

@@ -5,6 +5,7 @@ from stoa_keep.core.money import (
     InvalidAmountError,
     Money,
     UnsupportedCurrencyError,
+    format_amount,
     format_money,
     parse_amount_minor,
     sum_money,
@@ -129,3 +130,10 @@ def test_parse_amount_minor_rejects_invalid_text(text, currency):
 
 def test_money_parse_returns_money():
     assert Money.parse("50.000", "VND") == Money(50_000, "VND")
+
+
+@pytest.mark.parametrize(
+    "money", [Money(50_000, "VND"), Money(1_234_567, "VND"), Money(123_450, "USD"), Money(5, "EUR")]
+)
+def test_format_amount_round_trips_through_parse(money):
+    assert Money.parse(format_amount(money), money.currency) == money

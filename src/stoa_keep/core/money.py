@@ -113,14 +113,19 @@ def sum_money(items: Iterable[Money], currency: str) -> Money:
     return total
 
 
-def format_money(money: Money) -> str:
-    """Hiển thị kiểu Việt Nam: `50.000 ₫`, `1.234,50 US$`, `-12,00 €`."""
+def format_amount(money: Money) -> str:
+    """Chỉ phần số, kiểu Việt Nam: `50.000`, `1.234,50`. `parse_amount_minor` đọc lại được."""
     decimals = currency_decimals(money.currency)
     sign = "-" if money.amount_minor < 0 else ""
     whole, fraction = divmod(abs(money.amount_minor), 10**decimals)
     whole_text = f"{whole:,}".replace(",", THOUSANDS_SEPARATOR)
     fraction_text = f"{DECIMAL_SEPARATOR}{fraction:0{decimals}d}" if decimals else ""
-    return f"{sign}{whole_text}{fraction_text} {CURRENCY_SYMBOLS[money.currency]}"
+    return f"{sign}{whole_text}{fraction_text}"
+
+
+def format_money(money: Money) -> str:
+    """Hiển thị kiểu Việt Nam kèm ký hiệu: `50.000 ₫`, `1.234,50 US$`, `-12,00 €`."""
+    return f"{format_amount(money)} {CURRENCY_SYMBOLS[money.currency]}"
 
 
 _AMOUNT_PATTERN = re.compile(r"^(?P<number>[0-9][0-9.,]*)(?P<thousands_suffix>k?)$")

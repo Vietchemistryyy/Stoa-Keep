@@ -31,3 +31,19 @@ button { background: var(--accent); color: #fff; border-color: var(--accent); cu
 .link-button { background: none; border: none; color: var(--accent); padding: 0; text-decoration: underline; }
 .logout-form { display: flex; gap: 0.75rem; align-items: center; margin: 0; }
 .error { color: #9b2c2c; background: #fbeaea; border-radius: 6px; padding: 0.5rem 0.75rem; }
+.inline-form { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: end; margin: 0; }
+.plain-list { list-style: none; padding: 0; display: grid; gap: 0.5rem; }
+.plain-list li { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: space-between; background: var(--card); border: 1px solid #e4ded3; border-radius: 8px; padding: 0.5rem 0.75rem; }
+.plain-list li.archived { opacity: 0.6; }
+.category-choices { border: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.category-choices legend { margin-bottom: 0.25rem; }
+.chip input { position: absolute; opacity: 0; }
+.chip span { display: inline-block; padding: 0.4rem 0.8rem; border: 1px solid #d6cfc2; border-radius: 999px; background: #fff; cursor: pointer; }
+.chip input:checked + span { background: var(--accent); color: #fff; border-color: var(--accent); }
+.chip input:focus-visible + span { outline: 2px solid var(--fg); outline-offset: 2px; }
+button.danger { background: #9b2c2c; border-color: #9b2c2c; }
+.month-nav { display: flex; align-items: center; justify-content: space-between; margin-top: 2rem; }
+.month-nav h2 { margin: 0; }
+.month-nav a { text-decoration: none; font-size: 1.4rem; padding: 0 0.5rem; }
+.day-heading { display: flex; gap: 0.5rem; align-items: baseline; font-size: 1rem; margin: 1.5rem 0 0.5rem; }
+.day-total { margin-left: auto; font-weight: normal; }
