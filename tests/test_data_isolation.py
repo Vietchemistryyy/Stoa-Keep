@@ -1,0 +1,123 @@
+"""Bằng chứng tự động cho NFR-07 và ADR-0007: user A không đọc, sửa, xóa được dữ liệu của user B.
+
+Cách làm: B có dữ liệu; A đăng nhập và gọi **mọi** route có `{..._id}` trong đường dẫn, bằng id
+của B.
+Tất cả phải trả 404 (không phải 403, để không lộ rằng bản ghi tồn tại), và dữ liệu của B không đổi.
+
+Thêm route mới có tham số id: khai báo cách lấy id đó trong `ID_PROVIDERS`. Quên khai báo thì
+`test_every_id_route_is_covered` đỏ, nên không thể vô tình bỏ sót.
+"""
+
+import re
+from datetime import date
+
+import pytest
+
+from stoa_keep.core.money import Money
+from stoa_keep.main import create_app
+from stoa_keep.modules.expenses import service as expenses
+
+SECRET_NOTE = "ghi-chu-bi-mat-cua-B"
+SECRET_CATEGORY = "danh-muc-bi-mat-cua-B"
+
+# tên tham số trong đường dẫn -> hàm lấy id tương ứng từ dữ liệu của B
+ID_PROVIDERS = {
+    "expense_id": lambda victim_data: victim_data["expense"].id,
+    "category_id": lambda victim_data: victim_data["category"].id,
+}
+
+ID_PARAMETER = re.compile(r"{(\w+_id)}")
+
+
+def id_routes() -> list[tuple[str, str]]:
+    """Mọi cặp (method, path) có tham số id, lấy từ OpenAPI schema của app (danh sách đầy đủ mọi
+    route đã đăng ký), nên route mới tự được kiểm tra."""
+    paths = create_app().openapi()["paths"]
+    return [
+        (method.upper(), path)
+        for path, operations in sorted(paths.items())
+        if ID_PARAMETER.search(path)
+        for method in sorted(operations)
+    ]
+
+
+@pytest.fixture
+def victim_data(db_session, make_user):
+    victim = make_user("victim@example.com")
+    category = expenses.create_category(db_session, victim.id, SECRET_CATEGORY)
+    expense = expenses.create_expense(
+        db_session,
+        victim,
+        expenses.ExpenseDraft(
+            category_id=category.id,
+            amount=Money(123_000, "VND"),
+            note=SECRET_NOTE,
+            spent_on=date(2026, 12, 16),
+        ),
+    )
+    return {"user": victim, "category": category, "expense": expense}
+
+
+@pytest.fixture
+def attacker_client(client, make_user, password, log_in):
+    attacker = make_user("attacker@example.com")
+    log_in(client, attacker.email, password)
+    client.user = attacker
+    return client
+
+
+def test_every_id_route_is_covered():
+    routes = id_routes()
+    assert routes, "Không tìm thấy route nào có id: kiểm tra lại cách liệt kê route"
+    for method, path in routes:
+        for parameter in ID_PARAMETER.findall(path):
+            assert parameter in ID_PROVIDERS, (
+                f"{method} {path}: thêm cách lấy '{parameter}' vào ID_PROVIDERS"
+            )
+
+
+@pytest.mark.parametrize(("method", "path"), id_routes())
+def test_other_users_records_return_404(method, path, attacker_client, victim_data, db_session):
+    url = ID_PARAMETER.sub(lambda match: str(ID_PROVIDERS[match[1]](victim_data)), path)
+    attacker_category = expenses.list_categories(db_session, attacker_client.user.id)[0]
+    # Form hợp lệ, để nếu có 404 thì đó là vì quyền sở hữu, không phải vì dữ liệu sai
+    form = {
+        "name": "bi-doi-ten",
+        "amount": "1.000",
+        "category_id": str(attacker_category.id),
+        "note": "bi-sua",
+        "spent_on": "2026-12-01",
+    }
+    response = attacker_client.request(
+        method, url, data=form if method == "POST" else None, follow_redirects=False
+    )
+    assert response.status_code == 404, f"{method} {url} trả {response.status_code}"
+
+    victim_id = victim_data["user"].id
+    db_session.expire_all()
+    expense = expenses.get_expense(db_session, victim_id, victim_data["expense"].id)
+    assert (expense.amount_minor, expense.note) == (123_000, SECRET_NOTE)
+    category = expenses.get_category(db_session, victim_id, victim_data["category"].id)
+    assert (category.name, category.is_archived) == (SECRET_CATEGORY, False)
+
+
+@pytest.mark.parametrize(
+    "path",
+    ["/expenses", "/expenses?month=2026-12", "/expenses/day/2026-12-16", "/expenses/categories"],
+)
+def test_list_pages_do_not_show_other_users_data(path, attacker_client, victim_data):
+    page = attacker_client.get(path)
+    assert page.status_code == 200
+    assert SECRET_NOTE not in page.text
+    assert SECRET_CATEGORY not in page.text
+    assert "123.000" not in page.text
+
+
+def test_cannot_record_expense_into_other_users_category(attacker_client, victim_data, db_session):
+    response = attacker_client.post(
+        "/expenses",
+        data={"amount": "1.000", "category_id": str(victim_data["category"].id)},
+        follow_redirects=False,
+    )
+    assert response.status_code == 400
+    assert expenses.list_recent_expenses(db_session, attacker_client.user.id) == []

@@ -93,7 +93,7 @@ def client(migrated_database):
     login_throttle.clear()
 
 
-def log_in(test_client: TestClient, email: str, password: str) -> None:
+def _log_in(test_client: TestClient, email: str, password: str) -> None:
     response = test_client.post(
         "/login", data={"email": email, "password": password}, follow_redirects=False
     )
@@ -101,9 +101,15 @@ def log_in(test_client: TestClient, email: str, password: str) -> None:
 
 
 @pytest.fixture
+def log_in():
+    """Hàm đăng nhập cho test: `log_in(client, email, password)`."""
+    return _log_in
+
+
+@pytest.fixture
 def logged_in_client(client, make_user, password):
     """Client đã đăng nhập bằng user `viet@example.com`; user nằm ở `client.user`."""
     user = make_user("viet@example.com")
-    log_in(client, user.email, password)
+    _log_in(client, user.email, password)
     client.user = user
     return client
