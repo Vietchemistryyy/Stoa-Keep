@@ -7,12 +7,14 @@ authors = [{ name = "Vietchemistryyy" }]
 requires-python = ">=3.13"
 dependencies = [
     "alembic>=1.20.1",
+    "argon2-cffi>=25.1.0",
     "fastapi>=0.168.1",
     "jinja2>=3.1.6",
     "psycopg[binary]>=3.3.10",
     "pydantic-settings>=2.16.4",
     "python-multipart>=0.0.34",
     "sqlmodel>=0.0.50",
+    "tzdata>=2026.6",
     "uvicorn[standard]>=0.57.0",
 ]
 
@@ -37,10 +39,11 @@ target-version = "py313"
 
 [tool.ruff.lint]
 # E/F: lỗi cơ bản, I: sắp xếp import, B: bug thường gặp, UP: cú pháp Python mới, S: bảo mật (bandit)
-select = ["E", "F", "I", "B", "UP", "S"]
+# DTZ: cấm date.today(), datetime.now() không có múi giờ; dùng stoa_keep.core.clock (ADR-0006)
+select = ["E", "F", "I", "B", "UP", "S", "DTZ"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101"]  # cho phép dùng assert trong test
+"tests/**" = ["S101", "S105", "S106"]  # cho phép assert và mật khẩu mẫu trong test
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

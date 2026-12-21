@@ -6,8 +6,9 @@ Xem `.env.example` để biết danh sách biến.
 
 from functools import lru_cache
 from typing import Literal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -27,14 +28,32 @@ class Settings(BaseSettings):
     # SecretStr giấu giá trị khi in ra log: print(settings) chỉ hiện "**********"
     secret_key: SecretStr = SecretStr("dev-only-change-me")
 
+    # Số ngày giữ đăng nhập trước khi phải đăng nhập lại.
+    session_days: int = Field(default=30, ge=1, le=365)
+
     # Mặc định trỏ tới Postgres của `docker compose up db` trên máy local.
     database_url: str = "postgresql+psycopg://stoa_keep:stoa_keep@localhost:5432/stoa_keep"
+
+    # Múi giờ mặc định (tên IANA) và giờ cắt ngày logic (ADR-0006). Khi đã có bảng user, mỗi user
+    # có giá trị riêng; hai biến này là giá trị mặc định cho user mới và cho trang chưa đăng nhập.
+    timezone: str = "Asia/Ho_Chi_Minh"
+    day_start_hour: int = Field(default=4, ge=0, le=23)
 
     # Module AI. "disabled" = tắt, app vẫn chạy bình thường khi chưa có key.
     # Thêm nhà cung cấp mới: thêm tên vào Literal và đăng ký trong stoa_keep/ai/factory.py.
     ai_provider: Literal["disabled"] = "disabled"
     ai_model: str | None = None
     ai_api_key: SecretStr | None = None
+
+    @field_validator("timezone")
+    @classmethod
+    def timezone_must_be_iana_name(cls, value: str) -> str:
+        try:
+            ZoneInfo(value)
+        except (ZoneInfoNotFoundError, ValueError) as error:
+            message = f"Múi giờ không hợp lệ (cần tên IANA như Asia/Ho_Chi_Minh): {value!r}"
+            raise ValueError(message) from error
+        return value
 
     @property
     def is_production(self) -> bool:

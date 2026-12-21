@@ -1,17 +1,34 @@
 """Điểm vào của web app: tạo FastAPI app và gắn các router."""
 
-from fastapi import FastAPI
+from urllib.parse import quote
+
+from fastapi import FastAPI, Request
+from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from stoa_keep import __version__
 from stoa_keep.core import health
+from stoa_keep.core.auth import LoginRequiredError
 from stoa_keep.core.config import get_settings
-from stoa_keep.web import pages
+from stoa_keep.web import auth, pages
 from stoa_keep.web.templating import WEB_DIR
+
+
+def register_module_hooks() -> None:
+    """Đăng ký hook của các module vào `core` (ví dụ tạo dữ liệu mặc định khi tạo user).
+
+    Gọi cả khi chạy web lẫn khi chạy lệnh dòng lệnh, để hai đường tạo user cho cùng kết quả.
+    """
+
+
+async def redirect_to_login(request: Request, error: LoginRequiredError) -> RedirectResponse:
+    """Chưa đăng nhập: chuyển về /login, nhớ trang đang muốn vào để quay lại sau khi đăng nhập."""
+    return RedirectResponse(f"/login?next={quote(error.next_path)}", status_code=303)
 
 
 def create_app() -> FastAPI:
     settings = get_settings()
+    register_module_hooks()
     app = FastAPI(
         title=settings.app_name,
         version=__version__,
@@ -21,7 +38,9 @@ def create_app() -> FastAPI:
         openapi_url=None if settings.is_production else "/openapi.json",
     )
     app.mount("/static", StaticFiles(directory=WEB_DIR / "static"), name="static")
+    app.add_exception_handler(LoginRequiredError, redirect_to_login)
     app.include_router(health.router)
+    app.include_router(auth.router)
     app.include_router(pages.router)
     # Router của các module nghiệp vụ (stoa_keep.modules.*) đăng ký tại đây.
     return app

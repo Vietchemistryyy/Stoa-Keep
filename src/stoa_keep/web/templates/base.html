@@ -9,6 +9,12 @@
 <body>
   <header class="site-header">
     <a href="/" class="brand">Stoa Keep</a>
+    {% if request.state.user %}
+    <form method="post" action="/logout" class="logout-form">
+      <span class="muted">{{ request.state.user.email }}</span>
+      <button type="submit" class="link-button">Đăng xuất</button>
+    </form>
+    {% endif %}
   </header>
   <main class="container">
     {% block content %}{% endblock %}

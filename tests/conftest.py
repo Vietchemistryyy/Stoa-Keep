@@ -5,6 +5,8 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
+from sqlalchemy import MetaData
+from sqlmodel import Session
 
 from stoa_keep.core.config import get_settings
 from stoa_keep.core.db import get_engine
@@ -26,6 +28,8 @@ def test_settings(database_url, monkeypatch):
     # Test không bao giờ đụng vào database hay cấu hình thật trong .env
     monkeypatch.setenv("STOA_DATABASE_URL", database_url)
     monkeypatch.setenv("STOA_AI_PROVIDER", "disabled")
+    monkeypatch.setenv("STOA_TIMEZONE", "Asia/Ho_Chi_Minh")
+    monkeypatch.setenv("STOA_DAY_START_HOUR", "4")
     get_settings.cache_clear()
     get_engine.cache_clear()
     yield
@@ -39,9 +43,64 @@ def alembic_config() -> Config:
 
 
 @pytest.fixture
-def client(alembic_config):
+def migrated_database(alembic_config):
+    """Database đã chạy hết migration. Sau mỗi test xóa sạch dữ liệu để các test không dính nhau."""
     command.upgrade(alembic_config, "head")
+    yield get_engine()
+    engine = get_engine()
+    metadata = MetaData()
+    metadata.reflect(engine)
+    with engine.begin() as connection:
+        for table in reversed(metadata.sorted_tables):
+            if table.name != "alembic_version":
+                connection.execute(table.delete())
+
+
+@pytest.fixture
+def db_session(migrated_database):
+    with Session(migrated_database) as session:
+        yield session
+
+
+@pytest.fixture
+def password() -> str:
+    """Mật khẩu mẫu đủ dài cho mọi user tạo trong test."""
+    return "correct-horse-battery"
+
+
+@pytest.fixture
+def make_user(db_session, password):
+    """Tạo user nhanh trong test: `make_user("a@example.com")`."""
+    from stoa_keep.core.users import create_user
+
+    def _make_user(email: str = "viet@example.com", **options):
+        return create_user(db_session, email, password, **options)
+
+    return _make_user
+
+
+@pytest.fixture
+def client(migrated_database):
+    from stoa_keep.core.login_throttle import login_throttle
     from stoa_keep.main import create_app
 
+    login_throttle.clear()
     with TestClient(create_app()) as test_client:
         yield test_client
+    login_throttle.clear()
+
+
+def log_in(test_client: TestClient, email: str, password: str) -> None:
+    response = test_client.post(
+        "/login", data={"email": email, "password": password}, follow_redirects=False
+    )
+    assert response.status_code == 303, response.text
+
+
+@pytest.fixture
+def logged_in_client(client, make_user, password):
+    """Client đã đăng nhập bằng user `viet@example.com`; user nằm ở `client.user`."""
+    user = make_user("viet@example.com")
+    log_in(client, user.email, password)
+    client.user = user
+    return client
