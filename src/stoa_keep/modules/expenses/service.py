@@ -4,12 +4,14 @@ Quy tắc sở hữu (ADR-0007): mọi hàm nhận `user_id`; mọi truy vấn t
 Bản ghi của user khác được đối xử như không tồn tại (`...NotFoundError`, router trả 404).
 """
 
+from collections import defaultdict
+from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from sqlmodel import Session, func, select
 
-from stoa_keep.core.money import Money
+from stoa_keep.core.money import Money, sum_money
 from stoa_keep.core.users import User, logical_today_for
 from stoa_keep.modules.expenses.models import Expense, ExpenseCategory
 
@@ -226,3 +228,76 @@ def list_recent_expenses(session: Session, user_id: int, limit: int = 20) -> lis
         .limit(limit)
     )
     return list(session.exec(query).all())
+
+
+# ---------- Danh sách và tổng (EXP-04) ----------
+
+
+@dataclass(frozen=True)
+class DaySummary:
+    day: date
+    expenses: list[Expense]
+    totals: list[Money]  # một tổng cho mỗi loại tiền, vì không cộng VND với USD
+
+
+@dataclass(frozen=True)
+class MonthSummary:
+    first_day: date
+    days: list[DaySummary]  # chỉ những ngày có khoản chi, ngày mới nhất trước
+    totals: list[Money]
+
+    @property
+    def previous_month(self) -> date:
+        return (self.first_day - timedelta(days=1)).replace(day=1)
+
+    @property
+    def next_month(self) -> date:
+        return (self.first_day + timedelta(days=31)).replace(day=1)
+
+
+def totals_by_currency(expenses: Iterable[Expense]) -> list[Money]:
+    """Cộng tiền theo từng loại tiền bằng `Money` (số nguyên), trả về danh sách sắp theo mã tiền."""
+    groups: dict[str, list[Money]] = defaultdict(list)
+    for expense in expenses:
+        groups[expense.currency].append(expense_money(expense))
+    return [sum_money(groups[currency], currency) for currency in sorted(groups)]
+
+
+def list_expenses_between(
+    session: Session, user_id: int, start: date, end_exclusive: date
+) -> list[Expense]:
+    """Khoản chi có `start <= spent_on < end_exclusive`, mới nhất trước.
+
+    Dùng khoảng nửa mở `[start, end)` thay cho `BETWEEN`: tháng nào cũng chỉ cần "ngày đầu tháng
+    này" và "ngày đầu tháng sau", không phải tính tháng có 28, 30 hay 31 ngày.
+    """
+    query = (
+        select(Expense)
+        .where(
+            Expense.user_id == user_id,
+            Expense.spent_on >= start,
+            Expense.spent_on < end_exclusive,
+        )
+        .order_by(Expense.spent_on.desc(), Expense.id.desc())
+    )
+    return list(session.exec(query).all())
+
+
+def day_summary(session: Session, user_id: int, day: date) -> DaySummary:
+    expenses = list_expenses_between(session, user_id, day, day + timedelta(days=1))
+    return DaySummary(day=day, expenses=expenses, totals=totals_by_currency(expenses))
+
+
+def month_summary(session: Session, user_id: int, year: int, month: int) -> MonthSummary:
+    first_day = date(year, month, 1)
+    next_first_day = (first_day + timedelta(days=31)).replace(day=1)
+    expenses = list_expenses_between(session, user_id, first_day, next_first_day)
+
+    expenses_by_day: dict[date, list[Expense]] = defaultdict(list)
+    for expense in expenses:  # đã sắp mới nhất trước, nên mỗi ngày cũng giữ thứ tự đó
+        expenses_by_day[expense.spent_on].append(expense)
+    days = [
+        DaySummary(day=day, expenses=items, totals=totals_by_currency(items))
+        for day, items in expenses_by_day.items()
+    ]
+    return MonthSummary(first_day=first_day, days=days, totals=totals_by_currency(expenses))

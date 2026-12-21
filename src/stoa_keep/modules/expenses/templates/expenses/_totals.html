@@ -1,0 +1,2 @@
+{# In các tổng (mỗi loại tiền một tổng). Cần biến: totals, zero (0 theo loại tiền của user). #}
+{% for total in totals %}{% if not loop.first %} + {% endif %}<strong>{{ total|money }}</strong>{% else %}<strong>{{ zero|money }}</strong>{% endfor %}

@@ -13,25 +13,23 @@
 </form>
 <p class="muted"><a href="/expenses/categories">Quản lý danh mục</a></p>
 
-<h2>Mới ghi gần đây</h2>
-{% if recent_expenses %}
-<ul class="plain-list">
-  {% for expense in recent_expenses %}
-  <li>
-    <span>
-      <strong>{{ expense_money(expense)|money }}</strong>
-      · {{ category_names[expense.category_id] }}
-      {% if expense.note %}· {{ expense.note }}{% endif %}
-      <span class="muted">· {{ expense.spent_on.strftime("%d/%m") }}</span>
-    </span>
-    <span>
-      <a href="/expenses/{{ expense.id }}/edit">Sửa</a>
-      · <a href="/expenses/{{ expense.id }}/delete">Xóa</a>
-    </span>
-  </li>
+<section class="month-summary">
+  <nav class="month-nav">
+    <a href="/expenses?month={{ summary.previous_month.strftime('%Y-%m') }}" aria-label="Tháng trước">&larr;</a>
+    <h2>Tháng {{ summary.first_day.strftime("%m/%Y") }}</h2>
+    <a href="/expenses?month={{ summary.next_month.strftime('%Y-%m') }}" aria-label="Tháng sau">&rarr;</a>
+  </nav>
+  <p>Tổng tháng: {% with totals=summary.totals %}{% include "expenses/_totals.html" %}{% endwith %}</p>
+
+  {% for day_summary in summary.days %}
+  <h3 class="day-heading">
+    <a href="/expenses/day/{{ day_summary.day.isoformat() }}">{{ day_summary.day.strftime("%d/%m") }}</a>
+    {% if day_summary.day == today %}<span class="muted">(hôm nay)</span>{% endif %}
+    <span class="day-total">{% with totals=day_summary.totals %}{% include "expenses/_totals.html" %}{% endwith %}</span>
+  </h3>
+  {% include "expenses/_expense_rows.html" %}
+  {% else %}
+  <p class="muted">Tháng này chưa có khoản chi nào.</p>
   {% endfor %}
-</ul>
-{% else %}
-<p class="muted">Chưa có khoản chi nào.</p>
-{% endif %}
+</section>
 {% endblock %}

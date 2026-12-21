@@ -132,22 +132,37 @@ def _category_names(session, user_id: int) -> dict[int, str]:
     return {category.id: category.name for category in categories}
 
 
+def _parse_month(month: str | None, today: date) -> date:
+    """`2026-12` thành ngày 1/12/2026. Không có thì lấy tháng của ngày logic hôm nay."""
+    if not month:
+        return today.replace(day=1)
+    try:
+        year_text, month_text = month.split("-")
+        return date(int(year_text), int(month_text), 1)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail="Tháng phải có dạng YYYY-MM") from error
+
+
 def _expenses_page(
     request: Request,
     session,
     user: User,
+    month: date | None = None,
     form: dict | None = None,
     error: str | None = None,
     status: int = 200,
 ):
+    today = logical_today_for(user)
+    month = month or today.replace(day=1)
     return templates.TemplateResponse(
         request,
         "expenses/index.html",
         {
-            "today": logical_today_for(user),
+            "today": today,
             "categories": service.list_categories(session, user.id),
             "category_names": _category_names(session, user.id),
-            "recent_expenses": service.list_recent_expenses(session, user.id),
+            "summary": service.month_summary(session, user.id, month.year, month.month),
+            "zero": Money.zero(user.default_currency),
             "expense_money": service.expense_money,
             "form": form or {},
             "error": error,
@@ -157,8 +172,25 @@ def _expenses_page(
 
 
 @router.get("", response_class=HTMLResponse)
-def expenses_page(request: Request, user: CurrentUser, session: DatabaseSession):
-    return _expenses_page(request, session, user)
+def expenses_page(
+    request: Request, user: CurrentUser, session: DatabaseSession, month: str | None = None
+):
+    """Form ghi nhanh và danh sách khoản chi của một tháng, nhóm theo ngày, có tổng."""
+    return _expenses_page(request, session, user, _parse_month(month, logical_today_for(user)))
+
+
+@router.get("/day/{day}", response_class=HTMLResponse)
+def expenses_day_page(request: Request, day: date, user: CurrentUser, session: DatabaseSession):
+    return templates.TemplateResponse(
+        request,
+        "expenses/day.html",
+        {
+            "summary": service.day_summary(session, user.id, day),
+            "zero": Money.zero(user.default_currency),
+            "category_names": _category_names(session, user.id),
+            "expense_money": service.expense_money,
+        },
+    )
 
 
 @router.post("")
@@ -176,7 +208,7 @@ def create_expense(
         draft = _draft_from_form(user, amount, category_id, note, spent_on)
         service.create_expense(session, user, draft)
     except (ExpenseFormError, service.ExpenseError) as error:
-        return _expenses_page(request, session, user, form, str(error), status=400)
+        return _expenses_page(request, session, user, form=form, error=str(error), status=400)
     # Post/Redirect/Get: tải lại trang không gửi lại form, không ghi trùng khoản chi
     return RedirectResponse("/expenses", status_code=303)
 
