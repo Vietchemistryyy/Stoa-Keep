@@ -4,6 +4,7 @@ Form HTML thường chỉ gửi được GET và POST, nên sửa và ẩn dùng
 (`/rename`, `/archive`). Khi có HTMX (#18) có thể đổi sang PUT, DELETE như system design mục 7.
 """
 
+from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Form, HTTPException, Request
@@ -11,8 +12,10 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import ValidationError
 
 from stoa_keep.core.auth import CurrentUser, DatabaseSession
+from stoa_keep.core.money import Money, MoneyError, format_amount
+from stoa_keep.core.users import User, logical_today_for
 from stoa_keep.modules.expenses import service
-from stoa_keep.modules.expenses.schemas import CategoryInput
+from stoa_keep.modules.expenses.schemas import NOTE_MAX_LENGTH, CategoryInput
 from stoa_keep.modules.expenses.templating import templates
 
 router = APIRouter(prefix="/expenses", tags=["expenses"])
@@ -94,3 +97,174 @@ def _set_archived(session, user_id: int, category_id: int, archived: bool):
     except service.CategoryNotFoundError as error:
         raise HTTPException(status_code=404) from error
     return RedirectResponse("/expenses/categories", status_code=303)
+
+
+# ---------- Khoản chi ----------
+
+
+class ExpenseFormError(ValueError):
+    pass
+
+
+def _draft_from_form(
+    user: User, amount: str, category_id: str, note: str, spent_on: str
+) -> service.ExpenseDraft:
+    """Đổi chữ trong form thành `ExpenseDraft`; lỗi nào cũng thành một câu dễ hiểu."""
+    try:
+        money = Money.parse(amount, user.default_currency)
+    except MoneyError as error:
+        raise ExpenseFormError(
+            "Số tiền không hợp lệ. Ví dụ hợp lệ: 50000, 50.000 hoặc 50k."
+        ) from error
+    if not category_id.isdigit():
+        raise ExpenseFormError("Hãy chọn một danh mục.")
+    if len(note) > NOTE_MAX_LENGTH:
+        raise ExpenseFormError(f"Ghi chú tối đa {NOTE_MAX_LENGTH} ký tự.")
+    try:
+        day = date.fromisoformat(spent_on) if spent_on else None
+    except ValueError as error:
+        raise ExpenseFormError("Ngày không hợp lệ.") from error
+    return service.ExpenseDraft(category_id=int(category_id), amount=money, note=note, spent_on=day)
+
+
+def _category_names(session, user_id: int) -> dict[int, str]:
+    categories = service.list_categories(session, user_id, include_archived=True)
+    return {category.id: category.name for category in categories}
+
+
+def _expenses_page(
+    request: Request,
+    session,
+    user: User,
+    form: dict | None = None,
+    error: str | None = None,
+    status: int = 200,
+):
+    return templates.TemplateResponse(
+        request,
+        "expenses/index.html",
+        {
+            "today": logical_today_for(user),
+            "categories": service.list_categories(session, user.id),
+            "category_names": _category_names(session, user.id),
+            "recent_expenses": service.list_recent_expenses(session, user.id),
+            "expense_money": service.expense_money,
+            "form": form or {},
+            "error": error,
+        },
+        status_code=status,
+    )
+
+
+@router.get("", response_class=HTMLResponse)
+def expenses_page(request: Request, user: CurrentUser, session: DatabaseSession):
+    return _expenses_page(request, session, user)
+
+
+@router.post("")
+def create_expense(
+    request: Request,
+    user: CurrentUser,
+    session: DatabaseSession,
+    amount: Annotated[str, Form()] = "",
+    category_id: Annotated[str, Form()] = "",
+    note: Annotated[str, Form()] = "",
+    spent_on: Annotated[str, Form()] = "",
+):
+    form = {"amount": amount, "category_id": category_id, "note": note, "spent_on": spent_on}
+    try:
+        draft = _draft_from_form(user, amount, category_id, note, spent_on)
+        service.create_expense(session, user, draft)
+    except (ExpenseFormError, service.ExpenseError) as error:
+        return _expenses_page(request, session, user, form, str(error), status=400)
+    # Post/Redirect/Get: tải lại trang không gửi lại form, không ghi trùng khoản chi
+    return RedirectResponse("/expenses", status_code=303)
+
+
+def _get_expense_or_404(session, user_id: int, expense_id: int):
+    try:
+        return service.get_expense(session, user_id, expense_id)
+    except service.ExpenseNotFoundError as error:
+        raise HTTPException(status_code=404) from error
+
+
+def _edit_page(request, session, user, expense, form=None, error=None, status=200):
+    money = service.expense_money(expense)
+    categories = [
+        category
+        for category in service.list_categories(session, user.id, include_archived=True)
+        if not category.is_archived or category.id == expense.category_id
+    ]
+    return templates.TemplateResponse(
+        request,
+        "expenses/edit.html",
+        {
+            "expense": expense,
+            "categories": categories,
+            "form": form
+            or {
+                "amount": format_amount(money),
+                "category_id": str(expense.category_id),
+                "note": expense.note or "",
+                "spent_on": expense.spent_on.isoformat(),
+            },
+            "money": money,
+            "error": error,
+        },
+        status_code=status,
+    )
+
+
+@router.get("/{expense_id}/edit", response_class=HTMLResponse)
+def edit_expense_page(
+    request: Request, expense_id: int, user: CurrentUser, session: DatabaseSession
+):
+    expense = _get_expense_or_404(session, user.id, expense_id)
+    return _edit_page(request, session, user, expense)
+
+
+@router.post("/{expense_id}/edit")
+def update_expense(
+    request: Request,
+    expense_id: int,
+    user: CurrentUser,
+    session: DatabaseSession,
+    amount: Annotated[str, Form()] = "",
+    category_id: Annotated[str, Form()] = "",
+    note: Annotated[str, Form()] = "",
+    spent_on: Annotated[str, Form()] = "",
+):
+    expense = _get_expense_or_404(session, user.id, expense_id)
+    form = {"amount": amount, "category_id": category_id, "note": note, "spent_on": spent_on}
+    try:
+        draft = _draft_from_form(user, amount, category_id, note, spent_on)
+        service.update_expense(session, user.id, expense.id, draft)
+    except (ExpenseFormError, service.ExpenseError) as error:
+        return _edit_page(request, session, user, expense, form, str(error), status=400)
+    return RedirectResponse("/expenses", status_code=303)
+
+
+@router.get("/{expense_id}/delete", response_class=HTMLResponse)
+def delete_expense_page(
+    request: Request, expense_id: int, user: CurrentUser, session: DatabaseSession
+):
+    """Trang xác nhận trước khi xóa (EXP-02). Xóa là xóa hẳn."""
+    expense = _get_expense_or_404(session, user.id, expense_id)
+    return templates.TemplateResponse(
+        request,
+        "expenses/delete.html",
+        {
+            "expense": expense,
+            "money": service.expense_money(expense),
+            "category_name": _category_names(session, user.id).get(expense.category_id, ""),
+        },
+    )
+
+
+@router.post("/{expense_id}/delete")
+def delete_expense(expense_id: int, user: CurrentUser, session: DatabaseSession):
+    try:
+        service.delete_expense(session, user.id, expense_id)
+    except service.ExpenseNotFoundError as error:
+        raise HTTPException(status_code=404) from error
+    return RedirectResponse("/expenses", status_code=303)

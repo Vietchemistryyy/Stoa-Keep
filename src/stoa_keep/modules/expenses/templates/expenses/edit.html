@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Sửa khoản chi - Stoa Keep{% endblock %}
+{% block content %}
+<h1>Sửa khoản chi</h1>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+
+<form method="post" action="/expenses/{{ expense.id }}/edit" class="stacked-form">
+  {% include "expenses/_expense_fields.html" %}
+  <label>Ngày
+    <input type="date" name="spent_on" value="{{ form.spent_on }}" required>
+  </label>
+  <button type="submit">Lưu</button>
+</form>
+<p><a href="/expenses">Quay lại</a> · <a href="/expenses/{{ expense.id }}/delete">Xóa khoản chi này</a></p>
+{% endblock %}

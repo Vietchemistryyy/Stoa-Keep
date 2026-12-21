@@ -1,0 +1,18 @@
+{# Các ô dùng chung cho form ghi mới và form sửa. Cần biến: form, categories. #}
+<label>Số tiền
+  <input name="amount" value="{{ form.amount or '' }}" inputmode="decimal" autocomplete="off"
+         placeholder="50.000 hoặc 50k" required {% if autofocus %}autofocus{% endif %}>
+</label>
+<fieldset class="category-choices">
+  <legend>Danh mục</legend>
+  {% for category in categories %}
+  <label class="chip">
+    <input type="radio" name="category_id" value="{{ category.id }}" required
+           {% if form.category_id == category.id|string or (not form.category_id and loop.first) %}checked{% endif %}>
+    <span>{{ category.name }}</span>
+  </label>
+  {% endfor %}
+</fieldset>
+<label>Ghi chú (không bắt buộc)
+  <input name="note" value="{{ form.note or '' }}" maxlength="500" autocomplete="off">
+</label>

@@ -4,10 +4,14 @@ Quy tắc sở hữu (ADR-0007): mọi hàm nhận `user_id`; mọi truy vấn t
 Bản ghi của user khác được đối xử như không tồn tại (`...NotFoundError`, router trả 404).
 """
 
+from dataclasses import dataclass
+from datetime import date, datetime
+
 from sqlmodel import Session, func, select
 
-from stoa_keep.core.users import User
-from stoa_keep.modules.expenses.models import ExpenseCategory
+from stoa_keep.core.money import Money
+from stoa_keep.core.users import User, logical_today_for
+from stoa_keep.modules.expenses.models import Expense, ExpenseCategory
 
 DEFAULT_CATEGORY_NAMES = [
     "Ăn uống",
@@ -33,6 +37,16 @@ class CategoryNotFoundError(ExpenseError):
 class DuplicateCategoryNameError(ExpenseError):
     def __init__(self, name: str) -> None:
         super().__init__(f"Đã có danh mục tên {name!r}")
+
+
+class CategoryArchivedError(ExpenseError):
+    def __init__(self) -> None:
+        super().__init__("Danh mục này đã ẩn, hãy chọn danh mục khác hoặc hiện lại nó")
+
+
+class ExpenseNotFoundError(ExpenseError):
+    def __init__(self) -> None:
+        super().__init__("Không tìm thấy khoản chi")
 
 
 # ---------- Danh mục ----------
@@ -117,3 +131,98 @@ def set_category_archived(
     session.commit()
     session.refresh(category)
     return category
+
+
+# ---------- Khoản chi ----------
+
+
+@dataclass(frozen=True)
+class ExpenseDraft:
+    """Dữ liệu một khoản chi đã qua kiểm tra định dạng (router dựng từ form)."""
+
+    category_id: int
+    amount: Money
+    note: str | None = None
+    spent_on: date | None = None  # None: dùng ngày logic hôm nay của user
+
+
+def expense_money(expense: Expense) -> Money:
+    return Money(expense.amount_minor, expense.currency)
+
+
+def _usable_category(
+    session: Session, user_id: int, category_id: int, current_category_id: int | None = None
+) -> ExpenseCategory:
+    """Danh mục phải thuộc user và chưa ẩn. Riêng khi sửa, giữ nguyên danh mục cũ đã ẩn vẫn được."""
+    category = get_category(session, user_id, category_id)
+    if category.is_archived and category.id != current_category_id:
+        raise CategoryArchivedError()
+    return category
+
+
+def _clean_note(note: str | None) -> str | None:
+    note = (note or "").strip()
+    return note or None
+
+
+def create_expense(
+    session: Session, user: User, draft: ExpenseDraft, now: datetime | None = None
+) -> Expense:
+    """Ghi một khoản chi. Không chọn ngày thì lấy ngày logic hôm nay (0h30 sáng là hôm trước)."""
+    category = _usable_category(session, user.id, draft.category_id)
+    expense = Expense(
+        user_id=user.id,
+        category_id=category.id,
+        amount_minor=draft.amount.amount_minor,
+        currency=draft.amount.currency,
+        spent_on=draft.spent_on or logical_today_for(user, now),
+        note=_clean_note(draft.note),
+    )
+    session.add(expense)
+    session.commit()
+    session.refresh(expense)
+    return expense
+
+
+def get_expense(session: Session, user_id: int, expense_id: int) -> Expense:
+    expense = session.exec(
+        select(Expense).where(Expense.id == expense_id, Expense.user_id == user_id)
+    ).first()
+    if expense is None:
+        raise ExpenseNotFoundError()
+    return expense
+
+
+def update_expense(session: Session, user_id: int, expense_id: int, draft: ExpenseDraft) -> Expense:
+    """Sửa khoản chi. "Bản sau thắng" là đủ cho dữ liệu ngắn như khoản chi (system design 5.7)."""
+    expense = get_expense(session, user_id, expense_id)
+    category = _usable_category(
+        session, user_id, draft.category_id, current_category_id=expense.category_id
+    )
+    expense.category_id = category.id
+    expense.amount_minor = draft.amount.amount_minor
+    expense.currency = draft.amount.currency
+    if draft.spent_on is not None:
+        expense.spent_on = draft.spent_on
+    expense.note = _clean_note(draft.note)
+    session.add(expense)
+    session.commit()
+    session.refresh(expense)
+    return expense
+
+
+def delete_expense(session: Session, user_id: int, expense_id: int) -> None:
+    """Xóa hẳn (system design 5.8). Hỏi xác nhận là việc của giao diện."""
+    session.delete(get_expense(session, user_id, expense_id))
+    session.commit()
+
+
+def list_recent_expenses(session: Session, user_id: int, limit: int = 20) -> list[Expense]:
+    """Các khoản chi mới ghi gần đây, mới nhất trước."""
+    query = (
+        select(Expense)
+        .where(Expense.user_id == user_id)
+        .order_by(Expense.spent_on.desc(), Expense.id.desc())
+        .limit(limit)
+    )
+    return list(session.exec(query).all())

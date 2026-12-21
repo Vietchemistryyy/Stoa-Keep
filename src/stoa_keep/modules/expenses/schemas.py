@@ -9,3 +9,6 @@ CategoryName = Annotated[str, StringConstraints(strip_whitespace=True, min_lengt
 
 class CategoryInput(BaseModel):
     name: CategoryName
+
+
+NOTE_MAX_LENGTH = 500
