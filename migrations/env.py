@@ -1,7 +1,5 @@
 """Cấu hình Alembic: lấy URL database từ STOA_DATABASE_URL và metadata từ các model SQLModel."""
 
-import importlib
-import pkgutil
 from logging.config import fileConfig
 
 from alembic import context
@@ -18,20 +16,7 @@ if config.config_file_name is not None:
 config.set_main_option("sqlalchemy.url", get_settings().database_url)
 
 
-def import_all_models() -> None:
-    """Import `models.py` của mọi module trong stoa_keep.modules để Alembic thấy các bảng."""
-    for module_info in pkgutil.iter_modules(stoa_keep.modules.__path__):
-        if not module_info.ispkg:
-            continue
-        models_module = f"stoa_keep.modules.{module_info.name}.models"
-        try:
-            importlib.import_module(models_module)
-        except ModuleNotFoundError as error:
-            if error.name != models_module:
-                raise
-
-
-import_all_models()
+stoa_keep.modules.import_all_models()
 target_metadata = SQLModel.metadata
 
 

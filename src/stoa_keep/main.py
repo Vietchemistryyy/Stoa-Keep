@@ -10,8 +10,16 @@ from stoa_keep.web import pages
 from stoa_keep.web.templating import WEB_DIR
 
 
+def register_module_hooks() -> None:
+    """Đăng ký hook của các module vào `core` (ví dụ tạo dữ liệu mặc định khi tạo user).
+
+    Gọi cả khi chạy web lẫn khi chạy lệnh dòng lệnh, để hai đường tạo user cho cùng kết quả.
+    """
+
+
 def create_app() -> FastAPI:
     settings = get_settings()
+    register_module_hooks()
     app = FastAPI(
         title=settings.app_name,
         version=__version__,

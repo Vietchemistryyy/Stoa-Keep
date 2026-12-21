@@ -1,0 +1,60 @@
+"""Lệnh dòng lệnh `stoa-keep`.
+
+- `uv run stoa-keep`: chạy web server.
+- `uv run stoa-keep create-user`: tạo tài khoản. Mật khẩu được hỏi bằng `getpass` (không hiện
+  khi gõ, không lưu vào lịch sử shell), không bao giờ nhận qua tham số dòng lệnh.
+"""
+
+import argparse
+import getpass
+import sys
+
+from sqlmodel import Session
+
+
+def run_server() -> None:
+    import uvicorn
+
+    from stoa_keep.core.config import get_settings
+
+    settings = get_settings()
+    uvicorn.run(
+        "stoa_keep.main:app",
+        host=settings.host,
+        port=settings.port,
+        reload=settings.debug,
+    )
+
+
+def create_user_command() -> int:
+    from stoa_keep.core.db import get_engine
+    from stoa_keep.core.users import UserError, create_user
+    from stoa_keep.main import register_module_hooks
+
+    register_module_hooks()
+    email = input("Email: ").strip()
+    password = getpass.getpass("Mật khẩu: ")
+    if password != getpass.getpass("Nhập lại mật khẩu: "):
+        print("Hai lần nhập mật khẩu không khớp.", file=sys.stderr)
+        return 1
+    with Session(get_engine()) as session:
+        try:
+            user = create_user(session, email, password)
+        except UserError as error:
+            print(f"Không tạo được user: {error}", file=sys.stderr)
+            return 1
+    print(f"Đã tạo user {user.email} (id {user.id}).")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="stoa-keep", description="Stoa Keep")
+    subcommands = parser.add_subparsers(dest="command")
+    subcommands.add_parser("serve", help="chạy web server (mặc định)")
+    subcommands.add_parser("create-user", help="tạo tài khoản, hỏi email và mật khẩu")
+    args = parser.parse_args(argv)
+
+    if args.command == "create-user":
+        return create_user_command()
+    run_server()
+    return 0

@@ -4,15 +4,9 @@ __version__ = "0.1.0"
 
 
 def main() -> None:
-    """Chạy server bằng lệnh `uv run stoa-keep`."""
-    import uvicorn
+    """Điểm vào của lệnh `uv run stoa-keep` (xem `stoa_keep.cli`)."""
+    import sys
 
-    from stoa_keep.core.config import get_settings
+    from stoa_keep.cli import main as cli_main
 
-    settings = get_settings()
-    uvicorn.run(
-        "stoa_keep.main:app",
-        host=settings.host,
-        port=settings.port,
-        reload=settings.debug,
-    )
+    sys.exit(cli_main())

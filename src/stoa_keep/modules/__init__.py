@@ -1,16 +1,21 @@
-"""Các tính năng nghiệp vụ, mỗi tính năng một package con.
+"""Các tính năng nghiệp vụ, mỗi tính năng một package (xem docs/architecture.md)."""
 
-Cấu trúc chuẩn của một module (ví dụ `expenses`):
+import importlib
+import pkgutil
 
-    modules/expenses/
-        __init__.py
-        models.py     # bảng database (SQLModel, table=True)
-        schemas.py    # dữ liệu vào/ra của API (Pydantic), tách khỏi model
-        service.py    # logic nghiệp vụ, không biết gì về HTTP
-        router.py     # route FastAPI, chỉ gọi service
-        templates/    # template riêng của module (tùy chọn)
 
-Quy tắc phụ thuộc: router -> service -> models. Module không import lẫn nhau trực tiếp;
-cần dùng chung thì đưa phần chung vào `core`. Module cần AI thì gọi qua `stoa_keep.ai`.
-Router của module được đăng ký trong `stoa_keep.main.create_app`.
-"""
+def import_all_models() -> None:
+    """Import `models.py` của mọi module để SQLModel.metadata biết đủ các bảng.
+
+    Alembic (migrations/env.py) và test so sánh model với migration cần hàm này.
+    """
+    importlib.import_module("stoa_keep.core.users")
+    for module_info in pkgutil.iter_modules(__path__):
+        if not module_info.ispkg:
+            continue
+        models_module = f"{__name__}.{module_info.name}.models"
+        try:
+            importlib.import_module(models_module)
+        except ModuleNotFoundError as error:
+            if error.name != models_module:
+                raise

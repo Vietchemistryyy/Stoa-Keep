@@ -1,0 +1,158 @@
+"""Tài khoản người dùng: bảng `user` và các thao tác tạo, tìm, xác thực.
+
+Nằm ở `core` vì mọi module đều cần biết "dữ liệu này của ai" (ADR-0007). Mỗi user có múi giờ,
+giờ cắt ngày và loại tiền mặc định riêng; "hôm nay" của một user tính bằng `logical_today_for`.
+"""
+
+import re
+from collections.abc import Callable
+from datetime import date, datetime
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from sqlalchemy import CheckConstraint, String, UniqueConstraint
+from sqlmodel import Field, Session, select
+
+from stoa_keep.core.clock import logical_date, utc_now
+from stoa_keep.core.config import get_settings
+from stoa_keep.core.db import TimestampedModel, id_field
+from stoa_keep.core.money import CURRENCY_DECIMALS
+from stoa_keep.core.passwords import (
+    DUMMY_PASSWORD_HASH,
+    MIN_PASSWORD_LENGTH,
+    hash_password,
+    password_needs_rehash,
+    verify_password,
+)
+
+
+class User(TimestampedModel, table=True):
+    __tablename__ = "user"
+    __table_args__ = (
+        CheckConstraint("day_start_hour BETWEEN 0 AND 23", name="user_day_start_hour_range"),
+        CheckConstraint("email = lower(email)", name="user_email_lowercase"),
+        UniqueConstraint("email", name="user_email_key"),
+    )
+
+    id: int | None = id_field()
+    email: str = Field(nullable=False, max_length=254)
+    password_hash: str = Field(nullable=False)
+    timezone: str = Field(nullable=False, default="Asia/Ho_Chi_Minh")
+    day_start_hour: int = Field(nullable=False, default=4)
+    default_currency: str = Field(nullable=False, default="VND", sa_type=String(3))
+
+
+class UserError(ValueError):
+    """Lỗi dữ liệu khi tạo hoặc sửa user; thông báo viết cho người dùng đọc."""
+
+
+class EmailAlreadyRegisteredError(UserError):
+    pass
+
+
+# ---------- Hook khi tạo user ----------
+# `core` không được import module nghiệp vụ, nhưng module cần tạo dữ liệu mặc định cho user mới
+# (ví dụ danh mục chi tiêu). Cách giải: module tự đăng ký một hàm ở đây lúc app khởi động, `core`
+# chỉ gọi lại các hàm đã đăng ký. Đây là đảo ngược phụ thuộc, cùng ý tưởng với ADR-0009.
+UserCreatedHook = Callable[[Session, "User"], None]
+_user_created_hooks: list[UserCreatedHook] = []
+
+
+def register_user_created_hook(hook: UserCreatedHook) -> None:
+    """Đăng ký hàm chạy sau khi tạo user, trong cùng transaction. Đăng ký trùng thì bỏ qua."""
+    if hook not in _user_created_hooks:
+        _user_created_hooks.append(hook)
+
+
+def clear_user_created_hooks() -> None:
+    """Chỉ dùng trong test."""
+    _user_created_hooks.clear()
+
+
+# ---------- Service ----------
+_EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+def normalize_email(email: str) -> str:
+    return email.strip().lower()
+
+
+def create_user(
+    session: Session,
+    email: str,
+    password: str,
+    *,
+    timezone: str | None = None,
+    day_start_hour: int | None = None,
+    default_currency: str = "VND",
+) -> User:
+    """Tạo user và dữ liệu mặc định của user trong một transaction: lỗi ở đâu thì không tạo gì."""
+    settings = get_settings()
+    email = normalize_email(email)
+    timezone = timezone or settings.timezone
+    day_start_hour = settings.day_start_hour if day_start_hour is None else day_start_hour
+
+    if not _EMAIL_PATTERN.match(email):
+        raise UserError("Email không hợp lệ")
+    if len(password) < MIN_PASSWORD_LENGTH:
+        raise UserError(f"Mật khẩu cần ít nhất {MIN_PASSWORD_LENGTH} ký tự")
+    try:
+        ZoneInfo(timezone)
+    except (ZoneInfoNotFoundError, ValueError) as error:
+        raise UserError(f"Múi giờ không hợp lệ: {timezone!r}") from error
+    if not 0 <= day_start_hour <= 23:
+        raise UserError("Giờ cắt ngày phải từ 0 đến 23")
+    if default_currency not in CURRENCY_DECIMALS:
+        raise UserError(f"Loại tiền chưa hỗ trợ: {default_currency!r}")
+    if get_user_by_email(session, email) is not None:
+        raise EmailAlreadyRegisteredError("Email này đã được đăng ký")
+
+    user = User(
+        email=email,
+        password_hash=hash_password(password),
+        timezone=timezone,
+        day_start_hour=day_start_hour,
+        default_currency=default_currency,
+    )
+    session.add(user)
+    try:
+        session.flush()  # để có user.id cho các hook
+        for hook in _user_created_hooks:
+            hook(session, user)
+        session.commit()
+    except Exception:
+        session.rollback()
+        raise
+    session.refresh(user)
+    return user
+
+
+def get_user(session: Session, user_id: int) -> User | None:
+    return session.get(User, user_id)
+
+
+def get_user_by_email(session: Session, email: str) -> User | None:
+    return session.exec(select(User).where(User.email == normalize_email(email))).first()
+
+
+def authenticate(session: Session, email: str, password: str) -> User | None:
+    """Trả về user nếu email và mật khẩu đúng, ngược lại None.
+
+    Sai email hay sai mật khẩu đều trả None và tốn cùng thời gian, để không lộ email nào tồn tại.
+    """
+    user = get_user_by_email(session, email)
+    if user is None:
+        verify_password(DUMMY_PASSWORD_HASH, password)
+        return None
+    if not verify_password(user.password_hash, password):
+        return None
+    if password_needs_rehash(user.password_hash):
+        user.password_hash = hash_password(password)
+        session.add(user)
+        session.commit()
+        session.refresh(user)
+    return user
+
+
+def logical_today_for(user: User, now: datetime | None = None) -> date:
+    """ "Hôm nay" của user theo múi giờ và giờ cắt ngày của chính họ."""
+    return logical_date(now or utc_now(), user.timezone, user.day_start_hour)
