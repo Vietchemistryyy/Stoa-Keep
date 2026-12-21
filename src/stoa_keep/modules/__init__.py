@@ -10,6 +10,7 @@ def import_all_models() -> None:
     Alembic (migrations/env.py) và test so sánh model với migration cần hàm này.
     """
     importlib.import_module("stoa_keep.core.users")
+    importlib.import_module("stoa_keep.core.sessions")
     for module_info in pkgutil.iter_modules(__path__):
         if not module_info.ispkg:
             continue
