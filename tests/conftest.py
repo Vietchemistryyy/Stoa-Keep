@@ -72,6 +72,9 @@ def password() -> str:
 def make_user(db_session, password):
     """Tạo user nhanh trong test: `make_user("a@example.com")`."""
     from stoa_keep.core.users import create_user
+    from stoa_keep.main import register_module_hooks
+
+    register_module_hooks()  # để user mới có dữ liệu mặc định như khi tạo qua app
 
     def _make_user(email: str = "viet@example.com", **options):
         return create_user(db_session, email, password, **options)

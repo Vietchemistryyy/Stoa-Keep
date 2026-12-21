@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Danh mục chi tiêu - Stoa Keep{% endblock %}
+{% block content %}
+<h1>Danh mục chi tiêu</h1>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+
+<form method="post" action="/expenses/categories" class="inline-form">
+  <label>Thêm danh mục <input name="name" maxlength="50" required></label>
+  <button type="submit">Thêm</button>
+</form>
+
+<ul class="plain-list">
+  {% for category in categories %}
+  <li class="{{ 'archived' if category.is_archived }}">
+    <form method="post" action="/expenses/categories/{{ category.id }}/rename" class="inline-form">
+      <input name="name" value="{{ category.name }}" maxlength="50" required
+             aria-label="Tên danh mục {{ category.name }}">
+      <button type="submit">Đổi tên</button>
+    </form>
+    {% if category.is_archived %}
+    <form method="post" action="/expenses/categories/{{ category.id }}/unarchive">
+      <span class="muted">Đã ẩn</span> <button type="submit" class="link-button">Hiện lại</button>
+    </form>
+    {% else %}
+    <form method="post" action="/expenses/categories/{{ category.id }}/archive">
+      <button type="submit" class="link-button">Ẩn</button>
+    </form>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+<p class="muted">Danh mục không xóa được, chỉ ẩn, để khoản chi cũ vẫn giữ nhãn.</p>
+{% endblock %}

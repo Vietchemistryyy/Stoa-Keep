@@ -31,3 +31,7 @@ button { background: var(--accent); color: #fff; border-color: var(--accent); cu
 .link-button { background: none; border: none; color: var(--accent); padding: 0; text-decoration: underline; }
 .logout-form { display: flex; gap: 0.75rem; align-items: center; margin: 0; }
 .error { color: #9b2c2c; background: #fbeaea; border-radius: 6px; padding: 0.5rem 0.75rem; }
+.inline-form { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: end; margin: 0; }
+.plain-list { list-style: none; padding: 0; display: grid; gap: 0.5rem; }
+.plain-list li { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: space-between; background: var(--card); border: 1px solid #e4ded3; border-radius: 8px; padding: 0.5rem 0.75rem; }
+.plain-list li.archived { opacity: 0.6; }
