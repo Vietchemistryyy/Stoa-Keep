@@ -7,6 +7,8 @@ on:
       - "docs/**"
       - "**.md"
   pull_request:
+    # Mặc định thiếu ready_for_review; thêm vào để CI chạy khi PR nháp chuyển sang sẵn sàng
+    types: [opened, synchronize, reopened, ready_for_review]
     paths-ignore:
       - "docs/**"
       - "**.md"
@@ -20,9 +22,14 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# PR nháp (draft) không chạy CI: đẩy code nhiều lần lúc đang làm không tốn lượt chạy.
+# CI chạy khi bấm "Ready for review". Push vào main luôn chạy.
 jobs:
   test:
+    if: github.event_name == 'push' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
+    # Job treo thì dừng sau 10 phút thay vì chờ tới mặc định 6 tiếng của GitHub
+    timeout-minutes: 10
     # Test chạy với Postgres thật, cùng phiên bản với production
     services:
       postgres:
@@ -57,11 +64,23 @@ jobs:
         run: uv run pytest
 
   docker:
+    if: github.event_name == 'push' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - name: Build image và chạy app + Postgres bằng docker compose
-        run: docker compose up --build --detach --wait --wait-timeout 120
+      - uses: docker/setup-buildx-action@v4
+      - name: Build image, dùng lại các lớp đã build ở lần chạy trước (cache của GitHub Actions)
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          # Trùng tên image mà compose tự đặt cho service app (<tên project>-<tên service>)
+          tags: stoa-keep-app:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Chạy app + Postgres bằng docker compose
+        run: docker compose up --no-build --detach --wait --wait-timeout 120
       - name: Kiểm tra /health
         run: curl --fail --silent --show-error http://127.0.0.1:8000/health
       - name: Log khi lỗi
@@ -72,7 +91,9 @@ jobs:
         run: docker compose down
 
   secret-scan:
+    if: github.event_name == 'push' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
         with:
