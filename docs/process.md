@@ -13,7 +13,9 @@ và diff trước khi merge.
 4. **Review kế hoạch**: chủ dự án duyệt hoặc yêu cầu sửa. Quyết định kiến trúc lớn ghi thành ADR
    trong `docs/adr/`.
 5. **Implement**: nhánh theo quy ước bên dưới, code kèm test, commit theo Conventional Commits.
-6. **PR + CI**: PR theo template. CI phải xanh mới review.
+6. **PR + CI**: PR theo template. CI phải xanh mới review. Đang làm dở thì mở PR ở dạng nháp (draft): CI
+   không chạy cho PR nháp, chỉ chạy khi bấm "Ready for review". Các thay đổi `chore`, `ci`, `docs`,
+   `test` không bắt buộc tách thì gộp chung một PR để giảm số PR và số lượt chạy CI.
 7. **Code review**: chủ dự án xem diff trên GitHub; sửa theo comment cho tới khi được approve.
 8. **Merge**: squash merge, issue tự đóng, môi trường `develop` tự cập nhật.
 9. **Release**: cuối sprint gắn tag rc để lên `staging`; khi staging dùng ổn, gắn tag chính thức
