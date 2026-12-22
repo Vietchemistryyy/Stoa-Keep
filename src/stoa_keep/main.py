@@ -8,7 +8,7 @@ from fastapi.staticfiles import StaticFiles
 
 from stoa_keep import __version__
 from stoa_keep.core import health
-from stoa_keep.core.auth import LoginRequiredError
+from stoa_keep.core.auth import LoginRequiredError, PasswordChangeRequiredError
 from stoa_keep.core.config import get_settings
 from stoa_keep.core.users import register_user_created_hook
 from stoa_keep.modules.expenses import router as expenses_router
@@ -30,6 +30,12 @@ async def redirect_to_login(request: Request, error: LoginRequiredError) -> Redi
     return RedirectResponse(f"/login?next={quote(error.next_path)}", status_code=303)
 
 
+async def redirect_to_password_change(
+    request: Request, error: PasswordChangeRequiredError
+) -> RedirectResponse:
+    return RedirectResponse("/password", status_code=303)
+
+
 def create_app() -> FastAPI:
     settings = get_settings()
     register_module_hooks()
@@ -43,6 +49,7 @@ def create_app() -> FastAPI:
     )
     app.mount("/static", StaticFiles(directory=WEB_DIR / "static"), name="static")
     app.add_exception_handler(LoginRequiredError, redirect_to_login)
+    app.add_exception_handler(PasswordChangeRequiredError, redirect_to_password_change)
     app.include_router(health.router)
     app.include_router(auth.router)
     app.include_router(pages.router)

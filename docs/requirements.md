@@ -25,8 +25,8 @@ tối nhanh hơn, nhẹ hơn, thật hơn không?
 | Vai trò | Mô tả | Giai đoạn |
 |---|---|---|
 | Chủ app | Một người, dùng chủ yếu trên điện thoại buổi tối và trên laptop ban ngày | Từ Sprint 1 |
-| Người dùng khác | Người tự tạo tài khoản khi đăng ký được bật, dữ liệu tách biệt hoàn toàn | Đã đăng ký được; chưa có xác minh email, quên mật khẩu, xóa tài khoản |
-| Admin | Tài khoản được nâng quyền bằng lệnh trên máy chủ, đăng nhập như bình thường. Xem được danh sách tài khoản, không xem được dữ liệu của người khác | Từ Sprint 1 |
+| Người dùng khác | Người tự tạo tài khoản khi đăng ký được bật, dữ liệu tách biệt hoàn toàn | Đã đăng ký và đổi mật khẩu được; quên mật khẩu hoặc muốn xóa tài khoản thì nhờ admin; chưa có xác minh email |
+| Admin | Tài khoản được nâng quyền bằng lệnh trên máy chủ, đăng nhập như bình thường. Quản lý tài khoản và việc đăng ký; không có trang nào cho xem dữ liệu của người khác | Từ Sprint 1 |
 
 Hệ quả thiết kế quan trọng nhất của bảng này: dù chỉ có một user, **mọi dữ liệu nghiệp vụ đều thuộc
 về một user** (xem [ADR-0007](adr/0007-data-ownership-and-identifiers.md)). Thêm cột `user_id` từ đầu
@@ -97,9 +97,10 @@ Mức ưu tiên dùng **MoSCoW**: *Must* (thiếu thì không ra mắt), *Should
 | CORE-03 | "Hôm nay" là **ngày logic**: một ngày kết thúc lúc 4 giờ sáng hôm sau (giờ cắt ngày chỉnh được) | Must |
 | CORE-04 | Xuất toàn bộ dữ liệu của mình ra JSON và CSV | Should |
 | CORE-05 | Giao diện tiếng Việt, dùng tốt trên màn hình điện thoại 360px | Must |
-| CORE-07 | Khách tự tạo tài khoản tại `/signup`; bật tắt bằng `STOA_SIGNUP_ENABLED`, mặc định tắt ở production | Must |
-| CORE-08 | Admin xem danh sách tài khoản tại `/admin`; người khác nhận 404. Chỉ nâng quyền được bằng lệnh `stoa-keep grant-admin`, không làm được trên web | Must |
-| CORE-06 | Xóa tài khoản và toàn bộ dữ liệu | Won't (khi có nhiều user) |
+| CORE-07 | Khách tự tạo tài khoản tại `/signup`; bật tắt bằng `STOA_SIGNUP_ENABLED`, mặc định tắt ở production; admin đã chọn ở `/admin` thì theo lựa chọn đó | Must |
+| CORE-08 | Admin quản lý tài khoản tại `/admin`: đặt lại mật khẩu, khóa, mở khóa, xóa, bật tắt đăng ký, xem thống kê và nhật ký thao tác; người khác nhận 404. Chỉ nâng quyền được bằng lệnh `stoa-keep grant-admin`, không làm được trên web (ADR-0010) | Must |
+| CORE-09 | Người dùng tự đổi mật khẩu tại `/password`; đang dùng mật khẩu tạm thì phải đổi trước khi vào trang khác | Must |
+| CORE-06 | Người dùng tự xóa tài khoản và toàn bộ dữ liệu của mình | Won't (khi có nhiều user) |
 
 ## 4. Yêu cầu phi chức năng
 

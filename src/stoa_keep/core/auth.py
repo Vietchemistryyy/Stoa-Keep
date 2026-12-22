@@ -21,7 +21,13 @@ class LoginRequiredError(Exception):
         self.next_path = next_path
 
 
-def get_current_user(request: Request, session: Annotated[Session, Depends(get_session)]) -> User:
+class PasswordChangeRequiredError(Exception):
+    """User đang dùng mật khẩu tạm, phải đổi xong mới vào được trang khác."""
+
+
+def get_authenticated_user(
+    request: Request, session: Annotated[Session, Depends(get_session)]
+) -> User:
     token = request.cookies.get(SESSION_COOKIE_NAME)
     user = get_user_for_token(session, token) if token else None
     if user is None:
@@ -32,12 +38,22 @@ def get_current_user(request: Request, session: Annotated[Session, Depends(get_s
     return user
 
 
+# Chỉ dùng cho trang đổi mật khẩu; mọi trang khác dùng CurrentUser
+AuthenticatedUser = Annotated[User, Depends(get_authenticated_user)]
+
+
+def get_current_user(user: AuthenticatedUser) -> User:
+    if user.must_change_password:
+        raise PasswordChangeRequiredError
+    return user
+
+
 def get_optional_user(
     request: Request, session: Annotated[Session, Depends(get_session)]
 ) -> User | None:
     """Cho trang mở cho cả khách (trang giới thiệu, đăng nhập, đăng ký): chưa đăng nhập là None."""
     try:
-        return get_current_user(request, session)
+        return get_current_user(get_authenticated_user(request, session))
     except LoginRequiredError:
         return None
 

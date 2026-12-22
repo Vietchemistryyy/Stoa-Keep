@@ -17,14 +17,17 @@
     {% include "_brand.html" %}
     {% if request.state.user %}
     {% set path = request.url.path %}
+    {# Đang dùng mật khẩu tạm thì chưa vào được trang nào, chỉ còn đổi mật khẩu hoặc đăng xuất #}
+    {% if not request.state.user.must_change_password %}
     <nav class="site-nav" aria-label="Điều hướng chính">
       <a href="/" {% if path == "/" %}aria-current="page"{% endif %}>Trang chủ</a>
       <a href="/expenses" {% if path.startswith("/expenses") and path != "/expenses/categories" %}aria-current="page"{% endif %}>Chi tiêu</a>
       <a href="/expenses/categories" {% if path == "/expenses/categories" %}aria-current="page"{% endif %}>Danh mục</a>
       {% if request.state.user.is_admin %}
-      <a href="/admin" {% if path == "/admin" %}aria-current="page"{% endif %}>Quản trị</a>
+      <a href="/admin" {% if path.startswith("/admin") %}aria-current="page"{% endif %}>Quản trị</a>
       {% endif %}
     </nav>
+    {% endif %}
     <form method="post" action="/logout" class="logout-form">
       <span class="account-email">{{ request.state.user.email }}</span>
       <button type="submit" class="link-button">Đăng xuất</button>

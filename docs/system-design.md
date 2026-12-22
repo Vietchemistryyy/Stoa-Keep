@@ -141,6 +141,20 @@ erDiagram
         smallint day_start_hour "giờ cắt ngày logic, mặc định 4"
         char3 default_currency "ISO 4217, mặc định VND"
         boolean is_admin "mặc định false, chỉ đổi bằng lệnh grant-admin"
+        boolean must_change_password "đang dùng mật khẩu tạm"
+        timestamptz locked_at "có giá trị là đang bị khóa"
+        timestamptz last_active_at
+    }
+    site_settings {
+        int id PK "luôn là 1"
+        boolean allows_signup "chưa có dòng nào thì theo STOA_SIGNUP_ENABLED"
+    }
+    admin_action {
+        bigint id PK
+        timestamptz created_at
+        text admin_email "email, không phải khóa ngoại, để còn lại khi tài khoản bị xóa"
+        text action
+        text target_email
     }
     user_session {
         bigint id PK
@@ -574,7 +588,9 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 |---|---|---|
 | core | `GET /login`, `POST /login`, `POST /logout` | Đăng nhập (#17) |
 | core | `GET /signup`, `POST /signup` | Tự tạo tài khoản (CORE-07) |
-| web | `GET /admin` | Danh sách tài khoản, chỉ admin (CORE-08) |
+| core | `GET /password`, `POST /password` | Đổi mật khẩu (CORE-09) |
+| web | `GET /admin`, `POST /admin/signup` | Trang quản trị, bật tắt đăng ký, chỉ admin (CORE-08) |
+| web | `GET`, `POST /admin/accounts/{user_id}/{operation}` | Đặt lại mật khẩu, khóa, mở khóa, xóa tài khoản (CORE-08) |
 | core | `GET /export` | Xuất dữ liệu (CORE-04) |
 | web | `GET /review/{date}` | Trang tổng kết, mặc định ngày logic hôm nay |
 | expenses | `GET /expenses`, `POST /expenses` | Danh sách theo tháng, ghi khoản chi |

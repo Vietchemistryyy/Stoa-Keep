@@ -24,6 +24,7 @@ SECRET_CATEGORY = "danh-muc-bi-mat-cua-B"
 ID_PROVIDERS = {
     "expense_id": lambda victim_data: victim_data["expense"].id,
     "category_id": lambda victim_data: victim_data["category"].id,
+    "user_id": lambda victim_data: victim_data["user"].id,
 }
 
 ID_PARAMETER = re.compile(r"{(\w+_id)}")
@@ -79,6 +80,7 @@ def test_every_id_route_is_covered():
 @pytest.mark.parametrize(("method", "path"), id_routes())
 def test_other_users_records_return_404(method, path, attacker_client, victim_data, db_session):
     url = ID_PARAMETER.sub(lambda match: str(ID_PROVIDERS[match[1]](victim_data)), path)
+    url = url.replace("{operation}", "delete")  # thao tác nặng nhất của trang quản trị
     attacker_category = expenses.list_categories(db_session, attacker_client.user.id)[0]
     # Form hợp lệ, để nếu có 404 thì đó là vì quyền sở hữu, không phải vì dữ liệu sai
     form = {

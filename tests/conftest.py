@@ -85,15 +85,21 @@ def make_user(db_session, password):
 
 @pytest.fixture
 def client(migrated_database):
-    from stoa_keep.core.login_throttle import login_throttle, signup_throttle
+    from stoa_keep.core.login_throttle import (
+        login_throttle,
+        password_check_throttle,
+        signup_throttle,
+    )
     from stoa_keep.main import create_app
 
     login_throttle.clear()
     signup_throttle.clear()
+    password_check_throttle.clear()
     with TestClient(create_app()) as test_client:
         yield test_client
     login_throttle.clear()
     signup_throttle.clear()
+    password_check_throttle.clear()
 
 
 def _log_in(test_client: TestClient, email: str, password: str) -> None:

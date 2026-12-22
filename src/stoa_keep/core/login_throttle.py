@@ -52,3 +52,7 @@ login_throttle = LoginThrottle()
 
 # Đếm mọi lần gửi form đăng ký, kể cả thành công: chặn tạo tài khoản hàng loạt và dò email đã có.
 signup_throttle = LoginThrottle(max_failures=10)
+
+# Đếm lần nhập sai khi đã đăng nhập mà phải gõ lại mật khẩu (đổi mật khẩu, thao tác của admin), theo
+# id của user: người mượn được phiên đang mở cũng không dò được mật khẩu.
+password_check_throttle = LoginThrottle()
