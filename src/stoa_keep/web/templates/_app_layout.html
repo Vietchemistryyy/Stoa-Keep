@@ -1,0 +1,33 @@
+{# Khung cho mọi trang sau khi đăng nhập: phần đầu là cảnh hiên cột chuyển động như trang mở đầu,
+   nội dung nằm trên nền đứng yên để đọc và gõ không bị phân tâm. #}
+{% extends "base.html" %}
+{% block head %}<script src="{{ url_for('static', path='scene-clock.js') }}" defer blocking="render"></script>{% endblock %}
+{% block body_class %}app-page{% endblock %}
+{% block header %}
+  <header class="site-header">
+    {% include "_brand.html" %}
+    {% set path = request.url.path %}
+    {# Đang dùng mật khẩu tạm thì chưa vào được trang nào, chỉ còn đổi mật khẩu hoặc đăng xuất #}
+    {% if not request.state.user.must_change_password %}
+    <nav class="site-nav" aria-label="Điều hướng chính">
+      <a href="/" {% if path == "/" %}aria-current="page"{% endif %}>Trang chủ</a>
+      <a href="/expenses" {% if path.startswith("/expenses") and not path.startswith("/expenses/categories") %}aria-current="page"{% endif %}>Chi tiêu</a>
+      <a href="/expenses/categories" {% if path.startswith("/expenses/categories") %}aria-current="page"{% endif %}>Danh mục</a>
+      {% if request.state.user.is_admin %}
+      <a href="/admin" {% if path.startswith("/admin") %}aria-current="page"{% endif %}>Quản trị</a>
+      {% endif %}
+    </nav>
+    {% endif %}
+    <form method="post" action="/logout" class="logout-form">
+      <span class="account-email">{{ request.state.user.email }}</span>
+      <button type="submit" class="link-button">Đăng xuất</button>
+    </form>
+  </header>
+{% endblock %}
+{% block content %}
+<section class="page-hero scene-moving {% block hero_class %}{% endblock %}">
+  {% include "_stoa_scene.html" %}
+  <div class="page-hero-text">{% block hero %}{% endblock %}</div>
+</section>
+<div class="page-body">{% block page %}{% endblock %}</div>
+{% endblock %}

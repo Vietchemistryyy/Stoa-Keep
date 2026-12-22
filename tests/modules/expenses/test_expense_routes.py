@@ -40,11 +40,11 @@ def test_invalid_amount_keeps_form_and_shows_error(logged_in_client, db_session)
 
 
 def test_every_wrong_field_gets_its_own_message(logged_in_client):
-    response = logged_in_client.post("/expenses", data={"spent_on": "2026-02-31"})
+    response = logged_in_client.post("/expenses", data={"spent_on": "31/02/2026"})
     assert response.status_code == 400
     assert 'id="amount-message">Bạn chưa nhập số tiền.</p>' in response.text
     assert 'id="category-message">Hãy chọn một danh mục.</p>' in response.text
-    assert 'id="spent_on-message">Ngày không hợp lệ.</p>' in response.text
+    assert 'id="spent_on-message">Ngày chưa đúng. Viết theo kiểu 22/12/2026.</p>' in response.text
 
 
 def test_unusable_category_is_reported_under_category(logged_in_client, db_session):
@@ -57,11 +57,12 @@ def test_unusable_category_is_reported_under_category(logged_in_client, db_sessi
 
 def test_edit_expense(logged_in_client, db_session):
     food = first_category(db_session, logged_in_client)
-    add_expense(logged_in_client, food, spent_on="2026-12-01")
+    add_expense(logged_in_client, food, spent_on="1/12/2026")
     expense = service.list_recent_expenses(db_session, logged_in_client.user.id)[0]
 
     form = logged_in_client.get(f"/expenses/{expense.id}/edit")
     assert 'value="50.000"' in form.text
+    assert 'value="01/12/2026"' in form.text
 
     response = logged_in_client.post(
         f"/expenses/{expense.id}/edit",
@@ -69,7 +70,7 @@ def test_edit_expense(logged_in_client, db_session):
             "amount": "60.000",
             "category_id": str(food.id),
             "note": "",
-            "spent_on": "2026-12-02",
+            "spent_on": "02/12/2026",
         },
         follow_redirects=False,
     )

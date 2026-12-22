@@ -1,43 +1,48 @@
-{% extends "base.html" %}
-{% from "_field_message.html" import field_message, form_message, message_attributes %}
-{% block title %}Chi tiêu - Stoa Keep{% endblock %}
-{% block content %}
+{% extends "_app_layout.html" %}
+{% from "_field_message.html" import form_message %}
+{% from "_date_field.html" import date_field %}
+{% block title %}Chi tiêu tháng {{ summary.first_day.strftime("%m/%Y") }} - Stoa Keep{% endblock %}
+{% block hero_class %}is-medium{% endblock %}
+{% block hero %}
+<nav class="month-nav" aria-label="Chọn tháng">
+  <a href="/expenses?month={{ summary.previous_month.strftime('%Y-%m') }}" aria-label="Tháng trước">&larr;</a>
+  <h1>Tháng {{ summary.first_day.strftime("%m/%Y") }}</h1>
+  <a href="/expenses?month={{ summary.next_month.strftime('%Y-%m') }}" aria-label="Tháng sau">&rarr;</a>
+</nav>
+<p class="hero-total">{% with totals=summary.totals %}{% include "expenses/_totals.html" %}{% endwith %}</p>
+<dl class="hero-figures">
+  <div><dt>Hôm nay</dt><dd>{% with totals=today_totals %}{% include "expenses/_totals.html" %}{% endwith %}</dd></div>
+  <div><dt>Cả tháng trước</dt><dd>{% with totals=previous_totals %}{% include "expenses/_totals.html" %}{% endwith %}</dd></div>
+</dl>
+{% endblock %}
+{% block page %}
 <div class="expense-layout">
 <section class="panel entry-panel">
-<h1>Ghi khoản chi</h1>
-
+<h2>Ghi khoản chi</h2>
 <form method="post" action="/expenses" class="stacked-form" data-inline-messages>
   {% with autofocus=true %}{% include "expenses/_expense_fields.html" %}{% endwith %}
-  <div class="field">
-    <label for="spent_on">Ngày</label>
-    <input type="date" id="spent_on" name="spent_on" value="{{ form.spent_on or '' }}" {{ message_attributes("spent_on", errors.spent_on, has_hint=true) }}>
-    {{ field_message("spent_on", errors.spent_on) }}
-    <span id="spent_on-hint" class="hint">Để trống nếu là hôm nay, {{ today.strftime("%d/%m/%Y") }}.</span>
-  </div>
+  {{ date_field("spent_on", "Ngày", form.spent_on or "", today, errors.spent_on) }}
   <button type="submit">Lưu khoản chi</button>
   {{ form_message(errors.form) }}
 </form>
-<p class="muted"><a href="/expenses/categories">Quản lý danh mục</a></p>
 </section>
 
-<section class="month-summary">
-  <nav class="month-nav">
-    <a href="/expenses?month={{ summary.previous_month.strftime('%Y-%m') }}" aria-label="Tháng trước">&larr;</a>
-    <h2>Tháng {{ summary.first_day.strftime("%m/%Y") }}</h2>
-    <a href="/expenses?month={{ summary.next_month.strftime('%Y-%m') }}" aria-label="Tháng sau">&rarr;</a>
-  </nav>
-  <p class="month-total"><span>Tổng tháng</span> {% with totals=summary.totals %}{% include "expenses/_totals.html" %}{% endwith %}</p>
-
+<div class="month-content">
+{% if summary.days %}
+{% include "expenses/_month_statistics.html" %}
+<section class="panel" aria-label="Các khoản chi trong tháng">
   {% for day_summary in summary.days %}
-  <h3 class="day-heading">
-    <a href="/expenses/day/{{ day_summary.day.isoformat() }}">{{ day_summary.day.strftime("%d/%m") }}</a>
-    {% if day_summary.day == today %}<span class="muted">(hôm nay)</span>{% endif %}
+  <h2 class="day-heading">
+    <a href="/expenses/day/{{ day_summary.day.isoformat() }}">{{ "Hôm nay" if day_summary.day == today else day_summary.day|weekday }}, {{ day_summary.day|date }}</a>
     <span class="day-total">{% with totals=day_summary.totals %}{% include "expenses/_totals.html" %}{% endwith %}</span>
-  </h3>
+  </h2>
   {% include "expenses/_expense_rows.html" %}
-  {% else %}
-  <p class="empty-state">Tháng này chưa có khoản chi nào.</p>
   {% endfor %}
 </section>
+{% else %}
+<section class="panel"><p class="empty-state">Tháng này chưa có khoản chi nào.</p></section>
+{% endif %}
 </div>
+</div>
+<script src="{{ url_for('static', path='date-picker.js') }}" defer></script>
 {% endblock %}

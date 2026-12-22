@@ -1,0 +1,32 @@
+{# Biểu đồ của tháng. Số liệu chi tiết nằm ở danh sách bên dưới. Cần biến: statistics, today. #}
+{% if statistics.shares %}
+<section class="panel panel-dark statistics-panel" aria-label="Thống kê tháng">
+  <div>
+    <h2>Từng ngày trong tháng</h2>
+    <ol class="day-chart">
+      {% for bar in statistics.day_bars %}
+      {% set label = "%02d/%02d: "|format(bar.day.day, bar.day.month) ~ bar.total|money %}
+      <li{% if bar.day == today %} class="is-today"{% endif %}>
+        {% if bar.height_percent %}
+        <a href="/expenses/day/{{ bar.day.isoformat() }}" aria-label="{{ label }}" data-label="{{ label }}" style="--height: {{ bar.height_percent }}%"></a>
+        {% endif %}
+        {% if bar.day.day == 1 or bar.day.day % 5 == 0 %}<span aria-hidden="true">{{ bar.day.day }}</span>{% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+  </div>
+  <div>
+    <h2>Theo danh mục</h2>
+    <ul class="category-shares">
+      {% for share in statistics.shares %}
+      <li>
+        <span class="share-name">{{ share.name }}</span>
+        <span class="share-total">{{ share.total|money }}</span>
+        <span class="share-percent">{{ share.percent }}%</span>
+        <span class="share-bar" style="--share: {{ share.percent }}%"></span>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+{% endif %}

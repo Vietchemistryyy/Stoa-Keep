@@ -1,20 +1,17 @@
-{% extends "base.html" %}
-{% from "_field_message.html" import field_message, form_message, message_attributes %}
+{% extends "_app_layout.html" %}
+{% from "_field_message.html" import form_message %}
+{% from "_date_field.html" import date_field %}
 {% block title %}Sửa khoản chi - Stoa Keep{% endblock %}
-{% block content %}
+{% block hero %}<h1>Sửa khoản chi</h1>{% endblock %}
+{% block page %}
 <section class="panel narrow">
-<h1>Sửa khoản chi</h1>
-
 <form method="post" action="/expenses/{{ expense.id }}/edit" class="stacked-form" data-inline-messages>
   {% include "expenses/_expense_fields.html" %}
-  <div class="field">
-    <label for="spent_on">Ngày</label>
-    <input type="date" id="spent_on" name="spent_on" value="{{ form.spent_on }}" required {{ message_attributes("spent_on", errors.spent_on) }}>
-    {{ field_message("spent_on", errors.spent_on) }}
-  </div>
+  {{ date_field("spent_on", "Ngày", form.spent_on, today, errors.spent_on, required=true) }}
   <button type="submit">Lưu thay đổi</button>
   {{ form_message(errors.form) }}
 </form>
-<p><a href="/expenses">Quay lại</a> · <a href="/expenses/{{ expense.id }}/delete">Xóa khoản chi này</a></p>
+<p class="panel-links"><a href="/expenses">Quay lại</a><a href="/expenses/{{ expense.id }}/delete">Xóa khoản chi này</a></p>
 </section>
+<script src="{{ url_for('static', path='date-picker.js') }}" defer></script>
 {% endblock %}

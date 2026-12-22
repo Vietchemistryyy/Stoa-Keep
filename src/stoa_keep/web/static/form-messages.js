@@ -16,15 +16,6 @@ function focusFirstProblem(form) {
   (field?.matches("fieldset") ? field.querySelector("input") : field)?.focus();
 }
 
-// Ngày gõ dở được trình duyệt gửi đi như ô trống, nên phải chặn ở đây chứ máy chủ không biết được
-function hasUnreadableDate(form) {
-  const field = [...form.elements].find((element) => element.validity?.badInput);
-  if (!field) return false;
-  showMessage(form, form.querySelector(`#${field.id}-message`), "Ngày chưa đủ hoặc không có thật.");
-  field.focus();
-  return true;
-}
-
 async function submitInPlace(form) {
   const response = await fetch(form.action, {
     method: "POST",
@@ -53,7 +44,7 @@ for (const form of document.querySelectorAll("form[data-inline-messages]")) {
   });
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
-    if (form.ariaBusy === "true" || hasUnreadableDate(form)) return;
+    if (form.ariaBusy === "true") return;
     form.ariaBusy = "true";
     try {
       await submitInPlace(form);

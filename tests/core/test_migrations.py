@@ -1,6 +1,7 @@
 from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
+from sqlalchemy import text
 from sqlmodel import SQLModel
 
 from stoa_keep.core.db import get_engine
@@ -19,3 +20,33 @@ def test_models_match_migrations(migrated_database):
     with get_engine().connect() as connection:
         differences = compare_metadata(MigrationContext.configure(connection), SQLModel.metadata)
     assert differences == []
+
+
+def test_existing_categories_are_split_into_builtin_and_own(
+    alembic_config, migrated_database, make_user, db_session
+):
+    """User đã ẩn "Khác" thì được hiện lại; đã đổi tên thì giữ tên cũ và có thêm "Khác" mới."""
+    hidden = make_user("hidden@example.com").id
+    renamed = make_user("renamed@example.com").id
+    db_session.close()
+    command.downgrade(alembic_config, "0007")
+    with get_engine().begin() as connection:
+        rename = "UPDATE expense_category SET {} WHERE name = 'Khác' AND user_id = :user_id"
+        connection.execute(text(rename.format("is_archived = true")), {"user_id": hidden})
+        connection.execute(text(rename.format("name = 'Linh tinh'")), {"user_id": renamed})
+        connection.execute(text("UPDATE expense_category SET name = 'Xe' WHERE name = 'Đi lại'"))
+    command.upgrade(alembic_config, "head")
+
+    with get_engine().connect() as connection:
+        rows = connection.execute(
+            text("SELECT user_id, name, is_archived FROM expense_category WHERE is_fallback")
+        ).all()
+        own_names = set(
+            connection.execute(
+                text("SELECT name FROM expense_category WHERE NOT is_builtin")
+            ).scalars()
+        )
+    assert sorted((row[0], row[1], bool(row[2])) for row in rows) == sorted(
+        [(hidden, "Khác", False), (renamed, "Khác", False)]
+    )
+    assert own_names == {"Linh tinh", "Xe"}

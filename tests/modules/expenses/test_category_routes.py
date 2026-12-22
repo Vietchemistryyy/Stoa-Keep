@@ -19,7 +19,7 @@ def test_add_rename_archive_category(logged_in_client, db_session):
     assert response.status_code == 200
     assert "Cà phê" in response.text
 
-    coffee = service.list_categories(db_session, user_id)[-1]
+    coffee = service.list_categories(db_session, user_id)[-2]  # đứng ngay trước "Khác"
     logged_in_client.post(f"/expenses/categories/{coffee.id}/rename", data={"name": "Trà sữa"})
     logged_in_client.post(f"/expenses/categories/{coffee.id}/archive")
     db_session.expire_all()
@@ -42,12 +42,12 @@ def test_invalid_or_duplicate_name_shows_error(logged_in_client):
 
 
 def test_rename_error_stays_with_its_category(logged_in_client, db_session):
-    transport = service.list_categories(db_session, logged_in_client.user.id)[1]
+    coffee = service.create_category(db_session, logged_in_client.user.id, "Cà phê")
     response = logged_in_client.post(
-        f"/expenses/categories/{transport.id}/rename", data={"name": "Ăn uống"}
+        f"/expenses/categories/{coffee.id}/rename", data={"name": "Ăn uống"}
     )
     assert response.status_code == 400
-    assert f'id="category-{transport.id}-message">Đã có danh mục tên' in response.text
+    assert f'id="category-{coffee.id}-message">Đã có danh mục tên' in response.text
     assert response.text.count('aria-invalid="true"') == 1
 
 
@@ -55,3 +55,53 @@ def test_unknown_category_returns_404(logged_in_client):
     assert logged_in_client.post("/expenses/categories/999999/archive").status_code == 404
     response = logged_in_client.post("/expenses/categories/999999/rename", data={"name": "X"})
     assert response.status_code == 404
+
+
+def test_deleting_used_category_offers_hiding_or_choosing_where_expenses_go(
+    logged_in_client, db_session
+):
+    user = logged_in_client.user
+    food = service.list_categories(db_session, user.id)[0]
+    coffee = service.create_category(db_session, user.id, "Cà phê")
+    logged_in_client.post("/expenses", data={"amount": "50k", "category_id": str(coffee.id)})
+    url = f"/expenses/categories/{coffee.id}/delete"
+
+    page = logged_in_client.get(url)
+    assert "Danh mục này đang có 1 khoản chi." in page.text
+    assert f'action="/expenses/categories/{coffee.id}/archive"' in page.text
+    assert "selected>Khác</option>" in page.text
+
+    missing_choice = logged_in_client.post(url)
+    assert missing_choice.status_code == 400
+    assert "Hãy chọn danh mục sẽ nhận các khoản chi này." in missing_choice.text
+
+    response = logged_in_client.post(
+        url, data={"replacement_id": str(food.id)}, follow_redirects=False
+    )
+    assert response.status_code == 303
+    db_session.expire_all()
+    [expense] = service.list_recent_expenses(db_session, user.id)
+    assert expense.category_id == food.id
+
+
+def test_empty_category_is_deleted_after_simple_confirmation(logged_in_client, db_session):
+    coffee = service.create_category(db_session, logged_in_client.user.id, "Cà phê")
+    url = f"/expenses/categories/{coffee.id}/delete"
+    assert "chưa có khoản chi nào" in logged_in_client.get(url).text
+    assert "Cà phê" not in logged_in_client.post(url).text
+
+
+def test_builtin_categories_can_only_be_hidden(logged_in_client, db_session):
+    categories = service.list_categories(db_session, logged_in_client.user.id)
+    food, fallback = categories[0], categories[-1]
+    page = logged_in_client.get("/expenses/categories").text
+    assert f"/expenses/categories/{food.id}/archive" in page
+    assert f"/expenses/categories/{food.id}/rename" not in page
+    assert f"/expenses/categories/{food.id}/delete" not in page
+    assert f"/expenses/categories/{fallback.id}/" not in page
+
+    # Server cũng chặn, không chỉ giấu nút trên trang
+    for path in (f"{food.id}/rename", f"{food.id}/delete", f"{fallback.id}/archive"):
+        response = logged_in_client.post(f"/expenses/categories/{path}", data={"name": "Tên mới"})
+        assert response.status_code == 400
+    assert logged_in_client.get(f"/expenses/categories/{food.id}/delete").status_code == 400

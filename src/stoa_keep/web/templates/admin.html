@@ -1,8 +1,7 @@
-{% extends "base.html" %}
+{% extends "_app_layout.html" %}
 {% block title %}Quản trị - Stoa Keep{% endblock %}
-{% block content %}
-<h1>Quản trị</h1>
-
+{% block hero %}<h1>Quản trị</h1>{% endblock %}
+{% block page %}
 <dl class="statistics">
   <div class="panel"><dt>Tài khoản</dt><dd>{{ statistics.total }}</dd></div>
   <div class="panel"><dt>Hoạt động trong 7 ngày qua</dt><dd>{{ statistics.active_last_7_days }}</dd></div>
@@ -21,6 +20,7 @@
   </form>
 </section>
 
+<section class="panel">
 <h2>Danh sách tài khoản</h2>
 <ul class="plain-list">
   {% for account in accounts %}
@@ -31,8 +31,8 @@
       {% if account.locked_at %}<span class="badge">Đã khóa</span>{% endif %}
       {% if account.must_change_password %}<span class="badge">Chờ đổi mật khẩu</span>{% endif %}
       <div class="hint">
-        Tạo ngày {{ local_time(account.created_at).strftime("%d/%m/%Y") }},
-        {% if account.last_active_at %}hoạt động gần nhất {{ local_time(account.last_active_at).strftime("%d/%m/%Y") }}{% else %}chưa ghi nhận hoạt động{% endif %}
+        Tạo ngày {{ local_time(account.created_at)|date }},
+        {% if account.last_active_at %}hoạt động gần nhất {{ local_time(account.last_active_at)|date }}{% else %}chưa ghi nhận hoạt động{% endif %}
       </div>
     </div>
     <span class="row-actions">
@@ -52,7 +52,9 @@
   {% endfor %}
 </ul>
 <p class="muted">Chi tiêu và nhật ký của mỗi người không hiện ở đây.</p>
+</section>
 
+<section class="panel">
 <h2>Thao tác gần đây</h2>
 {% if actions %}
 {% set action_names = {
@@ -67,11 +69,12 @@
   {% for action in actions %}
   <li>
     <span class="account-label">{{ action.admin_email }} đã {{ action_names[action.action] }}{% if action.target_email %} {{ action.target_email }}{% endif %}</span>
-    <span class="hint">{{ local_time(action.created_at).strftime("%H:%M %d/%m/%Y") }}</span>
+    <span class="hint">{{ local_time(action.created_at)|time_and_date }}</span>
   </li>
   {% endfor %}
 </ul>
 {% else %}
 <p class="empty-state">Chưa có thao tác nào.</p>
 {% endif %}
+</section>
 {% endblock %}

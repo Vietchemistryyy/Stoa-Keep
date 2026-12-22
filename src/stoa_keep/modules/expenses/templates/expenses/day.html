@@ -1,12 +1,16 @@
-{% extends "base.html" %}
-{% block title %}Chi tiêu ngày {{ summary.day.strftime("%d/%m/%Y") }} - Stoa Keep{% endblock %}
-{% block content %}
-<h1>Chi tiêu ngày {{ summary.day.strftime("%d/%m/%Y") }}</h1>
-<p class="month-total"><span>Tổng ngày</span> {% with totals=summary.totals %}{% include "expenses/_totals.html" %}{% endwith %}</p>
+{% extends "_app_layout.html" %}
+{% block title %}Chi tiêu ngày {{ summary.day|date }} - Stoa Keep{% endblock %}
+{% block hero %}
+<h1 class="day-title">{{ summary.day|weekday }}, {{ summary.day|date }}</h1>
+<p class="hero-total">{% with totals=summary.totals %}{% include "expenses/_totals.html" %}{% endwith %}</p>
+{% endblock %}
+{% block page %}
+<section class="panel">
 {% if summary.expenses %}
 {% with day_summary=summary %}{% include "expenses/_expense_rows.html" %}{% endwith %}
 {% else %}
 <p class="empty-state">Ngày này chưa có khoản chi nào.</p>
 {% endif %}
 <p><a href="/expenses?month={{ summary.day.strftime('%Y-%m') }}">Xem cả tháng</a></p>
+</section>
 {% endblock %}

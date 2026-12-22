@@ -169,6 +169,8 @@ erDiagram
         text name "UNIQUE theo user"
         smallint sort_order
         boolean is_archived
+        boolean is_builtin "có sẵn, không đổi tên hay xóa được"
+        boolean is_fallback "danh mục Khác, một cho mỗi user"
     }
     expense {
         bigint id PK
@@ -229,8 +231,12 @@ Các cột `created_at`, `updated_at` có ở mọi bảng nhưng không vẽ đ
 - `amount_minor` là số nguyên theo đơn vị nhỏ nhất của loại tiền (xem [ADR-0005](adr/0005-money-storage.md)).
 - `spent_on` là `date`, không phải `timestamptz`: người dùng nghĩ "tôi tiêu 50 nghìn hôm thứ Ba",
   không nghĩ "lúc 14:32:07 UTC".
-- `category_id` dùng `on delete restrict`: không xóa được danh mục còn khoản chi, chỉ ẩn (`is_archived`).
-  Như vậy thống kê tháng cũ không bị mất nhãn.
+- `category_id` dùng `on delete restrict`: database không cho xóa danh mục còn khoản chi. Giao diện gợi ý
+  ẩn (`is_archived`) để thống kê tháng cũ giữ nguyên tên; muốn xóa hẳn thì người dùng chọn danh mục khác
+  để nhận các khoản chi, service chuyển rồi xóa trong cùng một transaction.
+- Danh mục có sẵn (`is_builtin`) không đổi tên hay xóa được, chỉ ẩn được; service kiểm tra điều này. Mỗi
+  user có đúng một danh mục `is_fallback` tên "Khác" (unique index một phần): luôn ở cuối, không ẩn được,
+  nên luôn còn nơi để chuyển khoản chi tới.
 - Index `(user_id, spent_on)` phục vụ cả xem theo ngày, theo tháng (lọc khoảng ngày) và tổng kết ngày.
 
 **`reflection_entry`**
@@ -595,7 +601,7 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 | web | `GET /review/{date}` | Trang tổng kết, mặc định ngày logic hôm nay |
 | expenses | `GET /expenses`, `POST /expenses` | Danh sách theo tháng, ghi khoản chi |
 | expenses | `GET /expenses/{id}/edit`, `PUT /expenses/{id}`, `DELETE /expenses/{id}` | Sửa, xóa |
-| expenses | `GET /expenses/categories`, `POST /expenses/categories`, `PUT /expenses/categories/{id}` | Quản lý danh mục |
+| expenses | `GET /expenses/categories`, `POST /expenses/categories`, `PUT /expenses/categories/{id}`, `GET`, `POST /expenses/categories/{id}/delete` | Quản lý danh mục |
 | expenses | `GET /expenses/stats?month=` | Thống kê (EXP-05) |
 | expenses | `GET /expenses/partials/daily-summary?date=` | Mục trên trang tổng kết |
 | reflection | `GET /reflection/{date}`, `PUT /reflection/{date}` | Xem, lưu bài |

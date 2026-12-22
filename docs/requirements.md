@@ -46,7 +46,7 @@ Mức ưu tiên dùng **MoSCoW**: *Must* (thiếu thì không ra mắt), *Should
 |---|---|---|
 | EXP-01 | Ghi một khoản chi trong dưới 10 giây trên điện thoại: số tiền, danh mục, ghi chú (tùy chọn); ngày mặc định là "hôm nay" theo ngày logic (xem `CORE-03`) | Must |
 | EXP-02 | Sửa, xóa khoản chi; xóa phải xác nhận | Must |
-| EXP-03 | Danh mục do người dùng tự quản lý (thêm, đổi tên, ẩn); có sẵn bộ danh mục mặc định khi tạo user | Must |
+| EXP-03 | Có sẵn bộ danh mục khi tạo user: không đổi tên hay xóa được, chỉ ẩn được với riêng mình; "Khác" luôn ở cuối và không ẩn được. Người dùng thêm danh mục riêng, đổi tên, ẩn và xóa được danh mục mình thêm. Xóa danh mục còn khoản chi thì phải chọn danh mục nhận chúng; khoản chi không bao giờ bị xóa theo | Must |
 | EXP-04 | Danh sách khoản chi theo ngày và theo tháng, có tổng | Must |
 | EXP-05 | Thống kê tháng theo danh mục (tổng và tỷ lệ), so sánh với tháng trước | Should |
 | EXP-06 | Ngân sách tháng cho từng danh mục, cảnh báo khi vượt 80% và 100% | Could |

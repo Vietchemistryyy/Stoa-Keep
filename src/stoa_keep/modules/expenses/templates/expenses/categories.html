@@ -1,40 +1,59 @@
-{% extends "base.html" %}
+{% extends "_app_layout.html" %}
 {% from "_field_message.html" import field_message, form_message, message_attributes %}
 {% block title %}Danh mục chi tiêu - Stoa Keep{% endblock %}
-{% block content %}
-<h1>Danh mục chi tiêu</h1>
-
+{% block hero %}<h1>Danh mục chi tiêu</h1>{% endblock %}
+{% block page %}
+<div class="expense-layout">
+<section class="panel">
 {% set new_name_error = error if not renamed_id else none %}
 <form method="post" action="/expenses/categories" class="inline-form" data-inline-messages>
-  <label>Thêm danh mục <input name="name" value="{{ typed_name if new_name_error else '' }}" maxlength="50" required {{ message_attributes("new-category", new_name_error) }}></label>
+  <label>Thêm danh mục <input name="name" value="{{ typed_name if new_name_error else '' }}" maxlength="50" autocomplete="off" required {{ message_attributes("new-category", new_name_error) }}></label>
   <button type="submit">Thêm</button>
   {{ field_message("new-category", new_name_error) }}
   {{ form_message(none) }}
 </form>
+<p class="muted">Danh mục bạn thêm thì đổi tên và xóa được. Danh mục có sẵn chỉ ẩn được. Ẩn rồi thì khoản chi cũ vẫn giữ nguyên.</p>
+</section>
 
-<ul class="plain-list">
+<section class="panel" aria-label="Các danh mục">
+<ul class="plain-list category-list">
   {% for category in categories %}
-  <li class="{{ 'archived' if category.is_archived }}">
+  {% set expense_count = expense_counts.get(category.id, 0) %}
+  <li{% if category.is_archived %} class="archived"{% endif %}>
+    <div class="category-label">
+      <span class="category-name">{{ category.name }}</span>
+      {% if category.is_archived %}<span class="badge">Đã ẩn</span>{% endif %}
+      <span class="hint">{{ "Có sẵn, " if category.is_builtin else "Bạn thêm, " }}{{ expense_count ~ " khoản chi" if expense_count else "chưa có khoản chi" }}</span>
+    </div>
+    {% if category.is_fallback %}
+    <span class="hint">Luôn ở cuối danh sách</span>
+    {% endif %}
+    {% if not category.is_builtin %}
     {% set field_id = "category-" ~ category.id %}
     {% set rename_error = error if renamed_id == category.id else none %}
-    <form method="post" action="/expenses/categories/{{ category.id }}/rename" class="inline-form" data-inline-messages>
-      <input name="name" value="{{ typed_name if rename_error else category.name }}" maxlength="50" required
-             aria-label="Tên danh mục {{ category.name }}" {{ message_attributes(field_id, rename_error) }}>
-      <button type="submit">Đổi tên</button>
-      {{ field_message(field_id, rename_error) }}
-      {{ form_message(none) }}
+    <details class="rename" name="rename"{% if rename_error %} open{% endif %}>
+      <summary><span class="when-closed">Đổi tên</span><span class="when-open">Thôi</span></summary>
+      <form method="post" action="/expenses/categories/{{ category.id }}/rename" class="inline-form" data-inline-messages>
+        <input name="name" value="{{ typed_name if rename_error else category.name }}" maxlength="50" autocomplete="off" required
+               aria-label="Tên mới của {{ category.name }}" {{ message_attributes(field_id, rename_error) }}>
+        <button type="submit">Lưu</button>
+        {{ field_message(field_id, rename_error) }}
+        {{ form_message(none) }}
+      </form>
+    </details>
+    {% endif %}
+    {% if not category.is_fallback %}
+    <form method="post" action="/expenses/categories/{{ category.id }}/{{ 'unarchive' if category.is_archived else 'archive' }}">
+      <button type="submit" class="link-button">{{ "Hiện lại" if category.is_archived else "Ẩn" }}</button>
     </form>
-    {% if category.is_archived %}
-    <form method="post" action="/expenses/categories/{{ category.id }}/unarchive">
-      <span class="muted">Đã ẩn</span> <button type="submit" class="link-button">Hiện lại</button>
-    </form>
-    {% else %}
-    <form method="post" action="/expenses/categories/{{ category.id }}/archive">
-      <button type="submit" class="link-button">Ẩn</button>
-    </form>
+    {% endif %}
+    {% if not category.is_builtin %}
+    <a href="/expenses/categories/{{ category.id }}/delete">Xóa</a>
     {% endif %}
   </li>
   {% endfor %}
 </ul>
-<p class="muted">Danh mục đã ẩn sẽ không hiện khi ghi khoản chi mới. Các khoản chi cũ vẫn giữ nguyên danh mục.</p>
+</section>
+</div>
+<script src="{{ url_for('static', path='category-rename.js') }}" defer></script>
 {% endblock %}

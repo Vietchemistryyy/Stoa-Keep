@@ -2,11 +2,9 @@
 
 from pathlib import Path
 
-from fastapi.templating import Jinja2Templates
-
 from stoa_keep.core.money import format_amount, format_money
-from stoa_keep.web.templating import WEB_DIR
+from stoa_keep.web.templating import create_templates
 
-templates = Jinja2Templates(directory=[Path(__file__).parent / "templates", WEB_DIR / "templates"])
+templates = create_templates(Path(__file__).parent / "templates")
 templates.env.filters["money"] = format_money
 templates.env.filters["amount"] = format_amount

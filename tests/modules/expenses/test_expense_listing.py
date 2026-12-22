@@ -108,7 +108,9 @@ def test_month_page_shows_day_groups_and_totals(logged_in_client, db_session):
     assert page.status_code == 200
     assert "Tháng 12/2026" in page.text
     assert "75.000 ₫" in page.text
-    assert "10.000 ₫" not in page.text
+    # Khoản tháng 11 chỉ góp vào con số "Cả tháng trước", không nằm trong danh sách
+    assert page.text.count("10.000 ₫") == 1
+    assert "Thứ Tư, 16/12/2026" in page.text
     assert 'href="/expenses?month=2026-11"' in page.text
     assert 'href="/expenses?month=2027-01"' in page.text
 
@@ -134,3 +136,38 @@ def test_day_page(logged_in_client, db_session):
     assert "Chi tiêu ngày 16/12/2026" in page.text
     assert "50.000 ₫" in page.text
     assert logged_in_client.get("/expenses/day/2026-12-32").status_code == 422
+
+
+# ---------- Thống kê tháng ----------
+
+
+def test_month_statistics_by_category_and_day(db_session, user):
+    categories = service.list_categories(db_session, user.id)
+    food, transport, fallback = categories[0], categories[1], categories[-1]
+    spend(db_session, user, food, "20.000", date(2026, 12, 1))
+    spend(db_session, user, transport, "30.000", date(2026, 12, 1))
+    spend(db_session, user, fallback, "50.000", date(2026, 12, 31))
+    spend(db_session, user, food, "9,99", date(2026, 12, 2), currency="USD")
+
+    statistics = service.month_statistics(
+        service.month_summary(db_session, user.id, 2026, 12), categories, "VND"
+    )
+    # Nhiều nhất trước, nhưng "Khác" vẫn ở cuối dù lớn nhất
+    assert [(share.name, share.percent) for share in statistics.shares] == [
+        ("Đi lại", 30),
+        ("Ăn uống", 20),
+        ("Khác", 50),
+    ]
+    assert len(statistics.day_bars) == 31
+    assert statistics.day_bars[0].height_percent == 100
+    assert statistics.day_bars[1].total == Money(0, "VND")
+
+
+def test_month_statistics_of_empty_month(db_session, user):
+    statistics = service.month_statistics(
+        service.month_summary(db_session, user.id, 2027, 2),
+        service.list_categories(db_session, user.id),
+        "VND",
+    )
+    assert statistics.shares == []
+    assert [bar.height_percent for bar in statistics.day_bars] == [0] * 28
