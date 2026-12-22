@@ -1,0 +1,7 @@
+{# Hoa tuyết, cánh hoa, đèn trời... bay trong cảnh. Vị trí, cỡ và nhịp rải đều nhưng cố định để trang nào
+   cũng như nhau. Kiểu bay (rơi hay bay lên) nằm trong biến --particle-motion của chủ đề. #}
+{% if scene_theme %}
+<div class="particles" aria-hidden="true">
+  {% for number in range(24) %}<svg class="particle" viewBox="0 0 20 20" style="--x: {{ (number * 37 + 9) % 100 }}; --rest: {{ (number * 23 + 6) % 78 }}; --size: {{ 0.6 + (number * 7 % 10) / 14 }}; --delay: {{ number * 53 % 24 }}"><use href="#theme-particle{{ '-alt' if number is odd }}"/></svg>{% endfor %}
+</div>
+{% endif %}

@@ -1,0 +1,52 @@
+/* Phần dùng chung của các chủ đề cảnh nền, rồi tới từng chủ đề.
+   Mỗi chủ đề chỉ đặt lại biến màu và thêm vài chi tiết. Ba nhóm biến:
+   - trong .app-page: các trang sau khi đăng nhập, luôn là nền sáng dịu với chữ sẫm;
+   - trong .stoa-scene: trang mở đầu và đăng nhập, luôn là cảnh trầm với chữ sáng;
+   - --particle-motion: kiểu bay của hoa tuyết, cánh hoa... (particle-fall hoặc particle-rise). */
+.scene-art { position: absolute; width: 0; height: 0; }
+.particles { position: absolute; inset: 0; overflow: hidden; container-type: size; pointer-events: none; }
+.particle { position: absolute; top: 0; left: calc(var(--x) * 1%); width: calc(var(--particle-size, 14px) * var(--size)); height: calc(var(--particle-size, 14px) * var(--size)); overflow: visible; opacity: var(--particle-opacity, 0.85); transform: translateY(calc(var(--rest) * 1cqh)); animation: var(--particle-motion, particle-fall) calc(17s + var(--size) * 9s) linear calc(var(--delay) * -1s) infinite; }
+@keyframes particle-fall { 0% { transform: translate(0, -30px); } 25% { transform: translate(18px, 25cqh) rotate(80deg); } 50% { transform: translate(-6px, 50cqh) rotate(170deg); } 75% { transform: translate(16px, 75cqh) rotate(260deg); } 100% { transform: translate(-10px, calc(100cqh + 30px)) rotate(350deg); } }
+@keyframes particle-rise { 0% { opacity: 0; transform: translate(0, 100cqh); } 12%, 80% { opacity: var(--particle-opacity, 0.85); } 50% { transform: translate(22px, 48cqh); } 100% { opacity: 0; transform: translate(-8px, -40px); } }
+/* Dây trang trí mắc từ tim cột này sang tim cột kia, ngay dưới xà */
+.hangings { position: absolute; inset: 26px 18px auto; display: grid; grid-template-columns: repeat(3, 1fr); padding-inline: calc(var(--column-width) / 2); }
+.is-tall .hangings { top: 38px; }
+.hangings svg { display: block; width: 100%; aspect-ratio: 140 / 60; overflow: visible; }
+.lights-odd, .lights-even { fill: var(--light, #f3cf7a); animation: light-twinkle 2.6s ease-in-out infinite alternate; }
+.lights-even { animation-delay: -2.6s; }
+@keyframes light-twinkle { from { opacity: 0.35; } to { opacity: 1; } }
+[data-theme] :is(.stoa-scene .leaves) { display: none; }
+@media (max-width: 620px) {
+  .hangings { inset: 18px 8px auto; }
+  .is-tall .hangings { top: 26px; }
+  .page-hero:not(.is-tall) .hangings { grid-template-columns: 1fr; }
+  .page-hero:not(.is-tall) .hangings svg:nth-child(n + 2) { display: none; }
+  .particle:nth-child(n + 13) { display: none; }
+  /* Hàng cột phủ gần hết cảnh, hình trang trí lùi lại để biểu đồ dễ đọc */
+  .has-colonnade .theme-ground { opacity: 0.5; }
+}
+
+/* Giáng sinh */
+[data-theme="christmas"] { --snow: #f4f5f1; --fir: #3c6a56; --light: #f6cf72; --particle-size: 15px; }
+[data-theme="christmas"] .app-page {
+  --page: #e3d5bb; --surface: #f5eddd; --field: #fdf9ef; --muted: #59543f; --line: #cfc0a0;
+  --accent: #2f5d4a; --accent-strong: #234a3a; --accent-soft: #c6d3c5; --notice: #8a2f33;
+  --scene-sky: linear-gradient(#9fb6c3, #c8d0cf 48%, #e8d0b8 88%);
+  --scene-sun: #f9e7c6; --scene-cloud: #e8e8e2; --scene-hill-far: #c6d1d2; --scene-hill-near: #dde3e0;
+  --step-1: #c9b592; --step-2: #d3c2a2; --step-3: #dccdb0; --step-edge: #f4f5f1;
+}
+[data-theme="christmas"] .stoa-scene {
+  --dusk-1: #22344a; --dusk-2: #55657c; --dusk-3: #a9857f; --dusk-4: #e0b78c;
+  --day-1: #5f8098; --day-2: #9db1ba; --day-3: #dcd6c8; --night-1: #0f1a2a; --night-2: #1f3249; --night-3: #44586c;
+  --land-far: #8c9ea8; --land-near: #a9b6ba; --land-front: #7d8f98; --stone-edge: #e8edec; --stone-edge-width: 5;
+}
+[data-theme="christmas"] .landing-page { --earth: #1f3340; }
+/* Hình đưa vào bằng <use> không thấy được thẻ html bên ngoài, nên bộ chọn không kèm [data-theme] */
+.snow { fill: var(--snow); }
+.fir { fill: var(--fir); }
+[data-theme="christmas"] .cypress { display: none; }
+/* Tuyết đọng trên đầu cột, trên xà và mép bậc thềm */
+[data-theme="christmas"] :is(.column, .stone-colonnade)::before, [data-theme="christmas"] .hero-steps { --drift: radial-gradient(ellipse at 50% 0, var(--snow) 66%, transparent 69%); }
+[data-theme="christmas"] .column::before { content: ""; display: block; height: 13px; background: linear-gradient(var(--snow), var(--snow)) top / 100% 5px no-repeat, var(--drift) 0 3px / 25% 9px repeat-x; }
+[data-theme="christmas"] .stone-colonnade::before { border-color: var(--snow); background: var(--drift) 0 0 / 34px 9px repeat-x, linear-gradient(var(--scene-stone) 45%, var(--scene-stone-shade) 45% 52%, var(--scene-stone) 52%); }
+[data-theme="christmas"] .hero-steps::before { content: ""; position: absolute; inset: 0 0 auto; height: 9px; background: var(--drift) 0 0 / 46px 9px repeat-x; }

@@ -32,6 +32,7 @@
   {% block hero_columns %}
   <div class="stone-colonnade" aria-hidden="true">
     {% for number in [1, 2, 3, 4] %}<span class="column scene-column-{{ number }}"></span>{% endfor %}
+    {% if scene_theme %}<div class="hangings">{% for gap in range(3) %}<svg viewBox="0 0 140 60"><use href="#theme-hanging"/></svg>{% endfor %}</div>{% endif %}
   </div>
   {% endblock %}
 </section>

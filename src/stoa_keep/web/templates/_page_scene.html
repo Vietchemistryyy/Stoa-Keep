@@ -4,10 +4,13 @@
   <svg viewBox="0 0 1366 600" preserveAspectRatio="xMidYMax slice">
     <defs><radialGradient id="page-sun-glow"><stop offset="0" style="stop-color: var(--scene-sun)" stop-opacity=".85"/><stop offset="1" style="stop-color: var(--scene-sun)" stop-opacity="0"/></radialGradient></defs>
     <g class="page-sun"><circle cx="600" cy="440" r="260" fill="url(#page-sun-glow)"/><circle cx="600" cy="440" r="46" class="scene-sun"/></g>
+    <use href="#theme-sky"/>
     <g class="page-clouds scene-cloud"><path d="M690 210q34-24 74-6 46-26 88 4 40 0 50 16H660q8-14 30-14zM300 380q26-18 56-4 36-20 66 4 32 0 38 12H276q6-12 24-12zM-480 250q34-24 74-6 46-26 88 4 40 0 50 16h-242q8-14 30-14zM-890 370q26-18 56-4 36-20 66 4 32 0 38 12h-184q6-12 24-12zM1080 400q26-18 56-4 36-20 66 4 32 0 38 12h-184q6-12 24-12z"/></g>
     <path class="scene-hill-far" d="M0 514Q210 430 450 508T900 490T1366 470V600H0z"/>
     <path class="scene-hill-near" d="M0 570Q300 510 640 566T1366 544V600H0z"/>
     <g class="scene-tree"><path class="cypress" d="M560 566q-16-44 0-92 16 48 0 92z"/><path class="cypress" d="M592 568q-12-32 0-66 12 34 0 66z"/><path class="cypress" d="M36 560q-14-40 0-82 14 42 0 82z"/></g>
+    <use class="theme-ground" href="#theme-ground"/>
   </svg>
+  {% include "_scene_particles.html" %}
 </div>
 <div class="hero-steps" aria-hidden="true"></div>

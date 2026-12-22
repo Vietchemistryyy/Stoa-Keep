@@ -137,6 +137,7 @@ cite { font-style: italic; }
 .scene-layer { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* --unit là một đơn vị của viewBox 1280x800 sau khi "slice", để cột khớp với các lớp SVG */
 .scene-column { --unit: max(100cqw / 1280, 100cqh / 800); position: absolute; bottom: calc(118 * var(--unit)); left: calc(100cqw + (var(--column-x) - 1290) * var(--unit)); width: calc(80 * var(--unit)); height: calc(446 * var(--unit)); }
+.stone-edge { fill: var(--stone-edge, #ecd3a0); stroke: var(--stone-edge, #ecd3a0); stroke-width: var(--stone-edge-width, 0); stroke-linejoin: round; opacity: 0.65; }
 .is-centered .scene-column { left: calc(50cqw + (var(--column-x) - 650) * var(--unit)); }
 .landing-hero::after, .auth-layout::after { content: ""; position: absolute; inset: 0; z-index: -1; }
 .landing-hero::after { background: linear-gradient(90deg, rgb(24 34 33 / 78%), rgb(24 34 33 / 55%) 45%, rgb(24 34 33 / 0%) 78%); }
@@ -261,7 +262,7 @@ cite { font-style: italic; }
 .hero-date { margin: 0 0 0.75rem; font-size: 1.15rem; }
 .hero-lead { margin: 0.35rem 0 0; font-size: 1.1rem; }
 .page-scene { position: absolute; inset: 0 0 var(--steps); z-index: -1; }
-.page-scene svg { display: block; width: 100%; height: 100%; }
+.page-scene > svg { display: block; width: 100%; height: 100%; }
 .scene-sun { fill: var(--scene-sun); }
 .scene-cloud { fill: var(--scene-cloud); opacity: 0.8; }
 .scene-hill-far { fill: var(--scene-hill-far); }
@@ -341,7 +342,7 @@ a.module-card:hover { color: var(--ink); transform: translateY(-3px); }
 .is-waiting .category-icon { margin-bottom: 0.5rem; background: color-mix(in oklab, var(--surface) 55%, transparent); color: var(--muted); }
 .colonnade .is-waiting .column { --stone: var(--scene-stone); height: 12px; }
 @keyframes column-rise { from { transform: scaleY(0); } }
-.column-amount { margin: 0.3rem 0 0.4rem; font-size: 0.9rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.column-amount { margin: 0.3rem 0 0.4rem; padding: 0 0.35rem; border-radius: 999px; background: color-mix(in oklab, var(--surface) 55%, transparent); font-size: 0.9rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* Tên danh mục khắc trên mặt bậc thềm đầu tiên */
 .column-name { position: absolute; top: 100%; width: 100%; padding-top: 0.55rem; overflow: hidden; font-size: 0.82rem; font-weight: 600; line-height: 1.3; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
 
