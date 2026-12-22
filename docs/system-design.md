@@ -418,6 +418,7 @@ mục chi tiêu là ngoại lệ: dùng `is_archived` vì nó còn được kho�
 
 Khoản chi được xóa ngay, kèm nút "Hoàn tác" thay cho hộp xác nhận. Dữ liệu vẫn bị xóa hẳn: trang giữ nội
 dung khoản vừa xóa và gửi lại qua `POST /expenses/restore`, nên khoản khôi phục có `id` mới.
+`created_at` thì giữ nguyên, nhờ đó máy chủ nhận ra yêu cầu gửi lặp và không tạo thêm bản nữa.
 
 ### 5.9. Kiểm tra dữ liệu ở đâu
 

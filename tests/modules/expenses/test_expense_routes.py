@@ -139,6 +139,9 @@ def test_undo_brings_back_deleted_expense_even_in_hidden_category(logged_in_clie
 
     response = logged_in_client.post("/expenses/restore", data=undo_data, follow_redirects=False)
     assert response.status_code == 303
+    # Bấm hai lần hay gửi lại vì mất mạng vẫn chỉ có một khoản
+    response = logged_in_client.post("/expenses/restore", data=undo_data, follow_redirects=False)
+    assert response.status_code == 303
     [restored] = service.list_recent_expenses(db_session, user_id)
     assert restored.amount_minor == 45_000
     assert restored.category_id == food.id
@@ -154,6 +157,7 @@ def test_undo_rejects_wrong_data_and_other_users_category(logged_in_client, db_s
         "currency": "VND",
         "category_id": str(food.id),
         "spent_on": "01/12/2026",
+        "created_at": "2026-12-01T05:00:00+00:00",
     }
     for change in (
         {"amount": "abc"},
@@ -162,4 +166,18 @@ def test_undo_rejects_wrong_data_and_other_users_category(logged_in_client, db_s
         {"category_id": str(other_food.id)},
     ):
         assert logged_in_client.post("/expenses/restore", data=valid | change).status_code == 400
+    assert service.list_recent_expenses(db_session, logged_in_client.user.id) == []
+
+
+def test_undo_without_valid_created_at_is_rejected(logged_in_client, db_session):
+    food = first_category(db_session, logged_in_client)
+    data = {
+        "amount": "45.000",
+        "currency": "VND",
+        "category_id": str(food.id),
+        "spent_on": "01/12/2026",
+    }
+    for created_at in ({}, {"created_at": "hôm qua"}):
+        response = logged_in_client.post("/expenses/restore", data=data | created_at)
+        assert response.status_code == 422
     assert service.list_recent_expenses(db_session, logged_in_client.user.id) == []

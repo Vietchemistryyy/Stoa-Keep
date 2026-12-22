@@ -91,16 +91,19 @@ async function deleteWithUndo(link) {
   const message = link.dataset.deletedMessage;
   await fetchPage(link.href, { method: "POST" });
   await refreshLiveRegions();
-  showNotice(message, async () => {
+  // Gửi lại nhiều lần cũng chỉ khôi phục một khoản, nên lỗi thì cho bấm lại
+  const undo = async (event) => {
+    event.target.disabled = true;
     try {
       await fetchPage("/expenses/restore", { method: "POST", body: new URLSearchParams(deletedExpense) });
       highlight(await refreshLiveRegions());
       showNotice("Đã khôi phục khoản chi.");
     } catch (error) {
       console.error("Không hoàn tác được", error);
-      showNotice("Chưa khôi phục được. Hãy thử lại hoặc ghi lại khoản chi này.");
+      showNotice("Chưa khôi phục được. Hãy thử lại.", undo);
     }
-  });
+  };
+  showNotice(message, undo);
   document.querySelector("[data-notice] button").focus(); // dòng vừa xóa đã mất, đưa con trỏ tới "Hoàn tác"
 }
 

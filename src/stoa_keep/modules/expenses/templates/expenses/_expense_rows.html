@@ -15,7 +15,7 @@
       <a href="/expenses/{{ expense.id }}/edit" data-opens-in-row aria-label="Sửa {{ category_name }} {{ amount|money }}">Sửa</a>
       <a href="/expenses/{{ expense.id }}/delete" aria-label="Xóa {{ category_name }} {{ amount|money }}"
          data-deleted-message="Đã xóa {{ category_name }}, {{ amount|money }}."
-         data-undo='{{ {"amount": amount|amount, "currency": amount.currency, "category_id": expense.category_id, "note": expense.note or "", "spent_on": expense.spent_on|date}|tojson }}'>Xóa</a>
+         data-undo='{{ {"amount": amount|amount, "currency": amount.currency, "category_id": expense.category_id, "note": expense.note or "", "spent_on": expense.spent_on|date, "created_at": expense.created_at.isoformat()}|tojson }}'>Xóa</a>
     </span>
   </li>
   {% endfor %}

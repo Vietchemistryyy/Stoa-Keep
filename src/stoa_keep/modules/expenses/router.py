@@ -5,7 +5,7 @@ Form HTML thường chỉ gửi được GET và POST, nên sửa và ẩn dùng
 các trang này để mở ngay tại chỗ.
 """
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Form, HTTPException, Request
@@ -13,6 +13,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from pydantic import ValidationError
 
 from stoa_keep.core.auth import CurrentUser, DatabaseSession
+from stoa_keep.core.clock import as_utc
 from stoa_keep.core.money import Money, MoneyError, format_amount
 from stoa_keep.core.users import User, logical_today_for
 from stoa_keep.core.vietnamese_dates import format_date, parse_date
@@ -332,12 +333,14 @@ def restore_expense(
     currency: Annotated[str, Form()],
     category_id: Annotated[str, Form()],
     spent_on: Annotated[str, Form()],
+    created_at: Annotated[datetime, Form()],
     note: Annotated[str, Form()] = "",
 ):
     """Hoàn tác việc xóa: trang gửi lại đúng những gì khoản chi vừa xóa đang có."""
     form = {"amount": amount, "category_id": category_id, "note": note, "spent_on": spent_on}
     try:
-        service.restore_expense(session, user, _draft_from_form(currency, form))
+        draft = _draft_from_form(currency, form)
+        service.restore_expense(session, user, draft, as_utc(created_at))
     except (ExpenseFormError, service.ExpenseError) as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
     return RedirectResponse("/expenses", status_code=303)

@@ -11,6 +11,7 @@ from datetime import date, datetime, timedelta
 
 from sqlmodel import Session, func, select, update
 
+from stoa_keep.core.clock import utc_now
 from stoa_keep.core.home_cards import HomeCard
 from stoa_keep.core.money import Money, format_money, sum_money
 from stoa_keep.core.users import User, logical_today_for
@@ -252,12 +253,22 @@ def create_expense(
     return _add_expense(session, user, category, draft, now)
 
 
-def restore_expense(session: Session, user: User, draft: ExpenseDraft) -> Expense:
+def restore_expense(
+    session: Session, user: User, draft: ExpenseDraft, created_at: datetime
+) -> Expense:
     """Ghi lại khoản chi vừa xóa khi người dùng bấm "Hoàn tác".
 
-    Khác với ghi mới: danh mục đã ẩn vẫn được, vì khoản chi cũ vốn thuộc danh mục đó.
+    Khác với ghi mới: danh mục đã ẩn vẫn được, vì khoản chi cũ vốn thuộc danh mục đó. `created_at`
+    là lúc ghi khoản chi gốc: đã có khoản chi mang đúng thời điểm này nghĩa là đã hoàn tác rồi, nên
+    yêu cầu gửi lặp không tạo thêm bản nữa.
     """
-    return _add_expense(session, user, get_category(session, user.id, draft.category_id), draft)
+    category = get_category(session, user.id, draft.category_id)
+    # Khóa dòng danh mục để hai yêu cầu gửi cùng lúc phải lần lượt kiểm tra
+    session.refresh(category, with_for_update=True)
+    restored = session.exec(
+        select(Expense).where(Expense.user_id == user.id, Expense.created_at == created_at)
+    ).first()
+    return restored or _add_expense(session, user, category, draft, created_at=created_at)
 
 
 def _add_expense(
@@ -266,6 +277,7 @@ def _add_expense(
     category: ExpenseCategory,
     draft: ExpenseDraft,
     now: datetime | None = None,
+    created_at: datetime | None = None,
 ) -> Expense:
     expense = Expense(
         user_id=user.id,
@@ -274,6 +286,7 @@ def _add_expense(
         currency=draft.amount.currency,
         spent_on=draft.spent_on or logical_today_for(user, now),
         note=_clean_note(draft.note),
+        created_at=created_at or utc_now(),
     )
     session.add(expense)
     session.commit()
