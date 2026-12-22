@@ -1,10 +1,10 @@
-{# Khung cho trang đăng nhập và đăng ký: cảnh hiên cột phủ cả trang, form nằm trên một tấm đá. #}
+{# Khung cho trang đăng nhập và đăng ký: cảnh hiên cột phủ cả trang, form ở chính giữa hai hàng cột. #}
 {% extends "base.html" %}
 {% block body_class %}auth-page{% endblock %}
 {% block main_class %}auth-layout scene-moving{% endblock %}
 {% block header %}{% endblock %}
 {% block content %}
-{% include "_stoa_scene.html" %}
+{% with scene_centered = true %}{% include "_stoa_scene.html" %}{% endwith %}
 {% include "_brand.html" %}
 <section class="auth-card">
   {% block form %}{% endblock %}
