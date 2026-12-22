@@ -126,7 +126,8 @@ Stoa-Keep/
 ├── .gitignore              # Danh sách file không bao giờ được commit
 ├── .pre-commit-config.yaml # Kiểm tra chạy trước mỗi commit
 ├── SECURITY.md             # Quy tắc bảo mật
-└── CLAUDE.md               # Hướng dẫn cho Claude khi code tiếp trong repo
+├── AGENTS.md               # Quy tắc làm việc cho mọi coding agent
+└── CLAUDE.md               # Import AGENTS.md để Claude Code đọc cùng bộ quy tắc
 ```
 
 ## App hoạt động thế nào
