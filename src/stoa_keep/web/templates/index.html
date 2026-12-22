@@ -3,7 +3,7 @@
 {% block content %}
 <section class="home-hero">
   {% include "_stoa_scene.html" %}
-  <p class="date">{{ weekday }}, {{ today.strftime("%d/%m/%Y") }}</p>
+  <p class="date">{{ weekday }}, ngày {{ today.strftime("%d/%m/%Y") }}</p>
   <h1>Hôm nay của bạn thế nào?</h1>
   <a href="/expenses" class="button button-glow">Ghi khoản chi</a>
 </section>
@@ -11,20 +11,20 @@
 <section class="modules" aria-label="Các phần của ứng dụng">
   <a href="/expenses" class="card card-link">
     <h2>Chi tiêu</h2>
-    <p>Ghi lại tiền đã tiêu, xem tổng theo ngày và theo tháng.</p>
+    <p>Ghi khoản chi, xem tổng theo ngày và theo tháng.</p>
   </a>
   <article class="card card-upcoming">
     <h2>Suy ngẫm <span class="badge">Sắp có</span></h2>
-    <p>Nhật ký cuối ngày với ba câu hỏi của Seneca.</p>
+    <p>Nhật ký cuối ngày với ba câu hỏi gợi mở.</p>
   </article>
   <article class="card card-upcoming">
     <h2>Lịch trình <span class="badge">Sắp có</span></h2>
-    <p>Kế hoạch và việc cần làm cho ngày mai.</p>
+    <p>Việc cần làm và kế hoạch cho ngày mai.</p>
   </article>
 </section>
 
 <figure class="closing-quote">
-  <blockquote>Hôm nay ngươi đã chữa được tật xấu nào? Đã cưỡng lại thói hư nào? Ngươi tốt hơn ở điểm nào?</blockquote>
-  <figcaption>Câu Sextius tự hỏi mình mỗi tối, theo Seneca, <cite>Về cơn giận, III.36</cite></figcaption>
+  <blockquote>Hôm nay mình đã sửa được tật xấu nào? Đã cưỡng lại được thói hư nào? Đã tốt hơn ở điểm nào?</blockquote>
+  <figcaption>Ba câu Sextius tự hỏi trước khi ngủ, theo lời Seneca kể trong cuốn <cite>Bàn về cơn giận</cite></figcaption>
 </figure>
 {% endblock %}

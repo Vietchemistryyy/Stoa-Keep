@@ -77,7 +77,7 @@ def test_delete_needs_confirmation_page_then_post(logged_in_client, db_session):
 
     confirm = logged_in_client.get(f"/expenses/{expense.id}/delete")
     assert confirm.status_code == 200
-    assert "Xóa khoản chi?" in confirm.text
+    assert "Xóa khoản chi này?" in confirm.text
     # Mở trang xác nhận chưa xóa gì
     assert service.list_recent_expenses(db_session, logged_in_client.user.id)
 

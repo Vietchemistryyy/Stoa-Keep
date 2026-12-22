@@ -27,6 +27,14 @@ def home(request: Request, user: OptionalUser) -> HTMLResponse:
         "index.html",
         {
             "today": today,
-            "weekday": "Chủ Nhật" if today.weekday() == 6 else f"Thứ {today.weekday() + 2}",
+            "weekday": (
+                "Thứ Hai",
+                "Thứ Ba",
+                "Thứ Tư",
+                "Thứ Năm",
+                "Thứ Sáu",
+                "Thứ Bảy",
+                "Chủ Nhật",
+            )[today.weekday()],
         },
     )

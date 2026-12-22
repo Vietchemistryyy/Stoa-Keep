@@ -6,7 +6,7 @@ def test_visitor_sees_opening_page_with_quotes(client):
     assert response.status_code == 200
     for quote in OPENING_QUOTES:
         assert quote.text in response.text
-        assert quote.source in response.text
+        assert quote.work in response.text
     assert 'href="/signup"' in response.text
     assert 'href="/login"' in response.text
 

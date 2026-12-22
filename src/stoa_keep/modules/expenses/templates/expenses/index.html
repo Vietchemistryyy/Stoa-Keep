@@ -8,10 +8,11 @@
 
 <form method="post" action="/expenses" class="stacked-form">
   {% with autofocus=true %}{% include "expenses/_expense_fields.html" %}{% endwith %}
-  <label>Ngày (để trống là hôm nay, {{ today.strftime("%d/%m/%Y") }})
+  <label>Ngày
     <input type="date" name="spent_on" value="{{ form.spent_on or '' }}">
+    <span class="hint">Để trống nếu là hôm nay, {{ today.strftime("%d/%m/%Y") }}.</span>
   </label>
-  <button type="submit">Ghi</button>
+  <button type="submit">Lưu khoản chi</button>
 </form>
 <p class="muted"><a href="/expenses/categories">Quản lý danh mục</a></p>
 </section>

@@ -1,17 +1,13 @@
-{# Khung hai cột cho trang đăng nhập và đăng ký: hình bên trái, form bên phải. #}
+{# Khung cho trang đăng nhập và đăng ký: cảnh hiên cột phủ cả trang, form nằm trên một tấm đá. #}
 {% extends "base.html" %}
 {% block body_class %}auth-page{% endblock %}
-{% block main_class %}auth-layout{% endblock %}
+{% block main_class %}auth-layout scene-moving{% endblock %}
 {% block header %}{% endblock %}
 {% block content %}
-<div class="auth-scene">
-  {% include "_stoa_scene.html" %}
-  <a href="/" class="brand"><img src="{{ url_for('static', path='icon.svg') }}" alt="" width="28" height="28">Stoa Keep</a>
-  <p class="auth-tagline">Mỗi tối, xem lại ngày của mình.</p>
-</div>
-<section class="auth-panel">
-  <div class="auth-form">
-    {% block form %}{% endblock %}
-  </div>
+{% include "_stoa_scene.html" %}
+{% include "_brand.html" %}
+<section class="auth-card">
+  {% block form %}{% endblock %}
 </section>
+<script src="{{ url_for('static', path='password-visibility.js') }}" defer></script>
 {% endblock %}
