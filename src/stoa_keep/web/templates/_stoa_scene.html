@@ -1,7 +1,9 @@
 {# Hiên cột (stoa) nhìn ra đồi. Mặc định đứng yên lúc hoàng hôn; thêm class "scene-moving" ở phần tử
    cha để một ngày trôi qua: nắng tắt, trăng sao lên, rồi trời lại sáng. Chỉ để trang trí.
-   Đặt `scene_centered` thành true thì cột đứng đều hai bên, mặt trời ở giữa. #}
-<svg class="stoa-scene" viewBox="0 0 1280 800" preserveAspectRatio="{{ 'xMidYMax' if scene_centered else 'xMaxYMax' }} slice" aria-hidden="true" focusable="false">
+   Đặt `scene_centered` thành true thì cột đứng đều hai bên, mặt trời ở giữa.
+   Mỗi cây cột là một phần tử riêng để trình duyệt cho nó trượt sang chỗ mới khi chuyển trang. #}
+<div class="stoa-scene{% if scene_centered %} is-centered{% endif %}" aria-hidden="true">
+<svg class="scene-layer scene-backdrop" viewBox="0 0 1280 800" preserveAspectRatio="{{ 'xMidYMax' if scene_centered else 'xMaxYMax' }} slice">
   <defs>
     <linearGradient id="sky-dusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f4347"/><stop offset=".42" stop-color="#6d6a5f"/><stop offset=".68" stop-color="#b98058"/><stop offset=".85" stop-color="#e3b677"/></linearGradient>
     <linearGradient id="sky-day" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f7376"/><stop offset=".5" stop-color="#8fa497"/><stop offset=".85" stop-color="#e2d5ab"/></linearGradient>
@@ -29,20 +31,26 @@
   <g fill="#3d4a38"><path class="cypress" d="M90 655q-22 -60 0 -120q22 60 0 120z"/><path class="cypress" d="M135 650q-18 -45 0 -90q18 45 0 90z"/><path class="cypress" d="M420 650q-20 -52 0 -105q20 52 0 105z"/><path class="cypress" d="M560 640q-16 -40 0 -80q16 40 0 80z"/><path class="cypress" d="M600 640q-22 -62 0 -125q22 62 0 125z"/></g>
   <path d="M0 690Q240 630 520 680T1280 660V800H0z" fill="#55603f"/>
   <g class="birds" fill="none" stroke="#2c332c" stroke-width="2.5" stroke-linecap="round"><path d="M0 330q8 -9 15 0q7 -9 15 0M44 308q7 -8 13 0q6 -8 13 0M58 348q7 -8 13 0q6 -8 13 0"/></g>
+</svg>
+<svg class="scene-layer scene-temple" viewBox="0 0 1280 800" preserveAspectRatio="{{ 'xMidYMax' if scene_centered else 'xMaxYMax' }} slice">
   {% if scene_centered %}
   <path d="M40 190h1200v46H40zM20 172h1240v18H20z" fill="url(#stone)"/>
   <path d="M20 172h1240v3H20z" fill="#ecd3a0" opacity=".7"/>
-  <use href="#column" x="110"/><use href="#column" x="270"/><use href="#column" x="950"/><use href="#column" x="1110"/>
   <path d="M40 682h1200v26H40zM10 708h1260v28H10zM-600 736h2480v64H-600z" fill="url(#stone)"/>
   <path d="M40 682h1200v3H40zM10 708h1260v3H10zM-600 736h2480v3H-600z" fill="#ecd3a0" opacity=".55"/>
   {% else %}
   <path d="M660 190h620v46H660zM640 172h640v18H640z" fill="url(#stone)"/>
   <path d="M640 172h640v3H640z" fill="#ecd3a0" opacity=".7"/>
-  <use href="#column" x="700"/><use href="#column" x="840"/><use href="#column" x="980"/><use href="#column" x="1120"/>
   <path d="M660 682h620v26H660zM630 708h650v28H630zM600 736h680v64H600z" fill="url(#stone)"/>
   <path d="M660 682h620v3H660zM630 708h650v3H630zM600 736h680v3H600z" fill="#ecd3a0" opacity=".55"/>
   <path d="M0 740Q300 715 600 745V800H0z" fill="#36412f"/>
   {% endif %}
+</svg>
+{% for column_x in ([110, 270, 950, 1110] if scene_centered else [700, 840, 980, 1120]) %}
+<svg class="scene-column scene-column-{{ loop.index }}" style="--column-x: {{ column_x }}" viewBox="-10 236 80 446"><use href="#column"/></svg>
+{% endfor %}
+<svg class="scene-layer scene-front" viewBox="0 0 1280 800" preserveAspectRatio="{{ 'xMidYMax' if scene_centered else 'xMaxYMax' }} slice">
   <rect class="night-shade" width="1280" height="800" fill="#0e181b"/>
   <g class="leaves" fill="#a9b07a"><g class="leaf leaf-1"><path d="M0 0q9 -9 22 -2q-10 9 -22 2z"/></g><g class="leaf leaf-2"><path d="M0 0q9 -9 22 -2q-10 9 -22 2z"/></g><g class="leaf leaf-3"><path d="M0 0q9 -9 22 -2q-10 9 -22 2z"/></g><g class="leaf leaf-4"><path d="M0 0q9 -9 22 -2q-10 9 -22 2z"/></g><g class="leaf leaf-5"><path d="M0 0q9 -9 22 -2q-10 9 -22 2z"/></g></g>
 </svg>
+</div>

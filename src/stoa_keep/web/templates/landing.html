@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Stoa Keep - Nhìn lại một ngày đã qua{% endblock %}
+{% block head %}<script src="{{ url_for('static', path='scene-clock.js') }}" defer blocking="render"></script>{% endblock %}
 {% block body_class %}landing-page{% endblock %}
 {% block main_class %}landing{% endblock %}
 {% block header %}
@@ -30,15 +31,15 @@
 <section class="landing-features" aria-label="Tính năng">
   <article>
     <h2>Chi tiêu</h2>
-    <p>Tiêu gì ghi nấy, chỉ mất vài giây. Cuối tháng nhìn lại là biết tiền đã đi đâu.</p>
+    <p>Tiêu gì ghi nấy, chỉ mất vài giây.</p>
   </article>
   <article>
     <h2>Suy ngẫm <span class="badge">Sắp có</span></h2>
-    <p>Viết vài dòng trước khi ngủ: hôm nay làm được gì, còn dở điều gì, mai muốn thay đổi gì.</p>
+    <p>Nghĩ gì viết nấy, nhẹ đầu dễ ngủ.</p>
   </article>
   <article>
     <h2>Lịch trình <span class="badge">Sắp có</span></h2>
-    <p>Xếp sẵn việc cho ngày mai, rồi yên tâm đi ngủ.</p>
+    <p>Tối nay xếp sẵn, sáng mai khỏi cuống.</p>
   </article>
 </section>
 <script src="{{ url_for('static', path='quotes.js') }}" defer></script>

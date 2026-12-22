@@ -86,7 +86,11 @@ cite { font-style: italic; }
 
 /* Cảnh hiên cột: trang mở đầu, đăng nhập, đăng ký và trang chủ. Lớp ::after làm tối phía có chữ. */
 .landing-hero, .home-hero { position: relative; overflow: hidden; isolation: isolate; background: var(--night); color: #fbf6e8; }
-.stoa-scene { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; }
+.stoa-scene { position: absolute; inset: 0; z-index: -2; container-type: size; }
+.scene-layer { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* --unit là một đơn vị của viewBox 1280x800 sau khi "slice", để cột khớp với các lớp SVG */
+.scene-column { --unit: max(100cqw / 1280, 100cqh / 800); position: absolute; bottom: calc(118 * var(--unit)); left: calc(100cqw + (var(--column-x) - 1290) * var(--unit)); width: calc(80 * var(--unit)); height: calc(446 * var(--unit)); }
+.is-centered .scene-column { left: calc(50cqw + (var(--column-x) - 650) * var(--unit)); }
 .landing-hero::after, .auth-layout::after, .home-hero::after { content: ""; position: absolute; inset: 0; z-index: -1; }
 .landing-hero::after, .home-hero::after { background: linear-gradient(90deg, rgb(24 34 33 / 78%), rgb(24 34 33 / 55%) 45%, rgb(24 34 33 / 0%) 78%); }
 .sky-day, .sky-night, .stars, .moon, .night-shade, .birds, .leaves { opacity: 0; }
@@ -117,6 +121,37 @@ cite { font-style: italic; }
 @keyframes birds-cross { 0% { opacity: 0; transform: translate(100px, 60px); } 6%, 40% { opacity: 0.8; } 48%, 100% { opacity: 0; transform: translate(1300px, -90px); } }
 @keyframes leaf-fall { 0% { opacity: 0; transform: translate(var(--leaf-start), 120px) rotate(0deg); } 8%, 80% { opacity: 1; } 50% { transform: translate(calc(var(--leaf-start) - 150px), 420px) rotate(220deg); } 100% { opacity: 0; transform: translate(calc(var(--leaf-start) - 210px), 770px) rotate(430deg); } }
 @keyframes cypress-sway { from { transform: rotate(-1.2deg); } to { transform: rotate(1.8deg); } }
+
+/* Chuyển cảnh giữa trang mở đầu, đăng nhập và đăng ký: cột trượt sang chỗ mới, câu trích dẫn tan đi
+   rồi form hiện ra. Bấm Back thì chạy ngược lại. Trình duyệt chưa hỗ trợ thì chuyển trang như thường. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+}
+:is(.landing-hero, .auth-layout) .scene-backdrop { view-transition-name: scene-backdrop; }
+:is(.landing-hero, .auth-layout) .scene-temple { view-transition-name: scene-temple; }
+:is(.landing-hero, .auth-layout) .scene-column-1 { view-transition-name: scene-column-1; }
+:is(.landing-hero, .auth-layout) .scene-column-2 { view-transition-name: scene-column-2; }
+:is(.landing-hero, .auth-layout) .scene-column-3 { view-transition-name: scene-column-3; }
+:is(.landing-hero, .auth-layout) .scene-column-4 { view-transition-name: scene-column-4; }
+:is(.landing-hero, .auth-layout) .scene-front { view-transition-name: scene-front; }
+.landing-hero::after, .auth-layout::after { view-transition-name: scene-scrim; }
+.landing-hero-text { view-transition-name: opening-text; }
+.auth-card { view-transition-name: auth-card; }
+.site-header-overlay .brand, .auth-layout > .brand { view-transition-name: brand; }
+::view-transition-group(*) { animation-duration: 0.75s; animation-timing-function: cubic-bezier(0.6, 0, 0.2, 1); }
+::view-transition-old(*), ::view-transition-new(*) { animation-duration: 0.75s; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.3s; }
+/* Hai trang cao thấp khác nhau: neo cảnh theo cạnh dưới để đồi và bậc thềm không bị nhòe thành hai */
+::view-transition-old(scene-backdrop), ::view-transition-new(scene-backdrop),
+::view-transition-old(scene-temple), ::view-transition-new(scene-temple),
+::view-transition-old(scene-front), ::view-transition-new(scene-front) { height: 100%; object-fit: cover; object-position: bottom; }
+::view-transition-old(opening-text):only-child { animation: leave-upward 0.3s ease-in both; }
+::view-transition-new(opening-text):only-child { animation: enter-upward 0.45s ease-out 0.35s both; }
+::view-transition-old(auth-card):only-child { animation: leave-downward 0.3s ease-in both; }
+::view-transition-new(auth-card):only-child { animation: enter-upward 0.45s ease-out 0.35s both; }
+@keyframes leave-upward { to { opacity: 0; transform: translateY(-24px); } }
+@keyframes leave-downward { to { opacity: 0; transform: translateY(32px); } }
+@keyframes enter-upward { from { opacity: 0; transform: translateY(32px); } }
 
 /* Trang mở đầu */
 .site-header-overlay { position: absolute; inset: 0 0 auto; z-index: 1; padding: 1.5rem clamp(1.5rem, 6vw, 5rem); background: none; border: 0; color: #fbf6e8; }
