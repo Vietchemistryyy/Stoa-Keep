@@ -2,12 +2,8 @@
 {% block title %}Xóa khoản chi - Stoa Keep{% endblock %}
 {% block hero %}<h1>Xóa khoản chi này?</h1>{% endblock %}
 {% block page %}
-<section class="panel narrow">
-<p>
-  <strong>{{ money|money }}</strong> · {{ category_name }}
-  {% if expense.note %}· {{ expense.note }}{% endif %}
-  · {{ expense.spent_on|date }}
-</p>
+<section class="narrow">
+<p>{{ category_name }}, <strong>{{ money|money }}</strong>, ngày {{ expense.spent_on|date }}{% if expense.note %}. {{ expense.note }}{% endif %}</p>
 <p class="muted">Khoản chi đã xóa không thể khôi phục.</p>
 <form method="post" action="/expenses/{{ expense.id }}/delete" class="actions">
   <button type="submit" class="danger">Xóa</button>

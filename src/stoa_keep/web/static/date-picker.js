@@ -113,6 +113,7 @@ function setUpDatePicker(container) {
   });
   container.addEventListener("keydown", (event) => {
     if (event.key !== "Escape" || calendar.hidden) return;
+    event.preventDefault(); // chỉ đóng lịch, không đóng luôn form đang chứa nó
     close();
     toggle.focus();
   });
@@ -126,3 +127,6 @@ function setUpDatePicker(container) {
 }
 
 for (const container of document.querySelectorAll("[data-date-picker]")) setUpDatePicker(container);
+document.addEventListener("content-added", (event) => {
+  for (const container of event.target.querySelectorAll("[data-date-picker]")) setUpDatePicker(container);
+});

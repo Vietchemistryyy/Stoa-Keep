@@ -1,11 +1,12 @@
 {# Ô ngày luôn viết theo kiểu Việt Nam. Không dùng <input type="date"> vì trình duyệt hiện ngày theo
    ngôn ngữ của máy, có thể thành tháng/ngày/năm. Nút lịch do date-picker.js bật lên. #}
 {% from "_field_message.html" import field_message, message_attributes %}
-{% macro date_field(id, label, value, today, message, required=false) %}
+{% macro date_field(name, label, value, today, message, required=false, prefix="") %}
+{% set id = prefix ~ name %}
 <div class="field">
   <label for="{{ id }}">{{ label }}</label>
   <div class="date-field" data-date-picker data-today="{{ today|date }}">
-    <input id="{{ id }}" name="{{ id }}" value="{{ value }}" inputmode="numeric" autocomplete="off" placeholder="ngày/tháng/năm"{% if required %} required{% endif %} {{ message_attributes(id, message) }}>
+    <input id="{{ id }}" name="{{ name }}" value="{{ value }}" inputmode="numeric" autocomplete="off" placeholder="ngày/tháng/năm"{% if required %} required{% endif %} {{ message_attributes(id, message) }}>
     <button type="button" class="date-toggle" aria-label="Mở lịch" aria-expanded="false" hidden>
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 2.8V6.5M16 2.8V6.5"/></svg>
     </button>

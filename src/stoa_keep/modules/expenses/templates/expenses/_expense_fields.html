@@ -1,12 +1,15 @@
-{# Các ô dùng chung cho form ghi mới và form sửa. Cần biến: form, categories, errors. #}
+{# Các ô dùng chung cho form ghi mới và form sửa. Cần biến: form, categories, errors, today.
+   `field_prefix` để id không trùng nhau khi form sửa mở ngay trong trang có form ghi mới. #}
 {% from "_field_message.html" import field_message, message_attributes %}
-<div class="field">
-  <label for="amount">Số tiền</label>
-  <input id="amount" name="amount" value="{{ form.amount or '' }}" inputmode="decimal" autocomplete="off"
-         placeholder="50.000 hoặc 50k" required {{ message_attributes("amount", errors.amount) }} {% if autofocus and not errors %}autofocus{% endif %}>
-  {{ field_message("amount", errors.amount) }}
+{% from "_date_field.html" import date_field %}
+{% set field_prefix = field_prefix or "" %}
+<div class="field amount-field">
+  <label for="{{ field_prefix }}amount">Số tiền</label>
+  <input id="{{ field_prefix }}amount" name="amount" value="{{ form.amount or '' }}" inputmode="decimal" autocomplete="off"
+         placeholder="50.000 hoặc 50k" required {{ message_attributes(field_prefix ~ "amount", errors.amount) }}>
+  {{ field_message(field_prefix ~ "amount", errors.amount) }}
 </div>
-<fieldset class="category-choices" aria-describedby="category-message">
+<fieldset class="category-choices" aria-describedby="{{ field_prefix }}category-message">
   <legend>Danh mục</legend>
   {% for category in categories %}
   <label class="chip">
@@ -15,11 +18,11 @@
     <span>{{ category.name }}</span>
   </label>
   {% endfor %}
-  <a href="/expenses/categories" class="chip-link">Quản lý danh mục</a>
-  {{ field_message("category", errors.category) }}
+  {{ field_message(field_prefix ~ "category", errors.category) }}
 </fieldset>
-<div class="field">
-  <label for="note">Ghi chú (không bắt buộc)</label>
-  <input id="note" name="note" value="{{ form.note or '' }}" maxlength="500" autocomplete="off" {{ message_attributes("note", errors.note) }}>
-  {{ field_message("note", errors.note) }}
+<div class="field note-field">
+  <label for="{{ field_prefix }}note">Ghi chú</label>
+  <input id="{{ field_prefix }}note" name="note" value="{{ form.note or '' }}" maxlength="500" autocomplete="off" placeholder="nếu cần" {{ message_attributes(field_prefix ~ "note", errors.note) }}>
+  {{ field_message(field_prefix ~ "note", errors.note) }}
 </div>
+{{ date_field("spent_on", "Ngày", form.spent_on or "", today, errors.spent_on, required=date_required, prefix=field_prefix) }}

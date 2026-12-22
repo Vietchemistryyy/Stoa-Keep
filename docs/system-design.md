@@ -416,6 +416,9 @@ chọn. Khoản chi và việc cần làm ngắn, sửa nhanh, nên dùng "bản
 **Đề xuất: xóa hẳn, có hộp xác nhận** (câu hỏi Q5). Lỡ tay thì khôi phục từ backup (RPO 24 giờ). Danh
 mục chi tiêu là ngoại lệ: dùng `is_archived` vì nó còn được khoản chi cũ tham chiếu.
 
+Khoản chi được xóa ngay, kèm nút "Hoàn tác" thay cho hộp xác nhận. Dữ liệu vẫn bị xóa hẳn: trang giữ nội
+dung khoản vừa xóa và gửi lại qua `POST /expenses/restore`, nên khoản khôi phục có `id` mới.
+
 ### 5.9. Kiểm tra dữ liệu ở đâu
 
 Kiểm tra ở cả ba tầng, mỗi tầng một mục đích:
@@ -600,9 +603,8 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 | core | `GET /export` | Xuất dữ liệu (CORE-04) |
 | web | `GET /review/{date}` | Trang tổng kết, mặc định ngày logic hôm nay |
 | expenses | `GET /expenses`, `POST /expenses` | Danh sách theo tháng, ghi khoản chi |
-| expenses | `GET /expenses/{id}/edit`, `PUT /expenses/{id}`, `DELETE /expenses/{id}` | Sửa, xóa |
+| expenses | `GET /expenses/{id}/edit`, `PUT /expenses/{id}`, `DELETE /expenses/{id}`, `POST /expenses/restore` | Sửa, xóa, hoàn tác xóa |
 | expenses | `GET /expenses/categories`, `POST /expenses/categories`, `PUT /expenses/categories/{id}`, `GET`, `POST /expenses/categories/{id}/delete` | Quản lý danh mục |
-| expenses | `GET /expenses/stats?month=` | Thống kê (EXP-05) |
 | expenses | `GET /expenses/partials/daily-summary?date=` | Mục trên trang tổng kết |
 | reflection | `GET /reflection/{date}`, `PUT /reflection/{date}` | Xem, lưu bài |
 | reflection | `GET /reflection/partials/editor?date=` | Mục trên trang tổng kết |
@@ -612,7 +614,8 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 | schedule | `GET /schedule/partials/daily-summary?date=`, `GET /schedule/partials/plan-tomorrow?date=` | Mục trên trang tổng kết |
 
 Dùng `PUT`, `DELETE` qua HTMX (`hx-put`, `hx-delete`) dù form HTML thuần chỉ có `GET`, `POST`: route
-đúng ngữ nghĩa HTTP, và API dùng lại được nếu sau này có app mobile.
+đúng ngữ nghĩa HTTP, và API dùng lại được nếu sau này có app mobile. Chưa có HTMX (#18) thì sửa và xóa là
+`POST` tới đường dẫn có động từ, xem mục "Sửa tại chỗ" trong [architecture.md](architecture.md).
 
 ## 8. Lộ trình và kiến thức theo từng sprint
 

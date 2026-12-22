@@ -249,6 +249,24 @@ def create_expense(
 ) -> Expense:
     """Ghi một khoản chi. Không chọn ngày thì lấy ngày logic hôm nay (0h30 sáng là hôm trước)."""
     category = _usable_category(session, user.id, draft.category_id)
+    return _add_expense(session, user, category, draft, now)
+
+
+def restore_expense(session: Session, user: User, draft: ExpenseDraft) -> Expense:
+    """Ghi lại khoản chi vừa xóa khi người dùng bấm "Hoàn tác".
+
+    Khác với ghi mới: danh mục đã ẩn vẫn được, vì khoản chi cũ vốn thuộc danh mục đó.
+    """
+    return _add_expense(session, user, get_category(session, user.id, draft.category_id), draft)
+
+
+def _add_expense(
+    session: Session,
+    user: User,
+    category: ExpenseCategory,
+    draft: ExpenseDraft,
+    now: datetime | None = None,
+) -> Expense:
     expense = Expense(
         user_id=user.id,
         category_id=category.id,
@@ -291,7 +309,7 @@ def update_expense(session: Session, user_id: int, expense_id: int, draft: Expen
 
 
 def delete_expense(session: Session, user_id: int, expense_id: int) -> None:
-    """Xóa hẳn (system design 5.8). Hỏi xác nhận là việc của giao diện."""
+    """Xóa hẳn (system design 5.8). Hỏi lại hoặc cho hoàn tác là việc của giao diện."""
     session.delete(get_expense(session, user_id, expense_id))
     session.commit()
 
@@ -391,18 +409,22 @@ class CategoryShare:
 
 
 @dataclass(frozen=True)
-class DayBar:
-    """Một cột trên biểu đồ theo ngày; `height_percent` so với ngày tiêu nhiều nhất tháng."""
-
+class DayPace:
     day: date
-    total: Money
-    height_percent: int
+    spent: Money
+    running_total: Money  # tổng từ đầu tháng tới hết ngày này
 
 
 @dataclass(frozen=True)
 class MonthStatistics:
+    """`days` dừng ở hôm nay nếu tháng chưa hết. `difference` là phần chi nhiều hơn (âm là ít hơn)
+    so với tháng trước tính tới cùng ngày; None khi không có gì để so."""
+
     shares: list[CategoryShare]
-    day_bars: list[DayBar]
+    days: list[DayPace]
+    previous_days: list[DayPace]
+    difference: Money | None
+    is_whole_month: bool
 
 
 def _percent(part: Money, whole: Money) -> int:
@@ -412,41 +434,75 @@ def _percent(part: Money, whole: Money) -> int:
     return max(1, (part.amount_minor * 200 + whole.amount_minor) // (whole.amount_minor * 2))
 
 
-def month_statistics(
-    summary: MonthSummary, categories: list[ExpenseCategory], currency: str
-) -> MonthStatistics:
-    """Chi tiêu của một tháng theo danh mục và theo ngày, chỉ tính các khoản bằng `currency`.
-
-    Danh mục xếp từ nhiều tới ít, riêng "Khác" luôn ở cuối.
-    """
+def _category_shares(
+    expenses: list[Expense], categories: list[ExpenseCategory], currency: str
+) -> list[CategoryShare]:
+    """Xếp từ nhiều tới ít, riêng "Khác" luôn ở cuối."""
     amounts_by_category: dict[int, list[Money]] = defaultdict(list)
-    day_totals: dict[date, Money] = {}
-    for spending_day in summary.days:
-        expenses = [item for item in spending_day.expenses if item.currency == currency]
-        day_totals[spending_day.day] = sum_money(map(expense_money, expenses), currency)
-        for expense in expenses:
-            amounts_by_category[expense.category_id].append(expense_money(expense))
-
-    month_total = sum_money(day_totals.values(), currency)
+    for expense in expenses:
+        amounts_by_category[expense.category_id].append(expense_money(expense))
     spending = [
         (category, sum_money(amounts_by_category[category.id], currency))
         for category in categories
         if category.id in amounts_by_category
     ]
     spending.sort(key=lambda item: (item[0].is_fallback, -item[1].amount_minor))
-    highest = max(day_totals.values(), default=Money.zero(currency))
-    day_count = (summary.next_month - summary.first_day).days
-    month_days = [summary.first_day + timedelta(days=offset) for offset in range(day_count)]
+    month_total = sum_money((total for _, total in spending), currency)
+    return [
+        CategoryShare(category.name, total, _percent(total, month_total))
+        for category, total in spending
+    ]
+
+
+def _running_totals(summary: MonthSummary, currency: str, last_day: date) -> list[DayPace]:
+    spent_by_day = {
+        item.day: total
+        for item in summary.days
+        for total in item.totals
+        if total.currency == currency
+    }
+    pace = []
+    running_total = Money.zero(currency)
+    day = summary.first_day
+    while day <= last_day:
+        spent = spent_by_day.get(day, Money.zero(currency))
+        running_total += spent
+        pace.append(DayPace(day, spent, running_total))
+        day += timedelta(days=1)
+    return pace
+
+
+def month_statistics(
+    summary: MonthSummary,
+    previous: MonthSummary,
+    categories: list[ExpenseCategory],
+    currency: str,
+    today: date,
+) -> MonthStatistics:
+    """Chi tiêu của một tháng theo danh mục và cộng dồn theo ngày, so với tháng trước.
+
+    Chỉ tính các khoản bằng `currency`, vì không cộng được các loại tiền khác nhau.
+    """
+    month_end = summary.next_month - timedelta(days=1)
+    # Khoản chi ghi cho ngày sắp tới vẫn nằm trong tổng tháng, nên đường cộng dồn phải đi tới đó
+    last_day = min(month_end, max([today, *(item.day for item in summary.days)]))
+    days = _running_totals(summary, currency, last_day)
+    previous_days = _running_totals(previous, currency, summary.first_day - timedelta(days=1))
+    is_whole_month = last_day == month_end
+    difference = None
+    if days and previous_days[-1].running_total > Money.zero(currency):
+        compared_index = -1 if is_whole_month else min(len(days), len(previous_days)) - 1
+        difference = days[-1].running_total - previous_days[compared_index].running_total
     return MonthStatistics(
-        shares=[
-            CategoryShare(category.name, total, _percent(total, month_total))
-            for category, total in spending
-        ],
-        day_bars=[
-            DayBar(day, total, _percent(total, highest))
-            for day in month_days
-            for total in [day_totals.get(day, Money.zero(currency))]
-        ],
+        shares=_category_shares(
+            [item for day in summary.days for item in day.expenses if item.currency == currency],
+            categories,
+            currency,
+        ),
+        days=days,
+        previous_days=previous_days,
+        difference=difference,
+        is_whole_month=is_whole_month,
     )
 
 

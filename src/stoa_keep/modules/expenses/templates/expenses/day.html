@@ -1,16 +1,15 @@
 {% extends "_app_layout.html" %}
 {% block title %}Chi tiêu ngày {{ summary.day|date }} - Stoa Keep{% endblock %}
-{% block hero %}
-<h1 class="day-title">{{ summary.day|weekday }}, {{ summary.day|date }}</h1>
-<p class="hero-total">{% with totals=summary.totals %}{% include "expenses/_totals.html" %}{% endwith %}</p>
-{% endblock %}
+{% block hero %}<h1>{{ summary.day|weekday }}, {{ summary.day|date }}</h1>{% endblock %}
 {% block page %}
-<section class="panel">
-{% if summary.expenses %}
-{% with day_summary=summary %}{% include "expenses/_expense_rows.html" %}{% endwith %}
-{% else %}
-<p class="empty-state">Ngày này chưa có khoản chi nào.</p>
-{% endif %}
-<p><a href="/expenses?month={{ summary.day.strftime('%Y-%m') }}">Xem cả tháng</a></p>
+<section class="ledger is-single-day" id="day-ledger" data-live aria-label="Các khoản chi trong ngày">
+  <p class="month-total">{% with totals=summary.totals %}{% include "expenses/_totals.html" %}{% endwith %}</p>
+  {% if summary.expenses %}
+  {% with day_summary=summary %}{% include "expenses/_expense_rows.html" %}{% endwith %}
+  {% else %}
+  <p class="empty-state">Ngày này chưa có khoản chi nào.</p>
+  {% endif %}
 </section>
+<p><a href="/expenses?month={{ summary.day.strftime('%Y-%m') }}">Xem cả tháng</a></p>
+<script src="{{ url_for('static', path='date-picker.js') }}" defer></script>
 {% endblock %}

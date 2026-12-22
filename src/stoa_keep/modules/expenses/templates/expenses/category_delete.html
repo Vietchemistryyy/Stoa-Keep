@@ -1,26 +1,29 @@
 {% extends "_app_layout.html" %}
-{% from "_field_message.html" import field_message, message_attributes %}
+{% from "_field_message.html" import field_message, form_message, message_attributes %}
 {% block title %}Xóa danh mục - Stoa Keep{% endblock %}
 {% block hero %}<h1>Xóa danh mục này?</h1>{% endblock %}
 {% block page %}
-<section class="panel narrow">
-<h2>{{ category.name }}</h2>
+{# in-place.js lấy phần này đặt vào hộp thoại trên trang danh mục #}
+<section class="narrow" data-fragment>
+<h2>Xóa {{ category.name }}?</h2>
 {% if not expense_count %}
 <p>Danh mục này chưa có khoản chi nào. Đã xóa thì không khôi phục được.</p>
-<form method="post" action="/expenses/categories/{{ category.id }}/delete" class="actions">
+<form method="post" action="/expenses/categories/{{ category.id }}/delete" class="actions" data-inline-messages data-in-place data-saved-message="Đã xóa {{ category.name }}.">
   <button type="submit" class="danger">Xóa danh mục</button>
-  <a href="/expenses/categories" class="button button-quiet">Giữ lại</a>
+  <a href="/expenses/categories" class="button button-quiet" data-closes>Giữ lại</a>
+  {{ form_message(none) }}
 </form>
 {% else %}
 <p>Danh mục này đang có {{ expense_count }} khoản chi.</p>
 {% if not category.is_archived %}
-<form method="post" action="/expenses/categories/{{ category.id }}/archive" class="delete-choice">
+<form method="post" action="/expenses/categories/{{ category.id }}/archive" class="delete-choice" data-inline-messages data-in-place data-saved-message="Đã ẩn {{ category.name }}.">
   <h3>Ẩn đi <span class="badge">Nên chọn</span></h3>
   <p>Không hiện khi ghi khoản chi mới. Khoản chi cũ vẫn giữ tên này, và bạn có thể hiện lại bất cứ lúc nào.</p>
   <button type="submit">Ẩn danh mục</button>
+  {{ form_message(none) }}
 </form>
 {% endif %}
-<form method="post" action="/expenses/categories/{{ category.id }}/delete" class="delete-choice">
+<form method="post" action="/expenses/categories/{{ category.id }}/delete" class="delete-choice" data-inline-messages data-in-place data-saved-message="Đã chuyển khoản chi và xóa {{ category.name }}.">
   <h3>Xóa hẳn</h3>
   <p>Khoản chi không mất mà chuyển sang danh mục bạn chọn. Đã xóa thì không khôi phục được.</p>
   <div class="field">
@@ -33,8 +36,9 @@
     {{ field_message("replacement_id", error) }}
   </div>
   <button type="submit" class="danger">Chuyển và xóa</button>
+  {{ form_message(none) }}
 </form>
-<p><a href="/expenses/categories">Quay lại</a></p>
+<p><a href="/expenses/categories" data-closes>Quay lại</a></p>
 {% endif %}
 </section>
 {% endblock %}

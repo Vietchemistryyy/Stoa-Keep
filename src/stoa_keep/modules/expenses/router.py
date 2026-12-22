@@ -1,7 +1,8 @@
 """Route của module chi tiêu: chỉ đọc input, gọi service, chọn template. Không có logic nghiệp vụ.
 
 Form HTML thường chỉ gửi được GET và POST, nên sửa và ẩn dùng POST tới đường dẫn có động từ
-(`/rename`, `/archive`). Khi có HTMX (#18) có thể đổi sang PUT, DELETE như system design mục 7.
+(`/rename`, `/archive`). Mọi thao tác đều chạy được khi không có JavaScript; `in-place.js` lấy chính
+các trang này để mở ngay tại chỗ.
 """
 
 from datetime import date, timedelta
@@ -16,6 +17,7 @@ from stoa_keep.core.money import Money, MoneyError, format_amount
 from stoa_keep.core.users import User, logical_today_for
 from stoa_keep.core.vietnamese_dates import format_date, parse_date
 from stoa_keep.modules.expenses import service
+from stoa_keep.modules.expenses.pace_chart import build_pace_chart
 from stoa_keep.modules.expenses.schemas import NOTE_MAX_LENGTH, CategoryInput
 from stoa_keep.modules.expenses.templating import templates
 
@@ -186,12 +188,12 @@ class ExpenseFormError(ValueError):
         self.errors = errors
 
 
-def _draft_from_form(user: User, form: dict[str, str]) -> service.ExpenseDraft:
+def _draft_from_form(currency: str, form: dict[str, str]) -> service.ExpenseDraft:
     """Đổi chữ trong form thành `ExpenseDraft`; gom lỗi của mọi ô để báo cùng lúc."""
     errors = {}
     money = day = None
     try:
-        money = Money.parse(form["amount"], user.default_currency)
+        money = Money.parse(form["amount"], currency)
     except MoneyError:
         errors["amount"] = (
             "Số tiền không hợp lệ. Ví dụ hợp lệ: 50000, 50.000 hoặc 50k."
@@ -246,7 +248,13 @@ def _expenses_page(
     today = logical_today_for(user)
     month = month or today.replace(day=1)
     summary = service.month_summary(session, user.id, month.year, month.month)
+    previous = service.month_summary(
+        session, user.id, summary.previous_month.year, summary.previous_month.month
+    )
     categories = service.list_categories(session, user.id, include_archived=True)
+    statistics = service.month_statistics(
+        summary, previous, categories, user.default_currency, today
+    )
     return templates.TemplateResponse(
         request,
         "expenses/index.html",
@@ -255,12 +263,13 @@ def _expenses_page(
             "categories": [category for category in categories if not category.is_archived],
             "category_names": {category.id: category.name for category in categories},
             "summary": summary,
-            "statistics": service.month_statistics(summary, categories, user.default_currency),
+            "previous": previous,
+            "statistics": statistics,
+            "chart": build_pace_chart(
+                statistics, day_count=(summary.next_month - summary.first_day).days
+            ),
             "today_totals": service.spending_between(
                 session, user, today, today + timedelta(days=1)
-            ),
-            "previous_totals": service.spending_between(
-                session, user, summary.previous_month, summary.first_day
             ),
             "zero": Money.zero(user.default_currency),
             "expense_money": service.expense_money,
@@ -286,6 +295,7 @@ def expenses_day_page(request: Request, day: date, user: CurrentUser, session: D
         "expenses/day.html",
         {
             "summary": service.day_summary(session, user.id, day),
+            "today": logical_today_for(user),
             "zero": Money.zero(user.default_currency),
             "category_names": _category_names(session, user.id),
             "expense_money": service.expense_money,
@@ -305,12 +315,31 @@ def create_expense(
 ):
     form = {"amount": amount, "category_id": category_id, "note": note, "spent_on": spent_on}
     try:
-        draft = _draft_from_form(user, form)
+        draft = _draft_from_form(user.default_currency, form)
         service.create_expense(session, user, draft)
     except (ExpenseFormError, service.ExpenseError) as error:
         errors = _expense_form_errors(error)
         return _expenses_page(request, session, user, form=form, errors=errors, status=400)
     # Post/Redirect/Get: tải lại trang không gửi lại form, không ghi trùng khoản chi
+    return RedirectResponse("/expenses", status_code=303)
+
+
+@router.post("/restore")
+def restore_expense(
+    user: CurrentUser,
+    session: DatabaseSession,
+    amount: Annotated[str, Form()],
+    currency: Annotated[str, Form()],
+    category_id: Annotated[str, Form()],
+    spent_on: Annotated[str, Form()],
+    note: Annotated[str, Form()] = "",
+):
+    """Hoàn tác việc xóa: trang gửi lại đúng những gì khoản chi vừa xóa đang có."""
+    form = {"amount": amount, "category_id": category_id, "note": note, "spent_on": spent_on}
+    try:
+        service.restore_expense(session, user, _draft_from_form(currency, form))
+    except (ExpenseFormError, service.ExpenseError) as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
     return RedirectResponse("/expenses", status_code=303)
 
 
@@ -375,7 +404,7 @@ def update_expense(
         errors = {"spent_on": "Bạn chưa chọn ngày."}
         return _edit_page(request, session, user, expense, form, errors, status=400)
     try:
-        draft = _draft_from_form(user, form)
+        draft = _draft_from_form(user.default_currency, form)
         service.update_expense(session, user.id, expense.id, draft)
     except (ExpenseFormError, service.ExpenseError) as error:
         errors = _expense_form_errors(error)
@@ -387,7 +416,7 @@ def update_expense(
 def delete_expense_page(
     request: Request, expense_id: int, user: CurrentUser, session: DatabaseSession
 ):
-    """Trang xác nhận trước khi xóa (EXP-02). Xóa là xóa hẳn."""
+    """Trang hỏi lại trước khi xóa, dùng khi trình duyệt không chạy JavaScript (EXP-02)."""
     expense = _get_expense_or_404(session, user.id, expense_id)
     return templates.TemplateResponse(
         request,

@@ -1,9 +1,11 @@
+import re
 from datetime import date
 
 import pytest
 
 from stoa_keep.core.money import Money
 from stoa_keep.modules.expenses import service
+from stoa_keep.modules.expenses.pace_chart import build_pace_chart
 
 
 @pytest.fixture
@@ -108,9 +110,12 @@ def test_month_page_shows_day_groups_and_totals(logged_in_client, db_session):
     assert page.status_code == 200
     assert "Tháng 12/2026" in page.text
     assert "75.000 ₫" in page.text
-    # Khoản tháng 11 chỉ góp vào con số "Cả tháng trước", không nằm trong danh sách
-    assert page.text.count("10.000 ₫") == 1
-    assert "Thứ Tư, 16/12/2026" in page.text
+    # Khoản tháng 11 chỉ góp vào con số "Cả tháng 11", không nằm trong danh sách
+    assert "Cả tháng 11" in page.text
+    assert page.text.count('id="expense-') == 2
+    assert 'id="day-2026-12-16"' in page.text
+    assert '<span class="ledger-date">16/12</span>' in page.text
+    assert '<span class="ledger-weekday">Thứ Tư</span>' in page.text
     assert 'href="/expenses?month=2026-11"' in page.text
     assert 'href="/expenses?month=2027-01"' in page.text
 
@@ -141,7 +146,16 @@ def test_day_page(logged_in_client, db_session):
 # ---------- Thống kê tháng ----------
 
 
-def test_month_statistics_by_category_and_day(db_session, user):
+def statistics_for(db_session, user, year, month, today):
+    summary = service.month_summary(db_session, user.id, year, month)
+    previous = service.month_summary(
+        db_session, user.id, summary.previous_month.year, summary.previous_month.month
+    )
+    categories = service.list_categories(db_session, user.id, include_archived=True)
+    return service.month_statistics(summary, previous, categories, "VND", today)
+
+
+def test_month_statistics_by_category(db_session, user):
     categories = service.list_categories(db_session, user.id)
     food, transport, fallback = categories[0], categories[1], categories[-1]
     spend(db_session, user, food, "20.000", date(2026, 12, 1))
@@ -149,25 +163,67 @@ def test_month_statistics_by_category_and_day(db_session, user):
     spend(db_session, user, fallback, "50.000", date(2026, 12, 31))
     spend(db_session, user, food, "9,99", date(2026, 12, 2), currency="USD")
 
-    statistics = service.month_statistics(
-        service.month_summary(db_session, user.id, 2026, 12), categories, "VND"
-    )
+    statistics = statistics_for(db_session, user, 2026, 12, today=date(2027, 1, 5))
     # Nhiều nhất trước, nhưng "Khác" vẫn ở cuối dù lớn nhất
     assert [(share.name, share.percent) for share in statistics.shares] == [
         ("Đi lại", 30),
         ("Ăn uống", 20),
         ("Khác", 50),
     ]
-    assert len(statistics.day_bars) == 31
-    assert statistics.day_bars[0].height_percent == 100
-    assert statistics.day_bars[1].total == Money(0, "VND")
 
 
-def test_month_statistics_of_empty_month(db_session, user):
-    statistics = service.month_statistics(
-        service.month_summary(db_session, user.id, 2027, 2),
-        service.list_categories(db_session, user.id),
-        "VND",
-    )
+def test_running_total_stops_today_and_compares_with_same_day_of_previous_month(
+    db_session, user, food
+):
+    spend(db_session, user, food, "10.000", date(2026, 11, 2))
+    spend(db_session, user, food, "90.000", date(2026, 11, 20))
+    spend(db_session, user, food, "20.000", date(2026, 12, 1))
+    spend(db_session, user, food, "15.000", date(2026, 12, 3))
+
+    statistics = statistics_for(db_session, user, 2026, 12, today=date(2026, 12, 4))
+    running_totals = [day.running_total.amount_minor for day in statistics.days]
+    assert running_totals == [20_000, 20_000, 35_000, 35_000]
+    assert statistics.difference == Money(25_000, "VND")
+    assert not statistics.is_whole_month
+
+
+def test_finished_month_is_compared_with_whole_previous_month(db_session, user, food):
+    spend(db_session, user, food, "100.000", date(2026, 10, 31))
+    spend(db_session, user, food, "40.000", date(2026, 11, 5))
+
+    statistics = statistics_for(db_session, user, 2026, 11, today=date(2026, 12, 4))
+    assert len(statistics.days) == 30
+    assert statistics.difference == Money(-60_000, "VND")
+    assert statistics.is_whole_month
+
+
+def test_expense_dated_after_today_is_part_of_running_total(db_session, user, food):
+    spend(db_session, user, food, "50.000", date(2026, 12, 20))
+    statistics = statistics_for(db_session, user, 2026, 12, today=date(2026, 12, 4))
+    assert statistics.days[-1].day == date(2026, 12, 20)
+    assert statistics.days[-1].running_total == Money(50_000, "VND")
+
+
+def test_nothing_to_compare_when_previous_month_is_empty(db_session, user, food):
+    spend(db_session, user, food, "50.000", date(2026, 12, 2))
+    assert statistics_for(db_session, user, 2026, 12, date(2026, 12, 4)).difference is None
+
+
+def test_empty_months_have_no_chart(db_session, user):
+    statistics = statistics_for(db_session, user, 2027, 2, today=date(2027, 2, 10))
     assert statistics.shares == []
-    assert [bar.height_percent for bar in statistics.day_bars] == [0] * 28
+    assert build_pace_chart(statistics, day_count=28) is None
+
+
+def test_chart_line_never_drops(db_session, user, food):
+    spend(db_session, user, food, "10.000", date(2026, 12, 1))
+    spend(db_session, user, food, "80.000", date(2026, 12, 3))
+    spend(db_session, user, food, "5.000", date(2026, 12, 4))
+    statistics = statistics_for(db_session, user, 2026, 12, today=date(2026, 12, 6))
+
+    chart = build_pace_chart(statistics, day_count=31)
+    # Trục y của SVG hướng xuống, nên tổng tăng thì y giảm, kể cả ở các điểm điều khiển
+    numbers = [float(number) for number in re.findall(r"[\d.]+", chart.line)]
+    y_values = numbers[1::2]
+    assert y_values == sorted(y_values, reverse=True)
+    assert chart.previous_line == ""

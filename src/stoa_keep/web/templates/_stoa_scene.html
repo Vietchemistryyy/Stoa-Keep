@@ -1,8 +1,10 @@
 {# Hiên cột (stoa) nhìn ra đồi. Mặc định đứng yên lúc hoàng hôn; thêm class "scene-moving" ở phần tử
    cha để một ngày trôi qua: nắng tắt, trăng sao lên, rồi trời lại sáng. Chỉ để trang trí.
-   Đặt `scene_centered` thành true thì cột đứng đều hai bên, mặt trời ở giữa.
+   Đặt `scene_centered` thành true thì cột đứng đều hai bên, mặt trời ở giữa. `scene_low` dành cho
+   phần đầu thấp của các trang bên trong: cả hiên cột thu nhỏ theo chiều cao, bậc thềm nằm sát đất,
+   mái hiên bắt đầu từ hoành độ `colonnade_start`.
    Mỗi cây cột là một phần tử riêng để trình duyệt cho nó trượt sang chỗ mới khi chuyển trang. #}
-<div class="stoa-scene{% if scene_centered %} is-centered{% endif %}" aria-hidden="true">
+<div class="stoa-scene{% if scene_centered %} is-centered{% elif scene_low %} is-low{% endif %}" aria-hidden="true">
 <svg class="scene-layer scene-backdrop" viewBox="0 0 1280 800" preserveAspectRatio="{{ 'xMidYMax' if scene_centered else 'xMaxYMax' }} slice">
   <defs>
     <linearGradient id="sky-dusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f4347"/><stop offset=".42" stop-color="#6d6a5f"/><stop offset=".68" stop-color="#b98058"/><stop offset=".85" stop-color="#e3b677"/></linearGradient>
@@ -23,14 +25,14 @@
   <rect class="sky-night" width="1280" height="800" fill="url(#sky-night)"/>
   <g class="stars" fill="#f3ead2"><circle cx="120" cy="90" r="1.8"/><circle cx="310" cy="50" r="1.4"/><circle cx="470" cy="130" r="1.8"/><circle cx="590" cy="60" r="1.4"/><circle cx="220" cy="190" r="1.3"/><circle cx="410" cy="230" r="1.3"/><circle cx="700" cy="110" r="1.6"/><circle cx="850" cy="60" r="1.3"/><circle cx="1010" cy="120" r="1.7"/><circle cx="1180" cy="70" r="1.4"/><circle cx="815" cy="330" r="1.5"/><circle cx="950" cy="400" r="1.3"/><circle cx="1090" cy="310" r="1.6"/></g>
   <g{% if scene_centered %} transform="translate(-300)"{% endif %}>
-  <g class="moon"><circle cx="940" cy="350" r="30" fill="#efe6cd"/><circle cx="930" cy="342" r="6" fill="#d9cfb4"/><circle cx="951" cy="360" r="4" fill="#d9cfb4"/></g>
+  <g class="sky-life"><g class="moon"><circle cx="940" cy="350" r="30" fill="#efe6cd"/><circle cx="930" cy="342" r="6" fill="#d9cfb4"/><circle cx="951" cy="360" r="4" fill="#d9cfb4"/></g></g>
   <g class="sun"><circle cx="940" cy="540" r="290" fill="url(#sun-glow)"/><circle cx="940" cy="540" r="56" fill="#fbe3ae"/></g>
   </g>
-  <g class="clouds" fill="#f4e6c8" opacity=".28"><path d="M80 300q40 -26 90 -8q50 -30 110 0q60 -6 80 14H40q10 -8 40 -6zM620 420q50 -24 110 -4q60 -22 120 8q50 -2 60 12H570q20 -18 50 -16zM-560 380q50 -24 110 -4q60 -22 120 8q50 -2 60 12H-610q20 -18 50 -16z"/></g>
-  <path d="M0 640Q180 560 380 620T760 610T1280 590V800H0z" fill="#7d7a5c"/>
-  <g fill="#3d4a38"><path class="cypress" d="M90 655q-22 -60 0 -120q22 60 0 120z"/><path class="cypress" d="M135 650q-18 -45 0 -90q18 45 0 90z"/><path class="cypress" d="M420 650q-20 -52 0 -105q20 52 0 105z"/><path class="cypress" d="M560 640q-16 -40 0 -80q16 40 0 80z"/><path class="cypress" d="M600 640q-22 -62 0 -125q22 62 0 125z"/></g>
-  <path d="M0 690Q240 630 520 680T1280 660V800H0z" fill="#55603f"/>
-  <g class="birds" fill="none" stroke="#2c332c" stroke-width="2.5" stroke-linecap="round"><path d="M0 330q8 -9 15 0q7 -9 15 0M44 308q7 -8 13 0q6 -8 13 0M58 348q7 -8 13 0q6 -8 13 0"/></g>
+  <g class="sky-life"><g class="clouds" fill="#f4e6c8" opacity=".28"><path d="M80 300q40 -26 90 -8q50 -30 110 0q60 -6 80 14H40q10 -8 40 -6zM620 420q50 -24 110 -4q60 -22 120 8q50 -2 60 12H570q20 -18 50 -16zM-560 380q50 -24 110 -4q60 -22 120 8q50 -2 60 12H-610q20 -18 50 -16z"/></g></g>
+  <g class="hills"><path d="M0 640Q180 560 380 620T760 610T1280 590V800H0z" fill="#7d7a5c"/>
+  <g fill="#3d4a38">{% if not scene_low %}<path class="cypress" d="M90 655q-22 -60 0 -120q22 60 0 120z"/><path class="cypress" d="M135 650q-18 -45 0 -90q18 45 0 90z"/>{% endif %}{% if not scene_low %}<path class="cypress" d="M420 650q-20 -52 0 -105q20 52 0 105z"/>{% endif %}<path class="cypress" d="M560 640q-16 -40 0 -80q16 40 0 80z"/><path class="cypress" d="M600 640q-22 -62 0 -125q22 62 0 125z"/></g>
+  <path d="M0 690Q240 630 520 680T1280 660V800H0z" fill="#55603f"/></g>
+  <g class="sky-life"><g class="birds" fill="none" stroke="#2c332c" stroke-width="2.5" stroke-linecap="round"><path d="M0 330q8 -9 15 0q7 -9 15 0M44 308q7 -8 13 0q6 -8 13 0M58 348q7 -8 13 0q6 -8 13 0"/></g></g>
 </svg>
 <svg class="scene-layer scene-temple" viewBox="0 0 1280 800" preserveAspectRatio="{{ 'xMidYMax' if scene_centered else 'xMaxYMax' }} slice">
   {% if scene_centered %}
@@ -38,6 +40,12 @@
   <path d="M20 172h1240v3H20z" fill="#ecd3a0" opacity=".7"/>
   <path d="M40 682h1200v26H40zM10 708h1260v28H10zM-600 736h2480v64H-600z" fill="url(#stone)"/>
   <path d="M40 682h1200v3H40zM10 708h1260v3H10zM-600 736h2480v3H-600z" fill="#ecd3a0" opacity=".55"/>
+  {% elif scene_low %}
+  {% set x = colonnade_start %}
+  <path d="M{{ x }} 190H1280v46H{{ x }}zM{{ x - 20 }} 172H1280v18H{{ x - 20 }}z" fill="url(#stone)"/>
+  <path d="M{{ x - 20 }} 172H1280v3H{{ x - 20 }}z" fill="#ecd3a0" opacity=".7"/>
+  <path d="M{{ x }} 682H1280v16H{{ x }}zM{{ x - 18 }} 698H1280v18H{{ x - 18 }}zM{{ x - 36 }} 716H1280v84H{{ x - 36 }}z" fill="url(#stone)"/>
+  <path d="M{{ x }} 682H1280v3H{{ x }}zM{{ x - 18 }} 698H1280v3H{{ x - 18 }}zM{{ x - 36 }} 716H1280v3H{{ x - 36 }}z" fill="#ecd3a0" opacity=".55"/>
   {% else %}
   <path d="M660 190h620v46H660zM640 172h640v18H640z" fill="url(#stone)"/>
   <path d="M640 172h640v3H640z" fill="#ecd3a0" opacity=".7"/>
@@ -46,7 +54,7 @@
   <path d="M0 740Q300 715 600 745V800H0z" fill="#36412f"/>
   {% endif %}
 </svg>
-{% for column_x in ([110, 270, 950, 1110] if scene_centered else [700, 840, 980, 1120]) %}
+{% for column_x in ([110, 270, 950, 1110] if scene_centered else [700, 840, 980, 1120, 560, 420, 280] if scene_low and colonnade_start < 660 else [700, 840, 980, 1120]) %}
 <svg class="scene-column scene-column-{{ loop.index }}" style="--column-x: {{ column_x }}" viewBox="-10 236 80 446"><use href="#column"/></svg>
 {% endfor %}
 <svg class="scene-layer scene-front" viewBox="0 0 1280 800" preserveAspectRatio="{{ 'xMidYMax' if scene_centered else 'xMaxYMax' }} slice">

@@ -1,0 +1,35 @@
+{# Đường chi tiêu cộng dồn của tháng so với tháng trước. Cần biến: chart, summary, previous, today. #}
+<section class="pace" id="month-chart" data-live aria-label="Chi tiêu cộng dồn theo ngày">
+{% set day_count = (summary.next_month - summary.first_day).days %}
+{% if chart %}
+<p class="pace-legend">
+  <span class="is-current">Tháng {{ summary.first_day.month }}</span>
+  {% if chart.previous_line %}<span class="is-previous">Tháng {{ previous.first_day.month }}</span>{% endif %}
+</p>
+<div class="pace-plot">
+  <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+    <defs><linearGradient id="pace-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6bd7c" stop-opacity=".42"/><stop offset="1" stop-color="#e6bd7c" stop-opacity="0"/></linearGradient></defs>
+    <path class="pace-area" d="{{ chart.area }}" fill="url(#pace-fill)"/>
+    <path class="pace-previous" d="{{ chart.previous_line }}"/>
+    <path class="pace-line" d="{{ chart.line }}"/>
+  </svg>
+  <ol class="pace-days" style="--day-width: {{ 100 / (day_count - 1) }}%">
+    {% for point in chart.points %}
+    {% set label = "%02d/%02d chi "|format(point.pace.day.day, point.pace.day.month) ~ point.pace.spent|money ~ "\nCộng dồn " ~ point.pace.running_total|money %}
+    <li class="{% if point.x > 48 %}opens-left {% endif %}{% if loop.last %}is-last{% endif %}" style="--x: {{ point.x }}%; --y: {{ point.y }}%">
+      {% if point.pace.spent.amount_minor %}
+      <a href="#day-{{ point.pace.day.isoformat() }}" aria-label="{{ label }}" data-label="{{ label }}"></a>
+      {% else %}
+      <span data-label="{{ label }}"></span>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+</div>
+{% else %}
+<div class="pace-plot"><p class="pace-empty">{{ "Ghi khoản đầu tiên, đường chi tiêu của tháng sẽ hiện ở đây." if today.replace(day=1) == summary.first_day else "Tháng này chưa có khoản chi nào." }}</p></div>
+{% endif %}
+<p class="pace-axis" aria-hidden="true">
+  {% for day in [1, 5, 10, 15, 20, 25, day_count] %}<span style="--x: {{ (day - 1) * 100 / (day_count - 1) }}%">{{ day }}</span>{% endfor %}
+</p>
+</section>

@@ -45,7 +45,7 @@ Mức ưu tiên dùng **MoSCoW**: *Must* (thiếu thì không ra mắt), *Should
 | Mã | Yêu cầu | Ưu tiên |
 |---|---|---|
 | EXP-01 | Ghi một khoản chi trong dưới 10 giây trên điện thoại: số tiền, danh mục, ghi chú (tùy chọn); ngày mặc định là "hôm nay" theo ngày logic (xem `CORE-03`) | Must |
-| EXP-02 | Sửa, xóa khoản chi; xóa phải xác nhận | Must |
+| EXP-02 | Sửa, xóa khoản chi ngay trên danh sách, không rời trang; xóa xong hoàn tác được trong 10 giây (không có JavaScript thì hỏi xác nhận trước) | Must |
 | EXP-03 | Có sẵn bộ danh mục khi tạo user: không đổi tên hay xóa được, chỉ ẩn được với riêng mình; "Khác" luôn ở cuối và không ẩn được. Người dùng thêm danh mục riêng, đổi tên, ẩn và xóa được danh mục mình thêm. Xóa danh mục còn khoản chi thì phải chọn danh mục nhận chúng; khoản chi không bao giờ bị xóa theo | Must |
 | EXP-04 | Danh sách khoản chi theo ngày và theo tháng, có tổng | Must |
 | EXP-05 | Thống kê tháng theo danh mục (tổng và tỷ lệ), so sánh với tháng trước | Should |
@@ -136,4 +136,4 @@ chọn khác thì sửa tài liệu trước khi tách issue.
 | Q2 | Có cần ghi thu nhập trong đợt đầu không? | Không (EXP-08 là Won't) |
 | Q3 | Session lưu phía server (thu hồi được) thay cho cookie ký sẵn như #17 đang ghi? | Có, xem mục 5.6 của system design |
 | Q4 | Đăng nhập bằng email hay tên đăng nhập (#17)? | Email |
-| Q5 | Xóa dữ liệu là xóa hẳn hay xóa mềm (vào thùng rác)? | Xóa hẳn, có xác nhận và backup |
+| Q5 | Xóa dữ liệu là xóa hẳn hay xóa mềm (vào thùng rác)? | Xóa hẳn, có xác nhận (khoản chi thì có "Hoàn tác") và backup |

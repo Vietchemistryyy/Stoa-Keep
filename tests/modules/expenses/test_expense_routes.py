@@ -1,3 +1,5 @@
+import json
+import re
 from datetime import date
 
 from stoa_keep.modules.expenses import service
@@ -91,7 +93,7 @@ def test_edit_without_date_is_rejected_and_changes_nothing(logged_in_client, db_
         data={"amount": "60k", "category_id": str(food.id), "spent_on": ""},
     )
     assert response.status_code == 400
-    assert 'id="spent_on-message">Bạn chưa chọn ngày.</p>' in response.text
+    assert 'id="edit-spent_on-message">Bạn chưa chọn ngày.</p>' in response.text
     db_session.refresh(expense)
     assert expense.amount_minor == 50_000
 
@@ -116,3 +118,48 @@ def test_unknown_expense_returns_404(logged_in_client):
     assert logged_in_client.get("/expenses/999999/edit").status_code == 404
     assert logged_in_client.get("/expenses/999999/delete").status_code == 404
     assert logged_in_client.post("/expenses/999999/delete").status_code == 404
+
+
+# ---------- Hoàn tác xóa ----------
+
+
+def test_undo_brings_back_deleted_expense_even_in_hidden_category(logged_in_client, db_session):
+    user_id = logged_in_client.user.id
+    food = first_category(db_session, logged_in_client)
+    add_expense(logged_in_client, food, amount="45k", note="Bún 'chả'", spent_on="1/12/2026")
+    [expense] = service.list_recent_expenses(db_session, user_id)
+    page = logged_in_client.get("/expenses?month=2026-12").text
+    # Dữ liệu trang sẽ gửi lại khi bấm "Hoàn tác"
+    [undo_text] = re.findall(r"data-undo='([^']*)'", page)
+    undo_data = json.loads(undo_text)
+
+    service.set_category_archived(db_session, user_id, food.id, archived=True)
+    logged_in_client.post(f"/expenses/{expense.id}/delete")
+    assert service.list_recent_expenses(db_session, user_id) == []
+
+    response = logged_in_client.post("/expenses/restore", data=undo_data, follow_redirects=False)
+    assert response.status_code == 303
+    [restored] = service.list_recent_expenses(db_session, user_id)
+    assert restored.amount_minor == 45_000
+    assert restored.category_id == food.id
+    assert restored.note == "Bún 'chả'"
+    assert restored.spent_on == date(2026, 12, 1)
+
+
+def test_undo_rejects_wrong_data_and_other_users_category(logged_in_client, db_session, make_user):
+    food = first_category(db_session, logged_in_client)
+    other_food = service.list_categories(db_session, make_user("other@example.com").id)[0]
+    valid = {
+        "amount": "45.000",
+        "currency": "VND",
+        "category_id": str(food.id),
+        "spent_on": "01/12/2026",
+    }
+    for change in (
+        {"amount": "abc"},
+        {"currency": "XYZ"},
+        {"spent_on": "31/02/2026"},
+        {"category_id": str(other_food.id)},
+    ):
+        assert logged_in_client.post("/expenses/restore", data=valid | change).status_code == 400
+    assert service.list_recent_expenses(db_session, logged_in_client.user.id) == []

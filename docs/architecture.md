@@ -43,6 +43,19 @@ Thêm một module:
 2. Gắn router trong `stoa_keep/main.py` (`app.include_router(...)`).
 3. Thêm test trong `tests/modules/<tên>/`.
 
+## Sửa tại chỗ, không rời trang
+
+Mỗi thao tác là một trang HTML và một form thường, chạy được khi không có JavaScript. `in-place.js` dùng
+lại chính các trang đó, máy chủ không cần route hay template riêng:
+
+- `data-opens-in-row`, `data-opens-dialog` trên đường dẫn: lấy phần `data-fragment` của trang đích, mở
+  ngay tại dòng hoặc trong hộp thoại.
+- `data-in-place` trên form: lưu xong thì ở lại trang, thay các phần `data-live` (phải có `id`) bằng bản
+  mới và giữ nguyên vị trí cuộn. Lỗi từng ô do `form-messages.js` hiện.
+- `data-undo` trên đường dẫn xóa: xóa ngay rồi hiện nút "Hoàn tác".
+
+Khi thêm HTMX (#18), các thuộc tính này đổi sang `hx-get`, `hx-select`, `hx-swap` mà không phải sửa máy chủ.
+
 ## Module AI
 
 Các module nghiệp vụ không gọi thẳng SDK của nhà cung cấp AI. Chúng dùng interface chung:
