@@ -6,7 +6,7 @@ ra và `main.py` biến nó thành chuyển hướng về `/login`.
 
 from typing import Annotated
 
-from fastapi import Depends, Request
+from fastapi import Depends, HTTPException, Request
 from sqlmodel import Session
 
 from stoa_keep.core.db import get_session
@@ -44,6 +44,16 @@ def get_optional_user(
 
 OptionalUser = Annotated[User | None, Depends(get_optional_user)]
 CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+def get_current_admin(user: CurrentUser) -> User:
+    """Cho trang quản trị: không phải admin thì trả 404, như thể trang không tồn tại."""
+    if not user.is_admin:
+        raise HTTPException(status_code=404)
+    return user
+
+
+CurrentAdmin = Annotated[User, Depends(get_current_admin)]
 DatabaseSession = Annotated[Session, Depends(get_session)]
 
 

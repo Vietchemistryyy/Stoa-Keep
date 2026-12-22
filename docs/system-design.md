@@ -140,6 +140,7 @@ erDiagram
         text timezone "IANA, ví dụ Asia/Ho_Chi_Minh"
         smallint day_start_hour "giờ cắt ngày logic, mặc định 4"
         char3 default_currency "ISO 4217, mặc định VND"
+        boolean is_admin "mặc định false, chỉ đổi bằng lệnh grant-admin"
     }
     user_session {
         bigint id PK
@@ -573,6 +574,7 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 |---|---|---|
 | core | `GET /login`, `POST /login`, `POST /logout` | Đăng nhập (#17) |
 | core | `GET /signup`, `POST /signup` | Tự tạo tài khoản (CORE-07) |
+| web | `GET /admin` | Danh sách tài khoản, chỉ admin (CORE-08) |
 | core | `GET /export` | Xuất dữ liệu (CORE-04) |
 | web | `GET /review/{date}` | Trang tổng kết, mặc định ngày logic hôm nay |
 | expenses | `GET /expenses`, `POST /expenses` | Danh sách theo tháng, ghi khoản chi |

@@ -12,12 +12,12 @@ Khác với cookie ký sẵn (stateless): ở đây server luôn có quyền thu
 
 import hashlib
 import secrets
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 
 from sqlalchemy import DateTime, Index, LargeBinary, UniqueConstraint, delete
 from sqlmodel import Field, Session, SQLModel, select
 
-from stoa_keep.core.clock import utc_now
+from stoa_keep.core.clock import as_utc, utc_now
 from stoa_keep.core.config import get_settings
 from stoa_keep.core.db import id_field, user_id_field
 from stoa_keep.core.users import User
@@ -73,11 +73,11 @@ def get_user_for_token(session: Session, token: str, now: datetime | None = None
     if result is None:
         return None
     user_session, user = result
-    if _as_utc(user_session.expires_at) <= now:
+    if as_utc(user_session.expires_at) <= now:
         session.delete(user_session)
         session.commit()
         return None
-    if now - _as_utc(user_session.last_seen_at) > LAST_SEEN_UPDATE_INTERVAL:
+    if now - as_utc(user_session.last_seen_at) > LAST_SEEN_UPDATE_INTERVAL:
         user_session.last_seen_at = now
         session.add(user_session)
         session.commit()
@@ -95,8 +95,3 @@ def delete_all_sessions(session: Session, user_id: int) -> None:
     """Đăng xuất khỏi mọi thiết bị."""
     session.exec(delete(UserSession).where(UserSession.user_id == user_id))
     session.commit()
-
-
-def _as_utc(moment: datetime) -> datetime:
-    # SQLite không lưu múi giờ: đọc lên là datetime "naive" dù lúc ghi là UTC. Postgres thì có.
-    return moment if moment.tzinfo else moment.replace(tzinfo=UTC)

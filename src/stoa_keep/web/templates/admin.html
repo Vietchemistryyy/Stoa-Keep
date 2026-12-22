@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Quản trị - Stoa Keep{% endblock %}
+{% block content %}
+<h1>Quản trị</h1>
+<p class="muted">Có {{ accounts|length }} tài khoản. Chi tiêu và nhật ký của mỗi người chỉ chính họ xem được.</p>
+<ul class="plain-list">
+  {% for user, created_at in accounts %}
+  <li>
+    <span class="account-label">{{ user.email }}{% if user.is_admin %} <span class="badge">Admin</span>{% endif %}</span>
+    <span class="hint">Tạo ngày {{ created_at.strftime("%d/%m/%Y") }}</span>
+  </li>
+  {% endfor %}
+</ul>
+{% endblock %}

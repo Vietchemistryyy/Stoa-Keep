@@ -242,6 +242,7 @@ cite { font-style: italic; }
 .plain-list button:not(.link-button) { background: var(--accent-soft); color: var(--accent-strong); }
 .plain-list button:not(.link-button):hover { background: var(--line); }
 .expense-list { margin-top: 0; }
+.account-label { min-width: 0; overflow-wrap: anywhere; }
 .expense-list li { flex-wrap: nowrap; }
 .expense-label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .expense-note { display: block; color: var(--muted); font-size: 0.9rem; }
@@ -258,6 +259,8 @@ cite { font-style: italic; }
   .container { padding: 1.25rem 1rem 3rem; }
 }
 @media (max-width: 480px) {
+  .site-nav { gap: 0; justify-content: space-between; }
+  .site-nav a { padding: 0.4rem 0.45rem; font-size: 0.95rem; }
   .expense-list li { flex-wrap: wrap; }
   .row-actions { flex-basis: 100%; }
 }

@@ -9,7 +9,7 @@ from collections.abc import Callable
 from datetime import date, datetime
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from sqlalchemy import CheckConstraint, String, UniqueConstraint
+from sqlalchemy import CheckConstraint, String, UniqueConstraint, false
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Field, Session, select
 
@@ -43,6 +43,10 @@ class User(TimestampedModel, table=True):
     timezone: str = Field(nullable=False, default="Asia/Ho_Chi_Minh")
     day_start_hour: int = Field(nullable=False, default=4)
     default_currency: str = Field(nullable=False, default="VND", sa_type=String(3))
+    # Chỉ `grant_admin` đặt giá trị này; không form hay route nào trên web được đổi nó
+    is_admin: bool = Field(
+        nullable=False, default=False, sa_column_kwargs={"server_default": false()}
+    )
 
 
 class UserError(ValueError):
@@ -58,6 +62,10 @@ class InvalidPasswordError(UserError):
 
 
 class EmailAlreadyRegisteredError(UserError):
+    pass
+
+
+class UserNotFoundError(UserError):
     pass
 
 
@@ -171,6 +179,23 @@ def get_user(session: Session, user_id: int) -> User | None:
 
 def get_user_by_email(session: Session, email: str) -> User | None:
     return session.exec(select(User).where(User.email == normalize_email(email))).first()
+
+
+def list_users(session: Session) -> list[User]:
+    """Mọi tài khoản, cũ nhất trước. Chỉ dùng cho trang quản trị, nơi đã kiểm tra quyền admin."""
+    return list(session.exec(select(User).order_by(User.created_at, User.id)).all())
+
+
+def grant_admin(session: Session, email: str) -> User:
+    """Nâng một tài khoản có sẵn thành admin. Tài khoản đã là admin thì giữ nguyên."""
+    user = get_user_by_email(session, email)
+    if user is None:
+        raise UserNotFoundError("Không có tài khoản nào dùng email này")
+    user.is_admin = True
+    session.add(user)
+    session.commit()
+    session.refresh(user)
+    return user
 
 
 def authenticate(session: Session, email: str, password: str) -> User | None:

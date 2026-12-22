@@ -21,6 +21,9 @@
       <a href="/" {% if path == "/" %}aria-current="page"{% endif %}>Trang chủ</a>
       <a href="/expenses" {% if path.startswith("/expenses") and path != "/expenses/categories" %}aria-current="page"{% endif %}>Chi tiêu</a>
       <a href="/expenses/categories" {% if path == "/expenses/categories" %}aria-current="page"{% endif %}>Danh mục</a>
+      {% if request.state.user.is_admin %}
+      <a href="/admin" {% if path == "/admin" %}aria-current="page"{% endif %}>Quản trị</a>
+      {% endif %}
     </nav>
     <form method="post" action="/logout" class="logout-form">
       <span class="account-email">{{ request.state.user.email }}</span>
