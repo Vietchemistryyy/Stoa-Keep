@@ -297,6 +297,10 @@ def update_expense(
 ):
     expense = _get_expense_or_404(session, user.id, expense_id)
     form = {"amount": amount, "category_id": category_id, "note": note, "spent_on": spent_on}
+    if not spent_on:
+        # Lúc sửa, để trống không có nghĩa là "hôm nay" như lúc ghi mới
+        errors = {"spent_on": "Bạn chưa chọn ngày."}
+        return _edit_page(request, session, user, expense, form, errors, status=400)
     try:
         draft = _draft_from_form(user, form)
         service.update_expense(session, user.id, expense.id, draft)

@@ -80,6 +80,21 @@ def test_edit_expense(logged_in_client, db_session):
     assert updated.spent_on == date(2026, 12, 2)
 
 
+def test_edit_without_date_is_rejected_and_changes_nothing(logged_in_client, db_session):
+    food = first_category(db_session, logged_in_client)
+    add_expense(logged_in_client, food, amount="50k")
+    expense = service.list_recent_expenses(db_session, logged_in_client.user.id)[0]
+
+    response = logged_in_client.post(
+        f"/expenses/{expense.id}/edit",
+        data={"amount": "60k", "category_id": str(food.id), "spent_on": ""},
+    )
+    assert response.status_code == 400
+    assert 'id="spent_on-message">Bạn chưa chọn ngày.</p>' in response.text
+    db_session.refresh(expense)
+    assert expense.amount_minor == 50_000
+
+
 def test_delete_needs_confirmation_page_then_post(logged_in_client, db_session):
     food = first_category(db_session, logged_in_client)
     add_expense(logged_in_client, food)
