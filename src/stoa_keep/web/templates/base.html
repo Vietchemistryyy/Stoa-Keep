@@ -18,5 +18,11 @@
   <main id="content" class="{% block main_class %}{% endblock %}">
     {% block content %}{% endblock %}
   </main>
+  {% if is_scene_preview %}
+  <form method="post" action="/scene-preview/stop" class="preview-bar">
+    <span>Đang xem thử <strong>{{ scene_theme.name }}</strong>. Chỉ mình bạn thấy.</span>
+    <button type="submit">Thôi xem thử</button>
+  </form>
+  {% endif %}
 </body>
 </html>

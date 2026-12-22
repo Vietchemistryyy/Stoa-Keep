@@ -1,0 +1,19 @@
+{# Valentine: cây tán tim và bóng bay trái tim. #}
+{% import "scenes/_drawings.html" as draw %}
+<svg class="scene-art" aria-hidden="true"><defs>
+  <g id="theme-ground">
+    {{ draw.cypress(24, 566, 0.9) }}
+    <g transform="translate(622 578)"><path d="M-6 0q4-40-2-76h16q-6 36-1 76z" fill="#7a5548"/>{{ draw.heart(0, -84, 8.2, "#c96a7a") }}{{ draw.heart(-12, -96, 5.2, "#dc909a") }}</g>
+    <g>{% for x, color in [(530, "#b94a60"), (548, "#eac0bd"), (700, "#b94a60"), (718, "#eac0bd")] %}{{ draw.tulip(x, 582, 0.9, color) }}{% endfor %}</g>
+    {{ draw.round_tree(1338, 566, 0.66, "#c96a7a", "#dc909a") }}
+  </g>
+  <g id="theme-sky">
+    <g><path d="M738 212q-8 40 6 84M680 268q-6 30 4 62" fill="none" stroke="#9c6f6c" stroke-width="2"/>{{ draw.heart(738, 196, 2.7, "#bf4f66") }}{{ draw.heart(680, 258, 1.9, "#dc8e98") }}</g>
+  </g>
+  <symbol id="theme-hanging" viewBox="0 0 140 60">
+    <path d="M0 4Q70 44 140 4" fill="none" stroke="#a8747a" stroke-width="2"/>
+    {% for x, y, color in [(18, 16, "#bf4f66"), (44, 25, "#e7b0b0"), (70, 28, "#bf4f66"), (96, 25, "#e7b0b0"), (122, 16, "#bf4f66")] %}{{ draw.heart(x, y + 8, 0.95, color) }}{% endfor %}
+  </symbol>
+  <g id="theme-particle"><g transform="translate(10 11) scale(.9)"><path d="M0 8C-14-2-10-12-4-12-1-12 0-9 0-8 0-9 1-12 4-12 10-12 14-2 0 8z" fill="#dc98a3"/></g></g>
+  <g id="theme-particle-alt"><g transform="translate(10 11) scale(.7)"><path d="M0 8C-14-2-10-12-4-12-1-12 0-9 0-8 0-9 1-12 4-12 10-12 14-2 0 8z" fill="#f0c4c2"/></g></g>
+</defs></svg>

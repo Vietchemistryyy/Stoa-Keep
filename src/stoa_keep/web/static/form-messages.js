@@ -24,7 +24,9 @@ async function submitInPlace(form) {
   if (response.redirected) {
     // Trang có phần [data-live] thì ở lại, in-place.js cập nhật số liệu. Hết phiên thì đi đăng nhập.
     const staysOnPage = form.matches("[data-in-place]") && document.querySelector("[data-live]");
-    if (staysOnPage && new URL(response.url).pathname !== "/login") {
+    if (form.matches("[data-reloads-page]")) {
+      location.reload(); // cảnh nền của cả trang có thể đổi; tải lại thì vẫn giữ chỗ đang cuộn tới
+    } else if (staysOnPage && new URL(response.url).pathname !== "/login") {
       form.dispatchEvent(new CustomEvent("form-saved", { bubbles: true }));
     } else {
       location.assign(response.url);

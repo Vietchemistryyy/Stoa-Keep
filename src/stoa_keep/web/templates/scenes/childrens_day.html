@@ -1,0 +1,19 @@
+{# Quốc tế Thiếu nhi 1/6: chong chóng, bóng bay, diều và bong bóng xà phòng. #}
+{% import "scenes/_drawings.html" as draw %}
+<svg class="scene-art" aria-hidden="true"><defs>
+  <g id="theme-ground">
+    {{ draw.cypress(24, 566, 0.9) }}
+    {{ draw.round_tree(724, 568, 0.8, "#6fa35f", "#93c079") }}
+    {% for x, height, one, two in [(540, 70, "#d9654f", "#f0b95a"), (578, 96, "#3b8ea5", "#9fd2cf")] %}<g transform="translate({{ x }} 582)"><path d="M0 0v-{{ height }}" stroke="#a88556" stroke-width="4"/><g transform="translate(0 -{{ height }})"><g class="pinwheel"><path d="M0 0L0-26 18-18zM0 0L0 26-18 18z" fill="{{ one }}"/><path d="M0 0L26 0 18 18zM0 0L-26 0-18-18z" fill="{{ two }}"/></g><circle r="3.5" fill="#fbf1d6"/></g></g>{% endfor %}
+    <g transform="translate(648 584)">{{ draw.balloon(-22, -112, 1.1, "#d9654f") }}{{ draw.balloon(20, -122, 1.1, "#3b8ea5") }}{{ draw.balloon(0, -152, 1.15, "#eab63f") }}<path d="M-17-38L0-14 22-46M0-74V-14" fill="none" stroke="#8a8266" stroke-width="1.5"/><path d="M-14 0v-16h28V0z" fill="#8f6bb0"/><path d="M-3-16h6V0h-6z" fill="#f0d489"/></g>
+    {{ draw.round_tree(1338, 566, 0.66, "#6fa35f", "#93c079") }}
+  </g>
+  <g id="theme-sky">
+    {{ draw.kite(752, 196, 1, "#8f6bb0", "#d5b3dc") }}
+  </g>
+  <symbol id="theme-hanging" viewBox="0 0 140 60">
+    {{ draw.bunting(["#d9654f", "#eab63f", "#3b8ea5", "#7fae63", "#8f6bb0"]) }}
+  </symbol>
+  <g id="theme-particle"><circle cx="10" cy="10" r="8" fill="#e6f5f3" opacity=".45"/><circle cx="10" cy="10" r="8" fill="none" stroke="#7fb9c4" stroke-width="1.3"/><path d="M5.5 8q1-3 4-4" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/></g>
+  <g id="theme-particle-alt"><circle cx="10" cy="10" r="8" fill="#e6f5f3" opacity=".45"/><circle cx="10" cy="10" r="8" fill="none" stroke="#7fb9c4" stroke-width="1.3"/><path d="M5.5 8q1-3 4-4" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/></g>
+</defs></svg>

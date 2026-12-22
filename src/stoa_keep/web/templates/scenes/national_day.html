@@ -1,0 +1,20 @@
+{# Quốc khánh 2/9: cờ đỏ sao vàng trên đài đá, hoa sen và bồ câu. #}
+{% import "scenes/_drawings.html" as draw %}
+<svg class="scene-art" aria-hidden="true"><defs>
+  <g id="theme-ground">
+    {{ draw.round_tree(24, 566, 0.5, "#6f9560", "#8bad75") }}
+    <g transform="translate(0 146) scale(1 0.75)"><path d="M556 582v-26h152v26zM578 556v-26h108v26z" fill="#c9a877"/><path d="M604 530l8-54h40l8 54z" fill="#d8bb8b"/><path d="M606 476h52v-9h-52zM556 556h152v5H556zM578 530h108v5H578z" fill="#eddab0"/><path d="M624 582v-34q8-12 16 0v34z" fill="#8a6a44"/></g>
+    {{ draw.flag(632, 496, 104) }}
+    {{ draw.lotus(528, 580, 0.9) }}{{ draw.lotus(738, 580, 0.9) }}
+    {{ draw.round_tree(790, 570, 0.6, "#6f9560", "#8bad75") }}
+    {{ draw.round_tree(1338, 566, 0.66, "#6f9560", "#8bad75") }}
+  </g>
+  <g id="theme-sky">
+    {{ draw.dove(772, 214, 1.15) }}{{ draw.dove(822, 268, 0.8) }}
+  </g>
+  <symbol id="theme-hanging" viewBox="0 0 140 60">
+    {{ draw.drape("#b8392f", "#cf5a45") }}
+  </symbol>
+  <g id="theme-particle"><circle cx="10" cy="10" r="6" fill="#f2d58a" opacity=".25"/><circle cx="10" cy="10" r="2" fill="#f2d58a"/></g>
+  <g id="theme-particle-alt"><circle cx="10" cy="10" r="6" fill="#f2d58a" opacity=".25"/><circle cx="10" cy="10" r="2" fill="#f2d58a"/></g>
+</defs></svg>

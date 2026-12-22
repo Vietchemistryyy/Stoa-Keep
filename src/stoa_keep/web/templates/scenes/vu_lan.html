@@ -1,0 +1,19 @@
+{# Vu Lan: hồ sen, hoa đăng và bông hồng cài áo. #}
+{% import "scenes/_drawings.html" as draw %}
+<svg class="scene-art" aria-hidden="true"><defs>
+  <g id="theme-ground">
+    {{ draw.cypress(24, 566, 0.9) }}
+    <path d="M456 566Q630 528 812 566 780 592 632 592T456 566z" fill="#9db7b8"/><path d="M520 566h70M640 558h90M590 578h110" stroke="#c5d6d2" stroke-width="3" stroke-linecap="round"/>
+    <g fill="#6f9470"><ellipse cx="536" cy="576" rx="30" ry="7"/><ellipse cx="722" cy="572" rx="34" ry="8"/><ellipse cx="640" cy="584" rx="26" ry="6"/></g>
+    <g stroke="#6f9470" stroke-width="4" fill="none"><path d="M590 572q4-30-2-58M684 572q-4-24 4-42"/></g>
+    {{ draw.lotus(588, 522, 1.15) }}{{ draw.lotus(688, 536, 0.95) }}{{ draw.lotus(536, 574, 0.9) }}
+    {% for x, y in [(636, 578), (738, 566)] %}<g transform="translate({{ x }} {{ y }})"><circle cy="-14" r="24" fill="#f6d58c" opacity=".3"/><path d="M-20 0q-4-12 6-16 2 6 6 8 2-10 8-14 6 4 8 14 4-2 6-8 10 4 6 16z" fill="#d98f8f"/><path class="flame" d="M0-26q6 8 0 14-6-6 0-14z" fill="#f6cf72"/></g>{% endfor %}
+    {{ draw.cypress(1342, 566, 0.9) }}
+  </g>
+  <symbol id="theme-hanging" viewBox="0 0 140 60">
+    <path d="M0 4Q70 44 140 4" fill="none" stroke="#6f9470" stroke-width="2.5"/>
+    {% for x, y, color in [(28, 17, "#b9414c"), (70, 25, "#f3ede0"), (112, 17, "#b9414c")] %}<g transform="translate({{ x }} {{ y }})"><path d="M-4 8q-10 0-12-6 10-2 12 6zM4 8q10 0 12-6-10-2-12 6z" fill="#6f9470"/><circle r="9" fill="{{ color }}"/><path d="M-5-1q5-6 10 0-1 6-5 6t-3-4 4-2" fill="none" stroke="#8d6d5c" stroke-width="1.2" opacity=".6"/></g>{% endfor %}
+  </symbol>
+  <g id="theme-particle"><circle cx="10" cy="10" r="6.5" fill="#f6d58c" opacity=".25"/><circle cx="10" cy="10" r="2.5" fill="#f6d58c"/></g>
+  <g id="theme-particle-alt"><circle cx="10" cy="10" r="6.5" fill="#f6d58c" opacity=".25"/><circle cx="10" cy="10" r="2.5" fill="#f6d58c"/></g>
+</defs></svg>

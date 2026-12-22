@@ -140,7 +140,7 @@ cite { font-style: italic; }
 .stone-edge { fill: var(--stone-edge, #ecd3a0); stroke: var(--stone-edge, #ecd3a0); stroke-width: var(--stone-edge-width, 0); stroke-linejoin: round; opacity: 0.65; }
 .is-centered .scene-column { left: calc(50cqw + (var(--column-x) - 650) * var(--unit)); }
 .landing-hero::after, .auth-layout::after { content: ""; position: absolute; inset: 0; z-index: -1; }
-.landing-hero::after { background: linear-gradient(90deg, rgb(24 34 33 / 78%), rgb(24 34 33 / 55%) 45%, rgb(24 34 33 / 0%) 78%); }
+.landing-hero::after { background: linear-gradient(90deg, rgb(24 34 33 / 80%), rgb(24 34 33 / 64%) 45%, rgb(24 34 33 / 0%) 78%); }
 .sky-day, .sky-night, .stars, .moon, .night-shade, .birds, .leaves { opacity: 0; }
 
 /* Một ngày trôi qua trong 72 giây: hoàng hôn, đêm, bình minh, ban ngày, rồi lại hoàng hôn */
@@ -215,7 +215,7 @@ cite { font-style: italic; }
 .quote.is-current { visibility: visible; opacity: 1; transition: opacity 0.6s 0.7s; }
 .quote blockquote { margin-bottom: 1rem; font-family: var(--display); font-size: clamp(2.1rem, 4.6vw, 3.7rem); line-height: 1.24; text-wrap: balance; }
 .quote-author { display: block; color: #f0ddb4; font-size: 1.15rem; }
-.quote-work { color: #d8ceb6; }
+.quote-work { color: #e9dfc7; }
 .quote .word { display: inline-block; }
 .quote.is-current .word { animation: word-appear 0.9s ease-out backwards; }
 @keyframes word-appear { from { opacity: 0; filter: blur(6px); transform: translateY(0.25em); } }
@@ -538,6 +538,46 @@ dialog p:last-child, .narrow > p:last-child { margin-bottom: 0; }
 .signup-switch h2, .signup-switch p, .signup-switch form { margin: 0; }
 .temporary-password { margin: 1.25rem 0; padding: 1rem; border-radius: var(--radius-small); background: var(--accent-soft); font-size: 1.25rem; text-align: center; user-select: all; }
 
+/* Trang quản trị chủ đề. Ô màu nhỏ lấy đúng các biến màu của chủ đề mà nó đại diện. */
+.theme-swatch { display: block; flex: none; width: 5.5rem; height: 3.6rem; border-radius: 14px; background:
+  linear-gradient(var(--step-1), var(--step-1)) bottom / 100% 16% no-repeat,
+  linear-gradient(var(--step-edge), var(--step-edge)) 0 84% / 100% 2px no-repeat,
+  radial-gradient(ellipse 60% 45% at 30% 88%, var(--scene-hill-near) 98%, transparent),
+  radial-gradient(ellipse 60% 55% at 80% 90%, var(--scene-hill-far) 98%, transparent),
+  radial-gradient(circle at 62% 38%, var(--scene-sun) 13%, transparent 15%),
+  var(--scene-sky); }
+.scene-now { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; align-items: center; }
+.scene-now > div { flex: 1 1 16rem; }
+.page-body .scene-now h2 { margin: 0; }
+.scene-now p, .scene-label p { margin: 0; }
+.scene-now form { margin: 0; }
+.scene-choice { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto; gap: 0.75rem; align-items: start; }
+.scene-choice button { height: 3rem; margin-top: 1.85rem; }
+.scene-choice :is(input, select) { height: 3rem; }
+.scene-choice > .field-message { grid-column: 1 / -1; }
+.scene-year { display: flex; gap: 1rem; align-items: center; }
+.scene-list { display: grid; gap: 0.75rem; margin: 1.25rem 0 0; padding: 0; list-style: none; }
+.scene-list li { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; align-items: center; padding: 0.9rem 1.1rem; border-radius: var(--radius-soft); background: var(--surface); scroll-margin-top: 1rem; }
+.scene-label { flex: 1 1 16rem; min-width: 0; }
+.scene-label h3 { font-size: 1.2rem; }
+.is-off .theme-swatch { filter: grayscale(0.85); opacity: 0.6; }
+.scene-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.scene-actions form { margin: 0; }
+.scene-list .pill { background: var(--accent-soft); }
+.scene-edit summary { list-style: none; }
+.scene-edit summary::-webkit-details-marker { display: none; }
+.scene-list li:has(.scene-edit[open]) .scene-actions { flex-basis: 100%; }
+.scene-edit[open] { display: contents; }
+.scene-edit form { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; align-items: center; }
+.scene-edit label { display: inline-flex; gap: 0.5rem; align-items: center; }
+.scene-edit input[type="number"] { width: 4.75rem; padding: 0.4rem 0.6rem; }
+.scene-edit input[type="checkbox"] { width: 1.2rem; height: 1.2rem; accent-color: var(--accent); }
+.scene-edit .field-message { flex-basis: 100%; }
+
+/* Thanh nhắc đang xem thử chủ đề */
+.preview-bar { position: fixed; bottom: max(1rem, env(safe-area-inset-bottom)); left: 50%; z-index: 4; display: flex; gap: 0.5rem 1rem; align-items: center; width: max-content; max-width: calc(100vw - 1.5rem); margin: 0; padding: 0.55rem 0.6rem 0.55rem 1.25rem; border-radius: 999px; background: #33312a; box-shadow: 0 10px 30px rgb(30 24 12 / 40%); color: #efe6d2; font-size: 0.95rem; line-height: 1.4; transform: translateX(-50%); }
+.preview-bar button, .preview-bar button:hover { flex: none; padding: 0.4rem 1rem; border-radius: 999px; background: #efe6d2; color: #33312a; }
+
 /* Hẹp dần: hàng cột bớt khoảng cách, rồi xuống dưới phần chữ */
 @media (max-width: 1240px) {
   .page-hero { --column-width: 52px; }
@@ -553,7 +593,7 @@ dialog p:last-child, .narrow > p:last-child { margin-bottom: 0; }
   .category-niches, .own-categories { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 860px) {
-  .landing-hero::after { background: linear-gradient(rgb(24 34 33 / 72%), rgb(24 34 33 / 45%)); }
+  .landing-hero::after { background: linear-gradient(rgb(24 34 33 / 76%), rgb(24 34 33 / 68%)); }
   .expense-page, .expense-page:has(.month-insights > *) { grid-template: "entry" "insights" "ledger" / minmax(0, 1fr); }
   .entry .expense-form { grid-template: "amount amount" auto "category category" auto "note date" auto "buttons buttons" auto / minmax(0, 1fr) 9.75rem; gap: 1.1rem 0.75rem; }
   .entry .category-choices { display: grid; }
@@ -595,7 +635,11 @@ dialog p:last-child, .narrow > p:last-child { margin-bottom: 0; }
   .category-niches li { min-height: 13.5rem; padding-inline: 0.5rem; }
   .category-niches li > .category-icon { width: 4rem; height: 4rem; }
   .month-difference { border-radius: 18px; }
-  .notice { border-radius: 18px; }
+  .notice, .preview-bar { border-radius: 18px; }
+  .scene-choice { grid-template-columns: minmax(0, 1fr); }
+  .scene-choice button { margin-top: 0; }
+  .scene-list .theme-swatch { width: 4.25rem; height: 3rem; }
+  .scene-label { flex-basis: 10rem; }
   .pace-days :is(a, span)::after { font-size: 0.8rem; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

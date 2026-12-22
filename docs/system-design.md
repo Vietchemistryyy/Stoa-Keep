@@ -155,6 +155,18 @@ erDiagram
         text admin_email "email, không phải khóa ngoại, để còn lại khi tài khoản bị xóa"
         text action
         text target_email
+        text detail "chủ đề cảnh nền nào, đổi thành gì"
+    }
+    scene_theme_setting {
+        text theme_key PK "chỉ có dòng khi admin đã chỉnh chủ đề đó"
+        boolean is_enabled
+        int days_before "mùa thì để trống"
+        int days_after
+    }
+    scene_theme_choice {
+        int id PK "luôn là 1; không có dòng nào nghĩa là tự động theo lịch"
+        text theme_key
+        date shown_until "để trống là tới khi đổi lại"
     }
     user_session {
         bigint id PK

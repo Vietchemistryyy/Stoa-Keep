@@ -20,6 +20,15 @@
   </form>
 </section>
 
+<section class="panel signup-switch">
+  <div>
+    <h2>Chủ đề cảnh nền</h2>
+    {% set theme = scene_schedule.theme_on(today) %}
+    <p class="muted">{{ "Đang hiện " ~ theme.name if theme else "Đang dùng cảnh cơ bản" }}{{ ", do admin chọn" if scene_schedule.forced_theme(today) else ", tự đổi theo lịch" }}.</p>
+  </div>
+  <a href="/admin/scenes" class="button button-quiet">Quản lý chủ đề</a>
+</section>
+
 <section class="panel">
 <h2>Danh sách tài khoản</h2>
 <ul class="plain-list">
@@ -64,11 +73,14 @@
   "delete_account": "xóa tài khoản",
   "open_signup": "mở đăng ký",
   "close_signup": "đóng đăng ký",
+  "change_scene_theme": "chỉnh chủ đề",
+  "show_scene_theme": "cho mọi người xem chủ đề",
+  "follow_scene_calendar": "để chủ đề tự đổi theo lịch",
 } %}
 <ul class="plain-list">
   {% for action in actions %}
   <li>
-    <span class="account-label">{{ action.admin_email }} đã {{ action_names[action.action] }}{% if action.target_email %} {{ action.target_email }}{% endif %}</span>
+    <span class="account-label">{{ action.admin_email }} đã {{ action_names[action.action] }}{% if action.target_email %} {{ action.target_email }}{% endif %}{% if action.detail %} {{ action.detail }}{% endif %}</span>
     <span class="hint">{{ local_time(action.created_at)|time_and_date }}</span>
   </li>
   {% endfor %}

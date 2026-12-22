@@ -1,0 +1,122 @@
+{% extends "_app_layout.html" %}
+{% from "_field_message.html" import field_message, form_message, message_attributes %}
+{% block title %}Chủ đề cảnh nền - Stoa Keep{% endblock %}
+{% block hero %}
+<h1>Chủ đề cảnh nền</h1>
+<p class="hero-lead">Tự đổi theo mùa và theo ngày lễ, giờ Việt Nam.</p>
+{% endblock %}
+{% set forced = schedule.forced_theme(today) %}
+{% set showing = schedule.theme_on(today) %}
+{% macro preview_button(theme) %}
+<form method="post" action="/admin/scenes/preview">
+  <input type="hidden" name="theme_key" value="{{ theme.key }}">
+  <button type="submit" class="pill">Xem thử<span class="visually-hidden"> {{ theme.name }}</span></button>
+</form>
+{% endmacro %}
+{# `period`: chỉ gắn nhãn cho đúng lần của năm đang xem, vì năm nào cũng có dịp này #}
+{% macro theme_badges(theme, period=none) %}
+{% if showing and theme.key == showing.key and (forced or not period or period.includes(today)) %}<span class="badge">Đang hiện</span>
+{% elif next_event and theme.key == next_event[0].key and not forced and period.first_day > today %}<span class="badge">Tiếp theo</span>{% endif %}
+{% if not schedule.is_enabled(theme) %}<span class="badge">Đang tắt</span>{% endif %}
+{% endmacro %}
+{% block page %}
+<section class="panel scene-now">
+  <span class="theme-swatch"{% if showing %} data-theme="{{ showing.key }}"{% endif %} aria-hidden="true"></span>
+  <div>
+    <h2>{{ "Đang hiện " ~ showing.name if showing else "Đang dùng cảnh cơ bản" }}</h2>
+    {% if forced %}
+    <p>Bạn đã chọn chủ đề này cho mọi người, {{ "đến hết ngày " ~ schedule.choice.shown_until|date if schedule.choice.shown_until else "cho tới khi bạn đổi lại" }}.</p>
+    {% elif next_event %}
+    <p>Tự động theo lịch. Tiếp theo là {{ next_event[0].name }}, từ {{ next_event[1]|date }}.</p>
+    {% else %}
+    <p>Tự động theo lịch.</p>
+    {% endif %}
+  </div>
+  {% if forced %}
+  <form method="post" action="/admin/scenes/follow-calendar"><button type="submit">Về tự động</button></form>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <h2>Chọn một chủ đề cho mọi người</h2>
+  <form method="post" action="/admin/scenes/show" class="scene-choice" data-inline-messages data-reloads-page>
+    <div class="field">
+      <label for="chosen-theme">Chủ đề</label>
+      <select id="chosen-theme" name="theme_key">
+        <optgroup label="Dịp lễ">{% for theme in events %}<option value="{{ theme.key }}"{% if forced and forced.key == theme.key %} selected{% endif %}>{{ theme.name }}</option>{% endfor %}</optgroup>
+        <optgroup label="Mùa">{% for theme in seasons %}<option value="{{ theme.key }}"{% if forced and forced.key == theme.key %} selected{% endif %}>{{ theme.name }}</option>{% endfor %}</optgroup>
+      </select>
+    </div>
+    <div class="field">
+      <label for="shown-until">Đến hết ngày</label>
+      <input id="shown-until" name="shown_until" inputmode="numeric" placeholder="để trống nếu chưa định" autocomplete="off" {{ message_attributes("shown-until", errors.choice) }}>
+      {{ field_message("shown-until", errors.choice) }}
+    </div>
+    <button type="submit">Hiện cho mọi người</button>
+    {{ form_message(none) }}
+  </form>
+</section>
+
+<section aria-labelledby="scene-events">
+  <div class="scene-year">
+    <h2 id="scene-events">Các dịp trong năm {{ year }}</h2>
+    <nav class="month-nav" aria-label="Chọn năm">
+      <a href="/admin/scenes?year={{ year - 1 }}#scene-events" aria-label="Năm {{ year - 1 }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg></a>
+      <a href="/admin/scenes?year={{ year + 1 }}#scene-events" aria-label="Năm {{ year + 1 }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6l6 6-6 6"/></svg></a>
+    </nav>
+  </div>
+  <p class="muted">Hai dịp trùng ngày thì dịp quan trọng hơn được hiện, ví dụ Tết trước Valentine.</p>
+  <ol class="scene-list">
+    {% for period in periods %}
+    {% set theme = period.theme %}
+    {% set error = errors.get(theme.key) %}
+    <li id="theme-{{ theme.key }}"{% if not schedule.is_enabled(theme) %} class="is-off"{% endif %}>
+      <span class="theme-swatch" data-theme="{{ theme.key }}" aria-hidden="true"></span>
+      <div class="scene-label">
+        <h3>{{ theme.name }} {{ theme_badges(theme, period) }}</h3>
+        <p><strong>{{ period.main_day|weekday }}, {{ period.main_day|date }}</strong>{% if "âm lịch" in theme.day_label %} <span class="muted">({{ theme.day_label }})</span>{% endif %}</p>
+        <p class="muted">{% if period.first_day == period.last_day %}Hiện trong ngày{% else %}Hiện từ {{ period.first_day|date }} đến hết {{ period.last_day|date }}{% endif %}</p>
+      </div>
+      <div class="scene-actions">
+        {{ preview_button(theme) }}
+        <details class="scene-edit" name="scene-edit"{% if error %} open{% endif %}>
+          <summary class="pill">Chỉnh<span class="visually-hidden"> {{ theme.name }}</span></summary>
+          <form method="post" action="/admin/scenes/themes/{{ theme.key }}" data-inline-messages data-reloads-page>
+            <label class="switch"><input type="checkbox" name="is_enabled" value="true"{% if schedule.is_enabled(theme) %} checked{% endif %}> Hiện chủ đề này</label>
+            <label>Trước <input type="number" name="days_before" min="0" max="60" value="{{ (period.main_day - period.first_day).days }}" {{ message_attributes(theme.key ~ "-days", error) }}> ngày</label>
+            <label>Sau <input type="number" name="days_after" min="0" max="60" value="{{ (period.last_day - period.main_day).days }}"> ngày</label>
+            <button type="submit">Lưu</button>
+            {{ field_message(theme.key ~ "-days", error) }}
+            {{ form_message(none) }}
+          </form>
+        </details>
+      </div>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+
+<section aria-labelledby="scene-seasons">
+  <h2 id="scene-seasons">Bốn mùa</h2>
+  <p class="muted">Dùng cho những ngày không có dịp nào.</p>
+  <ul class="scene-list">
+    {% for theme in seasons %}
+    <li id="theme-{{ theme.key }}"{% if not schedule.is_enabled(theme) %} class="is-off"{% endif %}>
+      <span class="theme-swatch" data-theme="{{ theme.key }}" aria-hidden="true"></span>
+      <div class="scene-label">
+        <h3>{{ theme.name }} {{ theme_badges(theme) }}</h3>
+        <p class="muted">Tháng {{ theme.months|join(", ") }}</p>
+      </div>
+      <div class="scene-actions">
+        {{ preview_button(theme) }}
+        <form method="post" action="/admin/scenes/themes/{{ theme.key }}" data-inline-messages data-reloads-page>
+          {% if not schedule.is_enabled(theme) %}<input type="hidden" name="is_enabled" value="true">{% endif %}
+          <button type="submit" class="pill">{{ "Tắt" if schedule.is_enabled(theme) else "Bật" }}<span class="visually-hidden"> {{ theme.name }}</span></button>
+          {{ form_message(none) }}
+        </form>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}

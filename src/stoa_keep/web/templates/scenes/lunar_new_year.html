@@ -1,0 +1,18 @@
+{# Tết Nguyên Đán: mai vàng, đào hồng, bánh chưng và đèn lồng đỏ. #}
+{% import "scenes/_drawings.html" as draw %}
+<svg class="scene-art" aria-hidden="true"><defs>
+  <g id="theme-ground">
+    {{ draw.cypress(24, 566, 0.9) }}
+    {{ draw.branch_tree(570, 578, 1.02, "#e7b52f", "#6b4c3a", "#b5562b") }}
+    {{ draw.branch_tree(694, 578, 1.02, "#e08a96", "#6b4c3a", "#f6e0b0") }}
+    <path d="M546 582l-6-24h60l-6 24zM670 582l-6-24h60l-6 24z" fill="#b9432f"/><path d="M538 554h64v7h-64zM662 554h64v7h-64z" fill="#d9a545"/>
+    <g transform="translate(632 582)"><path d="M-26 0v-28h34V0z" fill="#6d8f4c"/><path d="M-26-16h34M-9-28V0" stroke="#d9c07a" stroke-width="3"/><path d="M-6 0v-22h32V0z" fill="#5d8042"/><path d="M-6-12h32M10-22V0" stroke="#e6cf8c" stroke-width="3"/></g>
+    {{ draw.branch_tree(1326, 566, 0.68, "#e08a96", "#6b4c3a", "#f6e0b0") }}
+  </g>
+  <symbol id="theme-hanging" viewBox="0 0 140 60">
+    <path d="M0 3Q70 26 140 3" fill="none" stroke="#a8772e" stroke-width="2"/>
+    {{ draw.lantern(38, 10, 0.95) }}{{ draw.lantern(102, 10, 0.95) }}
+  </symbol>
+  <g id="theme-particle"><path d="M4 12Q4 3 13 4Q17 12 9 16Q5 16 4 12z" fill="#e7b52f"/></g>
+  <g id="theme-particle-alt"><path d="M4 12Q4 3 13 4Q17 12 9 16Q5 16 4 12z" fill="#e7a0a8"/></g>
+</defs></svg>
