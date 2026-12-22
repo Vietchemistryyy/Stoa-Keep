@@ -1,4 +1,4 @@
-"""Trang đăng ký, đăng nhập và đăng xuất.
+"""Trang đăng ký, đăng nhập, đổi mật khẩu và đăng xuất.
 
 Logic nằm ở `core.users` và `core.sessions`, ở đây chỉ có HTTP.
 """
@@ -10,15 +10,23 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from stoa_keep.core.auth import (
     SESSION_COOKIE_NAME,
+    AuthenticatedUser,
     DatabaseSession,
     OptionalUser,
     safe_next_path,
 )
 from stoa_keep.core.config import get_settings
-from stoa_keep.core.login_throttle import login_throttle, signup_throttle
+from stoa_keep.core.login_throttle import login_throttle, password_check_throttle, signup_throttle
 from stoa_keep.core.passwords import MIN_PASSWORD_LENGTH
-from stoa_keep.core.sessions import create_session, delete_session
+from stoa_keep.core.sessions import (
+    WrongPasswordError,
+    change_password,
+    create_session,
+    delete_session,
+)
+from stoa_keep.core.site_settings import is_signup_allowed
 from stoa_keep.core.users import (
+    AccountLockedError,
     EmailAlreadyRegisteredError,
     InvalidEmailError,
     InvalidPasswordError,
@@ -43,6 +51,7 @@ def _client_key(request: Request) -> str:
 
 def _login_page(
     request: Request,
+    session: DatabaseSession,
     next_path: str,
     errors: dict[str, str] | None = None,
     email: str = "",
@@ -56,7 +65,7 @@ def _login_page(
             "next_path": next_path,
             "errors": errors or {},
             "email": email,
-            "allows_signup": get_settings().allows_signup,
+            "allows_signup": is_signup_allowed(session),
         },
         status_code=status,
     )
@@ -81,6 +90,17 @@ def _signup_page(
     )
 
 
+def _password_page(
+    request: Request, user: User, errors: dict[str, str] | None = None, status: int = 200
+) -> HTMLResponse:
+    return templates.TemplateResponse(
+        request,
+        "password.html",
+        {"user": user, "errors": errors or {}, "min_password_length": MIN_PASSWORD_LENGTH},
+        status_code=status,
+    )
+
+
 def _start_session(session: DatabaseSession, user: User, next_path: str) -> RedirectResponse:
     """Tạo phiên đăng nhập, gắn cookie và chuyển tới trang tiếp theo."""
     token = create_session(session, user)
@@ -98,12 +118,14 @@ def _start_session(session: DatabaseSession, user: User, next_path: str) -> Redi
 
 
 @router.get("/login", response_class=HTMLResponse)
-def login_form(request: Request, user: OptionalUser, next: str | None = None) -> Response:
+def login_form(
+    request: Request, user: OptionalUser, session: DatabaseSession, next: str | None = None
+) -> Response:
     """Trang đăng nhập; đã đăng nhập thì chuyển thẳng tới trang muốn vào."""
     next_path = safe_next_path(next)
     if user is not None:
         return RedirectResponse(next_path, status_code=303)
-    return _login_page(request, next_path)
+    return _login_page(request, session, next_path)
 
 
 @router.post("/login")
@@ -117,7 +139,7 @@ def login(
     next_path = safe_next_path(next)
     client_key = _client_key(request)
     if login_throttle.is_locked(client_key):
-        return _login_page(request, next_path, {"form": LOCKED_MESSAGE}, email, status=429)
+        return _login_page(request, session, next_path, {"form": LOCKED_MESSAGE}, email, status=429)
 
     errors = {}
     if not email.strip():
@@ -125,41 +147,40 @@ def login(
     if not password:
         errors |= {"password": "Bạn chưa nhập mật khẩu."}
     if errors:
-        return _login_page(request, next_path, errors, email, status=400)
+        return _login_page(request, session, next_path, errors, email, status=400)
 
-    user = authenticate(session, email, password)
+    try:
+        user = authenticate(session, email, password)
+    except AccountLockedError as error:
+        return _login_page(request, session, next_path, {"form": f"{error}."}, email, status=403)
     if user is None:
         login_throttle.record_failure(client_key)
         # Đặt dưới ô mật khẩu cho dễ thấy, nhưng câu chữ vẫn không nói sai ở ô nào
         errors = {"password": LOGIN_FAILED_MESSAGE}
-        return _login_page(request, next_path, errors, email, status=400)
+        return _login_page(request, session, next_path, errors, email, status=400)
 
     login_throttle.reset(client_key)
     return _start_session(session, user, next_path)
 
 
-def _require_signup_enabled() -> None:
+def _require_signup_enabled(session: DatabaseSession) -> None:
     """Trả 404 khi đăng ký đang tắt, như thể trang không tồn tại."""
-    if not get_settings().allows_signup:
+    if not is_signup_allowed(session):
         raise HTTPException(status_code=404)
 
 
 @router.get("/signup", response_class=HTMLResponse)
-def signup_form(request: Request, user: OptionalUser) -> Response:
+def signup_form(request: Request, user: OptionalUser, session: DatabaseSession) -> Response:
     """Trang tạo tài khoản; đã đăng nhập thì chuyển về trang chủ."""
-    _require_signup_enabled()
+    _require_signup_enabled(session)
     if user is not None:
         return RedirectResponse("/", status_code=303)
     return _signup_page(request)
 
 
-def _signup_errors(email: str, password: str, password_confirmation: str) -> dict[str, str]:
-    """Kiểm tra mọi ô cùng lúc, để người dùng sửa một lần thay vì gặp từng lỗi một."""
+def _new_password_errors(password: str, password_confirmation: str) -> dict[str, str]:
+    """Kiểm tra ô mật khẩu mới và ô nhập lại, dùng chung cho đăng ký và đổi mật khẩu."""
     errors = {}
-    try:
-        validate_email(email)
-    except InvalidEmailError as error:
-        errors["email"] = f"{error}."
     try:
         validate_password(password)
     except InvalidPasswordError as error:
@@ -168,6 +189,16 @@ def _signup_errors(email: str, password: str, password_confirmation: str) -> dic
         errors |= {"password_confirmation": "Bạn chưa nhập lại mật khẩu."}
     elif password != password_confirmation:
         errors |= {"password_confirmation": "Hai lần nhập mật khẩu không khớp."}
+    return errors
+
+
+def _signup_errors(email: str, password: str, password_confirmation: str) -> dict[str, str]:
+    """Kiểm tra mọi ô cùng lúc, để người dùng sửa một lần thay vì gặp từng lỗi một."""
+    errors = _new_password_errors(password, password_confirmation)
+    try:
+        validate_email(email)
+    except InvalidEmailError as error:
+        errors["email"] = f"{error}."
     return errors
 
 
@@ -180,7 +211,7 @@ def signup(
     password_confirmation: Annotated[str, Form()] = "",
 ) -> Response:
     """Tạo tài khoản rồi đăng nhập luôn, không bắt nhập lại thông tin vừa gõ."""
-    _require_signup_enabled()
+    _require_signup_enabled(session)
     client_key = _client_key(request)
     if signup_throttle.is_locked(client_key):
         errors = {"form": "Bạn đã thử đăng ký quá nhiều lần. Hãy thử lại sau 15 phút."}
@@ -196,6 +227,44 @@ def signup(
     except EmailAlreadyRegisteredError as error:
         errors["email"] = f"{error}. Hãy đăng nhập hoặc dùng email khác."
         return _signup_page(request, errors, email, status=400)
+    return _start_session(session, user, "/")
+
+
+@router.get("/password", response_class=HTMLResponse)
+def password_form(request: Request, user: AuthenticatedUser) -> HTMLResponse:
+    """Trang đổi mật khẩu; người đang dùng mật khẩu tạm luôn bị đưa về đây."""
+    return _password_page(request, user)
+
+
+@router.post("/password")
+def update_password(
+    request: Request,
+    user: AuthenticatedUser,
+    session: DatabaseSession,
+    current_password: Annotated[str, Form()] = "",
+    password: Annotated[str, Form()] = "",
+    password_confirmation: Annotated[str, Form()] = "",
+) -> Response:
+    """Đổi mật khẩu, đăng xuất mọi thiết bị rồi đăng nhập lại ở thiết bị này."""
+    throttle_key = str(user.id)
+    if password_check_throttle.is_locked(throttle_key):
+        errors = {"form": "Bạn đã nhập sai mật khẩu quá nhiều lần. Hãy thử lại sau 15 phút."}
+        return _password_page(request, user, errors, status=429)
+
+    errors = _new_password_errors(password, password_confirmation)
+    if not current_password:
+        errors |= {"current_password": "Bạn chưa nhập mật khẩu hiện tại."}
+    if errors:
+        return _password_page(request, user, errors, status=400)
+    try:
+        change_password(session, user, current_password, password)
+    except WrongPasswordError as error:
+        password_check_throttle.record_failure(throttle_key)
+        errors = {"current_password": f"{error}."}
+        return _password_page(request, user, errors, status=400)
+    except InvalidPasswordError as error:
+        return _password_page(request, user, {"password": f"{error}."}, status=400)
+    password_check_throttle.reset(throttle_key)
     return _start_session(session, user, "/")
 
 

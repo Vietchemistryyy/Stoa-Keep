@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Quản trị - Stoa Keep{% endblock %}
+{% block content %}
+<h1>Quản trị</h1>
+
+<dl class="statistics">
+  <div class="panel"><dt>Tài khoản</dt><dd>{{ statistics.total }}</dd></div>
+  <div class="panel"><dt>Hoạt động trong 7 ngày qua</dt><dd>{{ statistics.active_last_7_days }}</dd></div>
+  <div class="panel"><dt>Tạo trong 30 ngày qua</dt><dd>{{ statistics.created_last_30_days }}</dd></div>
+  <div class="panel"><dt>Đang bị khóa</dt><dd>{{ statistics.locked }}</dd></div>
+</dl>
+
+<section class="panel signup-switch">
+  <div>
+    <h2>Đăng ký đang {{ "mở" if allows_signup else "đóng" }}</h2>
+    <p class="muted">{{ "Ai vào trang cũng tự tạo được tài khoản." if allows_signup else "Không ai tự tạo được tài khoản mới." }}</p>
+  </div>
+  <form method="post" action="/admin/signup">
+    <input type="hidden" name="allowed" value="{{ 'false' if allows_signup else 'true' }}">
+    <button type="submit" class="button-quiet">{{ "Đóng đăng ký" if allows_signup else "Mở đăng ký" }}</button>
+  </form>
+</section>
+
+<h2>Danh sách tài khoản</h2>
+<ul class="plain-list">
+  {% for account in accounts %}
+  <li>
+    <div class="account-label">
+      {{ account.email }}
+      {% if account.is_admin %}<span class="badge">Admin</span>{% endif %}
+      {% if account.locked_at %}<span class="badge">Đã khóa</span>{% endif %}
+      {% if account.must_change_password %}<span class="badge">Chờ đổi mật khẩu</span>{% endif %}
+      <div class="hint">
+        Tạo ngày {{ local_time(account.created_at).strftime("%d/%m/%Y") }},
+        {% if account.last_active_at %}hoạt động gần nhất {{ local_time(account.last_active_at).strftime("%d/%m/%Y") }}{% else %}chưa ghi nhận hoạt động{% endif %}
+      </div>
+    </div>
+    <span class="row-actions">
+      {% if account.id == admin.id %}
+      <a href="/password">Đổi mật khẩu</a>
+      {% else %}
+      <a href="/admin/accounts/{{ account.id }}/reset-password">Đặt lại mật khẩu</a>
+      {% if account.locked_at %}
+      <a href="/admin/accounts/{{ account.id }}/unlock">Mở khóa</a>
+      {% else %}
+      <a href="/admin/accounts/{{ account.id }}/lock">Khóa</a>
+      {% endif %}
+      <a href="/admin/accounts/{{ account.id }}/delete">Xóa</a>
+      {% endif %}
+    </span>
+  </li>
+  {% endfor %}
+</ul>
+<p class="muted">Chi tiêu và nhật ký của mỗi người không hiện ở đây.</p>
+
+<h2>Thao tác gần đây</h2>
+{% if actions %}
+{% set action_names = {
+  "reset_password": "đặt lại mật khẩu của",
+  "lock_account": "khóa",
+  "unlock_account": "mở khóa",
+  "delete_account": "xóa tài khoản",
+  "open_signup": "mở đăng ký",
+  "close_signup": "đóng đăng ký",
+} %}
+<ul class="plain-list">
+  {% for action in actions %}
+  <li>
+    <span class="account-label">{{ action.admin_email }} đã {{ action_names[action.action] }}{% if action.target_email %} {{ action.target_email }}{% endif %}</span>
+    <span class="hint">{{ local_time(action.created_at).strftime("%H:%M %d/%m/%Y") }}</span>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="empty-state">Chưa có thao tác nào.</p>
+{% endif %}
+{% endblock %}

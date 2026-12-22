@@ -4,7 +4,12 @@ from sqlmodel import select
 
 from stoa_keep.core.auth import SESSION_COOKIE_NAME
 from stoa_keep.core.config import get_settings
-from stoa_keep.core.sessions import UserSession, hash_token
+from stoa_keep.core.sessions import (
+    UserSession,
+    create_session,
+    get_user_for_token,
+    hash_token,
+)
 from stoa_keep.core.users import User, get_user_by_email
 from stoa_keep.web.auth import (
     LOCKED_MESSAGE,
@@ -206,3 +211,44 @@ def test_logged_in_user_skips_login_and_signup_pages(logged_in_client):
         response = logged_in_client.get(path, follow_redirects=False)
         assert response.status_code == 303
         assert response.headers["location"] == "/"
+
+
+def post_password_change(client, current_password, new_password):
+    return client.post(
+        "/password",
+        data={
+            "current_password": current_password,
+            "password": new_password,
+            "password_confirmation": new_password,
+        },
+        follow_redirects=False,
+    )
+
+
+def test_password_page_needs_login(client):
+    assert client.get("/password", follow_redirects=False).status_code == 303
+
+
+def test_changing_password_logs_out_other_devices(logged_in_client, db_session, password):
+    other_device = create_session(db_session, logged_in_client.user)
+    response = post_password_change(logged_in_client, password, "a-brand-new-password")
+    assert response.status_code == 303
+    assert logged_in_client.get("/expenses", follow_redirects=False).status_code == 200
+    db_session.expire_all()
+    assert get_user_for_token(db_session, other_device) is None
+
+
+def test_password_change_explains_each_problem(logged_in_client, password):
+    wrong = post_password_change(logged_in_client, "wrong-password", "a-brand-new-password")
+    assert field_messages(wrong)["current_password"] == "Mật khẩu hiện tại không đúng."
+    short = post_password_change(logged_in_client, password, "short")
+    assert "quá ngắn" in field_messages(short)["password"]
+    same = post_password_change(logged_in_client, password, password)
+    assert "phải khác" in field_messages(same)["password"]
+
+
+def test_password_change_is_blocked_after_too_many_wrong_passwords(logged_in_client, password):
+    for _ in range(5):
+        post_password_change(logged_in_client, "wrong-password", "a-brand-new-password")
+    blocked = post_password_change(logged_in_client, password, "a-brand-new-password")
+    assert blocked.status_code == 429

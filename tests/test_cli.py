@@ -29,3 +29,20 @@ def test_create_user_command_reports_invalid_data(migrated_database, monkeypatch
     answer_prompts(monkeypatch, "viet@example.com", ["short", "short"])
     assert cli.main(["create-user"]) == 1
     assert "ít nhất" in capsys.readouterr().err
+
+
+def test_grant_admin_command(make_user, db_session, monkeypatch, capsys):
+    user = make_user("viet@example.com")
+    make_user("other@example.com")
+    monkeypatch.setattr("builtins.input", lambda prompt: " Viet@Example.com ")
+    assert cli.main(["grant-admin"]) == 0
+    assert "viet@example.com" in capsys.readouterr().out
+    db_session.refresh(user)
+    assert user.is_admin is True
+    assert get_user_by_email(db_session, "other@example.com").is_admin is False
+
+
+def test_grant_admin_command_reports_unknown_email(migrated_database, monkeypatch, capsys):
+    monkeypatch.setattr("builtins.input", lambda prompt: "nobody@example.com")
+    assert cli.main(["grant-admin"]) == 1
+    assert "Không có tài khoản nào" in capsys.readouterr().err

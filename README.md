@@ -72,6 +72,8 @@ Mở http://127.0.0.1:8000 để xem trang chủ, http://127.0.0.1:8000/docs đ�
 ```bash
 uv run stoa-keep                  # chạy server
 uv run stoa-keep create-user      # tạo tài khoản (mật khẩu hỏi khi chạy, không qua tham số)
+uv run stoa-keep grant-admin      # nâng một tài khoản có sẵn thành admin (hỏi email khi chạy)
+docker compose exec app stoa-keep grant-admin  # như trên, khi app chạy bằng Docker
 uv run pytest                     # chạy test (dùng SQLite tạm, không cần Postgres)
 uv run ruff check .               # tìm lỗi code
 uv run ruff format .              # tự định dạng code

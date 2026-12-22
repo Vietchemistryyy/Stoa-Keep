@@ -12,15 +12,16 @@ Khác với cookie ký sẵn (stateless): ở đây server luôn có quyền thu
 
 import hashlib
 import secrets
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 
 from sqlalchemy import DateTime, Index, LargeBinary, UniqueConstraint, delete
 from sqlmodel import Field, Session, SQLModel, select
 
-from stoa_keep.core.clock import utc_now
+from stoa_keep.core.clock import as_utc, utc_now
 from stoa_keep.core.config import get_settings
 from stoa_keep.core.db import id_field, user_id_field
-from stoa_keep.core.users import User
+from stoa_keep.core.passwords import hash_password, verify_password
+from stoa_keep.core.users import InvalidPasswordError, User, UserError, validate_password
 
 # Chỉ cập nhật last_seen_at khi lần cuối đã cũ hơn khoảng này, để không ghi database mỗi request.
 LAST_SEEN_UPDATE_INTERVAL = timedelta(minutes=5)
@@ -41,6 +42,10 @@ class UserSession(SQLModel, table=True):
     last_seen_at: datetime = Field(default_factory=utc_now, sa_type=DateTime(timezone=True))
 
 
+class WrongPasswordError(UserError):
+    pass
+
+
 def hash_token(token: str) -> bytes:
     return hashlib.sha256(token.encode()).digest()
 
@@ -58,12 +63,14 @@ def create_session(session: Session, user: User, now: datetime | None = None) ->
             expires_at=now + timedelta(days=get_settings().session_days),
         )
     )
+    user.last_active_at = now
+    session.add(user)
     session.commit()
     return token
 
 
 def get_user_for_token(session: Session, token: str, now: datetime | None = None) -> User | None:
-    """Tìm user của một token. Token sai, đã đăng xuất hoặc hết hạn đều trả None."""
+    """Tìm user của một token. Phiên hết hiệu lực hoặc tài khoản bị khóa thì trả None."""
     now = now or utc_now()
     result = session.exec(
         select(UserSession, User)
@@ -73,13 +80,17 @@ def get_user_for_token(session: Session, token: str, now: datetime | None = None
     if result is None:
         return None
     user_session, user = result
-    if _as_utc(user_session.expires_at) <= now:
+    if user.locked_at is not None:
+        # Khóa đã xóa mọi phiên, nhưng một lần đăng nhập đúng lúc đó vẫn có thể vừa tạo phiên mới
+        return None
+    if as_utc(user_session.expires_at) <= now:
         session.delete(user_session)
         session.commit()
         return None
-    if now - _as_utc(user_session.last_seen_at) > LAST_SEEN_UPDATE_INTERVAL:
+    if now - as_utc(user_session.last_seen_at) > LAST_SEEN_UPDATE_INTERVAL:
         user_session.last_seen_at = now
-        session.add(user_session)
+        user.last_active_at = now
+        session.add_all([user_session, user])
         session.commit()
         session.refresh(user)
     return user
@@ -97,6 +108,14 @@ def delete_all_sessions(session: Session, user_id: int) -> None:
     session.commit()
 
 
-def _as_utc(moment: datetime) -> datetime:
-    # SQLite không lưu múi giờ: đọc lên là datetime "naive" dù lúc ghi là UTC. Postgres thì có.
-    return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
+def change_password(session: Session, user: User, current_password: str, new_password: str) -> None:
+    """User tự đổi mật khẩu. Mọi phiên cũ bị đăng xuất, kể cả phiên mà người lạ đang giữ."""
+    if not verify_password(user.password_hash, current_password):
+        raise WrongPasswordError("Mật khẩu hiện tại không đúng")
+    validate_password(new_password)
+    if new_password == current_password:
+        raise InvalidPasswordError("Mật khẩu mới phải khác mật khẩu hiện tại")
+    user.password_hash = hash_password(new_password)
+    user.must_change_password = False
+    session.add(user)
+    delete_all_sessions(session, user.id)  # commit luôn mật khẩu mới trong cùng transaction

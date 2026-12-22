@@ -9,7 +9,7 @@ from collections.abc import Callable
 from datetime import date, datetime
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from sqlalchemy import CheckConstraint, String, UniqueConstraint
+from sqlalchemy import CheckConstraint, DateTime, String, UniqueConstraint, false
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Field, Session, select
 
@@ -43,6 +43,18 @@ class User(TimestampedModel, table=True):
     timezone: str = Field(nullable=False, default="Asia/Ho_Chi_Minh")
     day_start_hour: int = Field(nullable=False, default=4)
     default_currency: str = Field(nullable=False, default="VND", sa_type=String(3))
+    # Chỉ `grant_admin` đặt giá trị này; không form hay route nào trên web được đổi nó
+    is_admin: bool = Field(
+        nullable=False, default=False, sa_column_kwargs={"server_default": false()}
+    )
+    # Mật khẩu tạm do admin đặt: phải đổi ngay sau khi đăng nhập mới dùng tiếp được app
+    must_change_password: bool = Field(
+        nullable=False, default=False, sa_column_kwargs={"server_default": false()}
+    )
+    # Có giá trị là tài khoản đang bị khóa
+    locked_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
+    # Lưu ở đây chứ không suy từ `user_session`, vì đăng xuất là phiên bị xóa
+    last_active_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
 
 
 class UserError(ValueError):
@@ -58,6 +70,14 @@ class InvalidPasswordError(UserError):
 
 
 class EmailAlreadyRegisteredError(UserError):
+    pass
+
+
+class UserNotFoundError(UserError):
+    pass
+
+
+class AccountLockedError(UserError):
     pass
 
 
@@ -173,10 +193,28 @@ def get_user_by_email(session: Session, email: str) -> User | None:
     return session.exec(select(User).where(User.email == normalize_email(email))).first()
 
 
+def list_users(session: Session) -> list[User]:
+    """Mọi tài khoản, cũ nhất trước. Chỉ dùng cho trang quản trị, nơi đã kiểm tra quyền admin."""
+    return list(session.exec(select(User).order_by(User.created_at, User.id)).all())
+
+
+def grant_admin(session: Session, email: str) -> User:
+    """Nâng một tài khoản có sẵn thành admin. Tài khoản đã là admin thì giữ nguyên."""
+    user = get_user_by_email(session, email)
+    if user is None:
+        raise UserNotFoundError("Không có tài khoản nào dùng email này")
+    user.is_admin = True
+    session.add(user)
+    session.commit()
+    session.refresh(user)
+    return user
+
+
 def authenticate(session: Session, email: str, password: str) -> User | None:
     """Trả về user nếu email và mật khẩu đúng, ngược lại None.
 
     Sai email hay sai mật khẩu đều trả None và tốn cùng thời gian, để không lộ email nào tồn tại.
+    Chỉ người gõ đúng mật khẩu mới được biết tài khoản đang bị khóa (`AccountLockedError`).
     """
     user = get_user_by_email(session, email)
     if user is None:
@@ -184,6 +222,8 @@ def authenticate(session: Session, email: str, password: str) -> User | None:
         return None
     if not verify_password(user.password_hash, password):
         return None
+    if user.locked_at is not None:
+        raise AccountLockedError("Tài khoản này đang bị khóa. Hãy liên hệ người quản trị")
     if password_needs_rehash(user.password_hash):
         user.password_hash = hash_password(password)
         session.add(user)

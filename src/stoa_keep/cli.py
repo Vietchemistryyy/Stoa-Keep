@@ -47,14 +47,32 @@ def create_user_command() -> int:
     return 0
 
 
+def grant_admin_command() -> int:
+    from stoa_keep.core.db import get_engine
+    from stoa_keep.core.users import UserError, grant_admin
+
+    email = input("Email của tài khoản cần nâng thành admin: ")
+    with Session(get_engine()) as session:
+        try:
+            user = grant_admin(session, email)
+        except UserError as error:
+            print(f"Không nâng được thành admin: {error}", file=sys.stderr)
+            return 1
+        print(f"Tài khoản {user.email} đã là admin.")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="stoa-keep", description="Stoa Keep")
     subcommands = parser.add_subparsers(dest="command")
     subcommands.add_parser("serve", help="chạy web server (mặc định)")
     subcommands.add_parser("create-user", help="tạo tài khoản, hỏi email và mật khẩu")
+    subcommands.add_parser("grant-admin", help="nâng một tài khoản có sẵn thành admin, hỏi email")
     args = parser.parse_args(argv)
 
     if args.command == "create-user":
         return create_user_command()
+    if args.command == "grant-admin":
+        return grant_admin_command()
     run_server()
     return 0

@@ -24,6 +24,11 @@ def utc_now() -> datetime:
     return datetime.now(UTC)
 
 
+def as_utc(moment: datetime) -> datetime:
+    """Gắn múi giờ UTC cho thời điểm đọc từ SQLite, nơi không lưu múi giờ. Postgres thì có sẵn."""
+    return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
+
+
 def to_local(moment: datetime, timezone: str) -> datetime:
     """Đổi một thời điểm sang giờ địa phương để hiển thị. `moment` phải có múi giờ."""
     if moment.tzinfo is None:

@@ -10,10 +10,13 @@ from stoa_keep.core.users import (
     EmailAlreadyRegisteredError,
     User,
     UserError,
+    UserNotFoundError,
     authenticate,
     create_user,
     get_user,
     get_user_by_email,
+    grant_admin,
+    list_users,
     logical_today_for,
     register_user_created_hook,
 )
@@ -122,3 +125,27 @@ def test_logical_today_for_uses_user_settings():
     calendar_person = User(email="b@example.com", password_hash="x", day_start_hour=0)
     assert logical_today_for(night_owl, now=moment) == date(2026, 12, 16)
     assert logical_today_for(calendar_person, now=moment) == date(2026, 12, 17)
+
+
+def test_new_user_is_not_admin(db_session, password):
+    assert create_user(db_session, "viet@example.com", password).is_admin is False
+
+
+def test_grant_admin_twice_keeps_admin(db_session, password):
+    create_user(db_session, "viet@example.com", password)
+    assert grant_admin(db_session, "viet@example.com").is_admin is True
+    assert grant_admin(db_session, "viet@example.com").is_admin is True
+
+
+def test_grant_admin_rejects_unknown_email(db_session):
+    with pytest.raises(UserNotFoundError):
+        grant_admin(db_session, "nobody@example.com")
+
+
+def test_list_users_returns_oldest_first(db_session, password):
+    for email in ("first@example.com", "second@example.com"):
+        create_user(db_session, email, password)
+    assert [user.email for user in list_users(db_session)] == [
+        "first@example.com",
+        "second@example.com",
+    ]

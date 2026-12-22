@@ -33,6 +33,7 @@ class Settings(BaseSettings):
 
     # Cho khách tự tạo tài khoản ở /signup. Không đặt thì bật ở mọi môi trường trừ production, để
     # bản chạy công khai không mở cho người lạ khi chưa chủ động chọn.
+    # Admin đã bật hoặc tắt trên trang quản trị thì theo lựa chọn đó (core/site_settings.py).
     signup_enabled: bool | None = None
 
     # Mặc định trỏ tới Postgres của `docker compose up db` trên máy local.
