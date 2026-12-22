@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Stoa Keep - Mỗi tối, xem lại ngày của mình{% endblock %}
+{% block main_class %}landing{% endblock %}
+{% block header %}
+<header class="site-header site-header-overlay">
+  <a href="/" class="brand"><img src="{{ url_for('static', path='icon.svg') }}" alt="" width="28" height="28">Stoa Keep</a>
+  <a href="/login" class="header-login">Đăng nhập</a>
+</header>
+{% endblock %}
+{% block content %}
+<section class="landing-hero scene-moving" id="opening">
+  {% include "_stoa_scene.html" %}
+  <div class="landing-hero-text">
+    <div class="quotes">
+      {% for quote in quotes %}
+      <figure class="quote{% if loop.first %} is-current{% endif %}">
+        <blockquote>{{ quote.text }}</blockquote>
+        <figcaption>{{ quote.author }}, <cite>{{ quote.source }}</cite></figcaption>
+      </figure>
+      {% endfor %}
+    </div>
+    <h1>Stoa Keep là nơi để mỗi tối xem lại ngày của mình.</h1>
+    <div class="actions">
+      {% if allows_signup %}
+      <a href="/signup" class="button button-glow">Tạo tài khoản</a>
+      <a href="/login" class="button button-ghost">Tôi đã có tài khoản</a>
+      {% else %}
+      <a href="/login" class="button button-glow">Đăng nhập</a>
+      {% endif %}
+    </div>
+  </div>
+  <button type="button" class="motion-toggle" id="motion-toggle" hidden>Dừng chuyển động</button>
+</section>
+<section class="landing-features" aria-label="Tính năng">
+  <article>
+    <h2>Chi tiêu</h2>
+    <p>Gõ "50k", chọn danh mục, xong. Xem tổng theo ngày và theo tháng.</p>
+  </article>
+  <article>
+    <h2>Suy ngẫm <span class="badge">Sắp có</span></h2>
+    <p>Ba câu hỏi của Seneca: làm tốt điều gì, chưa tốt điều gì, mai làm khác điều gì.</p>
+  </article>
+  <article>
+    <h2>Lịch trình <span class="badge">Sắp có</span></h2>
+    <p>Chọn vài việc cho ngày mai, để tối nay khỏi phải nghĩ tiếp.</p>
+  </article>
+</section>
+<script src="{{ url_for('static', path='opening.js') }}" defer></script>
+{% endblock %}

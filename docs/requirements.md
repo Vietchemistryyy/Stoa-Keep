@@ -25,7 +25,7 @@ tối nhanh hơn, nhẹ hơn, thật hơn không?
 | Vai trò | Mô tả | Giai đoạn |
 |---|---|---|
 | Chủ app | Một người, dùng chủ yếu trên điện thoại buổi tối và trên laptop ban ngày | Từ Sprint 1 |
-| Người dùng khác | Người được mời dùng chung hệ thống, dữ liệu tách biệt hoàn toàn | Chưa làm, nhưng thiết kế dữ liệu phải sẵn sàng |
+| Người dùng khác | Người tự tạo tài khoản khi đăng ký được bật, dữ liệu tách biệt hoàn toàn | Đã đăng ký được; chưa có xác minh email, quên mật khẩu, xóa tài khoản |
 
 Hệ quả thiết kế quan trọng nhất của bảng này: dù chỉ có một user, **mọi dữ liệu nghiệp vụ đều thuộc
 về một user** (xem [ADR-0007](adr/0007-data-ownership-and-identifiers.md)). Thêm cột `user_id` từ đầu
@@ -91,11 +91,12 @@ Mức ưu tiên dùng **MoSCoW**: *Must* (thiếu thì không ra mắt), *Should
 
 | Mã | Yêu cầu | Ưu tiên |
 |---|---|---|
-| CORE-01 | Phải đăng nhập mới xem được dữ liệu, trừ `/health` (#17) | Must |
+| CORE-01 | Phải đăng nhập mới xem được dữ liệu; khách chỉ mở được trang mở đầu, đăng nhập, đăng ký và `/health` (#17) | Must |
 | CORE-02 | Mọi thời điểm lưu theo UTC, hiển thị theo múi giờ của user (#16) | Must |
 | CORE-03 | "Hôm nay" là **ngày logic**: một ngày kết thúc lúc 4 giờ sáng hôm sau (giờ cắt ngày chỉnh được) | Must |
 | CORE-04 | Xuất toàn bộ dữ liệu của mình ra JSON và CSV | Should |
 | CORE-05 | Giao diện tiếng Việt, dùng tốt trên màn hình điện thoại 360px | Must |
+| CORE-07 | Khách tự tạo tài khoản tại `/signup`; bật tắt bằng `STOA_SIGNUP_ENABLED`, mặc định tắt ở production | Must |
 | CORE-06 | Xóa tài khoản và toàn bộ dữ liệu | Won't (khi có nhiều user) |
 
 ## 4. Yêu cầu phi chức năng

@@ -1,6 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Chi tiêu - Stoa Keep{% endblock %}
 {% block content %}
+<div class="expense-layout">
+<section class="panel entry-panel">
 <h1>Ghi khoản chi</h1>
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 
@@ -12,6 +14,7 @@
   <button type="submit">Ghi</button>
 </form>
 <p class="muted"><a href="/expenses/categories">Quản lý danh mục</a></p>
+</section>
 
 <section class="month-summary">
   <nav class="month-nav">
@@ -19,7 +22,7 @@
     <h2>Tháng {{ summary.first_day.strftime("%m/%Y") }}</h2>
     <a href="/expenses?month={{ summary.next_month.strftime('%Y-%m') }}" aria-label="Tháng sau">&rarr;</a>
   </nav>
-  <p>Tổng tháng: {% with totals=summary.totals %}{% include "expenses/_totals.html" %}{% endwith %}</p>
+  <p class="month-total"><span>Tổng tháng</span> {% with totals=summary.totals %}{% include "expenses/_totals.html" %}{% endwith %}</p>
 
   {% for day_summary in summary.days %}
   <h3 class="day-heading">
@@ -29,7 +32,8 @@
   </h3>
   {% include "expenses/_expense_rows.html" %}
   {% else %}
-  <p class="muted">Tháng này chưa có khoản chi nào.</p>
+  <p class="empty-state">Tháng này chưa có khoản chi nào.</p>
   {% endfor %}
 </section>
+</div>
 {% endblock %}

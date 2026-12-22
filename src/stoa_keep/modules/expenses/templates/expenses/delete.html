@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Xóa khoản chi - Stoa Keep{% endblock %}
 {% block content %}
+<section class="panel narrow">
 <h1>Xóa khoản chi?</h1>
 <p>
   <strong>{{ money|money }}</strong> · {{ category_name }}
@@ -10,6 +11,7 @@
 <p class="muted">Xóa là xóa hẳn, không khôi phục được trong app.</p>
 <form method="post" action="/expenses/{{ expense.id }}/delete" class="inline-form">
   <button type="submit" class="danger">Xóa</button>
-  <a href="/expenses">Không, quay lại</a>
+  <a href="/expenses" class="button button-quiet">Không, quay lại</a>
 </form>
+</section>
 {% endblock %}

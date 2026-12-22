@@ -572,6 +572,7 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 | Module | Route | Việc |
 |---|---|---|
 | core | `GET /login`, `POST /login`, `POST /logout` | Đăng nhập (#17) |
+| core | `GET /signup`, `POST /signup` | Tự tạo tài khoản (CORE-07) |
 | core | `GET /export` | Xuất dữ liệu (CORE-04) |
 | web | `GET /review/{date}` | Trang tổng kết, mặc định ngày logic hôm nay |
 | expenses | `GET /expenses`, `POST /expenses` | Danh sách theo tháng, ghi khoản chi |

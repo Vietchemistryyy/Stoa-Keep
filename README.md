@@ -61,7 +61,7 @@ uv sync                      # cài Python đúng phiên bản + mọi thư vi�
 uv run pre-commit install    # bật kiểm tra tự động trước mỗi commit
 docker compose up -d db      # chỉ chạy Postgres
 uv run alembic upgrade head  # tạo bảng trong database
-uv run stoa-keep create-user # tạo tài khoản, hỏi email và mật khẩu
+uv run stoa-keep create-user # tùy chọn: tạo tài khoản bằng lệnh thay vì ở trang /signup
 uv run stoa-keep             # chạy server (STOA_DEBUG=true thì tự tải lại khi sửa code)
 ```
 

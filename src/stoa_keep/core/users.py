@@ -10,6 +10,7 @@ from datetime import date, datetime
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from sqlalchemy import CheckConstraint, String, UniqueConstraint
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import Field, Session, select
 
 from stoa_keep.core.clock import logical_date, utc_now
@@ -18,11 +19,14 @@ from stoa_keep.core.db import TimestampedModel, id_field
 from stoa_keep.core.money import CURRENCY_DECIMALS
 from stoa_keep.core.passwords import (
     DUMMY_PASSWORD_HASH,
+    MAX_PASSWORD_LENGTH,
     MIN_PASSWORD_LENGTH,
     hash_password,
     password_needs_rehash,
     verify_password,
 )
+
+EMAIL_MAX_LENGTH = 254
 
 
 class User(TimestampedModel, table=True):
@@ -34,7 +38,7 @@ class User(TimestampedModel, table=True):
     )
 
     id: int | None = id_field()
-    email: str = Field(nullable=False, max_length=254)
+    email: str = Field(nullable=False, max_length=EMAIL_MAX_LENGTH)
     password_hash: str = Field(nullable=False)
     timezone: str = Field(nullable=False, default="Asia/Ho_Chi_Minh")
     day_start_hour: int = Field(nullable=False, default=4)
@@ -91,10 +95,12 @@ def create_user(
     timezone = timezone or settings.timezone
     day_start_hour = settings.day_start_hour if day_start_hour is None else day_start_hour
 
-    if not _EMAIL_PATTERN.match(email):
+    if len(email) > EMAIL_MAX_LENGTH or not _EMAIL_PATTERN.match(email):
         raise UserError("Email không hợp lệ")
     if len(password) < MIN_PASSWORD_LENGTH:
         raise UserError(f"Mật khẩu cần ít nhất {MIN_PASSWORD_LENGTH} ký tự")
+    if len(password) > MAX_PASSWORD_LENGTH:
+        raise UserError(f"Mật khẩu tối đa {MAX_PASSWORD_LENGTH} ký tự")
     try:
         ZoneInfo(timezone)
     except (ZoneInfoNotFoundError, ValueError) as error:
@@ -115,7 +121,11 @@ def create_user(
     )
     session.add(user)
     try:
-        session.flush()  # để có user.id cho các hook
+        try:
+            session.flush()  # để có user.id cho các hook
+        except IntegrityError as error:
+            # Hai yêu cầu cùng email đến cùng lúc: cả hai qua được bước kiểm tra ở trên
+            raise EmailAlreadyRegisteredError("Email này đã được đăng ký") from error
         for hook in _user_created_hooks:
             hook(session, user)
         session.commit()

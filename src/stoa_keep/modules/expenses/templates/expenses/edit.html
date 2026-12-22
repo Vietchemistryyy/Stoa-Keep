@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Sửa khoản chi - Stoa Keep{% endblock %}
 {% block content %}
+<section class="panel narrow">
 <h1>Sửa khoản chi</h1>
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 
@@ -12,4 +13,5 @@
   <button type="submit">Lưu</button>
 </form>
 <p><a href="/expenses">Quay lại</a> · <a href="/expenses/{{ expense.id }}/delete">Xóa khoản chi này</a></p>
+</section>
 {% endblock %}
