@@ -1,0 +1,14 @@
+{# Khung cho trang đăng nhập và đăng ký: cảnh hiên cột phủ cả trang, form ở chính giữa hai hàng cột. #}
+{% extends "base.html" %}
+{% block head %}<script src="{{ url_for('static', path='scene-clock.js') }}" defer blocking="render"></script>{% endblock %}
+{% block body_class %}auth-page{% endblock %}
+{% block main_class %}auth-layout scene-moving{% endblock %}
+{% block header %}{% endblock %}
+{% block content %}
+{% with scene_centered = true %}{% include "_stoa_scene.html" %}{% endwith %}
+{% include "_brand.html" %}
+<section class="auth-card">
+  {% block form %}{% endblock %}
+</section>
+<script src="{{ url_for('static', path='password-visibility.js') }}" defer></script>
+{% endblock %}

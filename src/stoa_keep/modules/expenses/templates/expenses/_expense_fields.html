@@ -1,9 +1,12 @@
-{# Các ô dùng chung cho form ghi mới và form sửa. Cần biến: form, categories. #}
-<label>Số tiền
-  <input name="amount" value="{{ form.amount or '' }}" inputmode="decimal" autocomplete="off"
-         placeholder="50.000 hoặc 50k" required {% if autofocus %}autofocus{% endif %}>
-</label>
-<fieldset class="category-choices">
+{# Các ô dùng chung cho form ghi mới và form sửa. Cần biến: form, categories, errors. #}
+{% from "_field_message.html" import field_message, message_attributes %}
+<div class="field">
+  <label for="amount">Số tiền</label>
+  <input id="amount" name="amount" value="{{ form.amount or '' }}" inputmode="decimal" autocomplete="off"
+         placeholder="50.000 hoặc 50k" required {{ message_attributes("amount", errors.amount) }} {% if autofocus and not errors %}autofocus{% endif %}>
+  {{ field_message("amount", errors.amount) }}
+</div>
+<fieldset class="category-choices" aria-describedby="category-message">
   <legend>Danh mục</legend>
   {% for category in categories %}
   <label class="chip">
@@ -12,7 +15,10 @@
     <span>{{ category.name }}</span>
   </label>
   {% endfor %}
+  {{ field_message("category", errors.category) }}
 </fieldset>
-<label>Ghi chú (không bắt buộc)
-  <input name="note" value="{{ form.note or '' }}" maxlength="500" autocomplete="off">
-</label>
+<div class="field">
+  <label for="note">Ghi chú (không bắt buộc)</label>
+  <input id="note" name="note" value="{{ form.note or '' }}" maxlength="500" autocomplete="off" {{ message_attributes("note", errors.note) }}>
+  {{ field_message("note", errors.note) }}
+</div>

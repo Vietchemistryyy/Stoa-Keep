@@ -32,17 +32,27 @@ def test_record_expense_redirects_and_shows_it(logged_in_client, db_session):
 
 def test_invalid_amount_keeps_form_and_shows_error(logged_in_client, db_session):
     food = first_category(db_session, logged_in_client)
-    for bad_amount in ["", "abc", "0", "-5"]:
+    for bad_amount in ["abc", "0", "-5"]:
         response = add_expense(logged_in_client, food, amount=bad_amount, note="giữ lại")
         assert response.status_code == 400
         assert "Số tiền không hợp lệ" in response.text
         assert 'value="giữ lại"' in response.text
 
 
-def test_missing_category_or_bad_date_shows_error(logged_in_client):
-    response = logged_in_client.post("/expenses", data={"amount": "50000"})
+def test_every_wrong_field_gets_its_own_message(logged_in_client):
+    response = logged_in_client.post("/expenses", data={"spent_on": "2026-02-31"})
     assert response.status_code == 400
-    assert "chọn một danh mục" in response.text
+    assert 'id="amount-message">Bạn chưa nhập số tiền.</p>' in response.text
+    assert 'id="category-message">Hãy chọn một danh mục.</p>' in response.text
+    assert 'id="spent_on-message">Ngày không hợp lệ.</p>' in response.text
+
+
+def test_unusable_category_is_reported_under_category(logged_in_client, db_session):
+    food = first_category(db_session, logged_in_client)
+    service.set_category_archived(db_session, logged_in_client.user.id, food.id, archived=True)
+    response = add_expense(logged_in_client, food)
+    assert response.status_code == 400
+    assert 'id="category-message">Danh mục này đã ẩn' in response.text
 
 
 def test_edit_expense(logged_in_client, db_session):
@@ -70,6 +80,21 @@ def test_edit_expense(logged_in_client, db_session):
     assert updated.spent_on == date(2026, 12, 2)
 
 
+def test_edit_without_date_is_rejected_and_changes_nothing(logged_in_client, db_session):
+    food = first_category(db_session, logged_in_client)
+    add_expense(logged_in_client, food, amount="50k")
+    expense = service.list_recent_expenses(db_session, logged_in_client.user.id)[0]
+
+    response = logged_in_client.post(
+        f"/expenses/{expense.id}/edit",
+        data={"amount": "60k", "category_id": str(food.id), "spent_on": ""},
+    )
+    assert response.status_code == 400
+    assert 'id="spent_on-message">Bạn chưa chọn ngày.</p>' in response.text
+    db_session.refresh(expense)
+    assert expense.amount_minor == 50_000
+
+
 def test_delete_needs_confirmation_page_then_post(logged_in_client, db_session):
     food = first_category(db_session, logged_in_client)
     add_expense(logged_in_client, food)
@@ -77,7 +102,7 @@ def test_delete_needs_confirmation_page_then_post(logged_in_client, db_session):
 
     confirm = logged_in_client.get(f"/expenses/{expense.id}/delete")
     assert confirm.status_code == 200
-    assert "Xóa khoản chi?" in confirm.text
+    assert "Xóa khoản chi này?" in confirm.text
     # Mở trang xác nhận chưa xóa gì
     assert service.list_recent_expenses(db_session, logged_in_client.user.id)
 

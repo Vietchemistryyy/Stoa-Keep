@@ -3,20 +3,33 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1f2b2a">
   <title>{% block title %}Stoa Keep{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', path='icon.svg') }}">
   <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
+  <script src="{{ url_for('static', path='form-messages.js') }}" defer></script>
+  {% block head %}{% endblock %}
 </head>
-<body>
+<body class="{% block body_class %}{% endblock %}">
+  <a href="#content" class="skip-link">Chuyển đến nội dung chính</a>
+  {% block header %}
   <header class="site-header">
-    <a href="/" class="brand">Stoa Keep</a>
+    {% include "_brand.html" %}
     {% if request.state.user %}
+    {% set path = request.url.path %}
+    <nav class="site-nav" aria-label="Điều hướng chính">
+      <a href="/" {% if path == "/" %}aria-current="page"{% endif %}>Trang chủ</a>
+      <a href="/expenses" {% if path.startswith("/expenses") and path != "/expenses/categories" %}aria-current="page"{% endif %}>Chi tiêu</a>
+      <a href="/expenses/categories" {% if path == "/expenses/categories" %}aria-current="page"{% endif %}>Danh mục</a>
+    </nav>
     <form method="post" action="/logout" class="logout-form">
-      <span class="muted">{{ request.state.user.email }}</span>
+      <span class="account-email">{{ request.state.user.email }}</span>
       <button type="submit" class="link-button">Đăng xuất</button>
     </form>
     {% endif %}
   </header>
-  <main class="container">
+  {% endblock %}
+  <main id="content" class="{% block main_class %}container{% endblock %}">
     {% block content %}{% endblock %}
   </main>
 </body>

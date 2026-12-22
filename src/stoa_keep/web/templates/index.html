@@ -1,17 +1,30 @@
 {% extends "base.html" %}
+{% block title %}Trang chủ - Stoa Keep{% endblock %}
 {% block content %}
-<section class="hero">
-  <p class="date">{{ today.strftime("%d/%m/%Y") }}</p>
+<section class="home-hero">
+  {% include "_stoa_scene.html" %}
+  <p class="date">{{ weekday }}, ngày {{ today.strftime("%d/%m/%Y") }}</p>
   <h1>Hôm nay của bạn thế nào?</h1>
-  <blockquote>
-    "Hãy xem xét lại ngày của mình mỗi tối: ta đã làm gì, điều gì chưa tốt, điều gì đã làm được."
-    <cite>Seneca</cite>
-  </blockquote>
+  <a href="/expenses" class="button button-glow">Ghi khoản chi</a>
 </section>
 
-<section class="modules">
-  <article class="card"><h2>Suy ngẫm</h2><p>Nhật ký cuối ngày. Sắp có.</p></article>
-  <article class="card"><h2><a href="/expenses">Chi tiêu</a></h2><p>Ghi lại tiền đã tiêu.</p></article>
-  <article class="card"><h2>Lịch trình</h2><p>Kế hoạch và việc cần làm. Sắp có.</p></article>
+<section class="modules" aria-label="Các phần của ứng dụng">
+  <a href="/expenses" class="card card-link">
+    <h2>Chi tiêu</h2>
+    <p>Tiêu gì ghi nấy, chỉ mất vài giây.</p>
+  </a>
+  <article class="card card-upcoming">
+    <h2>Suy ngẫm <span class="badge">Sắp có</span></h2>
+    <p>Ngày trôi nhanh mấy, vẫn còn ở đây.</p>
+  </article>
+  <article class="card card-upcoming">
+    <h2>Lịch trình <span class="badge">Sắp có</span></h2>
+    <p>Việc nhiều đến mấy, cũng đâu vào đấy.</p>
+  </article>
 </section>
+
+<figure class="closing-quote">
+  <blockquote>Hôm nay mình khá hơn ở điểm nào?</blockquote>
+  <figcaption>Câu Sextius tự hỏi mỗi tối, Seneca kể lại trong <cite>Bàn về cơn giận</cite></figcaption>
+</figure>
 {% endblock %}

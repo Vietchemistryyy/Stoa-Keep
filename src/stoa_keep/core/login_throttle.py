@@ -49,3 +49,6 @@ class LoginThrottle:
 
 
 login_throttle = LoginThrottle()
+
+# Đếm mọi lần gửi form đăng ký, kể cả thành công: chặn tạo tài khoản hàng loạt và dò email đã có.
+signup_throttle = LoginThrottle(max_failures=10)

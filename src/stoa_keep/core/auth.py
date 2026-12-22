@@ -32,6 +32,17 @@ def get_current_user(request: Request, session: Annotated[Session, Depends(get_s
     return user
 
 
+def get_optional_user(
+    request: Request, session: Annotated[Session, Depends(get_session)]
+) -> User | None:
+    """Cho trang mở cho cả khách (trang giới thiệu, đăng nhập, đăng ký): chưa đăng nhập là None."""
+    try:
+        return get_current_user(request, session)
+    except LoginRequiredError:
+        return None
+
+
+OptionalUser = Annotated[User | None, Depends(get_optional_user)]
 CurrentUser = Annotated[User, Depends(get_current_user)]
 DatabaseSession = Annotated[Session, Depends(get_session)]
 

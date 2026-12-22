@@ -24,3 +24,9 @@ def test_day_start_hour_must_be_between_zero_and_twenty_three():
     assert Settings().day_start_hour == 4
     with pytest.raises(ValidationError):
         Settings(day_start_hour=24)
+
+
+def test_signup_is_closed_by_default_only_in_production():
+    assert Settings(env="development", signup_enabled=None).allows_signup
+    assert not Settings(env="production", signup_enabled=None).allows_signup
+    assert Settings(env="production", signup_enabled=True).allows_signup

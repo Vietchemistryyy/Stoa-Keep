@@ -1,18 +1,26 @@
-{% extends "base.html" %}
+{% extends "_auth_layout.html" %}
+{% from "_field_message.html" import field_message, form_message, message_attributes %}
 {% block title %}Đăng nhập - Stoa Keep{% endblock %}
-{% block content %}
-<section class="narrow">
-  <h1>Đăng nhập</h1>
-  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
-  <form method="post" action="/login" class="stacked-form">
-    <input type="hidden" name="next" value="{{ next_path }}">
-    <label>Email
-      <input type="email" name="email" autocomplete="username" required autofocus>
-    </label>
-    <label>Mật khẩu
-      <input type="password" name="password" autocomplete="current-password" required>
-    </label>
-    <button type="submit">Đăng nhập</button>
-  </form>
-</section>
+{% block form %}
+<h1>Mừng bạn trở lại</h1>
+<p class="auth-lead">Đăng nhập để tiếp tục.</p>
+<form method="post" action="/login" class="stacked-form" data-inline-messages>
+  <input type="hidden" name="next" value="{{ next_path }}">
+  <div class="field">
+    <label for="email">Email</label>
+    <input type="email" id="email" name="email" value="{{ email }}" autocomplete="username" required {{ message_attributes("email", errors.email) }} {% if not errors %}autofocus{% endif %}>
+    {{ field_message("email", errors.email) }}
+  </div>
+  <div class="field">
+    <label for="password">Mật khẩu</label>
+    <div class="password-field">
+      <input type="password" id="password" name="password" autocomplete="current-password" required {{ message_attributes("password", errors.password) }}>
+      <button type="button" class="password-toggle" aria-label="Hiện mật khẩu" hidden>Hiện</button>
+    </div>
+    {{ field_message("password", errors.password) }}
+  </div>
+  <button type="submit">Đăng nhập</button>
+  {{ form_message(errors.form) }}
+</form>
+{% if allows_signup %}<p class="auth-switch">Chưa có tài khoản? <a href="/signup">Tạo tài khoản</a></p>{% endif %}
 {% endblock %}

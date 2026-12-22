@@ -31,6 +31,10 @@ class Settings(BaseSettings):
     # Số ngày giữ đăng nhập trước khi phải đăng nhập lại.
     session_days: int = Field(default=30, ge=1, le=365)
 
+    # Cho khách tự tạo tài khoản ở /signup. Không đặt thì bật ở mọi môi trường trừ production, để
+    # bản chạy công khai không mở cho người lạ khi chưa chủ động chọn.
+    signup_enabled: bool | None = None
+
     # Mặc định trỏ tới Postgres của `docker compose up db` trên máy local.
     database_url: str = "postgresql+psycopg://stoa_keep:stoa_keep@localhost:5432/stoa_keep"
 
@@ -54,6 +58,11 @@ class Settings(BaseSettings):
             message = f"Múi giờ không hợp lệ (cần tên IANA như Asia/Ho_Chi_Minh): {value!r}"
             raise ValueError(message) from error
         return value
+
+    @property
+    def allows_signup(self) -> bool:
+        """Khách có được tự tạo tài khoản không, sau khi áp giá trị mặc định theo môi trường."""
+        return not self.is_production if self.signup_enabled is None else self.signup_enabled
 
     @property
     def is_production(self) -> bool:

@@ -1,21 +1,28 @@
 {% extends "base.html" %}
+{% from "_field_message.html" import field_message, form_message, message_attributes %}
 {% block title %}Danh mục chi tiêu - Stoa Keep{% endblock %}
 {% block content %}
 <h1>Danh mục chi tiêu</h1>
-{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 
-<form method="post" action="/expenses/categories" class="inline-form">
-  <label>Thêm danh mục <input name="name" maxlength="50" required></label>
+{% set new_name_error = error if not renamed_id else none %}
+<form method="post" action="/expenses/categories" class="inline-form" data-inline-messages>
+  <label>Thêm danh mục <input name="name" value="{{ typed_name if new_name_error else '' }}" maxlength="50" required {{ message_attributes("new-category", new_name_error) }}></label>
   <button type="submit">Thêm</button>
+  {{ field_message("new-category", new_name_error) }}
+  {{ form_message(none) }}
 </form>
 
 <ul class="plain-list">
   {% for category in categories %}
   <li class="{{ 'archived' if category.is_archived }}">
-    <form method="post" action="/expenses/categories/{{ category.id }}/rename" class="inline-form">
-      <input name="name" value="{{ category.name }}" maxlength="50" required
-             aria-label="Tên danh mục {{ category.name }}">
+    {% set field_id = "category-" ~ category.id %}
+    {% set rename_error = error if renamed_id == category.id else none %}
+    <form method="post" action="/expenses/categories/{{ category.id }}/rename" class="inline-form" data-inline-messages>
+      <input name="name" value="{{ typed_name if rename_error else category.name }}" maxlength="50" required
+             aria-label="Tên danh mục {{ category.name }}" {{ message_attributes(field_id, rename_error) }}>
       <button type="submit">Đổi tên</button>
+      {{ field_message(field_id, rename_error) }}
+      {{ form_message(none) }}
     </form>
     {% if category.is_archived %}
     <form method="post" action="/expenses/categories/{{ category.id }}/unarchive">
@@ -29,5 +36,5 @@
   </li>
   {% endfor %}
 </ul>
-<p class="muted">Danh mục không xóa được, chỉ ẩn, để khoản chi cũ vẫn giữ nhãn.</p>
+<p class="muted">Danh mục đã ẩn sẽ không hiện khi ghi khoản chi mới. Các khoản chi cũ vẫn giữ nguyên danh mục.</p>
 {% endblock %}

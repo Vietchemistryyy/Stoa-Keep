@@ -27,6 +27,7 @@ def database_url(tmp_path_factory) -> str:
 def test_settings(database_url, monkeypatch):
     # Test không bao giờ đụng vào database hay cấu hình thật trong .env
     monkeypatch.setenv("STOA_DATABASE_URL", database_url)
+    monkeypatch.setenv("STOA_SIGNUP_ENABLED", "true")
     monkeypatch.setenv("STOA_AI_PROVIDER", "disabled")
     monkeypatch.setenv("STOA_TIMEZONE", "Asia/Ho_Chi_Minh")
     monkeypatch.setenv("STOA_DAY_START_HOUR", "4")
@@ -84,13 +85,15 @@ def make_user(db_session, password):
 
 @pytest.fixture
 def client(migrated_database):
-    from stoa_keep.core.login_throttle import login_throttle
+    from stoa_keep.core.login_throttle import login_throttle, signup_throttle
     from stoa_keep.main import create_app
 
     login_throttle.clear()
+    signup_throttle.clear()
     with TestClient(create_app()) as test_client:
         yield test_client
     login_throttle.clear()
+    signup_throttle.clear()
 
 
 def _log_in(test_client: TestClient, email: str, password: str) -> None:

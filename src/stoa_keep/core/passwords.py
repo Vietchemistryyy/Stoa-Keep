@@ -11,6 +11,7 @@ from argon2.exceptions import InvalidHashError, VerificationError
 _hasher = PasswordHasher()
 
 MIN_PASSWORD_LENGTH = 10
+MAX_PASSWORD_LENGTH = 128  # chặn mật khẩu khổng lồ làm tốn CPU khi băm
 
 
 def hash_password(password: str) -> str:

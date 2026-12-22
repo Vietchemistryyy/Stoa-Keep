@@ -1,8 +1,15 @@
+import re
+
 from sqlmodel import select
 
 from stoa_keep.core.auth import SESSION_COOKIE_NAME
+from stoa_keep.core.config import get_settings
 from stoa_keep.core.sessions import UserSession, hash_token
-from stoa_keep.web.auth import LOCKED_MESSAGE, LOGIN_FAILED_MESSAGE
+from stoa_keep.core.users import User, get_user_by_email
+from stoa_keep.web.auth import (
+    LOCKED_MESSAGE,
+    LOGIN_FAILED_MESSAGE,
+)
 
 
 def post_login(client, email, password, next_path="/"):
@@ -10,6 +17,13 @@ def post_login(client, email, password, next_path="/"):
         "/login",
         data={"email": email, "password": password, "next": next_path},
         follow_redirects=False,
+    )
+
+
+def field_messages(response):
+    """Thông báo đang hiện dưới từng ô, theo id của ô."""
+    return dict(
+        re.findall(r'<p class="field-message" id="([\w-]+)-message">(.*?)</p>', response.text)
     )
 
 
@@ -45,9 +59,18 @@ def test_wrong_password_and_unknown_email_get_same_message(client, make_user, pa
     wrong_password = post_login(client, "viet@example.com", "wrong-password")
     unknown_email = post_login(client, "nobody@example.com", password)
     assert wrong_password.status_code == unknown_email.status_code == 400
-    assert LOGIN_FAILED_MESSAGE in wrong_password.text
-    assert LOGIN_FAILED_MESSAGE in unknown_email.text
+    assert field_messages(wrong_password) == {"password": LOGIN_FAILED_MESSAGE}
+    assert field_messages(unknown_email) == {"password": LOGIN_FAILED_MESSAGE}
     assert SESSION_COOKIE_NAME not in wrong_password.cookies
+
+
+def test_empty_login_says_which_field_is_missing(client):
+    response = client.post("/login", data={})
+    assert response.status_code == 400
+    assert field_messages(response) == {
+        "email": "Bạn chưa nhập email.",
+        "password": "Bạn chưa nhập mật khẩu.",
+    }
 
 
 def test_lockout_after_five_failures(client, make_user, password):
@@ -62,10 +85,10 @@ def test_lockout_after_five_failures(client, make_user, password):
 
 def test_redirect_back_to_requested_page_after_login(client, make_user, password):
     make_user("viet@example.com")
-    first = client.get("/?tab=today", follow_redirects=False)
-    assert first.headers["location"] == "/login?next=/%3Ftab%3Dtoday"
-    response = post_login(client, "viet@example.com", password, next_path="/?tab=today")
-    assert response.headers["location"] == "/?tab=today"
+    first = client.get("/expenses?month=2026-12", follow_redirects=False)
+    assert first.headers["location"] == "/login?next=/expenses%3Fmonth%3D2026-12"
+    response = post_login(client, "viet@example.com", password, next_path="/expenses?month=2026-12")
+    assert response.headers["location"] == "/expenses?month=2026-12"
 
 
 def test_next_cannot_redirect_to_other_site(client, make_user, password):
@@ -82,9 +105,104 @@ def test_logout_revokes_session_even_if_cookie_was_copied(logged_in_client, db_s
     assert db_session.exec(select(UserSession)).all() == []
 
     logged_in_client.cookies.set(SESSION_COOKIE_NAME, copied_token)
-    assert logged_in_client.get("/", follow_redirects=False).status_code == 303
+    assert logged_in_client.get("/expenses", follow_redirects=False).status_code == 303
 
 
 def test_garbage_cookie_is_treated_as_logged_out(client):
     client.cookies.set(SESSION_COOKIE_NAME, "not-a-real-token")
-    assert client.get("/", follow_redirects=False).status_code == 303
+    assert client.get("/expenses", follow_redirects=False).status_code == 303
+
+
+# ---------- Đăng ký ----------
+
+
+def post_signup(client, email, password, confirmation=None):
+    return client.post(
+        "/signup",
+        data={
+            "email": email,
+            "password": password,
+            "password_confirmation": password if confirmation is None else confirmation,
+        },
+        follow_redirects=False,
+    )
+
+
+def test_signup_creates_account_and_logs_in(client, password, db_session):
+    response = post_signup(client, "New@Example.com", password)
+    assert response.status_code == 303
+    assert response.headers["location"] == "/"
+    assert get_user_by_email(db_session, "new@example.com") is not None
+    assert "new@example.com" in client.get("/").text
+    # Tài khoản mới có sẵn danh mục mặc định như khi tạo bằng lệnh
+    assert "Ăn uống" in client.get("/expenses").text
+
+
+def test_signup_errors_keep_email_and_create_nothing(client, password, db_session):
+    mismatch = post_signup(client, "new@example.com", password, "another-password")
+    too_short = post_signup(client, "new@example.com", "short")
+    too_long = post_signup(client, "new@example.com", "a" * 129)
+    invalid_email = post_signup(client, "not-an-email", password)
+
+    assert field_messages(mismatch) == {
+        "password_confirmation": "Hai lần nhập mật khẩu không khớp."
+    }
+    assert field_messages(too_short) == {
+        "password": "Mật khẩu quá ngắn: mới 5 ký tự, cần ít nhất 10 ký tự."
+    }
+    assert field_messages(too_long) == {
+        "password": "Mật khẩu quá dài: 129 ký tự, tối đa 128 ký tự."
+    }
+    assert field_messages(invalid_email) == {
+        "email": "Email chưa đúng dạng. Ví dụ đúng: ten@example.com."
+    }
+    for response in (mismatch, too_short, too_long, invalid_email):
+        assert response.status_code == 400
+        assert SESSION_COOKIE_NAME not in response.cookies
+    assert 'value="new@example.com"' in mismatch.text
+    assert password not in mismatch.text
+    assert db_session.exec(select(User)).all() == []
+
+
+def test_signup_reports_every_field_at_once(client):
+    response = post_signup(client, "", "short", "other")
+    assert set(field_messages(response)) == {"email", "password", "password_confirmation"}
+    assert response.text.count('aria-invalid="true"') == 3
+
+
+def test_signup_rejects_registered_email(client, make_user, password):
+    make_user("viet@example.com")
+    response = post_signup(client, "Viet@example.com", "another-password")
+    assert response.status_code == 400
+    assert "Email này đã được đăng ký" in field_messages(response)["email"]
+
+
+def test_signup_is_throttled(client, make_user, password):
+    make_user("viet@example.com")
+    for _ in range(10):
+        assert post_signup(client, "viet@example.com", password).status_code == 400
+    locked = post_signup(client, "new@example.com", password)
+    assert locked.status_code == 429
+    assert "đăng ký quá nhiều lần" in locked.text
+
+
+def test_typing_mistakes_do_not_lock_signup(client, password):
+    for _ in range(11):
+        assert post_signup(client, "new@example.com", "short").status_code == 400
+    assert post_signup(client, "new@example.com", password).status_code == 303
+
+
+def test_signup_can_be_disabled(client, password, monkeypatch):
+    monkeypatch.setenv("STOA_SIGNUP_ENABLED", "false")
+    get_settings.cache_clear()
+    assert client.get("/signup").status_code == 404
+    assert post_signup(client, "new@example.com", password).status_code == 404
+    assert 'href="/signup"' not in client.get("/").text
+    assert 'href="/signup"' not in client.get("/login").text
+
+
+def test_logged_in_user_skips_login_and_signup_pages(logged_in_client):
+    for path in ("/login", "/signup"):
+        response = logged_in_client.get(path, follow_redirects=False)
+        assert response.status_code == 303
+        assert response.headers["location"] == "/"

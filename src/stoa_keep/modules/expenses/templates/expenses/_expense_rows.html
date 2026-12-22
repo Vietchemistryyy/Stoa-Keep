@@ -1,15 +1,15 @@
 {# Danh sách khoản chi của một ngày. Cần biến: day_summary, category_names, expense_money. #}
-<ul class="plain-list">
+<ul class="plain-list expense-list">
   {% for expense in day_summary.expenses %}
   <li>
-    <span>
-      <strong>{{ expense_money(expense)|money }}</strong>
-      · {{ category_names[expense.category_id] }}
-      {% if expense.note %}· {{ expense.note }}{% endif %}
+    <span class="expense-label">
+      <span class="expense-category">{{ category_names[expense.category_id] }}</span>
+      {% if expense.note %}<span class="expense-note">{{ expense.note }}</span>{% endif %}
     </span>
-    <span>
+    <strong class="expense-amount">{{ expense_money(expense)|money }}</strong>
+    <span class="row-actions">
       <a href="/expenses/{{ expense.id }}/edit">Sửa</a>
-      · <a href="/expenses/{{ expense.id }}/delete">Xóa</a>
+      <a href="/expenses/{{ expense.id }}/delete">Xóa</a>
     </span>
   </li>
   {% endfor %}
