@@ -1,30 +1,35 @@
 {% extends "_auth_layout.html" %}
+{% from "_field_message.html" import field_message, form_message, message_attributes %}
 {% block title %}Tạo tài khoản - Stoa Keep{% endblock %}
 {% block form %}
 <h1>Tạo tài khoản</h1>
 <p class="auth-lead">Chỉ cần email và mật khẩu.</p>
-{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
-<form method="post" action="/signup" class="stacked-form">
+<form method="post" action="/signup" class="stacked-form" data-inline-messages>
   <div class="field">
     <label for="email">Email</label>
-    <input type="email" id="email" name="email" value="{{ email }}" autocomplete="username" maxlength="254" required {% if not email %}autofocus{% endif %}>
+    <input type="email" id="email" name="email" value="{{ email }}" autocomplete="username" required {{ message_attributes("email", errors.email) }} {% if not errors %}autofocus{% endif %}>
+    {{ field_message("email", errors.email) }}
   </div>
+  {# Không đặt maxlength cho mật khẩu: trình duyệt sẽ lặng lẽ cắt bớt phần dán vào #}
   <div class="field">
     <label for="password">Mật khẩu</label>
     <div class="password-field">
-      <input type="password" id="password" name="password" autocomplete="new-password" minlength="{{ min_password_length }}" maxlength="{{ max_password_length }}" aria-describedby="password-hint" required {% if email %}autofocus{% endif %}>
+      <input type="password" id="password" name="password" autocomplete="new-password" minlength="{{ min_password_length }}" required {{ message_attributes("password", errors.password, has_hint=true) }}>
       <button type="button" class="password-toggle" aria-label="Hiện mật khẩu" hidden>Hiện</button>
     </div>
+    {{ field_message("password", errors.password) }}
     <span id="password-hint" class="hint">Ít nhất {{ min_password_length }} ký tự.</span>
   </div>
   <div class="field">
     <label for="password_confirmation">Nhập lại mật khẩu</label>
     <div class="password-field">
-      <input type="password" id="password_confirmation" name="password_confirmation" autocomplete="new-password" minlength="{{ min_password_length }}" maxlength="{{ max_password_length }}" required>
+      <input type="password" id="password_confirmation" name="password_confirmation" autocomplete="new-password" required {{ message_attributes("password_confirmation", errors.password_confirmation) }}>
       <button type="button" class="password-toggle" aria-label="Hiện mật khẩu" hidden>Hiện</button>
     </div>
+    {{ field_message("password_confirmation", errors.password_confirmation) }}
   </div>
   <button type="submit">Tạo tài khoản</button>
+  {{ form_message(errors.form) }}
 </form>
 <p class="auth-switch">Đã có tài khoản? <a href="/login">Đăng nhập</a></p>
 {% endblock %}

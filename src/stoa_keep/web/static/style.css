@@ -18,7 +18,7 @@
   --glow: #e6bd7c;
   --night: #1f2b2a;
   --danger: #96352c;
-  --danger-soft: #f7e6e1;
+  --notice: #7a4e1d;
   --radius: 10px;
   --radius-small: 6px;
   --shadow: 0 1px 2px rgb(42 43 36 / 6%), 0 8px 24px rgb(42 43 36 / 6%);
@@ -72,7 +72,12 @@ button.danger:hover { background: #7a2a22; }
 .inline-form input { width: auto; min-width: 0; flex: 1 1 10rem; }
 .inline-form label { display: grid; gap: 0.35rem; flex: 1 1 12rem; font-weight: 600; }
 .inline-form label input { width: 100%; font-weight: normal; }
-.error { margin: 0 0 1.1rem; padding: 0.65rem 0.9rem; border-radius: var(--radius-small); color: var(--danger); background: var(--danger-soft); }
+/* Thông báo của form: chữ nhỏ ngay dưới ô, không khung, không màu đỏ */
+.field-message { margin: 0; color: var(--notice); font-size: 0.875rem; font-weight: normal; line-height: 1.45; }
+.field-message:not([hidden]) + .hint { display: none; }
+/* contain: độ dài của thông báo không làm ô nhập giãn ra */
+.inline-form .field-message { flex-basis: 100%; contain: inline-size; }
+input[aria-invalid="true"] { border-color: var(--notice); }
 
 /* Khối nội dung */
 .panel { padding: 1.5rem; background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); }

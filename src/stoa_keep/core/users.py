@@ -49,6 +49,14 @@ class UserError(ValueError):
     """Lỗi dữ liệu khi tạo hoặc sửa user; thông báo viết cho người dùng đọc."""
 
 
+class InvalidEmailError(UserError):
+    pass
+
+
+class InvalidPasswordError(UserError):
+    pass
+
+
 class EmailAlreadyRegisteredError(UserError):
     pass
 
@@ -80,6 +88,31 @@ def normalize_email(email: str) -> str:
     return email.strip().lower()
 
 
+def validate_email(email: str) -> None:
+    """Báo `InvalidEmailError` với lý do cụ thể nếu email trống, quá dài hoặc sai dạng."""
+    email = normalize_email(email)
+    if not email:
+        raise InvalidEmailError("Bạn chưa nhập email")
+    if len(email) > EMAIL_MAX_LENGTH:
+        raise InvalidEmailError(f"Email quá dài, tối đa {EMAIL_MAX_LENGTH} ký tự")
+    if not _EMAIL_PATTERN.match(email):
+        raise InvalidEmailError("Email chưa đúng dạng. Ví dụ đúng: ten@example.com")
+
+
+def validate_password(password: str) -> None:
+    """Báo `InvalidPasswordError` nói rõ mật khẩu đang dài bao nhiêu và cần bao nhiêu."""
+    if not password:
+        raise InvalidPasswordError("Bạn chưa nhập mật khẩu")
+    if len(password) < MIN_PASSWORD_LENGTH:
+        raise InvalidPasswordError(
+            f"Mật khẩu quá ngắn: mới {len(password)} ký tự, cần ít nhất {MIN_PASSWORD_LENGTH} ký tự"
+        )
+    if len(password) > MAX_PASSWORD_LENGTH:
+        raise InvalidPasswordError(
+            f"Mật khẩu quá dài: {len(password)} ký tự, tối đa {MAX_PASSWORD_LENGTH} ký tự"
+        )
+
+
 def create_user(
     session: Session,
     email: str,
@@ -95,12 +128,8 @@ def create_user(
     timezone = timezone or settings.timezone
     day_start_hour = settings.day_start_hour if day_start_hour is None else day_start_hour
 
-    if len(email) > EMAIL_MAX_LENGTH or not _EMAIL_PATTERN.match(email):
-        raise UserError("Email không hợp lệ")
-    if len(password) < MIN_PASSWORD_LENGTH:
-        raise UserError(f"Mật khẩu cần ít nhất {MIN_PASSWORD_LENGTH} ký tự")
-    if len(password) > MAX_PASSWORD_LENGTH:
-        raise UserError(f"Mật khẩu tối đa {MAX_PASSWORD_LENGTH} ký tự")
+    validate_email(email)
+    validate_password(password)
     try:
         ZoneInfo(timezone)
     except (ZoneInfoNotFoundError, ValueError) as error:

@@ -1,0 +1,14 @@
+{# Thông báo là chữ nhỏ nằm ngay dưới ô nhập. `id` là id của ô; `message` rỗng thì không hiện gì.
+   Trình đọc màn hình đọc thông báo cùng với ô nhờ aria-describedby. #}
+{% macro field_message(id, message) -%}
+<p class="field-message" id="{{ id }}-message"{% if not message %} hidden{% endif %}>{{ message or "" }}</p>
+{%- endmacro %}
+
+{% macro message_attributes(id, message, has_hint=false) -%}
+aria-describedby="{{ id }}-message{% if has_hint %} {{ id }}-hint{% endif %}"{% if message %} aria-invalid="true" autofocus{% endif %}
+{%- endmacro %}
+
+{# Thông báo không thuộc riêng ô nào, đặt dưới nút gửi. #}
+{% macro form_message(message) -%}
+<p class="field-message" data-form-message role="status"{% if not message %} hidden{% endif %}>{{ message or "" }}</p>
+{%- endmacro %}

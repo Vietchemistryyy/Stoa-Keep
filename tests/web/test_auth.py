@@ -1,3 +1,5 @@
+import re
+
 from sqlmodel import select
 
 from stoa_keep.core.auth import SESSION_COOKIE_NAME
@@ -15,6 +17,13 @@ def post_login(client, email, password, next_path="/"):
         "/login",
         data={"email": email, "password": password, "next": next_path},
         follow_redirects=False,
+    )
+
+
+def field_messages(response):
+    """Thông báo đang hiện dưới từng ô, theo id của ô."""
+    return dict(
+        re.findall(r'<p class="field-message" id="([\w-]+)-message">(.*?)</p>', response.text)
     )
 
 
@@ -50,9 +59,18 @@ def test_wrong_password_and_unknown_email_get_same_message(client, make_user, pa
     wrong_password = post_login(client, "viet@example.com", "wrong-password")
     unknown_email = post_login(client, "nobody@example.com", password)
     assert wrong_password.status_code == unknown_email.status_code == 400
-    assert LOGIN_FAILED_MESSAGE in wrong_password.text
-    assert LOGIN_FAILED_MESSAGE in unknown_email.text
+    assert field_messages(wrong_password) == {"password": LOGIN_FAILED_MESSAGE}
+    assert field_messages(unknown_email) == {"password": LOGIN_FAILED_MESSAGE}
     assert SESSION_COOKIE_NAME not in wrong_password.cookies
+
+
+def test_empty_login_says_which_field_is_missing(client):
+    response = client.post("/login", data={})
+    assert response.status_code == 400
+    assert field_messages(response) == {
+        "email": "Bạn chưa nhập email.",
+        "password": "Bạn chưa nhập mật khẩu.",
+    }
 
 
 def test_lockout_after_five_failures(client, make_user, password):
@@ -126,10 +144,18 @@ def test_signup_errors_keep_email_and_create_nothing(client, password, db_sessio
     too_long = post_signup(client, "new@example.com", "a" * 129)
     invalid_email = post_signup(client, "not-an-email", password)
 
-    assert "Hai lần nhập mật khẩu không khớp." in mismatch.text
-    assert "ít nhất 10 ký tự" in too_short.text
-    assert "tối đa 128 ký tự" in too_long.text
-    assert "Email không hợp lệ" in invalid_email.text
+    assert field_messages(mismatch) == {
+        "password_confirmation": "Hai lần nhập mật khẩu không khớp."
+    }
+    assert field_messages(too_short) == {
+        "password": "Mật khẩu quá ngắn: mới 5 ký tự, cần ít nhất 10 ký tự."
+    }
+    assert field_messages(too_long) == {
+        "password": "Mật khẩu quá dài: 129 ký tự, tối đa 128 ký tự."
+    }
+    assert field_messages(invalid_email) == {
+        "email": "Email chưa đúng dạng. Ví dụ đúng: ten@example.com."
+    }
     for response in (mismatch, too_short, too_long, invalid_email):
         assert response.status_code == 400
         assert SESSION_COOKIE_NAME not in response.cookies
@@ -138,19 +164,32 @@ def test_signup_errors_keep_email_and_create_nothing(client, password, db_sessio
     assert db_session.exec(select(User)).all() == []
 
 
+def test_signup_reports_every_field_at_once(client):
+    response = post_signup(client, "", "short", "other")
+    assert set(field_messages(response)) == {"email", "password", "password_confirmation"}
+    assert response.text.count('aria-invalid="true"') == 3
+
+
 def test_signup_rejects_registered_email(client, make_user, password):
     make_user("viet@example.com")
     response = post_signup(client, "Viet@example.com", "another-password")
     assert response.status_code == 400
-    assert "Email này đã được đăng ký" in response.text
+    assert "Email này đã được đăng ký" in field_messages(response)["email"]
 
 
-def test_signup_is_throttled(client, password):
+def test_signup_is_throttled(client, make_user, password):
+    make_user("viet@example.com")
     for _ in range(10):
-        assert post_signup(client, "not-an-email", password).status_code == 400
+        assert post_signup(client, "viet@example.com", password).status_code == 400
     locked = post_signup(client, "new@example.com", password)
     assert locked.status_code == 429
     assert "đăng ký quá nhiều lần" in locked.text
+
+
+def test_typing_mistakes_do_not_lock_signup(client, password):
+    for _ in range(11):
+        assert post_signup(client, "new@example.com", "short").status_code == 400
+    assert post_signup(client, "new@example.com", password).status_code == 303
 
 
 def test_signup_can_be_disabled(client, password, monkeypatch):

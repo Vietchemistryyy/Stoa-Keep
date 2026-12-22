@@ -24,14 +24,23 @@ CATEGORY_NAME_RULE = "Tên danh mục cần từ 1 đến 50 ký tự."
 
 
 def _categories_page(
-    request: Request, session, user_id: int, error: str | None = None, status: int = 200
+    request: Request,
+    session,
+    user_id: int,
+    error: str | None = None,
+    typed_name: str = "",
+    renamed_id: int | None = None,
+    status: int = 200,
 ):
+    """`error` hiện dưới ô đổi tên của danh mục `renamed_id`, hoặc dưới ô thêm mới nếu là None."""
     return templates.TemplateResponse(
         request,
         "expenses/categories.html",
         {
             "categories": service.list_categories(session, user_id, include_archived=True),
             "error": error,
+            "typed_name": typed_name,
+            "renamed_id": renamed_id,
         },
         status_code=status,
     )
@@ -39,6 +48,12 @@ def _categories_page(
 
 def _parse_category_name(name: str) -> str:
     return CategoryInput(name=name).name
+
+
+def _category_name_error(name: str, error: ValueError) -> str:
+    if not name.strip():
+        return "Bạn chưa nhập tên danh mục."
+    return CATEGORY_NAME_RULE if isinstance(error, ValidationError) else f"{error}."
 
 
 @router.get("/categories", response_class=HTMLResponse)
@@ -55,10 +70,9 @@ def create_category(
 ):
     try:
         service.create_category(session, user.id, _parse_category_name(name))
-    except ValidationError:
-        return _categories_page(request, session, user.id, CATEGORY_NAME_RULE, status=400)
-    except service.ExpenseError as error:
-        return _categories_page(request, session, user.id, str(error), status=400)
+    except (ValidationError, service.ExpenseError) as error:
+        message = _category_name_error(name, error)
+        return _categories_page(request, session, user.id, message, name, status=400)
     return RedirectResponse("/expenses/categories", status_code=303)
 
 
@@ -74,10 +88,9 @@ def rename_category(
         service.rename_category(session, user.id, category_id, _parse_category_name(name))
     except service.CategoryNotFoundError as error:
         raise HTTPException(status_code=404) from error
-    except ValidationError:
-        return _categories_page(request, session, user.id, CATEGORY_NAME_RULE, status=400)
-    except service.ExpenseError as error:
-        return _categories_page(request, session, user.id, str(error), status=400)
+    except (ValidationError, service.ExpenseError) as error:
+        message = _category_name_error(name, error)
+        return _categories_page(request, session, user.id, message, name, category_id, status=400)
     return RedirectResponse("/expenses/categories", status_code=303)
 
 
@@ -103,28 +116,43 @@ def _set_archived(session, user_id: int, category_id: int, archived: bool):
 
 
 class ExpenseFormError(ValueError):
-    pass
+    """Các ô chưa hợp lệ của form khoản chi, kèm thông báo cho từng ô."""
+
+    def __init__(self, errors: dict[str, str]) -> None:
+        super().__init__("Form khoản chi có ô chưa hợp lệ")
+        self.errors = errors
 
 
-def _draft_from_form(
-    user: User, amount: str, category_id: str, note: str, spent_on: str
-) -> service.ExpenseDraft:
-    """Đổi chữ trong form thành `ExpenseDraft`; lỗi nào cũng thành một câu dễ hiểu."""
+def _draft_from_form(user: User, form: dict[str, str]) -> service.ExpenseDraft:
+    """Đổi chữ trong form thành `ExpenseDraft`; gom lỗi của mọi ô để báo cùng lúc."""
+    errors = {}
+    money = day = None
     try:
-        money = Money.parse(amount, user.default_currency)
-    except MoneyError as error:
-        raise ExpenseFormError(
+        money = Money.parse(form["amount"], user.default_currency)
+    except MoneyError:
+        errors["amount"] = (
             "Số tiền không hợp lệ. Ví dụ hợp lệ: 50000, 50.000 hoặc 50k."
-        ) from error
-    if not category_id.isdigit():
-        raise ExpenseFormError("Hãy chọn một danh mục.")
-    if len(note) > NOTE_MAX_LENGTH:
-        raise ExpenseFormError(f"Ghi chú tối đa {NOTE_MAX_LENGTH} ký tự.")
+            if form["amount"].strip()
+            else "Bạn chưa nhập số tiền."
+        )
+    if not form["category_id"].isdigit():
+        errors["category"] = "Hãy chọn một danh mục."
+    if len(form["note"]) > NOTE_MAX_LENGTH:
+        errors["note"] = f"Ghi chú tối đa {NOTE_MAX_LENGTH} ký tự."
     try:
-        day = date.fromisoformat(spent_on) if spent_on else None
-    except ValueError as error:
-        raise ExpenseFormError("Ngày không hợp lệ.") from error
-    return service.ExpenseDraft(category_id=int(category_id), amount=money, note=note, spent_on=day)
+        day = date.fromisoformat(form["spent_on"]) if form["spent_on"] else None
+    except ValueError:
+        errors["spent_on"] = "Ngày không hợp lệ."
+    if errors:
+        raise ExpenseFormError(errors)
+    return service.ExpenseDraft(
+        category_id=int(form["category_id"]), amount=money, note=form["note"], spent_on=day
+    )
+
+
+def _expense_form_errors(error: ExpenseFormError | service.ExpenseError) -> dict[str, str]:
+    """Lỗi từ service khi ghi hoặc sửa khoản chi đều là về danh mục đã chọn."""
+    return error.errors if isinstance(error, ExpenseFormError) else {"category": f"{error}."}
 
 
 def _category_names(session, user_id: int) -> dict[int, str]:
@@ -149,7 +177,7 @@ def _expenses_page(
     user: User,
     month: date | None = None,
     form: dict | None = None,
-    error: str | None = None,
+    errors: dict[str, str] | None = None,
     status: int = 200,
 ):
     today = logical_today_for(user)
@@ -165,7 +193,7 @@ def _expenses_page(
             "zero": Money.zero(user.default_currency),
             "expense_money": service.expense_money,
             "form": form or {},
-            "error": error,
+            "errors": errors or {},
         },
         status_code=status,
     )
@@ -205,10 +233,11 @@ def create_expense(
 ):
     form = {"amount": amount, "category_id": category_id, "note": note, "spent_on": spent_on}
     try:
-        draft = _draft_from_form(user, amount, category_id, note, spent_on)
+        draft = _draft_from_form(user, form)
         service.create_expense(session, user, draft)
     except (ExpenseFormError, service.ExpenseError) as error:
-        return _expenses_page(request, session, user, form=form, error=str(error), status=400)
+        errors = _expense_form_errors(error)
+        return _expenses_page(request, session, user, form=form, errors=errors, status=400)
     # Post/Redirect/Get: tải lại trang không gửi lại form, không ghi trùng khoản chi
     return RedirectResponse("/expenses", status_code=303)
 
@@ -220,7 +249,7 @@ def _get_expense_or_404(session, user_id: int, expense_id: int):
         raise HTTPException(status_code=404) from error
 
 
-def _edit_page(request, session, user, expense, form=None, error=None, status=200):
+def _edit_page(request, session, user, expense, form=None, errors=None, status=200):
     money = service.expense_money(expense)
     categories = [
         category
@@ -241,7 +270,7 @@ def _edit_page(request, session, user, expense, form=None, error=None, status=20
                 "spent_on": expense.spent_on.isoformat(),
             },
             "money": money,
-            "error": error,
+            "errors": errors or {},
         },
         status_code=status,
     )
@@ -269,10 +298,11 @@ def update_expense(
     expense = _get_expense_or_404(session, user.id, expense_id)
     form = {"amount": amount, "category_id": category_id, "note": note, "spent_on": spent_on}
     try:
-        draft = _draft_from_form(user, amount, category_id, note, spent_on)
+        draft = _draft_from_form(user, form)
         service.update_expense(session, user.id, expense.id, draft)
     except (ExpenseFormError, service.ExpenseError) as error:
-        return _edit_page(request, session, user, expense, form, str(error), status=400)
+        errors = _expense_form_errors(error)
+        return _edit_page(request, session, user, expense, form, errors, status=400)
     return RedirectResponse("/expenses", status_code=303)
 
 

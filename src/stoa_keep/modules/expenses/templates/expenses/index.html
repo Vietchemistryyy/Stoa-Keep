@@ -1,18 +1,21 @@
 {% extends "base.html" %}
+{% from "_field_message.html" import field_message, form_message, message_attributes %}
 {% block title %}Chi tiêu - Stoa Keep{% endblock %}
 {% block content %}
 <div class="expense-layout">
 <section class="panel entry-panel">
 <h1>Ghi khoản chi</h1>
-{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 
-<form method="post" action="/expenses" class="stacked-form">
+<form method="post" action="/expenses" class="stacked-form" data-inline-messages>
   {% with autofocus=true %}{% include "expenses/_expense_fields.html" %}{% endwith %}
-  <label>Ngày
-    <input type="date" name="spent_on" value="{{ form.spent_on or '' }}">
-    <span class="hint">Để trống nếu là hôm nay, {{ today.strftime("%d/%m/%Y") }}.</span>
-  </label>
+  <div class="field">
+    <label for="spent_on">Ngày</label>
+    <input type="date" id="spent_on" name="spent_on" value="{{ form.spent_on or '' }}" {{ message_attributes("spent_on", errors.spent_on, has_hint=true) }}>
+    {{ field_message("spent_on", errors.spent_on) }}
+    <span id="spent_on-hint" class="hint">Để trống nếu là hôm nay, {{ today.strftime("%d/%m/%Y") }}.</span>
+  </div>
   <button type="submit">Lưu khoản chi</button>
+  {{ form_message(errors.form) }}
 </form>
 <p class="muted"><a href="/expenses/categories">Quản lý danh mục</a></p>
 </section>

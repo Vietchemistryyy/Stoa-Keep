@@ -16,9 +16,18 @@ from stoa_keep.core.auth import (
 )
 from stoa_keep.core.config import get_settings
 from stoa_keep.core.login_throttle import login_throttle, signup_throttle
-from stoa_keep.core.passwords import MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH
+from stoa_keep.core.passwords import MIN_PASSWORD_LENGTH
 from stoa_keep.core.sessions import create_session, delete_session
-from stoa_keep.core.users import User, UserError, authenticate, create_user
+from stoa_keep.core.users import (
+    EmailAlreadyRegisteredError,
+    InvalidEmailError,
+    InvalidPasswordError,
+    User,
+    authenticate,
+    create_user,
+    validate_email,
+    validate_password,
+)
 from stoa_keep.web.templating import templates
 
 router = APIRouter(tags=["auth"])
@@ -35,17 +44,17 @@ def _client_key(request: Request) -> str:
 def _login_page(
     request: Request,
     next_path: str,
-    error: str | None = None,
+    errors: dict[str, str] | None = None,
     email: str = "",
     status: int = 200,
 ) -> HTMLResponse:
-    """Dựng trang đăng nhập; giữ lại email vừa gõ khi có lỗi."""
+    """Dựng trang đăng nhập; `errors` là thông báo theo tên ô, khóa `form` nằm dưới nút gửi."""
     return templates.TemplateResponse(
         request,
         "login.html",
         {
             "next_path": next_path,
-            "error": error,
+            "errors": errors or {},
             "email": email,
             "allows_signup": get_settings().allows_signup,
         },
@@ -54,17 +63,19 @@ def _login_page(
 
 
 def _signup_page(
-    request: Request, error: str | None = None, email: str = "", status: int = 200
+    request: Request,
+    errors: dict[str, str] | None = None,
+    email: str = "",
+    status: int = 200,
 ) -> HTMLResponse:
     """Dựng trang đăng ký; giữ lại email vừa gõ khi có lỗi, không bao giờ trả lại mật khẩu."""
     return templates.TemplateResponse(
         request,
         "signup.html",
         {
-            "error": error,
+            "errors": errors or {},
             "email": email,
             "min_password_length": MIN_PASSWORD_LENGTH,
-            "max_password_length": MAX_PASSWORD_LENGTH,
         },
         status_code=status,
     )
@@ -99,19 +110,29 @@ def login_form(request: Request, user: OptionalUser, next: str | None = None) ->
 def login(
     request: Request,
     session: DatabaseSession,
-    email: Annotated[str, Form()],
-    password: Annotated[str, Form()],
+    email: Annotated[str, Form()] = "",
+    password: Annotated[str, Form()] = "",
     next: Annotated[str, Form()] = "/",
 ):
     next_path = safe_next_path(next)
     client_key = _client_key(request)
     if login_throttle.is_locked(client_key):
-        return _login_page(request, next_path, LOCKED_MESSAGE, email, status=429)
+        return _login_page(request, next_path, {"form": LOCKED_MESSAGE}, email, status=429)
+
+    errors = {}
+    if not email.strip():
+        errors |= {"email": "Bạn chưa nhập email."}
+    if not password:
+        errors |= {"password": "Bạn chưa nhập mật khẩu."}
+    if errors:
+        return _login_page(request, next_path, errors, email, status=400)
 
     user = authenticate(session, email, password)
     if user is None:
         login_throttle.record_failure(client_key)
-        return _login_page(request, next_path, LOGIN_FAILED_MESSAGE, email, status=400)
+        # Đặt dưới ô mật khẩu cho dễ thấy, nhưng câu chữ vẫn không nói sai ở ô nào
+        errors = {"password": LOGIN_FAILED_MESSAGE}
+        return _login_page(request, next_path, errors, email, status=400)
 
     login_throttle.reset(client_key)
     return _start_session(session, user, next_path)
@@ -132,6 +153,24 @@ def signup_form(request: Request, user: OptionalUser) -> Response:
     return _signup_page(request)
 
 
+def _signup_errors(email: str, password: str, password_confirmation: str) -> dict[str, str]:
+    """Kiểm tra mọi ô cùng lúc, để người dùng sửa một lần thay vì gặp từng lỗi một."""
+    errors = {}
+    try:
+        validate_email(email)
+    except InvalidEmailError as error:
+        errors["email"] = f"{error}."
+    try:
+        validate_password(password)
+    except InvalidPasswordError as error:
+        errors["password"] = f"{error}."
+    if password and not password_confirmation:
+        errors |= {"password_confirmation": "Bạn chưa nhập lại mật khẩu."}
+    elif password != password_confirmation:
+        errors |= {"password_confirmation": "Hai lần nhập mật khẩu không khớp."}
+    return errors
+
+
 @router.post("/signup")
 def signup(
     request: Request,
@@ -144,17 +183,19 @@ def signup(
     _require_signup_enabled()
     client_key = _client_key(request)
     if signup_throttle.is_locked(client_key):
-        return _signup_page(
-            request, "Bạn đã thử đăng ký quá nhiều lần. Hãy thử lại sau 15 phút.", email, status=429
-        )
-    signup_throttle.record_failure(client_key)
+        errors = {"form": "Bạn đã thử đăng ký quá nhiều lần. Hãy thử lại sau 15 phút."}
+        return _signup_page(request, errors, email, status=429)
 
-    if password != password_confirmation:
-        return _signup_page(request, "Hai lần nhập mật khẩu không khớp.", email, status=400)
+    errors = _signup_errors(email, password, password_confirmation)
+    if errors:
+        return _signup_page(request, errors, email, status=400)
+    # Chỉ tính những lần chạm tới database: gõ sai định dạng thì không bị khóa
+    signup_throttle.record_failure(client_key)
     try:
         user = create_user(session, email, password)
-    except UserError as error:
-        return _signup_page(request, f"{error}.", email, status=400)
+    except EmailAlreadyRegisteredError as error:
+        errors["email"] = f"{error}. Hãy đăng nhập hoặc dùng email khác."
+        return _signup_page(request, errors, email, status=400)
     return _start_session(session, user, "/")
 
 
