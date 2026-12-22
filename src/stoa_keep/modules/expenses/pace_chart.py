@@ -25,13 +25,19 @@ class PaceChart:
 
 
 def build_pace_chart(statistics: MonthStatistics, day_count: int) -> PaceChart | None:
-    """Hai đường dùng chung một thang đo để so được với nhau. Cả hai tháng đều trống thì là None."""
+    """Hai đường dùng chung một thang đo để so được với nhau.
+
+    Trả về None khi đường chưa nói lên điều gì: tháng này chưa chi, hoặc cả hai tháng đều chưa có đủ
+    3 ngày có chi (một hai điểm thì con số ở trên trang đã nói đủ).
+    """
     previous_days = statistics.previous_days[:day_count]
-    highest = max(
-        (item.running_total.amount_minor for item in [*statistics.days, *previous_days]), default=0
+    spending_days, previous_spending_days = (
+        sum(item.spent.amount_minor > 0 for item in days)
+        for days in (statistics.days, previous_days)
     )
-    if highest == 0:
+    if spending_days == 0 or max(spending_days, previous_spending_days) < 3:
         return None
+    highest = max(item.running_total.amount_minor for item in [*statistics.days, *previous_days])
 
     def place(days: list[DayPace]) -> list[ChartPoint]:
         return [

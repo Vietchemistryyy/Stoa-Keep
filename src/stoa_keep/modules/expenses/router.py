@@ -277,7 +277,9 @@ def _expenses_page(
             "chart": build_pace_chart(
                 statistics, day_count=(summary.next_month - summary.first_day).days
             ),
-            "columns": build_colonnade(statistics.shares),
+            "columns": build_colonnade(
+                statistics.shares, [item for item in categories if not item.is_archived]
+            ),
             "today_totals": service.spending_between(
                 session, user, today, today + timedelta(days=1)
             ),

@@ -227,3 +227,17 @@ def test_chart_line_never_drops(db_session, user, food):
     y_values = numbers[1::2]
     assert y_values == sorted(y_values, reverse=True)
     assert chart.previous_line == ""
+
+
+def test_chart_waits_until_there_are_three_spending_days(db_session, user, food):
+    today = date(2026, 12, 6)
+    spend(db_session, user, food, "10.000", date(2026, 12, 1))
+    spend(db_session, user, food, "20.000", date(2026, 12, 2))
+    statistics = statistics_for(db_session, user, 2026, 12, today)
+    assert build_pace_chart(statistics, day_count=31) is None
+
+    # Tháng trước đủ dày thì so sánh đã có ý nghĩa, dù tháng này mới bắt đầu
+    for day in (3, 9, 15):
+        spend(db_session, user, food, "10.000", date(2026, 11, day))
+    statistics = statistics_for(db_session, user, 2026, 12, today)
+    assert build_pace_chart(statistics, day_count=31) is not None
