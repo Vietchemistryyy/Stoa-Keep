@@ -1,5 +1,5 @@
-{# Khung cho mọi trang sau khi đăng nhập: phần đầu là cảnh hiên cột chuyển động như trang mở đầu,
-   nội dung nằm trên nền đứng yên để đọc và gõ không bị phân tâm. #}
+{# Khung cho mọi trang sau khi đăng nhập: phần đầu là cảnh hiên cột lúc nắng dịu,
+   ba bậc thềm dẫn xuống nội dung. Nội dung nằm trên nền đứng yên để đọc và gõ không bị phân tâm. #}
 {% extends "base.html" %}
 {% block head %}<script src="{{ url_for('static', path='scene-clock.js') }}" defer blocking="render"></script>
   <script src="{{ url_for('static', path='in-place.js') }}" defer></script>{% endblock %}
@@ -27,10 +27,13 @@
 {% endblock %}
 {% block content %}
 <section class="page-hero scene-moving {% block hero_class %}{% endblock %}">
-  {% with scene_low = true, colonnade_start = 660 if request.url.path == "/" else 240 %}{% include "_stoa_scene.html" %}{% endwith %}
-  {# Mặt đất cùng màu với nền trang, để cảnh đi liền xuống nội dung chứ không bị cắt ngang #}
-  <svg class="hero-ground" viewBox="0 0 1280 112" preserveAspectRatio="none" aria-hidden="true"><path d="M0 14C180 -4 400 8 620 44S1010 66 1280 60V112H0Z"/></svg>
+  {% include "_page_scene.html" %}
   <div class="page-hero-text">{% block hero %}{% endblock %}</div>
+  {% block hero_columns %}
+  <div class="stone-colonnade" aria-hidden="true">
+    {% for number in [1, 2, 3, 4] %}<span class="column scene-column-{{ number }}"></span>{% endfor %}
+  </div>
+  {% endblock %}
 </section>
 <div class="page-body">{% block page %}{% endblock %}</div>
 <div class="notice" role="status" data-notice></div>

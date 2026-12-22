@@ -1,17 +1,15 @@
 {% extends "_app_layout.html" %}
 {% from "_field_message.html" import form_message %}
+{% from "expenses/_category_icon.html" import category_icon %}
 {% block title %}Chi tiêu tháng {{ summary.first_day.strftime("%m/%Y") }} - Stoa Keep{% endblock %}
+{% block hero_class %}has-colonnade{% endblock %}
 {% block hero %}
 <nav class="month-nav" aria-label="Chọn tháng">
   <h1>Tháng {{ summary.first_day.strftime("%m/%Y") }}</h1>
-  <a href="/expenses?month={{ summary.previous_month.strftime('%Y-%m') }}" aria-label="Tháng trước">&larr;</a>
-  <a href="/expenses?month={{ summary.next_month.strftime('%Y-%m') }}" aria-label="Tháng sau">&rarr;</a>
+  <a href="/expenses?month={{ summary.previous_month.strftime('%Y-%m') }}" aria-label="Tháng trước"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg></a>
+  <a href="/expenses?month={{ summary.next_month.strftime('%Y-%m') }}" aria-label="Tháng sau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6l6 6-6 6"/></svg></a>
 </nav>
-{% endblock %}
-{% block page %}
-<div class="expense-page">
 <section class="month-summary" id="month-summary" data-live aria-label="Tổng tháng">
-  <p class="summary-label">Đã chi</p>
   <p class="month-total">{% with totals=summary.totals %}{% include "expenses/_totals.html" %}{% endwith %}</p>
   {% if statistics.difference is not none %}
   {% set previous_name = "tháng " ~ previous.first_day.month if statistics.is_whole_month else "cùng kỳ tháng " ~ previous.first_day.month %}
@@ -20,6 +18,8 @@
     {% elif statistics.difference.amount_minor < 0 %}Ít hơn {{ previous_name }} <strong>{{ (-statistics.difference)|money }}</strong>
     {% else %}Bằng {{ previous_name }}{% endif %}
   </p>
+  {% elif not columns %}
+  <p class="month-difference">Tháng này chưa có khoản chi nào.</p>
   {% endif %}
   <dl class="summary-figures">
     {% if today.replace(day=1) == summary.first_day %}
@@ -30,8 +30,12 @@
     {% endif %}
   </dl>
 </section>
-
-<section class="entry" aria-label="Ghi khoản chi">
+{% endblock %}
+{% block hero_columns %}{% include "expenses/_colonnade.html" %}{% endblock %}
+{% block page %}
+<div class="expense-page">
+<section class="entry panel" aria-labelledby="entry-title">
+<h2 id="entry-title">Ghi khoản chi</h2>
 <form method="post" action="/expenses" class="expense-form" data-inline-messages data-in-place data-saves-expense data-saved-message="Đã ghi khoản chi.">
   {% include "expenses/_expense_fields.html" %}
   <div class="form-buttons">
@@ -41,34 +45,36 @@
 </form>
 </section>
 
-{% include "expenses/_month_chart.html" %}
-
 <section class="ledger" id="month-ledger" data-live aria-label="Các khoản chi trong tháng">
   {% for day_summary in summary.days %}
   <section class="ledger-day" id="day-{{ day_summary.day.isoformat() }}">
-    <h2><a href="/expenses/day/{{ day_summary.day.isoformat() }}"><span class="ledger-date">{{ day_summary.day.strftime("%d/%m") }}</span> <span class="ledger-weekday">{{ "Hôm nay" if day_summary.day == today else day_summary.day|weekday }}</span></a></h2>
+    <h2><a href="/expenses/day/{{ day_summary.day.isoformat() }}"><span class="ledger-weekday">{{ "Hôm nay" if day_summary.day == today else day_summary.day|weekday }}</span>, <span class="ledger-date">{{ day_summary.day.strftime("%d/%m") }}</span></a></h2>
     <p class="ledger-total">{% with totals=day_summary.totals %}{% include "expenses/_totals.html" %}{% endwith %}</p>
     {% include "expenses/_expense_rows.html" %}
   </section>
+  {% else %}
+  <p class="empty-state">Chưa có gì để xem. Khoản chi bạn ghi sẽ hiện ở đây, theo từng ngày.</p>
   {% endfor %}
-  {% if not summary.days and chart %}<p class="empty-state">Tháng này chưa có khoản chi nào.</p>{% endif %}
 </section>
 
-<aside class="category-shares" id="month-shares" data-live aria-label="Theo danh mục">
+<div class="month-insights" id="month-insights" data-live>
   {% if statistics.shares %}
-  <h2>Theo danh mục</h2>
-  <ul>
-    {% for share in statistics.shares %}
-    <li>
-      <span class="share-name">{{ share.name }}</span>
-      <span class="share-total">{{ share.total|money }}</span>
-      <span class="share-percent">{{ share.percent }}%</span>
-      <span class="share-bar" style="--share: {{ share.percent }}%"></span>
-    </li>
-    {% endfor %}
-  </ul>
+  <section class="category-shares" aria-labelledby="shares-title">
+    <h2 id="shares-title">Theo danh mục</h2>
+    <ul>
+      {% for share in statistics.shares %}
+      <li style="--category: {{ category_icons[share.icon].color }}">
+        {{ category_icon(share.icon) }}
+        <span class="share-name">{{ share.name }}</span>
+        <span class="share-total">{{ share.total|money }}</span>
+        <span class="share-percent">{{ share.percent }}%</span>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
   {% endif %}
-</aside>
+  {% include "expenses/_month_chart.html" %}
+</div>
 </div>
 <script src="{{ url_for('static', path='date-picker.js') }}" defer></script>
 {% endblock %}

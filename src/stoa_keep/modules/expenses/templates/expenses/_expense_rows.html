@@ -1,21 +1,23 @@
-{# Danh sách khoản chi của một ngày. Cần biến: day_summary, category_names, expense_money.
+{# Danh sách khoản chi của một ngày. Cần biến: day_summary, categories_by_id, expense_money.
    "Sửa" và "Xóa" là trang thường; in-place.js mở form sửa ngay tại dòng, và xóa luôn rồi cho hoàn tác
    bằng dữ liệu trong data-undo. #}
+{% from "expenses/_category_icon.html" import category_icon %}
 <ul class="expense-list">
   {% for expense in day_summary.expenses %}
   {% set amount = expense_money(expense) %}
-  {% set category_name = category_names[expense.category_id] %}
+  {% set category = categories_by_id[expense.category_id] %}
   <li id="expense-{{ expense.id }}">
+    {{ category_icon(category.icon) }}
     <span class="expense-label">
-      <span class="expense-category">{{ category_name }}</span>
-      {% if expense.note %}<span class="expense-note">{{ expense.note }}</span>{% endif %}
+      <span class="expense-title">{{ expense.note or category.name }}</span>
+      {% if expense.note %}<span class="expense-category">{{ category.name }}</span>{% endif %}
     </span>
     <span class="expense-amount">{{ amount|money }}</span>
-    <span class="row-actions">
-      <a href="/expenses/{{ expense.id }}/edit" data-opens-in-row aria-label="Sửa {{ category_name }} {{ amount|money }}">Sửa</a>
-      <a href="/expenses/{{ expense.id }}/delete" aria-label="Xóa {{ category_name }} {{ amount|money }}"
-         data-deleted-message="Đã xóa {{ category_name }}, {{ amount|money }}."
-         data-undo='{{ {"amount": amount|amount, "currency": amount.currency, "category_id": expense.category_id, "note": expense.note or "", "spent_on": expense.spent_on|date, "created_at": expense.created_at.isoformat()}|tojson }}'>Xóa</a>
+    <span class="icon-actions">
+      <a href="/expenses/{{ expense.id }}/edit" data-opens-in-row title="Sửa" aria-label="Sửa {{ category.name }} {{ amount|money }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1-4L16 5l3 3L9 18zM14 7l3 3"/></svg></a>
+      <a href="/expenses/{{ expense.id }}/delete" title="Xóa" aria-label="Xóa {{ category.name }} {{ amount|money }}"
+         data-deleted-message="Đã xóa {{ category.name }}, {{ amount|money }}."
+         data-undo='{{ {"amount": amount|amount, "currency": amount.currency, "category_id": expense.category_id, "note": expense.note or "", "spent_on": expense.spent_on|date, "created_at": expense.created_at.isoformat()}|tojson }}'><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></a>
     </span>
   </li>
   {% endfor %}

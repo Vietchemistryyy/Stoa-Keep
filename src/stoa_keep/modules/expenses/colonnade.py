@@ -1,0 +1,30 @@
+"""Hàng cột trong cảnh đầu trang chi tiêu: mỗi danh mục một cây cột, chi càng nhiều cột càng cao."""
+
+from dataclasses import dataclass
+
+from stoa_keep.core.money import Money, sum_money
+from stoa_keep.modules.expenses.service import CategoryShare
+
+
+@dataclass(frozen=True)
+class Column:
+    name: str
+    icon: str
+    total: Money
+    height_percent: float  # so với cây cột cao nhất, tính từ mặt đất nên so sánh được bằng mắt
+
+
+def build_colonnade(shares: list[CategoryShare]) -> list[Column]:
+    """Nhiều hơn 9 danh mục thì các mục nhỏ nhất gộp thành một cột "Còn lại"; danh sách theo danh
+    mục bên dưới vẫn kể đủ từng mục."""
+    if not shares:
+        return []
+    bars = [(share.name, share.icon, share.total) for share in shares]
+    if len(bars) > 9:
+        rest = [total for _, _, total in bars[8:]]
+        bars = [*bars[:8], ("Còn lại", "other", sum_money(rest, rest[0].currency))]
+    tallest = max(total.amount_minor for _, _, total in bars)
+    return [
+        Column(name, icon, total, round(total.amount_minor * 100 / tallest, 1))
+        for name, icon, total in bars
+    ]

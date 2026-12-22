@@ -2,6 +2,7 @@
    `field_prefix` để id không trùng nhau khi form sửa mở ngay trong trang có form ghi mới. #}
 {% from "_field_message.html" import field_message, message_attributes %}
 {% from "_date_field.html" import date_field %}
+{% from "expenses/_category_icon.html" import category_icon %}
 {% set field_prefix = field_prefix or "" %}
 <div class="field amount-field">
   <label for="{{ field_prefix }}amount">Số tiền</label>
@@ -12,10 +13,11 @@
 <fieldset class="category-choices" aria-describedby="{{ field_prefix }}category-message">
   <legend>Danh mục</legend>
   {% for category in categories %}
-  <label class="chip">
+  <label class="category-choice">
     <input type="radio" name="category_id" value="{{ category.id }}" required
            {% if form.category_id == category.id|string or (not form.category_id and loop.first) %}checked{% endif %}>
-    <span>{{ category.name }}</span>
+    {{ category_icon(category.icon) }}
+    <span class="choice-name">{{ category.name }}</span>
   </label>
   {% endfor %}
   {{ field_message(field_prefix ~ "category", errors.category) }}

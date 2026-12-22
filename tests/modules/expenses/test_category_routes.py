@@ -9,22 +9,25 @@ def test_categories_page_requires_login(client):
 def test_categories_page_lists_default_categories(logged_in_client):
     response = logged_in_client.get("/expenses/categories")
     assert response.status_code == 200
-    for name in service.DEFAULT_CATEGORY_NAMES:
+    for name in service.DEFAULT_CATEGORIES:
         assert name in response.text
 
 
-def test_add_rename_archive_category(logged_in_client, db_session):
+def test_add_edit_archive_category(logged_in_client, db_session):
     user_id = logged_in_client.user.id
     response = logged_in_client.post("/expenses/categories", data={"name": "Cà phê"})
     assert response.status_code == 200
     assert "Cà phê" in response.text
 
     coffee = service.list_categories(db_session, user_id)[-2]  # đứng ngay trước "Khác"
-    logged_in_client.post(f"/expenses/categories/{coffee.id}/rename", data={"name": "Trà sữa"})
+    logged_in_client.post(
+        f"/expenses/categories/{coffee.id}/edit", data={"name": "Trà sữa", "icon": "gift"}
+    )
     logged_in_client.post(f"/expenses/categories/{coffee.id}/archive")
     db_session.expire_all()
     archived = service.get_category(db_session, user_id, coffee.id)
     assert archived.name == "Trà sữa"
+    assert archived.icon == "gift"
     assert archived.is_archived
 
 
@@ -41,10 +44,10 @@ def test_invalid_or_duplicate_name_shows_error(logged_in_client):
     assert "Đã có danh mục" in duplicate.text
 
 
-def test_rename_error_stays_with_its_category(logged_in_client, db_session):
+def test_edit_error_stays_with_its_category(logged_in_client, db_session):
     coffee = service.create_category(db_session, logged_in_client.user.id, "Cà phê")
     response = logged_in_client.post(
-        f"/expenses/categories/{coffee.id}/rename", data={"name": "Ăn uống"}
+        f"/expenses/categories/{coffee.id}/edit", data={"name": "Ăn uống"}
     )
     assert response.status_code == 400
     assert f'id="category-{coffee.id}-message">Đã có danh mục tên' in response.text
@@ -53,7 +56,7 @@ def test_rename_error_stays_with_its_category(logged_in_client, db_session):
 
 def test_unknown_category_returns_404(logged_in_client):
     assert logged_in_client.post("/expenses/categories/999999/archive").status_code == 404
-    response = logged_in_client.post("/expenses/categories/999999/rename", data={"name": "X"})
+    response = logged_in_client.post("/expenses/categories/999999/edit", data={"name": "X"})
     assert response.status_code == 404
 
 
@@ -96,12 +99,12 @@ def test_builtin_categories_can_only_be_hidden(logged_in_client, db_session):
     food, fallback = categories[0], categories[-1]
     page = logged_in_client.get("/expenses/categories").text
     assert f"/expenses/categories/{food.id}/archive" in page
-    assert f"/expenses/categories/{food.id}/rename" not in page
+    assert f"/expenses/categories/{food.id}/edit" not in page
     assert f"/expenses/categories/{food.id}/delete" not in page
     assert f"/expenses/categories/{fallback.id}/" not in page
 
     # Server cũng chặn, không chỉ giấu nút trên trang
-    for path in (f"{food.id}/rename", f"{food.id}/delete", f"{fallback.id}/archive"):
+    for path in (f"{food.id}/edit", f"{food.id}/delete", f"{fallback.id}/archive"):
         response = logged_in_client.post(f"/expenses/categories/{path}", data={"name": "Tên mới"})
         assert response.status_code == 400
     assert logged_in_client.get(f"/expenses/categories/{food.id}/delete").status_code == 400

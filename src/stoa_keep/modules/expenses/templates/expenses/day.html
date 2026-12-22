@@ -2,7 +2,7 @@
 {% block title %}Chi tiêu ngày {{ summary.day|date }} - Stoa Keep{% endblock %}
 {% block hero %}<h1>{{ summary.day|weekday }}, {{ summary.day|date }}</h1>{% endblock %}
 {% block page %}
-<section class="ledger is-single-day" id="day-ledger" data-live aria-label="Các khoản chi trong ngày">
+<section class="is-single-day" id="day-ledger" data-live aria-label="Các khoản chi trong ngày">
   <p class="month-total">{% with totals=summary.totals %}{% include "expenses/_totals.html" %}{% endwith %}</p>
   {% if summary.expenses %}
   {% with day_summary=summary %}{% include "expenses/_expense_rows.html" %}{% endwith %}

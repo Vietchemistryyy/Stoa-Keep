@@ -1,0 +1,18 @@
+{# Hình tròn mang màu của danh mục. `key` là khóa trong category_icons.py. #}
+{% macro category_icon(key) -%}
+{% set icon = category_icons[key] -%}
+<span class="category-icon" style="--category: {{ icon.color }}" aria-hidden="true"><svg viewBox="0 0 24 24">{{ icon.drawing|safe }}</svg></span>
+{%- endmacro %}
+
+{# Chọn hình bằng nút radio nên dùng được bàn phím và khi không có JavaScript. #}
+{% macro icon_choices(prefix, chosen) -%}
+<fieldset class="icon-choices">
+  <legend>Hình</legend>
+  {% for icon in category_icons.values() %}
+  <label title="{{ icon.label }}">
+    <input type="radio" name="icon" id="{{ prefix }}-icon-{{ icon.key }}" value="{{ icon.key }}" aria-label="{{ icon.label }}"{% if icon.key == chosen %} checked{% endif %}>
+    {{ category_icon(icon.key) }}
+  </label>
+  {% endfor %}
+</fieldset>
+{%- endmacro %}

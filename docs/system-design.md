@@ -171,6 +171,7 @@ erDiagram
         boolean is_archived
         boolean is_builtin "có sẵn, không đổi tên hay xóa được"
         boolean is_fallback "danh mục Khác, một cho mỗi user"
+        text icon "khóa của hình, xem category_icons.py"
     }
     expense {
         bigint id PK
@@ -237,6 +238,8 @@ Các cột `created_at`, `updated_at` có ở mọi bảng nhưng không vẽ đ
 - Danh mục có sẵn (`is_builtin`) không đổi tên hay xóa được, chỉ ẩn được; service kiểm tra điều này. Mỗi
   user có đúng một danh mục `is_fallback` tên "Khác" (unique index một phần): luôn ở cuối, không ẩn được,
   nên luôn còn nơi để chuyển khoản chi tới.
+- `icon` chỉ là khóa; hình vẽ, tên gọi và màu nằm trong `modules/expenses/category_icons.py`, nên đổi nét vẽ
+  hay màu không cần migration.
 - Index `(user_id, spent_on)` phục vụ cả xem theo ngày, theo tháng (lọc khoảng ngày) và tổng kết ngày.
 
 **`reflection_entry`**

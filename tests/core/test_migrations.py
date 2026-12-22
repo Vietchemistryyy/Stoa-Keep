@@ -50,3 +50,21 @@ def test_existing_categories_are_split_into_builtin_and_own(
         [(hidden, "Khác", False), (renamed, "Khác", False)]
     )
     assert own_names == {"Linh tinh", "Xe"}
+
+
+def test_only_builtin_categories_receive_their_own_icon(
+    alembic_config, migrated_database, make_user, db_session
+):
+    make_user()
+    db_session.close()
+    command.downgrade(alembic_config, "0008")
+    with get_engine().begin() as connection:
+        connection.execute(
+            text("UPDATE expense_category SET is_builtin = false WHERE name = 'Học tập'")
+        )
+    command.upgrade(alembic_config, "head")
+    with get_engine().connect() as connection:
+        icons = dict(connection.execute(text("SELECT name, icon FROM expense_category")).all())
+    assert icons["Ăn uống"] == "food"
+    assert icons["Khác"] == "other"
+    assert icons["Học tập"] == "tag"

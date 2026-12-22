@@ -15,18 +15,19 @@ from stoa_keep.core.clock import utc_now
 from stoa_keep.core.home_cards import HomeCard
 from stoa_keep.core.money import Money, format_money, sum_money
 from stoa_keep.core.users import User, logical_today_for
+from stoa_keep.modules.expenses.category_icons import CATEGORY_ICONS
 from stoa_keep.modules.expenses.models import Expense, ExpenseCategory
 
-DEFAULT_CATEGORY_NAMES = [
-    "Ăn uống",
-    "Đi lại",
-    "Nhà ở",
-    "Mua sắm",
-    "Sức khỏe",
-    "Giải trí",
-    "Học tập",
-    "Khác",
-]
+DEFAULT_CATEGORIES = {  # tên và hình
+    "Ăn uống": "food",
+    "Đi lại": "transport",
+    "Nhà ở": "home",
+    "Mua sắm": "shopping",
+    "Sức khỏe": "health",
+    "Giải trí": "entertainment",
+    "Học tập": "study",
+    "Khác": "other",
+}
 
 
 class ExpenseError(ValueError):
@@ -58,6 +59,11 @@ class BuiltinCategoryError(ExpenseError):
         super().__init__("Danh mục có sẵn không đổi tên hay xóa được")
 
 
+class UnknownCategoryIconError(ExpenseError):
+    def __init__(self) -> None:
+        super().__init__("Hãy chọn một hình trong danh sách")
+
+
 class ReplacementRequiredError(ExpenseError):
     def __init__(self) -> None:
         super().__init__("Hãy chọn danh mục sẽ nhận các khoản chi này")
@@ -73,12 +79,13 @@ class ExpenseNotFoundError(ExpenseError):
 
 def create_default_categories(session: Session, user: User) -> None:
     """Hook chạy khi tạo user (đăng ký trong main.py). Không commit: `create_user` commit chung."""
-    for position, name in enumerate(DEFAULT_CATEGORY_NAMES):
+    for position, (name, icon) in enumerate(DEFAULT_CATEGORIES.items()):
         session.add(
             ExpenseCategory(
                 user_id=user.id,
                 name=name,
                 sort_order=position,
+                icon=icon,
                 is_builtin=True,
                 is_fallback=name == "Khác",
             )
@@ -133,25 +140,39 @@ def _ensure_name_is_free(
             raise DuplicateCategoryNameError(name)
 
 
-def create_category(session: Session, user_id: int, name: str) -> ExpenseCategory:
+def _ensure_icon_exists(icon: str) -> None:
+    if icon not in CATEGORY_ICONS:
+        raise UnknownCategoryIconError()
+
+
+def create_category(
+    session: Session, user_id: int, name: str, icon: str = "tag"
+) -> ExpenseCategory:
     name = name.strip()
+    _ensure_icon_exists(icon)
     _ensure_name_is_free(session, user_id, name)
     last_position = session.exec(
         select(func.max(ExpenseCategory.sort_order)).where(ExpenseCategory.user_id == user_id)
     ).one()
-    category = ExpenseCategory(user_id=user_id, name=name, sort_order=(last_position or 0) + 1)
+    category = ExpenseCategory(
+        user_id=user_id, name=name, icon=icon, sort_order=(last_position or 0) + 1
+    )
     session.add(category)
     session.commit()
     session.refresh(category)
     return category
 
 
-def rename_category(
-    session: Session, user_id: int, category_id: int, new_name: str
+def update_category(
+    session: Session, user_id: int, category_id: int, new_name: str, icon: str | None = None
 ) -> ExpenseCategory:
+    """Đổi tên và hình của danh mục tự thêm. `icon` là None thì giữ hình đang có."""
     category = get_editable_category(session, user_id, category_id)
     new_name = new_name.strip()
     _ensure_name_is_free(session, user_id, new_name, except_id=category.id)
+    if icon is not None:
+        _ensure_icon_exists(icon)
+        category.icon = icon
     category.name = new_name
     session.add(category)
     session.commit()
@@ -417,6 +438,7 @@ def month_summary(session: Session, user_id: int, year: int, month: int) -> Mont
 @dataclass(frozen=True)
 class CategoryShare:
     name: str
+    icon: str
     total: Money
     percent: int
 
@@ -462,7 +484,7 @@ def _category_shares(
     spending.sort(key=lambda item: (item[0].is_fallback, -item[1].amount_minor))
     month_total = sum_money((total for _, total in spending), currency)
     return [
-        CategoryShare(category.name, total, _percent(total, month_total))
+        CategoryShare(category.name, category.icon, total, _percent(total, month_total))
         for category, total in spending
     ]
 

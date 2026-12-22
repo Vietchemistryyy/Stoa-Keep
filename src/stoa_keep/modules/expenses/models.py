@@ -52,6 +52,12 @@ class ExpenseCategory(TimestampedModel, table=True):
     is_fallback: bool = Field(
         default=False, nullable=False, sa_column_kwargs={"server_default": false()}
     )
+    icon: str = Field(  # `key` trong category_icons.py
+        default="tag",
+        max_length=20,
+        nullable=False,
+        sa_column_kwargs={"server_default": "tag"},
+    )
 
 
 class Expense(TimestampedModel, table=True):

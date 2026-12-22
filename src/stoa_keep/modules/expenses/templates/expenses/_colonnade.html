@@ -1,0 +1,13 @@
+{# Hàng cột đứng trên bậc thềm của cảnh đầu trang. Cần biến: columns. Bốn cột đầu mang tên
+   scene-column-* như cột đá ở các trang khác, nên khi chuyển trang cột đá hóa thành cột chi tiêu. #}
+{% from "expenses/_category_icon.html" import category_icon %}
+<ol class="colonnade" id="month-colonnade" data-live aria-label="Chi theo danh mục, nhiều nhất trước">
+  {% for column in columns %}
+  <li title="{{ column.name }}: {{ column.total|money }}" style="--category: {{ category_icons[column.icon].color }}; --height: {{ column.height_percent }}; --order: {{ loop.index0 }}">
+    {{ category_icon(column.icon) }}
+    <span class="column-amount" aria-hidden="true">{{ column.total|short_money }}</span>
+    <span class="column scene-column-{{ loop.index }}" aria-hidden="true"></span>
+    <span class="column-name">{{ column.name }}<span class="visually-hidden">: {{ column.total|money }}</span></span>
+  </li>
+  {% endfor %}
+</ol>
