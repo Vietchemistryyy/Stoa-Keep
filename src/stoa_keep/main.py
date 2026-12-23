@@ -20,7 +20,7 @@ from stoa_keep.modules.reflection import router as reflection_router
 from stoa_keep.modules.reflection import service as reflection_service
 from stoa_keep.modules.schedule import router as schedule_router
 from stoa_keep.modules.schedule import service as schedule_service
-from stoa_keep.web import admin, admin_scenes, auth, error_pages, pages, review
+from stoa_keep.web import admin, admin_scenes, auth, error_pages, pages, profile, review
 from stoa_keep.web.templating import WEB_DIR
 
 
@@ -70,6 +70,7 @@ def create_app() -> FastAPI:
     app.include_router(health.router)
     app.include_router(auth.router)
     app.include_router(pages.router)
+    app.include_router(profile.router)
     app.include_router(review.router)
     app.include_router(admin.router)
     app.include_router(admin_scenes.router)

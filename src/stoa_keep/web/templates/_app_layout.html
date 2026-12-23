@@ -2,16 +2,18 @@
    ba bậc thềm dẫn xuống nội dung. Nội dung nằm trên nền đứng yên để đọc và gõ không bị phân tâm. #}
 {% extends "base.html" %}
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', path='evening.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', path='account.css') }}">
   <script src="{{ url_for('static', path='scene-clock.js') }}" defer blocking="render"></script>
   <script src="{{ url_for('static', path='in-place.js') }}" defer></script>
   <script src="{{ url_for('static', path='site-nav.js') }}" defer></script>
+  <script src="{{ url_for('static', path='account-menu.js') }}" defer></script>
   <script src="{{ url_for('static', path='select-list.js') }}" defer></script>{% endblock %}
 {% block body_class %}app-page{% endblock %}
 {% block header %}
   <header class="site-header">
     {% include "_brand.html" %}
     {% set path = request.url.path %}
-    {# Đang dùng mật khẩu tạm thì chưa vào được trang nào, chỉ còn đổi mật khẩu hoặc đăng xuất #}
+    {# Đang dùng mật khẩu tạm thì chưa vào được trang nào, chỉ còn menu tài khoản #}
     {% if not request.state.user.must_change_password %}
     <nav class="site-nav" aria-label="Điều hướng chính">
       <a href="/" {% if path == "/" %}aria-current="page"{% endif %}>Trang chủ</a>
@@ -25,12 +27,7 @@
       {% endif %}
     </nav>
     {% endif %}
-    <form method="post" action="/logout" class="logout-form">
-      {% set email = request.state.user.email %}
-      <span class="account-name" title="{{ email }}">{{ email.split("@")[0] }}</span>
-      <button type="submit" class="pill">Đăng xuất</button>
-      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    </form>
+    {% include "_account_menu.html" %}
   </header>
 {% endblock %}
 {% block content %}
