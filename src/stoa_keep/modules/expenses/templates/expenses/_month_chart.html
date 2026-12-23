@@ -1,5 +1,6 @@
 {# Đường chi tiêu cộng dồn của tháng so với tháng trước. Cần biến: chart, summary, previous, today. #}
 <section class="pace panel" aria-label="Chi tiêu cộng dồn theo ngày">
+{% include "_garland.html" %}
 {% set day_count = (summary.next_month - summary.first_day).days %}
 <h2>Cộng dồn theo ngày</h2>
 <p class="pace-legend">

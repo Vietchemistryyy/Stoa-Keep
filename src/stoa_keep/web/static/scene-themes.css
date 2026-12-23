@@ -1,6 +1,7 @@
 /* Phần dùng chung của các chủ đề cảnh nền, rồi tới từng chủ đề.
    Mỗi chủ đề chỉ đặt lại biến màu và thêm vài chi tiết. Ba nhóm biến:
-   - trong .app-page: các trang sau khi đăng nhập, luôn là nền sáng dịu với chữ sẫm;
+   - trong .app-page: các trang sau khi đăng nhập, luôn là nền sáng dịu với chữ sẫm. Thẻ có class
+     .theme-colors và data-theme cũng nhận nhóm này, để một ô mang màu của chủ đề khác chủ đề đang hiện;
    - trong .stoa-scene: trang mở đầu và đăng nhập, luôn là cảnh trầm với chữ sáng;
    - --particle-motion: kiểu bay của hoa tuyết, cánh hoa... (particle-fall hoặc particle-rise). */
 .scene-art { position: absolute; width: 0; height: 0; }
@@ -42,7 +43,7 @@
 
 /* Giáng sinh */
 [data-theme="christmas"] { --snow: #f4f5f1; --fir: #3c6a56; --light: #f6cf72; --particle-size: 15px; }
-:is([data-theme="christmas"] .app-page, .theme-swatch[data-theme="christmas"]) {
+:is([data-theme="christmas"] .app-page, .theme-colors[data-theme="christmas"]) {
   --page: #e3d5bb; --surface: #f5eddd; --field: #fdf9ef; --muted: #59543f; --line: #cfc0a0;
   --accent: #2f5d4a; --accent-strong: #234a3a; --accent-soft: #c6d3c5; --notice: #8a2f33;
   --scene-sky: linear-gradient(#9fb6c3, #c8d0cf 48%, #e8d0b8 88%);
@@ -58,7 +59,7 @@
 /* Hình đưa vào bằng <use> không thấy được thẻ html bên ngoài, nên bộ chọn không kèm [data-theme] */
 .snow { fill: var(--snow); }
 .fir { fill: var(--fir); }
-[data-theme="christmas"] .cypress { display: none; }
+[data-theme="christmas"] :is(.page-scene, .stoa-scene) .cypress { display: none; }
 /* Tuyết đọng trên đầu cột, trên xà và mép bậc thềm */
 [data-theme="christmas"] :is(.column, .stone-colonnade)::before, [data-theme="christmas"] .hero-steps { --drift: radial-gradient(ellipse at 50% 0, var(--snow) 66%, transparent 69%); }
 [data-theme="christmas"] .column::before { content: ""; display: block; height: 13px; background: linear-gradient(var(--snow), var(--snow)) top / 100% 5px no-repeat, var(--drift) 0 3px / 25% 9px repeat-x; }
@@ -67,7 +68,7 @@
 
 /* Mùa xuân */
 [data-theme="spring"] { --particle-size: 15px; }
-:is([data-theme="spring"] .app-page, .theme-swatch[data-theme="spring"]) {
+:is([data-theme="spring"] .app-page, .theme-colors[data-theme="spring"]) {
   --page: #e4d9ba; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #cfc49f;
   --accent: #4a6f45; --accent-strong: #375634; --accent-soft: #cfdcb8; --notice: #8f3a44;
   --scene-sky: linear-gradient(#b3cdd0, #dcdcd0 48%, #f1d6c4 88%);
@@ -83,7 +84,7 @@
 
 /* Mùa hạ */
 [data-theme="summer"] { --particle-size: 14px; }
-:is([data-theme="summer"] .app-page, .theme-swatch[data-theme="summer"]) {
+:is([data-theme="summer"] .app-page, .theme-colors[data-theme="summer"]) {
   --page: #e6d6b0; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #d2c094;
   --accent: #2f6a62; --accent-strong: #224f49; --accent-soft: #bfd8c8; --notice: #953a26;
   --scene-sky: linear-gradient(#9ecbd2, #cfe0d2 48%, #f7dfae 88%);
@@ -99,7 +100,7 @@
 
 /* Mùa thu */
 [data-theme="autumn"] { --particle-size: 17px; }
-:is([data-theme="autumn"] .app-page, .theme-swatch[data-theme="autumn"]) {
+:is([data-theme="autumn"] .app-page, .theme-colors[data-theme="autumn"]) {
   --page: #e6d2ad; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #d2bb91;
   --accent: #81502a; --accent-strong: #643c1e; --accent-soft: #e6cfa4; --notice: #8f3524;
   --scene-sky: linear-gradient(#bfcac0, #e2d3b4 48%, #f1cb98 88%);
@@ -115,7 +116,7 @@
 
 /* Mùa đông */
 [data-theme="winter"] { --particle-size: 11px; --particle-opacity: 0.7; }
-:is([data-theme="winter"] .app-page, .theme-swatch[data-theme="winter"]) {
+:is([data-theme="winter"] .app-page, .theme-colors[data-theme="winter"]) {
   --page: #dfd5c2; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #c8bda6;
   --accent: #44606a; --accent-strong: #324852; --accent-soft: #c7d3d3; --notice: #873a35;
   --scene-sky: linear-gradient(#a9b9c0, #cbd0cd 48%, #e6d6c0 88%);
@@ -131,7 +132,7 @@
 
 /* Tết Dương lịch */
 [data-theme="new_year"] { --light: #f6d987; --particle-size: 13px; }
-:is([data-theme="new_year"] .app-page, .theme-swatch[data-theme="new_year"]) {
+:is([data-theme="new_year"] .app-page, .theme-colors[data-theme="new_year"]) {
   --page: #e3d5bd; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #cdbda3;
   --accent: #42508a; --accent-strong: #333e6d; --accent-soft: #ced1e2; --notice: #8d3541;
   --scene-sky: linear-gradient(#a9b4d0, #d3cfd6 48%, #f2d5b8 88%);
@@ -147,7 +148,7 @@
 
 /* Tết Nguyên Đán */
 [data-theme="lunar_new_year"] { --particle-size: 15px; }
-:is([data-theme="lunar_new_year"] .app-page, .theme-swatch[data-theme="lunar_new_year"]) {
+:is([data-theme="lunar_new_year"] .app-page, .theme-colors[data-theme="lunar_new_year"]) {
   --page: #ead5b0; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #d8bf92;
   --accent: #9b2f26; --accent-strong: #7a231c; --accent-soft: #eecfae; --notice: #8d2a20;
   --scene-sky: linear-gradient(#e3c9b0, #f0d7b6 48%, #f7d79a 88%);
@@ -163,7 +164,7 @@
 
 /* Valentine */
 [data-theme="valentine"] { --particle-size: 15px; --particle-motion: particle-rise; }
-:is([data-theme="valentine"] .app-page, .theme-swatch[data-theme="valentine"]) {
+:is([data-theme="valentine"] .app-page, .theme-colors[data-theme="valentine"]) {
   --page: #ead5c4; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #d8bcab;
   --accent: #9a3a52; --accent-strong: #792c40; --accent-soft: #efcfcb; --notice: #8d2f2c;
   --scene-sky: linear-gradient(#dcc1c8, #eed3cd 48%, #f6d9bd 88%);
@@ -179,7 +180,7 @@
 
 /* Quốc tế Phụ nữ */
 [data-theme="womens_day"] { --particle-size: 14px; }
-:is([data-theme="womens_day"] .app-page, .theme-swatch[data-theme="womens_day"]) {
+:is([data-theme="womens_day"] .app-page, .theme-colors[data-theme="womens_day"]) {
   --page: #e6d6bd; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #d0bda6;
   --accent: #74477f; --accent-strong: #5a3563; --accent-soft: #dccbdc; --notice: #923549;
   --scene-sky: linear-gradient(#c6bed4, #e3d5d6 48%, #f6e0b0 88%);
@@ -195,7 +196,7 @@
 
 /* Giỗ Tổ Hùng Vương */
 [data-theme="hung_kings"] { --particle-size: 11px; --particle-motion: particle-rise; }
-:is([data-theme="hung_kings"] .app-page, .theme-swatch[data-theme="hung_kings"]) {
+:is([data-theme="hung_kings"] .app-page, .theme-colors[data-theme="hung_kings"]) {
   --page: #e5d3aa; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #ccb688;
   --accent: #7b4e21; --accent-strong: #5e3a17; --accent-soft: #e4cd9d; --notice: #8a3323;
   --scene-sky: linear-gradient(#c9c9ad, #e3d5ab 48%, #f3d492 88%);
@@ -211,7 +212,7 @@
 
 /* 30/4 và 1/5 */
 [data-theme="reunification"] { --particle-size: 13px; }
-:is([data-theme="reunification"] .app-page, .theme-swatch[data-theme="reunification"]) {
+:is([data-theme="reunification"] .app-page, .theme-colors[data-theme="reunification"]) {
   --page: #e8d6b0; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #d3bf94;
   --accent: #9a3227; --accent-strong: #7a251d; --accent-soft: #ecd0ab; --notice: #8d2a20;
   --scene-sky: linear-gradient(#a6cbd4, #d9e0cd 48%, #f7dca6 88%);
@@ -227,7 +228,7 @@
 
 /* Quốc tế Thiếu nhi */
 [data-theme="childrens_day"] { --particle-size: 22px; --particle-motion: particle-rise; }
-:is([data-theme="childrens_day"] .app-page, .theme-swatch[data-theme="childrens_day"]) {
+:is([data-theme="childrens_day"] .app-page, .theme-colors[data-theme="childrens_day"]) {
   --page: #e7d8b2; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #d1c198;
   --accent: #2b6a7d; --accent-strong: #1f505f; --accent-soft: #c1dbdb; --notice: #9a3b28;
   --scene-sky: linear-gradient(#a2cfdc, #d5e4d8 48%, #f9e2ae 88%);
@@ -243,7 +244,7 @@
 
 /* Vu Lan */
 [data-theme="vu_lan"] { --particle-size: 12px; --particle-motion: particle-rise; }
-:is([data-theme="vu_lan"] .app-page, .theme-swatch[data-theme="vu_lan"]) {
+:is([data-theme="vu_lan"] .app-page, .theme-colors[data-theme="vu_lan"]) {
   --page: #e4d6bf; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #cdbca4;
   --accent: #7d4a50; --accent-strong: #61383e; --accent-soft: #e3cfc7; --notice: #8b3135;
   --scene-sky: linear-gradient(#b7c3c4, #d8d3c6 48%, #f0d5b3 88%);
@@ -259,7 +260,7 @@
 
 /* Quốc khánh */
 [data-theme="national_day"] { --particle-size: 11px; --particle-motion: particle-rise; }
-:is([data-theme="national_day"] .app-page, .theme-swatch[data-theme="national_day"]) {
+:is([data-theme="national_day"] .app-page, .theme-colors[data-theme="national_day"]) {
   --page: #e9d5ae; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #d5bf92;
   --accent: #99291f; --accent-strong: #781f18; --accent-soft: #eecfa9; --notice: #8d2a20;
   --scene-sky: linear-gradient(#abc6cc, #dddcc4 48%, #f7d798 88%);
@@ -275,7 +276,7 @@
 
 /* Tết Trung thu */
 [data-theme="mid_autumn"] { --particle-size: 13px; --particle-motion: particle-rise; }
-:is([data-theme="mid_autumn"] .app-page, .theme-swatch[data-theme="mid_autumn"]) {
+:is([data-theme="mid_autumn"] .app-page, .theme-colors[data-theme="mid_autumn"]) {
   --page: #e5d4b1; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #cfbc94;
   --accent: #8a4a1f; --accent-strong: #6a3716; --accent-soft: #e9cfa0; --notice: #933220;
   --scene-sky: linear-gradient(#a5b5c0, #d1cfbd 48%, #f3d398 88%);
@@ -291,7 +292,7 @@
 
 /* Phụ nữ Việt Nam */
 [data-theme="vietnamese_womens_day"] { --particle-size: 15px; }
-:is([data-theme="vietnamese_womens_day"] .app-page, .theme-swatch[data-theme="vietnamese_womens_day"]) {
+:is([data-theme="vietnamese_womens_day"] .app-page, .theme-colors[data-theme="vietnamese_womens_day"]) {
   --page: #ead6be; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #d6bfa5;
   --accent: #97385a; --accent-strong: #762a45; --accent-soft: #edcfcb; --notice: #8f2f33;
   --scene-sky: linear-gradient(#c3cbd0, #e6d9d0 48%, #f7d8b8 88%);
@@ -307,7 +308,7 @@
 
 /* Halloween */
 [data-theme="halloween"] { --light: #f8d37a; --particle-size: 16px; }
-:is([data-theme="halloween"] .app-page, .theme-swatch[data-theme="halloween"]) {
+:is([data-theme="halloween"] .app-page, .theme-colors[data-theme="halloween"]) {
   --page: #e2d0b1; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #cab594;
   --accent: #7a4318; --accent-strong: #5d3211; --accent-soft: #e8cb9b; --notice: #8b2f1f;
   --scene-sky: linear-gradient(#b2a9ba, #d8c3b4 48%, #f0c08a 88%);
@@ -323,7 +324,7 @@
 
 /* Nhà giáo Việt Nam */
 [data-theme="teachers_day"] { --particle-size: 15px; }
-:is([data-theme="teachers_day"] .app-page, .theme-swatch[data-theme="teachers_day"]) {
+:is([data-theme="teachers_day"] .app-page, .theme-colors[data-theme="teachers_day"]) {
   --page: #e6d7b6; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #cfbf99;
   --accent: #2f6250; --accent-strong: #21493b; --accent-soft: #c5d8c4; --notice: #92382b;
   --scene-sky: linear-gradient(#b2c7c3, #dbdac7 48%, #f4d7a2 88%);

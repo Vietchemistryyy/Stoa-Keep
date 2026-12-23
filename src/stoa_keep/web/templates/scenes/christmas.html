@@ -13,19 +13,20 @@
   {% endif %}
 </g>
 {% endmacro %}
-<svg class="scene-art" aria-hidden="true"><defs>
-  <g id="theme-ground">
-    {{ fir(26, 566, 0.55) }}{{ fir(718, 560, 0.62) }}
-    {{ fir(610, 578, 1.05, true) }}
-    <g transform="translate(546 580)">
-      <circle class="snow" cy="-14" r="17"/><circle class="snow" cy="-40" r="12"/>
-      <path d="M-9-50h18M-6-50v-12h12v12" fill="#3b3a36" stroke="#3b3a36" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M-11-31q11 6 22 0l2 5q-13 6-26 0zM5-28l5 14-6 2-4-13z" fill="#b23a3f"/>
-      <circle cx="-4" cy="-42" r="1.6" fill="#3b3a36"/><circle cx="4" cy="-42" r="1.6" fill="#3b3a36"/><path d="M0-39l9 2-9 2z" fill="#d58a3c"/>
-    </g>
-    <g><path d="M646 556h26v24h-26z" fill="#b23a3f"/><path d="M656 556h6v24h-6z" fill="#e9d3a0"/><path d="M676 563h20v17h-20z" fill="#d6a94f"/><path d="M684 563h4v17h-4z" fill="#8f2f35"/><path d="M659 556q-12-12-2-12 4 2 2 12 -2-10 4-12 9 0-4 12z" fill="#e9d3a0"/></g>
-    {{ fir(812, 552, 0.5) }}{{ fir(1342, 562, 0.7) }}
+{% macro ground() %}
+  {{ fir(26, 566, 0.55) }}{{ fir(718, 560, 0.62) }}
+  {{ fir(610, 578, 1.05, true) }}
+  <g transform="translate(546 580)">
+    <circle class="snow" cy="-14" r="17"/><circle class="snow" cy="-40" r="12"/>
+    <path d="M-9-50h18M-6-50v-12h12v12" fill="#3b3a36" stroke="#3b3a36" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M-11-31q11 6 22 0l2 5q-13 6-26 0zM5-28l5 14-6 2-4-13z" fill="#b23a3f"/>
+    <circle cx="-4" cy="-42" r="1.6" fill="#3b3a36"/><circle cx="4" cy="-42" r="1.6" fill="#3b3a36"/><path d="M0-39l9 2-9 2z" fill="#d58a3c"/>
   </g>
+  <g><path d="M646 556h26v24h-26z" fill="#b23a3f"/><path d="M656 556h6v24h-6z" fill="#e9d3a0"/><path d="M676 563h20v17h-20z" fill="#d6a94f"/><path d="M684 563h4v17h-4z" fill="#8f2f35"/><path d="M659 556q-12-12-2-12 4 2 2 12 -2-10 4-12 9 0-4 12z" fill="#e9d3a0"/></g>
+  {{ fir(812, 552, 0.5) }}{{ fir(1342, 562, 0.7) }}
+{% endmacro %}
+<svg class="scene-art" aria-hidden="true"><defs>
+  <g id="theme-ground">{{ ground() }}</g>
   <symbol id="theme-hanging" viewBox="0 0 140 60">
     <path d="M0 4Q70 66 140 4" fill="none" stroke="#33604b" stroke-width="9" stroke-linecap="round"/>
     <path d="M4 4Q70 70 136 4" fill="none" stroke="#5d8a6c" stroke-width="5" stroke-dasharray="2 6"/>

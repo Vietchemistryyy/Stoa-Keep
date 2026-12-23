@@ -1,3 +1,5 @@
+import re
+
 from stoa_keep.modules.expenses import service
 
 
@@ -72,7 +74,8 @@ def test_deleting_used_category_offers_hiding_or_choosing_where_expenses_go(
     page = logged_in_client.get(url)
     assert "Danh mục này đang có 1 khoản chi." in page.text
     assert f'action="/expenses/categories/{coffee.id}/archive"' in page.text
-    assert "selected>Khác</option>" in page.text
+    [chosen] = re.findall(r"<option [^>]*selected>(.*?)</option>", page.text, re.DOTALL)
+    assert re.sub(r"<[^>]+>", "", chosen).strip() == "Khác"
 
     missing_choice = logged_in_client.post(url)
     assert missing_choice.status_code == 400

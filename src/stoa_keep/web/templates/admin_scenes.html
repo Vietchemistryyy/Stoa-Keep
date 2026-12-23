@@ -1,5 +1,6 @@
 {% extends "_app_layout.html" %}
 {% from "_field_message.html" import field_message, form_message, message_attributes %}
+{% from "_theme_picture.html" import theme_picture %}
 {% block title %}Chủ đề cảnh nền - Stoa Keep{% endblock %}
 {% block hero %}
 <h1>Chủ đề cảnh nền</h1>
@@ -19,9 +20,12 @@
 {% elif next_event and theme.key == next_event[0].key and not forced and period.first_day > today %}<span class="badge">Tiếp theo</span>{% endif %}
 {% if not schedule.is_enabled(theme) %}<span class="badge">Đang tắt</span>{% endif %}
 {% endmacro %}
+{% macro theme_option(theme) %}
+<option value="{{ theme.key }}"{% if forced and forced.key == theme.key %} selected{% endif %}><span class="theme-swatch theme-colors" data-theme="{{ theme.key }}" aria-hidden="true"></span>{{ theme.name }}</option>
+{% endmacro %}
 {% block page %}
-<section class="panel scene-now">
-  <span class="theme-swatch"{% if showing %} data-theme="{{ showing.key }}"{% endif %} aria-hidden="true"></span>
+<section class="scene-now theme-card theme-colors"{% if showing %} data-theme="{{ showing.key }}"{% endif %}>
+  {{ theme_picture(showing.key if showing else none) }}
   <div>
     <h2>{{ "Đang hiện " ~ showing.name if showing else "Đang dùng cảnh cơ bản" }}</h2>
     {% if forced %}
@@ -38,13 +42,15 @@
 </section>
 
 <section class="panel">
+  {% include "_garland.html" %}
   <h2>Chọn một chủ đề cho mọi người</h2>
   <form method="post" action="/admin/scenes/show" class="scene-choice" data-inline-messages data-reloads-page>
     <div class="field">
       <label for="chosen-theme">Chủ đề</label>
       <select id="chosen-theme" name="theme_key">
-        <optgroup label="Dịp lễ">{% for theme in events %}<option value="{{ theme.key }}"{% if forced and forced.key == theme.key %} selected{% endif %}>{{ theme.name }}</option>{% endfor %}</optgroup>
-        <optgroup label="Mùa">{% for theme in seasons %}<option value="{{ theme.key }}"{% if forced and forced.key == theme.key %} selected{% endif %}>{{ theme.name }}</option>{% endfor %}</optgroup>
+        <button><selectedcontent></selectedcontent></button>
+        <optgroup label="Dịp lễ"><legend>Dịp lễ</legend>{% for theme in events %}{{ theme_option(theme) }}{% endfor %}</optgroup>
+        <optgroup label="Mùa"><legend>Mùa</legend>{% for theme in seasons %}{{ theme_option(theme) }}{% endfor %}</optgroup>
       </select>
     </div>
     <div class="field">
@@ -70,8 +76,8 @@
     {% for period in periods %}
     {% set theme = period.theme %}
     {% set error = errors.get(theme.key) %}
-    <li id="theme-{{ theme.key }}"{% if not schedule.is_enabled(theme) %} class="is-off"{% endif %}>
-      <span class="theme-swatch" data-theme="{{ theme.key }}" aria-hidden="true"></span>
+    <li id="theme-{{ theme.key }}" class="theme-card theme-colors{% if not schedule.is_enabled(theme) %} is-off{% endif %}" data-theme="{{ theme.key }}">
+      {{ theme_picture(theme.key) }}
       <div class="scene-label">
         <h3>{{ theme.name }} {{ theme_badges(theme, period) }}</h3>
         <p><strong>{{ period.main_day|weekday }}, {{ period.main_day|date }}</strong>{% if "âm lịch" in theme.day_label %} <span class="muted">({{ theme.day_label }})</span>{% endif %}</p>
@@ -99,10 +105,10 @@
 <section aria-labelledby="scene-seasons">
   <h2 id="scene-seasons">Bốn mùa</h2>
   <p class="muted">Dùng cho những ngày không có dịp nào.</p>
-  <ul class="scene-list">
+  <ul class="scene-list is-seasons">
     {% for theme in seasons %}
-    <li id="theme-{{ theme.key }}"{% if not schedule.is_enabled(theme) %} class="is-off"{% endif %}>
-      <span class="theme-swatch" data-theme="{{ theme.key }}" aria-hidden="true"></span>
+    <li id="theme-{{ theme.key }}" class="theme-card theme-colors{% if not schedule.is_enabled(theme) %} is-off{% endif %}" data-theme="{{ theme.key }}">
+      {{ theme_picture(theme.key) }}
       <div class="scene-label">
         <h3>{{ theme.name }} {{ theme_badges(theme) }}</h3>
         <p class="muted">Tháng {{ theme.months|join(", ") }}</p>

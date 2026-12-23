@@ -1,5 +1,6 @@
 {% extends "_app_layout.html" %}
 {% from "_field_message.html" import field_message, form_message, message_attributes %}
+{% from "expenses/_category_icon.html" import category_icon %}
 {% block title %}Xóa danh mục - Stoa Keep{% endblock %}
 {% block hero %}<h1>Xóa danh mục này?</h1>{% endblock %}
 {% block page %}
@@ -29,8 +30,9 @@
   <div class="field">
     <label for="replacement_id">Chuyển {{ expense_count }} khoản chi sang</label>
     <select id="replacement_id" name="replacement_id" {{ message_attributes("replacement_id", error) }}>
+      <button><selectedcontent></selectedcontent></button>
       {% for replacement in replacements %}
-      <option value="{{ replacement.id }}"{% if replacement.is_fallback %} selected{% endif %}>{{ replacement.name }}</option>
+      <option value="{{ replacement.id }}"{% if replacement.is_fallback %} selected{% endif %}>{{ category_icon(replacement.icon) }}{{ replacement.name }}</option>
       {% endfor %}
     </select>
     {{ field_message("replacement_id", error) }}

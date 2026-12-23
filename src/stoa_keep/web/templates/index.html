@@ -1,4 +1,5 @@
 {% extends "_app_layout.html" %}
+{% from "_module_drawings.html" import module_drawing %}
 {% block title %}Trang chủ - Stoa Keep{% endblock %}
 {% block hero_class %}is-tall{% endblock %}
 {% block hero %}
@@ -10,6 +11,7 @@
 <section class="modules" aria-label="Các phần của ứng dụng">
   {% for card in cards %}
   <a href="{{ card.path }}" class="module-card">
+    {{ module_drawing(card.path|trim("/")) }}
     <h2>{{ card.title }}</h2>
     <p>{{ card.tagline }}</p>
     <dl class="module-figures">
@@ -20,10 +22,12 @@
   </a>
   {% endfor %}
   <article class="module-card is-upcoming">
+    {{ module_drawing("reflections") }}
     <h2>Suy ngẫm <span class="badge">Sắp có</span></h2>
     <p>Ngày trôi nhanh mấy, vẫn còn ở đây.</p>
   </article>
   <article class="module-card is-upcoming">
+    {{ module_drawing("schedule") }}
     <h2>Lịch trình <span class="badge">Sắp có</span></h2>
     <p>Việc nhiều đến mấy, cũng đâu vào đấy.</p>
   </article>

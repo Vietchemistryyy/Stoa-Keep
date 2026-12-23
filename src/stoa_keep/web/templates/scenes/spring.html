@@ -1,16 +1,18 @@
 {# Mùa xuân: cây hoa hồng nhạt, tulip và chim én. #}
 {% import "scenes/_drawings.html" as draw %}
+{% macro ground() %}
+  {{ draw.cypress(24, 566, 0.9) }}
+  {{ draw.round_tree(716, 568, 0.8, "#93ad72", "#abc288") }}
+  {{ draw.round_tree(622, 576, 1.1, "#dba3a8", "#ecc3c1", "#f6dcd6") }}
+  {% for x, color in [(532, "#c9606a"), (548, "#e0a64a"), (564, "#d98a92"), (676, "#c9606a"), (692, "#e0a64a"), (708, "#d98a92")] %}{{ draw.tulip(x, 582, 0.8, color) }}{% endfor %}
+  {{ draw.round_tree(1338, 566, 0.7, "#dba3a8", "#ecc3c1") }}
+{% endmacro %}
+{% macro sky() %}
+  <g fill="none" stroke="#4d5a58" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M700 176q14-14 24 2 14-14 28-6M770 226q10-10 18 2 10-10 20-4M664 236q10-10 18 2 10-10 20-4"/></g>
+{% endmacro %}
 <svg class="scene-art" aria-hidden="true"><defs>
-  <g id="theme-ground">
-    {{ draw.cypress(24, 566, 0.9) }}
-    {{ draw.round_tree(716, 568, 0.8, "#93ad72", "#abc288") }}
-    {{ draw.round_tree(622, 576, 1.1, "#dba3a8", "#ecc3c1", "#f6dcd6") }}
-    {% for x, color in [(532, "#c9606a"), (548, "#e0a64a"), (564, "#d98a92"), (676, "#c9606a"), (692, "#e0a64a"), (708, "#d98a92")] %}{{ draw.tulip(x, 582, 0.8, color) }}{% endfor %}
-    {{ draw.round_tree(1338, 566, 0.7, "#dba3a8", "#ecc3c1") }}
-  </g>
-  <g id="theme-sky">
-    <g fill="none" stroke="#4d5a58" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M700 176q14-14 24 2 14-14 28-6M770 226q10-10 18 2 10-10 20-4M664 236q10-10 18 2 10-10 20-4"/></g>
-  </g>
+  <g id="theme-ground">{{ ground() }}</g>
+  <g id="theme-sky">{{ sky() }}</g>
   <symbol id="theme-hanging" viewBox="0 0 140 60">
     {{ draw.vine("#7f9c62", ["#eab9bb", "#f6e3da"]) }}
   </symbol>

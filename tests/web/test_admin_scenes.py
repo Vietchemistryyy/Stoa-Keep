@@ -42,6 +42,23 @@ def test_page_lists_the_year_in_date_order(admin_client):
     assert "Tiếp theo là Tết Dương lịch, từ 27/12/2026" in page
 
 
+def test_each_theme_box_shows_its_own_drawing_and_colors(admin_client):
+    page = admin_client.get("/admin/scenes").text
+    for key, box in re.findall(r'<li id="theme-(\w+)"(.*?)</li>', page, re.DOTALL):
+        assert set(re.findall(r'data-theme="(\w+)"', box)) == {key}
+        assert '<svg class="theme-picture' in box
+
+
+def test_drawings_of_all_themes_do_not_repeat_ids(admin_client):
+    ids = re.findall(r'\sid="([^"]+)"', admin_client.get("/admin/scenes").text)
+    assert len(ids) == len(set(ids))
+
+
+def test_admin_page_shows_the_picture_of_the_current_theme(admin_client):
+    page = admin_client.get("/admin").text
+    assert 'class="theme-picture theme-colors" data-theme="christmas"' in page
+
+
 def test_year_outside_the_calendar_is_not_found(admin_client):
     assert admin_client.get("/admin/scenes?year=1800").status_code == 404
 
