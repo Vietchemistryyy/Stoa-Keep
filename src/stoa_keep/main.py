@@ -12,6 +12,7 @@ from stoa_keep.core.auth import LoginRequiredError, PasswordChangeRequiredError
 from stoa_keep.core.config import get_settings
 from stoa_keep.core.home_cards import register_home_card
 from stoa_keep.core.users import register_user_created_hook
+from stoa_keep.core.web_security import SecuredApp
 from stoa_keep.modules.expenses import router as expenses_router
 from stoa_keep.modules.expenses import service as expenses_service
 from stoa_keep.web import admin, admin_scenes, auth, pages
@@ -41,7 +42,8 @@ async def redirect_to_password_change(
 def create_app() -> FastAPI:
     settings = get_settings()
     register_module_hooks()
-    app = FastAPI(
+    app = SecuredApp(
+        settings,
         title=settings.app_name,
         version=__version__,
         # Tắt trang tài liệu API khi chạy production để không lộ cấu trúc

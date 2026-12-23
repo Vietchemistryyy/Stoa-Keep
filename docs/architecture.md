@@ -43,6 +43,23 @@ Thêm một module:
 2. Gắn router trong `stoa_keep/main.py` (`app.include_router(...)`).
 3. Thêm test trong `tests/modules/<tên>/`.
 
+## Bảo mật web
+
+`core/web_security.py` bảo vệ mọi trang, module không phải tự làm gì, trừ một việc: mỗi
+`<form method="post">` phải có ô token CSRF, đặt ở cuối form.
+
+```html
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+```
+
+- JavaScript gửi token qua header `X-CSRF-Token`, lấy từ `<meta name="csrf-token">`. Thiếu hoặc sai token
+  thì trả 403. `tests/core/test_web_security.py` đỏ nếu có form nào quên ô này.
+- Content-Security-Policy chỉ cho chạy script và nạp CSS từ file của app: không viết `<script>` có nội
+  dung, `<style>` hay `onclick="..."` trong template. Thuộc tính `style="--ten-bien: ..."` thì được.
+- Ngoài `development`: bắt buộc đặt `STOA_ALLOWED_HOSTS`, HTTP bị chuyển sang HTTPS, và app chỉ tin
+  `X-Forwarded-*` từ IP trong `STOA_FORWARDED_ALLOW_IPS`. `/health` không bị chuyển hướng hay kiểm tra
+  host, vì nơi host gọi thẳng vào container.
+
 ## Sửa tại chỗ, không rời trang
 
 Mỗi thao tác là một trang HTML và một form thường, chạy được khi không có JavaScript. `in-place.js` dùng

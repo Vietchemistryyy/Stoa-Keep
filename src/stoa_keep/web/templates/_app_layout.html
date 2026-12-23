@@ -23,6 +23,7 @@
     <form method="post" action="/logout" class="logout-form">
       <span class="account-email">{{ request.state.user.email }}</span>
       <button type="submit" class="pill">Đăng xuất</button>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     </form>
   </header>
 {% endblock %}

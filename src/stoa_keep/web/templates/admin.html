@@ -19,6 +19,7 @@
   <form method="post" action="/admin/signup">
     <input type="hidden" name="allowed" value="{{ 'false' if allows_signup else 'true' }}">
     <button type="submit" class="button-quiet">{{ "Đóng đăng ký" if allows_signup else "Mở đăng ký" }}</button>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
   </form>
 </section>
 

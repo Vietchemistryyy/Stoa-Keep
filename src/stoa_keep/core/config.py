@@ -5,11 +5,11 @@ Xem `.env.example` để biết danh sách biến.
 """
 
 from functools import lru_cache
-from typing import Literal
+from typing import Annotated, Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import Field, SecretStr, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Settings(BaseSettings):
@@ -27,6 +27,13 @@ class Settings(BaseSettings):
 
     # SecretStr giấu giá trị khi in ra log: print(settings) chỉ hiện "**********"
     secret_key: SecretStr = SecretStr("dev-only-change-me")
+
+    # Tên miền mà app chấp nhận, cách nhau bằng dấu phẩy; tên khác bị trả 400. Ngoài máy local thì
+    # bắt buộc đặt tên miền cụ thể, vì "*" là chấp nhận mọi tên.
+    allowed_hosts: Annotated[list[str], NoDecode] = ["*"]
+    # IP hoặc dải IP của reverse proxy, cách nhau bằng dấu phẩy. Chỉ tin X-Forwarded-* từ những nơi
+    # này; tin nhầm thì người lạ tự khai được IP để né giới hạn đăng nhập sai.
+    forwarded_allow_ips: str = "127.0.0.1"
 
     # Số ngày giữ đăng nhập trước khi phải đăng nhập lại.
     session_days: int = Field(default=30, ge=1, le=365)
@@ -50,6 +57,12 @@ class Settings(BaseSettings):
     ai_model: str | None = None
     ai_api_key: SecretStr | None = None
 
+    @field_validator("allowed_hosts", mode="before")
+    @classmethod
+    def split_allowed_hosts(cls, value: str | list[str]) -> list[str]:
+        names = value.split(",") if isinstance(value, str) else value
+        return [name.strip() for name in names if name.strip()]
+
     @field_validator("timezone")
     @classmethod
     def timezone_must_be_iana_name(cls, value: str) -> str:
@@ -66,6 +79,11 @@ class Settings(BaseSettings):
         return not self.is_production if self.signup_enabled is None else self.signup_enabled
 
     @property
+    def is_local(self) -> bool:
+        """Đang chạy trên máy của lập trình viên: dùng HTTP, không qua proxy."""
+        return self.env == "development"
+
+    @property
     def is_production(self) -> bool:
         return self.env == "production"
 
@@ -75,4 +93,6 @@ def get_settings() -> Settings:
     settings = Settings()
     if settings.is_production and settings.secret_key.get_secret_value() == "dev-only-change-me":
         raise RuntimeError("STOA_SECRET_KEY phải được đặt khi chạy production.")
+    if not settings.is_local and (not settings.allowed_hosts or "*" in settings.allowed_hosts):
+        raise RuntimeError("STOA_ALLOWED_HOSTS phải là tên miền cụ thể khi chạy trên server.")
     return settings

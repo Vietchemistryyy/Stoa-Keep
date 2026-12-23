@@ -1,6 +1,8 @@
 // Sửa, xóa ngay trên trang đang xem. Máy chủ vẫn trả trang HTML đầy đủ như khi không có JavaScript;
 // ở đây chỉ lấy phần cần dùng: [data-fragment] để mở tại chỗ, [data-live] để cập nhật số liệu.
 // Có lỗi thì đi tới trang thường, nên không thao tác nào bị kẹt.
+const postHeaders = { "X-CSRF-Token": document.querySelector('meta[name="csrf-token"]').content };
+
 async function fetchPage(url, options) {
   const response = await fetch(url, options);
   if (response.redirected && new URL(response.url).pathname === "/login") {
@@ -89,13 +91,17 @@ async function openDialog(link) {
 async function deleteWithUndo(link) {
   const deletedExpense = JSON.parse(link.dataset.undo);
   const message = link.dataset.deletedMessage;
-  await fetchPage(link.href, { method: "POST" });
+  await fetchPage(link.href, { method: "POST", headers: postHeaders });
   await refreshLiveRegions();
   // Gửi lại nhiều lần cũng chỉ khôi phục một khoản, nên lỗi thì cho bấm lại
   const undo = async (event) => {
     event.target.disabled = true;
     try {
-      await fetchPage("/expenses/restore", { method: "POST", body: new URLSearchParams(deletedExpense) });
+      await fetchPage("/expenses/restore", {
+        method: "POST",
+        headers: postHeaders,
+        body: new URLSearchParams(deletedExpense),
+      });
       highlight(await refreshLiveRegions());
       showNotice("Đã khôi phục khoản chi.");
     } catch (error) {

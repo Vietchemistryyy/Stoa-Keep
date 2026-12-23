@@ -35,6 +35,11 @@ async function submitInPlace(form) {
   }
   const page = new DOMParser().parseFromString(await response.text(), "text/html");
   const answers = [...page.querySelectorAll(".field-message:not([hidden])")];
+  if (response.status === 403 && !answers.length) {
+    // Token CSRF không khớp, thường do cookie đã bị xóa sau khi mở trang
+    showMessage(form, form.querySelector("[data-form-message]"), "Trang này đã mở quá lâu. Hãy tải lại trang rồi thử lại.");
+    return;
+  }
   if (!answers.length) throw new Error(`Máy chủ trả về mã ${response.status}`);
   for (const message of form.querySelectorAll(".field-message")) {
     const answer = answers.find((item) => item.id === message.id);

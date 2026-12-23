@@ -41,6 +41,7 @@
     <button type="submit"{% if operation == "delete" %} class="danger"{% endif %}>{{ button }}</button>
     <a href="/admin" class="button button-quiet">Quay lại</a>
   </div>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 </form>
 </section>
 {% endblock %}

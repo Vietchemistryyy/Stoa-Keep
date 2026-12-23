@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token }}">
   <meta name="theme-color" content="#1f2b2a">
   <title>{% block title %}Stoa Keep{% endblock %}</title>
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', path='icon.svg') }}">
@@ -22,6 +23,7 @@
   <form method="post" action="/scene-preview/stop" class="preview-bar">
     <span>Đang xem thử <strong>{{ scene_theme.name }}</strong>. Chỉ mình bạn thấy.</span>
     <button type="submit">Thôi xem thử</button>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
   </form>
   {% endif %}
 </body>

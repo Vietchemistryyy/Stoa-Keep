@@ -13,6 +13,7 @@
 <form method="post" action="/expenses/categories/{{ category.id }}/delete" class="actions" data-inline-messages data-in-place data-saved-message="Đã xóa {{ category.name }}.">
   <button type="submit" class="danger">Xóa danh mục</button>
   <a href="/expenses/categories" class="button button-quiet" data-closes>Giữ lại</a>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
   {{ form_message(none) }}
 </form>
 {% else %}
@@ -22,6 +23,7 @@
   <h3>Ẩn đi <span class="badge">Nên chọn</span></h3>
   <p>Không hiện khi ghi khoản chi mới. Khoản chi cũ vẫn giữ tên này, và bạn có thể hiện lại bất cứ lúc nào.</p>
   <button type="submit">Ẩn danh mục</button>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
   {{ form_message(none) }}
 </form>
 {% endif %}
@@ -39,6 +41,7 @@
     {{ field_message("replacement_id", error) }}
   </div>
   <button type="submit" class="danger">Chuyển và xóa</button>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
   {{ form_message(none) }}
 </form>
 <a href="/expenses/categories" class="button button-quiet" data-closes>Quay lại</a>

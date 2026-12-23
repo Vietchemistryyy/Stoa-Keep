@@ -41,6 +41,7 @@
     <button type="submit">Ghi khoản chi</button>
     {{ form_message(errors.form) }}
   </div>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 </form>
 </section>
 
