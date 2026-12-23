@@ -10,6 +10,7 @@
   <div class="panel"><dt>Đang bị khóa</dt><dd>{{ statistics.locked }}</dd></div>
 </dl>
 
+<div class="page-pair">
 <section class="panel signup-switch">
   <div>
     <h2>Đăng ký đang {{ "mở" if allows_signup else "đóng" }}</h2>
@@ -30,7 +31,9 @@
   </div>
   <a href="/admin/scenes" class="button button-quiet">Quản lý chủ đề</a>
 </section>
+</div>
 
+<div class="page-pair">
 <section class="panel">
   {% include "_garland.html" %}
 <h2>Danh sách tài khoản</h2>
@@ -49,15 +52,15 @@
     </div>
     <span class="row-actions">
       {% if account.id == admin.id %}
-      <a href="/password">Đổi mật khẩu</a>
+      <a href="/password" class="pill">Đổi mật khẩu</a>
       {% else %}
-      <a href="/admin/accounts/{{ account.id }}/reset-password">Đặt lại mật khẩu</a>
+      <a href="/admin/accounts/{{ account.id }}/reset-password" class="pill">Đặt lại mật khẩu</a>
       {% if account.locked_at %}
-      <a href="/admin/accounts/{{ account.id }}/unlock">Mở khóa</a>
+      <a href="/admin/accounts/{{ account.id }}/unlock" class="pill">Mở khóa</a>
       {% else %}
-      <a href="/admin/accounts/{{ account.id }}/lock">Khóa</a>
+      <a href="/admin/accounts/{{ account.id }}/lock" class="pill">Khóa</a>
       {% endif %}
-      <a href="/admin/accounts/{{ account.id }}/delete">Xóa</a>
+      <a href="/admin/accounts/{{ account.id }}/delete" class="pill is-risky">Xóa</a>
       {% endif %}
     </span>
   </li>
@@ -93,4 +96,5 @@
 <p class="empty-state">Chưa có thao tác nào.</p>
 {% endif %}
 </section>
+</div>
 {% endblock %}

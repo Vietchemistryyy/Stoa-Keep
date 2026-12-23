@@ -25,10 +25,10 @@
   ),
 }[operation] %}
 {% block title %}{{ title }} - Stoa Keep{% endblock %}
-{% block hero %}<h1>{{ title }}</h1>{% endblock %}
 {% block page %}
-<section class="panel narrow">
+<section class="panel focus-panel">
   {% include "_garland.html" %}
+<h1>{{ title }}</h1>
 <p class="account-label"><strong>{{ account.email }}</strong></p>
 <p>{{ consequence }}</p>
 <form method="post" action="/admin/accounts/{{ account.id }}/{{ operation }}" class="stacked-form" novalidate>
