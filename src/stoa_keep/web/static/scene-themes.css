@@ -96,8 +96,9 @@ text.inscription { fill: #f6e8c6; font-size: 31px; font-weight: 600; text-shadow
   .hangings { inset-inline: 8px; }
   .page-hero:not(.is-tall) .hero-steps .inscription { display: block; font-size: 1rem; }
   .page-hero:not(.is-tall) .stone-colonnade .inscription, .is-tall .hero-steps .inscription { display: none; }
-  text.inscription { transform: translateX(20px); }
-  .is-centered text.inscription { transform: none; }
+  /* Lời chào dài nhất (24 ký tự) vẫn nằm trọn trong màn hình 360px */
+  text.inscription { transform: translateX(40px); }
+  .is-centered text.inscription { font-size: 28px; transform: none; }
   .page-hero:not(.is-tall) .hangings { grid-template-columns: 1fr; }
   .page-hero:not(.is-tall) .hangings svg:nth-child(n + 2) { display: none; }
   .particle:nth-child(n + 13) { display: none; }
