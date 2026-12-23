@@ -26,7 +26,7 @@ def test_each_service_starts_once_the_database_url_is_filled_in(service, monkeyp
         monkeypatch.setenv(name, value)
     get_settings.cache_clear()
     settings = get_settings()
-    assert service["name"] == f"stoa-keep-{settings.env}"
+    assert settings.allowed_hosts == [f"{service['name']}.onrender.com"]
     assert service["image"]["url"].endswith(f":{settings.env}")
     assert not settings.allows_signup
 
