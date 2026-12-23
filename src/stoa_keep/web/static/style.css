@@ -419,10 +419,13 @@ a.module-card:hover { color: var(--ink); transform: translateY(-3px); }
 .summary-figures { display: flex; flex-wrap: wrap; gap: 0.75rem 2.5rem; margin: 1.25rem 0 0; }
 .summary-figures dt { font-size: 0.95rem; }
 .summary-figures dd { margin: 0; font-size: 1.2rem; }
-.has-colonnade { min-height: 580px; }
+.has-colonnade { grid-template-columns: fit-content(32rem) minmax(0, 1fr) auto; gap: 0 1.5rem; min-height: 580px; }
 .has-colonnade .page-hero-text { align-self: center; }
+.has-colonnade .colonnade { grid-column: -2; }
 .colonnade { display: flex; align-items: end; gap: 0.7rem; margin: 0; padding: 0; list-style: none; }
-.colonnade li { position: relative; display: grid; justify-items: center; width: 68px; }
+.colonnade li { position: relative; display: grid; justify-items: center; width: clamp(54px, 4.2vw, 68px); }
+/* Từ tám cột trở lên thì đứng sát nhau hơn, để còn chỗ cho hình của chủ đề */
+@media (min-width: 1081px) { .colonnade:has(li:nth-child(8)) { gap: 0.4rem; } }
 .colonnade .column { --stone: color-mix(in oklab, var(--category) 60%, #ecdcb9); height: max(10px, var(--height) * 2.7px); transform-origin: bottom; animation: column-rise 0.7s cubic-bezier(0.2, 0.8, 0.3, 1) calc(var(--order) * 45ms) backwards; }
 .colonnade.is-refreshed .column { animation: none; }
 /* Danh mục chưa chi: chỉ có bệ đá chờ dựng cột */
@@ -431,7 +434,7 @@ a.module-card:hover { color: var(--ink); transform: translateY(-3px); }
 @keyframes column-rise { from { transform: scaleY(0); } }
 .column-amount { margin: 0.3rem 0 0.4rem; padding: 0 0.35rem; border-radius: 999px; background: color-mix(in oklab, var(--surface) 55%, transparent); font-size: 0.9rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* Tên danh mục khắc trên mặt bậc thềm đầu tiên */
-.column-name { position: absolute; top: 100%; width: 100%; padding-top: 0.55rem; overflow: hidden; font-size: 0.82rem; font-weight: 600; line-height: 1.3; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.column-name { position: absolute; top: 100%; width: calc(100% + 0.4rem); padding-top: 0.55rem; overflow: hidden; font-size: 0.82rem; font-weight: 600; line-height: 1.3; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Form là một dải ngang trên cùng, tì lên bậc thềm cuối. Bên dưới là sổ theo ngày; có đủ số liệu để so
    sánh thì thêm cột bên phải, chưa đủ thì sổ dùng hết bề ngang. */
@@ -700,6 +703,8 @@ dialog p:last-child { margin-bottom: 0; }
   .is-tall .stone-colonnade { --column-width: 92px; }
   .colonnade { gap: 1rem; }
   .colonnade li { width: 84px; }
+  .colonnade:has(li:nth-child(8)) { gap: 0.7rem; }
+  .colonnade:has(li:nth-child(8)) li { width: 66px; }
   .column-name { font-size: 0.9rem; }
   .pace-plot { height: 210px; }
   .entry .category-choice { max-width: 9.5rem; }
@@ -715,7 +720,6 @@ dialog p:last-child { margin-bottom: 0; }
 @media (max-width: 1240px) {
   .page-hero { --column-width: 52px; }
   .colonnade { gap: 0.3rem; }
-  .colonnade li { width: 60px; }
   .column-name { font-size: 0.75rem; }
 }
 @media (max-width: 1080px) {

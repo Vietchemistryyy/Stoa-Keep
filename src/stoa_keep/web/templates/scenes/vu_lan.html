@@ -10,7 +10,6 @@
   {{ draw.cypress(1342, 566, 0.9) }}
 {% endmacro %}
 <svg class="scene-art" aria-hidden="true"><defs>
-  <g id="theme-ground">{{ ground() }}</g>
   <symbol id="theme-hanging" viewBox="0 0 140 60">
     <path d="M0 4Q70 44 140 4" fill="none" stroke="#6f9470" stroke-width="2.5"/>
     {% for x, y, color in [(28, 17, "#b9414c"), (70, 25, "#f3ede0"), (112, 17, "#b9414c")] %}<g transform="translate({{ x }} {{ y }})"><path d="M-4 8q-10 0-12-6 10-2 12 6zM4 8q10 0 12-6-10-2-12 6z" fill="#6f9470"/><circle r="9" fill="{{ color }}"/><path d="M-5-1q5-6 10 0-1 6-5 6t-3-4 4-2" fill="none" stroke="#8d6d5c" stroke-width="1.2" opacity=".6"/></g>{% endfor %}

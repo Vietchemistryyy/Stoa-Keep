@@ -3,6 +3,7 @@
    Đặt `scene_centered` thành true thì cột đứng đều hai bên, mặt trời ở giữa. Các trang sau khi đăng
    nhập dùng cảnh ban ngày ở _page_scene.html.
    Mỗi cây cột là một phần tử riêng để trình duyệt cho nó trượt sang chỗ mới khi chuyển trang. #}
+{% if scene_theme %}{% import "scenes/" ~ scene_theme.key ~ ".html" as drawing %}{% endif %}
 <div class="stoa-scene{% if scene_centered %} is-centered{% endif %}" aria-hidden="true">
 <svg class="scene-layer scene-backdrop" viewBox="0 0 1280 800" preserveAspectRatio="{{ 'xMidYMax' if scene_centered else 'xMaxYMax' }} slice">
   <defs>
@@ -27,13 +28,13 @@
   <g class="sky-life"><g class="moon"><circle cx="940" cy="350" r="30" fill="#efe6cd"/><circle cx="930" cy="342" r="6" fill="#d9cfb4"/><circle cx="951" cy="360" r="4" fill="#d9cfb4"/></g></g>
   <g class="sun"><circle cx="940" cy="540" r="290" fill="url(#sun-glow)"/><circle cx="940" cy="540" r="56" fill="#fbe3ae"/></g>
   </g>
-  <use href="#theme-sky" transform="translate({{ '-540 140' if scene_centered else '150 130' }})"/>
+  {% if drawing and drawing.sky %}<g transform="translate({{ '-540 140' if scene_centered else '150 130' }})">{{ drawing.sky() }}</g>{% endif %}
   <g class="sky-life"><g class="clouds" fill="#f4e6c8" opacity=".28"><path d="M80 300q40 -26 90 -8q50 -30 110 0q60 -6 80 14H40q10 -8 40 -6zM620 420q50 -24 110 -4q60 -22 120 8q50 -2 60 12H570q20 -18 50 -16zM-560 380q50 -24 110 -4q60 -22 120 8q50 -2 60 12H-610q20 -18 50 -16z"/></g></g>
   <g class="hills"><path d="M0 640Q180 560 380 620T760 610T1280 590V800H0z" style="fill: var(--land-far, #7d7a5c)"/>
   {% if not scene_theme %}<g fill="#3d4a38"><path class="cypress" d="M90 655q-22 -60 0 -120q22 60 0 120z"/><path class="cypress" d="M135 650q-18 -45 0 -90q18 45 0 90z"/><path class="cypress" d="M420 650q-20 -52 0 -105q20 52 0 105z"/><path class="cypress" d="M560 640q-16 -40 0 -80q16 40 0 80z"/><path class="cypress" d="M600 640q-22 -62 0 -125q22 62 0 125z"/></g>{% endif %}
   <path d="M0 690Q240 630 520 680T1280 660V800H0z" style="fill: var(--land-near, #55603f)"/>
   {# Hình của chủ đề vẽ theo khung 1366x600; form ở giữa thì chia hình ra hai bên #}
-  {% if scene_centered %}<use href="#theme-ground" transform="translate(-400 118)"/><use href="#theme-ground" transform="translate(440 118)"/>{% else %}<use href="#theme-ground" transform="translate(-70 118)"/>{% endif %}</g>
+  {% if drawing %}{% for left in ([-400, 440] if scene_centered else [-70]) %}<g transform="translate({{ left }} 118)">{{ drawing.ground() }}</g>{% endfor %}{% endif %}</g>
   <g class="sky-life"><g class="birds" fill="none" stroke="#2c332c" stroke-width="2.5" stroke-linecap="round"><path d="M0 330q8 -9 15 0q7 -9 15 0M44 308q7 -8 13 0q6 -8 13 0M58 348q7 -8 13 0q6 -8 13 0"/></g></g>
 </svg>
 <svg class="scene-layer scene-temple" viewBox="0 0 1280 800" preserveAspectRatio="{{ 'xMidYMax' if scene_centered else 'xMaxYMax' }} slice">

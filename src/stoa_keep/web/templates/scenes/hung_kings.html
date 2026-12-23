@@ -14,8 +14,6 @@
   <g class="gliding" fill="#8d6630">{% for x, y, scale in [(640, 178, 1), (832, 176, 0.9), (650, 268, 0.75)] %}<path {{ draw.place(x, y, scale) }} d="M-40 2L-14-3Q-6-22 12-26 6-12 8-4L30-2 26 3 6 5Q2 18-14 24-8 12-12 5z"/>{% endfor %}</g>
 {% endmacro %}
 <svg class="scene-art" aria-hidden="true"><defs>
-  <g id="theme-ground">{{ ground() }}</g>
-  <g id="theme-sky">{{ sky() }}</g>
   <symbol id="theme-hanging" viewBox="0 0 140 60">
     {{ draw.drape("#a8763a", "#c79a55") }}
   </symbol>

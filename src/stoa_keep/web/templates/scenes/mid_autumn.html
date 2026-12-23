@@ -13,8 +13,6 @@
   <g><circle class="glowing" cx="742" cy="212" r="118" fill="#fbeab8" opacity=".35"/><circle cx="742" cy="212" r="82" fill="#f7e2a4"/><g fill="#ecd08a"><circle cx="716" cy="186" r="13"/><circle cx="768" cy="232" r="17"/><circle cx="728" cy="246" r="8"/><circle cx="774" cy="180" r="7"/></g></g>
 {% endmacro %}
 <svg class="scene-art" aria-hidden="true"><defs>
-  <g id="theme-ground">{{ ground() }}</g>
-  <g id="theme-sky">{{ sky() }}</g>
   <symbol id="theme-hanging" viewBox="0 0 140 60">
     <path d="M0 3Q70 24 140 3" fill="none" stroke="#a8772e" stroke-width="2"/>
     {{ draw.lantern(34, 9, 0.85, "#cf5b32") }}<g transform="translate(70 34)">{{ draw.star_lantern(0, 0, 0.78) }}</g><path d="M70 14v3" stroke="#a8772e" stroke-width="2"/>{{ draw.lantern(106, 9, 0.85, "#d99a35", "#b8552b") }}

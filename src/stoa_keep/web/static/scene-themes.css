@@ -91,6 +91,13 @@ text.inscription { fill: #f6e8c6; font-size: 31px; font-weight: 600; text-shadow
 .stoa-scene { --scene-tree: #3d4a38; }
 /* Phần đầu trang thấp thì không đủ trời cho diều, pháo hoa */
 .page-hero:not(.is-tall, .has-colonnade) .theme-sky { display: none; }
+/* Cột chi tiêu đứng ở chỗ của hình trong cảnh, nên hình dời sang khoảng trống giữa phần chữ và cột */
+.has-colonnade :is(.theme-ground, .theme-sky) { display: none; }
+.scene-drawing { container-type: inline-size; position: relative; align-self: stretch; margin-top: -4rem; }
+.scene-drawing svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.scene-drawing .drifting { opacity: 0.25; }
+@container (max-width: 150px) { .scene-drawing svg { display: none; } }
+@media (max-width: 1080px) { .scene-drawing { display: none; } }
 @media (min-width: 621px) and (max-width: 1080px) { .page-hero.has-colonnade .hero-steps .inscription { visibility: hidden; } }
 @media (max-width: 620px) {
   .hangings { inset-inline: 8px; }
@@ -102,8 +109,6 @@ text.inscription { fill: #f6e8c6; font-size: 31px; font-weight: 600; text-shadow
   .page-hero:not(.is-tall) .hangings { grid-template-columns: 1fr; }
   .page-hero:not(.is-tall) .hangings svg:nth-child(n + 2) { display: none; }
   .particle:nth-child(n + 13) { display: none; }
-  /* Hàng cột phủ gần hết cảnh, hình trang trí lùi lại để biểu đồ dễ đọc */
-  .has-colonnade .theme-ground { opacity: 0.5; }
   /* Trời hẹp và có chữ, chỉ giữ trăng rằm */
   .page-scene .theme-sky { display: none; }
   [data-theme="mid_autumn"] .page-scene .theme-sky { display: block; }

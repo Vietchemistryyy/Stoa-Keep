@@ -14,7 +14,7 @@ def test_every_theme_has_a_drawing_and_colors(client, key):
     client.cookies.set("stoa_scene_preview", key)
     page = client.get("/").text
     assert f'data-theme="{key}"' in page
-    for part in ("theme-ground", "theme-particle", "theme-particle-alt"):
+    for part in ("theme-hanging", "theme-particle", "theme-particle-alt"):
         assert f'id="{part}"' in page
     assert f'[data-theme="{key}"] .app-page' in client.get("/static/scene-themes.css").text
 
@@ -32,6 +32,14 @@ def test_every_theme_moves_with_motions_that_exist(client):
         assert re.search(rf'\[data-theme="{key}"\] {{[^}}]*--particle-motion: ', styles), key
     used = set(re.findall(r"--(?:particle|alt)-motion: ([\w-]+)", styles))
     assert used <= set(re.findall(r"@keyframes ([\w-]+)", styles))
+
+
+@pytest.mark.parametrize("key", SCENE_THEMES)
+def test_drawing_stands_beside_the_expense_columns(logged_in_client, key):
+    logged_in_client.cookies.set("stoa_scene_preview", key)
+    page = logged_in_client.get("/expenses").text
+    assert page.index('class="scene-drawing"') < page.index('id="month-colonnade"')
+    assert 'class="scene-drawing"' not in logged_in_client.get("/").text
 
 
 def test_pages_work_without_a_theme(client, db_session, make_user, monkeypatch):

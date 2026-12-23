@@ -5,7 +5,7 @@
 
 {% macro blossom(x, y, scale, color, center="#f3d27a") %}<g {{ place(x, y, scale) }}><g fill="{{ color }}"><circle cy="-5" r="4.2"/><circle cx="4.8" cy="-1.5" r="4.2"/><circle cx="3" cy="4" r="4.2"/><circle cx="-3" cy="4" r="4.2"/><circle cx="-4.8" cy="-1.5" r="4.2"/></g><circle r="2.4" fill="{{ center }}"/></g>{% endmacro %}
 
-{% macro cypress(x, y, scale=1) %}<path class="cypress scene-tree" {{ place(x, y, scale) }} d="M0 0q-16-44 0-92 16 48 0 92z"/>{% endmacro %}
+{% macro cypress(x, y, scale=1) %}<g {{ place(x, y, scale) }}><path class="cypress scene-tree" d="M0 0q-16-44 0-92 16 48 0 92z"/></g>{% endmacro %}
 
 {# Cây tán tròn; `flowers` là màu hoa điểm trên tán #}
 {% macro round_tree(x, y, scale, shade, light, flowers=none, trunk="#7a5b41") %}
