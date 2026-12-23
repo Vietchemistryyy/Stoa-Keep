@@ -56,6 +56,12 @@ lại chính các trang đó, máy chủ không cần route hay template riêng:
 
 Khi thêm HTMX (#18), các thuộc tính này đổi sang `hx-get`, `hx-select`, `hx-swap` mà không phải sửa máy chủ.
 
+## Trang lỗi
+
+`web/error_pages.py` đổi lỗi thành trang HTML khi trình duyệt mở trang (`Accept: text/html`), còn client
+API vẫn nhận JSON. Route chỉ cần `raise HTTPException(404)`; muốn nói rõ lý do cho người dùng thì viết
+tiếng Việt vào `detail`. Trang lỗi 500 không đọc database và không nêu chi tiết lỗi.
+
 ## Module AI
 
 Các module nghiệp vụ không gọi thẳng SDK của nhà cung cấp AI. Chúng dùng interface chung:
