@@ -135,13 +135,13 @@ def login(
     email: Annotated[str, Form()] = "",
     password: Annotated[str, Form()] = "",
     next: Annotated[str, Form()] = "/",
-):
+) -> Response:
     next_path = safe_next_path(next)
     client_key = _client_key(request)
     if login_throttle.is_locked(client_key):
         return _login_page(request, session, next_path, {"form": LOCKED_MESSAGE}, email, status=429)
 
-    errors = {}
+    errors: dict[str, str] = {}
     if not email.strip():
         errors |= {"email": "Bạn chưa nhập email."}
     if not password:
@@ -269,7 +269,7 @@ def update_password(
 
 
 @router.post("/logout")
-def logout(request: Request, session: DatabaseSession):
+def logout(request: Request, session: DatabaseSession) -> RedirectResponse:
     token = request.cookies.get(SESSION_COOKIE_NAME)
     if token:
         delete_session(session, token)

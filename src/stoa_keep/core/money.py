@@ -180,9 +180,9 @@ def parse_amount_minor(text: str, currency: str) -> int:
     if len(fraction_part) > allowed_fraction_digits:
         raise InvalidAmountError(f"{currency} chỉ cho phép {decimals} chữ số thập phân: {text!r}")
 
-    # Ghép phần nguyên và phần lẻ thành một số nguyên, rồi nhân với 10^(số chữ số còn thiếu).
+    # Ghép phần nguyên và phần lẻ thành một số nguyên, rồi thêm số 0 cho các chữ số lẻ còn thiếu.
     digits = "".join(groups) + fraction_part
-    amount_minor = int(digits) * 10 ** (allowed_fraction_digits - len(fraction_part))
+    amount_minor = int(digits + "0" * (allowed_fraction_digits - len(fraction_part)))
     if amount_minor <= 0:
         raise InvalidAmountError("Số tiền phải lớn hơn 0")
     return amount_minor

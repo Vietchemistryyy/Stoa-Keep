@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from sqlalchemy import CheckConstraint, DateTime, String, UniqueConstraint, false
 from sqlalchemy.exc import IntegrityError
-from sqlmodel import Field, Session, select
+from sqlmodel import Field, Session, col, select
 
 from stoa_keep.core.clock import logical_date, utc_now
 from stoa_keep.core.config import get_settings
@@ -37,7 +37,7 @@ class User(TimestampedModel, table=True):
         UniqueConstraint("email", name="user_email_key"),
     )
 
-    id: int | None = id_field()
+    id: int = id_field()
     email: str = Field(nullable=False, max_length=EMAIL_MAX_LENGTH)
     password_hash: str = Field(nullable=False)
     timezone: str = Field(nullable=False, default="Asia/Ho_Chi_Minh")
@@ -195,7 +195,7 @@ def get_user_by_email(session: Session, email: str) -> User | None:
 
 def list_users(session: Session) -> list[User]:
     """Mọi tài khoản, cũ nhất trước. Chỉ dùng cho trang quản trị, nơi đã kiểm tra quyền admin."""
-    return list(session.exec(select(User).order_by(User.created_at, User.id)).all())
+    return list(session.exec(select(User).order_by(col(User.created_at), col(User.id))).all())
 
 
 def grant_admin(session: Session, email: str) -> User:

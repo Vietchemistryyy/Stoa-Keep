@@ -41,7 +41,7 @@ class ExpenseCategory(TimestampedModel, table=True):
         ),
     )
 
-    id: int | None = id_field()
+    id: int = id_field()
     user_id: int = user_id_field()
     name: str = Field(max_length=50, nullable=False)
     sort_order: int = Field(default=0, nullable=False)
@@ -79,7 +79,7 @@ class Expense(TimestampedModel, table=True):
         Index("expense_user_id_spent_on_idx", "user_id", "spent_on"),
     )
 
-    id: int | None = id_field()
+    id: int = id_field()
     user_id: int = user_id_field()
     category_id: int = Field(nullable=False, sa_type=BigIntegerId)
     amount_minor: int = Field(nullable=False, sa_type=BigInteger)

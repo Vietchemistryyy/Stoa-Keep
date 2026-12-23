@@ -60,8 +60,15 @@ jobs:
         run: uv run ruff check .
       - name: Kiểm tra format
         run: uv run ruff format --check .
-      - name: Test
-        run: uv run pytest
+      - name: Kiểm tra kiểu
+        run: uv run mypy
+      - name: Test và đo độ phủ
+        run: uv run pytest --cov
+      - name: Hiện độ phủ trong tóm tắt của job
+        if: always()
+        run: |
+          echo "## Độ phủ test: $(uv run coverage report --format=total --fail-under=0)%" >> "$GITHUB_STEP_SUMMARY"
+          uv run coverage report --format=markdown --fail-under=0 >> "$GITHUB_STEP_SUMMARY"
 
   docker:
     if: github.event_name == 'push' || github.event.pull_request.draft == false

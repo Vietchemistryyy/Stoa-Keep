@@ -32,7 +32,7 @@ Hiện tại repo mới có **bộ khung**: server chạy được, trang chủ,
 | Database | PostgreSQL 17 + [SQLModel](https://sqlmodel.tiangolo.com/) + [Alembic](https://alembic.sqlalchemy.org/) | Chuẩn công nghiệp; migration có version, rollback được |
 | Đóng gói | Docker, docker compose | Máy local, CI và server chạy cùng một image |
 | Cấu hình | pydantic-settings + `.env` | Tách bí mật ra khỏi code |
-| Chất lượng code | ruff (lint + format), pytest | Tiêu chuẩn phổ biến của Python |
+| Chất lượng code | ruff (lint + format), mypy (kiểu dữ liệu), pytest | Tiêu chuẩn phổ biến của Python |
 | Bảo vệ bí mật | gitleaks, pre-commit, GitHub Actions | Chặn lộ key ở cả máy bạn và trên GitHub |
 
 ## Chạy lần đầu
@@ -75,6 +75,8 @@ uv run stoa-keep create-user      # tạo tài khoản (mật khẩu hỏi khi c
 uv run stoa-keep grant-admin      # nâng một tài khoản có sẵn thành admin (hỏi email khi chạy)
 docker compose exec app stoa-keep grant-admin  # như trên, khi app chạy bằng Docker
 uv run pytest                     # chạy test (dùng SQLite tạm, không cần Postgres)
+uv run pytest --cov               # chạy test và đo độ phủ, dưới 80% thì báo lỗi
+uv run mypy                       # kiểm tra kiểu dữ liệu trong src/
 uv run ruff check .               # tìm lỗi code
 uv run ruff format .              # tự định dạng code
 uv run pre-commit run --all-files # chạy toàn bộ kiểm tra như lúc commit
@@ -119,9 +121,9 @@ Stoa-Keep/
 ├── alembic.ini             # Cấu hình Alembic (URL database lấy từ .env)
 ├── docs/                   # Requirements, system design, kiến trúc, ADR, quy trình làm việc
 ├── .github/
-│   ├── workflows/ci.yml    # GitHub tự chạy lint + test + quét bí mật mỗi lần push/PR
+│   ├── workflows/ci.yml    # GitHub tự chạy lint + kiểm tra kiểu + test + quét bí mật mỗi lần push/PR
 │   └── dependabot.yml      # Tự mở PR khi thư viện có bản vá bảo mật
-├── pyproject.toml          # Khai báo project, thư viện, cấu hình ruff/pytest
+├── pyproject.toml          # Khai báo project, thư viện, cấu hình ruff/mypy/pytest
 ├── uv.lock                 # Khóa chính xác phiên bản thư viện (commit file này)
 ├── .python-version         # Phiên bản Python (3.13)
 ├── .env.example            # Mẫu cấu hình, được commit

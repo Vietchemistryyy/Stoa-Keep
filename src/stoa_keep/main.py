@@ -52,8 +52,8 @@ def create_app() -> FastAPI:
         openapi_url=None if settings.is_production else "/openapi.json",
     )
     app.mount("/static", StaticFiles(directory=WEB_DIR / "static"), name="static")
-    app.add_exception_handler(LoginRequiredError, redirect_to_login)
-    app.add_exception_handler(PasswordChangeRequiredError, redirect_to_password_change)
+    app.exception_handler(LoginRequiredError)(redirect_to_login)
+    app.exception_handler(PasswordChangeRequiredError)(redirect_to_password_change)
     app.include_router(health.router)
     app.include_router(auth.router)
     app.include_router(pages.router)
