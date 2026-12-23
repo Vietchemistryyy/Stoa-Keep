@@ -12,7 +12,8 @@ vị trí chụp.
 ## Quyết định
 
 - Ảnh nằm trong bảng `user_avatar` của PostgreSQL, mỗi user một dòng, xóa user thì xóa theo (ADR-0007).
-- Chỉ nhận JPEG, PNG, WebP theo nội dung thật, tối đa 8 MB và 25 triệu điểm ảnh, mỗi lúc giải mã một ảnh.
+- Chỉ nhận JPEG, PNG, WebP theo nội dung thật, tối đa 8 MB và 12,5 triệu điểm ảnh. Mỗi lúc chỉ
+  giải mã một ảnh: loại tốn nhất (WebP) cần thêm 190 tới 260 MB, trong khi cả app chỉ có 512 MB.
   App vẽ lại thành WebP vuông 384 điểm; file gốc và dữ liệu kèm theo không được giữ.
 - Trình duyệt cắt ảnh trước khi gửi. Máy chủ vẫn kiểm tra lại từ đầu, và tự cắt phần giữa khi không có
   JavaScript.
