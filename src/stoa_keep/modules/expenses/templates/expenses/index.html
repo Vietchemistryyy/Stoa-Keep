@@ -45,14 +45,16 @@
 </section>
 
 <section class="ledger" id="month-ledger" data-live aria-label="Các khoản chi trong tháng">
+  {% set day_mark %}{% if scene_theme %}<svg class="day-mark" viewBox="0 0 20 20" aria-hidden="true"><use href="#theme-particle-alt"/></svg>{% endif %}{% endset %}
   {% for day_summary in summary.days %}
   <section class="ledger-day panel" id="day-{{ day_summary.day.isoformat() }}">
-    <h2><a href="/expenses/day/{{ day_summary.day.isoformat() }}"><span class="ledger-weekday">{{ "Hôm nay" if day_summary.day == today else day_summary.day|weekday }}</span>, <span class="ledger-date">{{ day_summary.day.strftime("%d/%m") }}</span></a></h2>
+    <h2>{{ day_mark }}<a href="/expenses/day/{{ day_summary.day.isoformat() }}"><span class="ledger-weekday">{{ "Hôm nay" if day_summary.day == today else day_summary.day|weekday }}</span>, <span class="ledger-date">{{ day_summary.day.strftime("%d/%m") }}</span></a></h2>
     <p class="ledger-total">{% with totals=day_summary.totals %}{% include "expenses/_totals.html" %}{% endwith %}</p>
     {% include "expenses/_expense_rows.html" %}
   </section>
   {% else %}
   <div class="panel empty-ledger">
+    {% include "_garland.html" %}
     <h2>{{ "Tháng mới, trang mới" if today.replace(day=1) == summary.first_day else "Không có gì ở tháng này" }}</h2>
     <p>Ghi một khoản ở trên, cây cột đầu tiên sẽ mọc lên. Từng ngày sẽ nằm gọn ở đây.</p>
   </div>
@@ -63,6 +65,7 @@
   {# Một danh mục thì luôn là 100%, số tổng đã nói đủ #}
   {% if statistics.shares|length > 1 %}
   <section class="category-shares panel" aria-labelledby="shares-title">
+    {% include "_garland.html" %}
     <h2 id="shares-title">Theo danh mục</h2>
     <ul>
       {% for share in statistics.shares %}

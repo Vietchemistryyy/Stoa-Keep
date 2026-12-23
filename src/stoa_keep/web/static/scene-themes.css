@@ -1,0 +1,339 @@
+/* Phần dùng chung của các chủ đề cảnh nền, rồi tới từng chủ đề.
+   Mỗi chủ đề chỉ đặt lại biến màu và thêm vài chi tiết. Ba nhóm biến:
+   - trong .app-page: các trang sau khi đăng nhập, luôn là nền sáng dịu với chữ sẫm. Thẻ có class
+     .theme-colors và data-theme cũng nhận nhóm này, để một ô mang màu của chủ đề khác chủ đề đang hiện;
+   - trong .stoa-scene: trang mở đầu và đăng nhập, luôn là cảnh trầm với chữ sáng;
+   - --particle-motion: kiểu bay của hoa tuyết, cánh hoa... (particle-fall hoặc particle-rise). */
+.scene-art { position: absolute; width: 0; height: 0; }
+.particles { position: absolute; inset: 0; overflow: hidden; container-type: size; pointer-events: none; }
+.particle { position: absolute; top: 0; left: calc(var(--x) * 1%); width: calc(var(--particle-size, 14px) * var(--size)); height: calc(var(--particle-size, 14px) * var(--size)); overflow: visible; opacity: var(--particle-opacity, 0.85); transform: translateY(calc(var(--rest) * 1cqh)); animation: var(--particle-motion, particle-fall) calc(17s + var(--size) * 9s) linear calc(var(--delay) * -1s) infinite; }
+@keyframes particle-fall { 0% { transform: translate(0, -30px); } 25% { transform: translate(18px, 25cqh) rotate(80deg); } 50% { transform: translate(-6px, 50cqh) rotate(170deg); } 75% { transform: translate(16px, 75cqh) rotate(260deg); } 100% { transform: translate(-10px, calc(100cqh + 30px)) rotate(350deg); } }
+@keyframes particle-rise { 0% { opacity: 0; transform: translate(0, 100cqh); } 12%, 80% { opacity: var(--particle-opacity, 0.85); } 50% { transform: translate(22px, 48cqh); } 100% { opacity: 0; transform: translate(-8px, -40px); } }
+/* Dây trang trí mắc từ tim cột này sang tim cột kia, ngay dưới xà */
+.hangings { position: absolute; inset: 26px 18px auto; display: grid; grid-template-columns: repeat(3, 1fr); padding-inline: calc(var(--column-width) / 2); }
+.is-tall .hangings { top: 38px; }
+.hangings svg { display: block; width: 100%; aspect-ratio: 140 / 60; overflow: visible; }
+.lights-odd, .lights-even { fill: var(--light, #f3cf7a); animation: light-twinkle 2.6s ease-in-out infinite alternate; }
+.lights-even { animation-delay: -2.6s; }
+.flame { transform-box: fill-box; transform-origin: bottom; animation: flame-sway 1.7s ease-in-out infinite alternate; }
+@keyframes flame-sway { from { transform: scale(1, 0.94) skewX(-3deg); } to { transform: scale(0.94, 1.05) skewX(3deg); } }
+.pinwheel { animation: pinwheel-turn 9s linear infinite; }
+@keyframes pinwheel-turn { to { transform: rotate(360deg); } }
+.firework { animation: firework-open 4.5s ease-out infinite; }
+@keyframes firework-open { 0% { opacity: 0; transform: scale(0.2); } 25%, 65% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.08); } }
+@keyframes light-twinkle { from { opacity: 0.35; } to { opacity: 1; } }
+[data-theme] :is(.stoa-scene .leaves) { display: none; }
+.stoa-scene { --scene-tree: #3d4a38; }
+/* Phần đầu trang thấp thì không đủ trời cho diều, pháo hoa */
+.page-hero:not(.is-tall, .has-colonnade) .theme-sky { display: none; }
+@media (max-width: 620px) {
+  .hangings { inset: 18px 8px auto; }
+  .is-tall .hangings { top: 26px; }
+  .page-hero:not(.is-tall) .hangings { grid-template-columns: 1fr; }
+  .page-hero:not(.is-tall) .hangings svg:nth-child(n + 2) { display: none; }
+  .particle:nth-child(n + 13) { display: none; }
+  /* Hàng cột phủ gần hết cảnh, hình trang trí lùi lại để biểu đồ dễ đọc */
+  .has-colonnade .theme-ground { opacity: 0.5; }
+  /* Trời hẹp và có chữ, chỉ giữ trăng rằm */
+  .page-scene .theme-sky { display: none; }
+  [data-theme="mid_autumn"] .page-scene .theme-sky { display: block; }
+  /* Cờ và đền phải thấy rõ, không nằm sau hiên cột hay nút bấm */
+  :is([data-theme="hung_kings"], [data-theme="reunification"], [data-theme="national_day"]) .is-tall .theme-ground { transform: translate(66px, 146px) scale(0.75); }
+}
+
+/* Giáng sinh */
+[data-theme="christmas"] { --snow: #f4f5f1; --fir: #3c6a56; --light: #f6cf72; --particle-size: 15px; }
+:is([data-theme="christmas"] .app-page, .theme-colors[data-theme="christmas"]) {
+  --page: #e3d5bb; --surface: #f5eddd; --field: #fdf9ef; --muted: #59543f; --line: #cfc0a0;
+  --accent: #2f5d4a; --accent-strong: #234a3a; --accent-soft: #c6d3c5; --notice: #8a2f33;
+  --scene-sky: linear-gradient(#9fb6c3, #c8d0cf 48%, #e8d0b8 88%);
+  --scene-sun: #f9e7c6; --scene-cloud: #e8e8e2; --scene-hill-far: #c6d1d2; --scene-hill-near: #dde3e0;
+  --step-1: #c9b592; --step-2: #d3c2a2; --step-3: #dccdb0; --step-edge: #f4f5f1;
+}
+[data-theme="christmas"] .stoa-scene {
+  --dusk-1: #22344a; --dusk-2: #55657c; --dusk-3: #a9857f; --dusk-4: #e0b78c;
+  --day-1: #5f8098; --day-2: #9db1ba; --day-3: #dcd6c8; --night-1: #0f1a2a; --night-2: #1f3249; --night-3: #44586c;
+  --land-far: #8c9ea8; --land-near: #a9b6ba; --land-front: #7d8f98; --stone-edge: #e8edec; --stone-edge-width: 5;
+}
+[data-theme="christmas"] .landing-page { --earth: #1f3340; }
+/* Hình đưa vào bằng <use> không thấy được thẻ html bên ngoài, nên bộ chọn không kèm [data-theme] */
+.snow { fill: var(--snow); }
+.fir { fill: var(--fir); }
+[data-theme="christmas"] :is(.page-scene, .stoa-scene) .cypress { display: none; }
+/* Tuyết đọng trên đầu cột, trên xà và mép bậc thềm */
+[data-theme="christmas"] :is(.column, .stone-colonnade)::before, [data-theme="christmas"] .hero-steps { --drift: radial-gradient(ellipse at 50% 0, var(--snow) 66%, transparent 69%); }
+[data-theme="christmas"] .column::before { content: ""; display: block; height: 13px; background: linear-gradient(var(--snow), var(--snow)) top / 100% 5px no-repeat, var(--drift) 0 3px / 25% 9px repeat-x; }
+[data-theme="christmas"] .stone-colonnade::before { border-color: var(--snow); background: var(--drift) 0 0 / 34px 9px repeat-x, linear-gradient(var(--scene-stone) 45%, var(--scene-stone-shade) 45% 52%, var(--scene-stone) 52%); }
+[data-theme="christmas"] .hero-steps::before { content: ""; position: absolute; inset: 0 0 auto; height: 9px; background: var(--drift) 0 0 / 46px 9px repeat-x; }
+
+/* Mùa xuân */
+[data-theme="spring"] { --particle-size: 15px; }
+:is([data-theme="spring"] .app-page, .theme-colors[data-theme="spring"]) {
+  --page: #e4d9ba; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #cfc49f;
+  --accent: #4a6f45; --accent-strong: #375634; --accent-soft: #cfdcb8; --notice: #8f3a44;
+  --scene-sky: linear-gradient(#b3cdd0, #dcdcd0 48%, #f1d6c4 88%);
+  --scene-sun: #fbe8c0; --scene-cloud: #f2ece0; --scene-hill-far: #c3d0a2; --scene-hill-near: #a9c086; --scene-tree: #6f9560;
+  --step-1: #cdbb93; --step-2: #d6c7a3; --step-3: #dfd1b0; --step-edge: #f0e6c8;
+}
+[data-theme="spring"] .stoa-scene {
+  --dusk-1: #3c4a58; --dusk-2: #7d7487; --dusk-3: #c98f8c; --dusk-4: #ecc39c;
+  --day-1: #5b8389; --day-2: #9db9ae; --day-3: #ead9ba; --night-1: #14202a; --night-2: #293b45; --night-3: #52625a;
+  --land-far: #8a9468; --land-near: #6f8350; --land-front: #4a5f3d;
+}
+[data-theme="spring"] .landing-page { --earth: #2f3d2b; }
+
+/* Mùa hạ */
+[data-theme="summer"] { --particle-size: 14px; }
+:is([data-theme="summer"] .app-page, .theme-colors[data-theme="summer"]) {
+  --page: #e6d6b0; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #d2c094;
+  --accent: #2f6a62; --accent-strong: #224f49; --accent-soft: #bfd8c8; --notice: #953a26;
+  --scene-sky: linear-gradient(#9ecbd2, #cfe0d2 48%, #f7dfae 88%);
+  --scene-sun: #fdeab0; --scene-cloud: #f5efde; --scene-hill-far: #b5cc96; --scene-hill-near: #93b977; --scene-tree: #4f8a57;
+  --step-1: #d0b985; --step-2: #d9c596; --step-3: #e2d0a6; --step-edge: #f3e6c0;
+}
+[data-theme="summer"] .stoa-scene {
+  --dusk-1: #24485a; --dusk-2: #5f7d80; --dusk-3: #d08a58; --dusk-4: #f3bd70;
+  --day-1: #3f8495; --day-2: #8dbdb5; --day-3: #f0dca4; --night-1: #0f1e2b; --night-2: #203c48; --night-3: #48645a;
+  --land-far: #7f9560; --land-near: #5f7f49; --land-front: #3f5c38;
+}
+[data-theme="summer"] .landing-page { --earth: #263d2c; }
+
+/* Mùa thu */
+[data-theme="autumn"] { --particle-size: 17px; }
+:is([data-theme="autumn"] .app-page, .theme-colors[data-theme="autumn"]) {
+  --page: #e6d2ad; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #d2bb91;
+  --accent: #81502a; --accent-strong: #643c1e; --accent-soft: #e6cfa4; --notice: #8f3524;
+  --scene-sky: linear-gradient(#bfcac0, #e2d3b4 48%, #f1cb98 88%);
+  --scene-sun: #fbe1a8; --scene-cloud: #f1e6d0; --scene-hill-far: #d3bf88; --scene-hill-near: #c3a765; --scene-tree: #9b7f45;
+  --step-1: #cdae7c; --step-2: #d6bb8d; --step-3: #dfc89e; --step-edge: #f0dfb9;
+}
+[data-theme="autumn"] .stoa-scene {
+  --dusk-1: #3b3f4c; --dusk-2: #7a6260; --dusk-3: #bf7349; --dusk-4: #eab069;
+  --day-1: #6c8380; --day-2: #b1ac8a; --day-3: #ead09a; --night-1: #181c22; --night-2: #35343a; --night-3: #625444;
+  --land-far: #9a8350; --land-near: #7d6a3d; --land-front: #5c4d2e;
+}
+[data-theme="autumn"] .landing-page { --earth: #3d3222; }
+
+/* Mùa đông */
+[data-theme="winter"] { --particle-size: 11px; --particle-opacity: 0.7; }
+:is([data-theme="winter"] .app-page, .theme-colors[data-theme="winter"]) {
+  --page: #dfd5c2; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #c8bda6;
+  --accent: #44606a; --accent-strong: #324852; --accent-soft: #c7d3d3; --notice: #873a35;
+  --scene-sky: linear-gradient(#a9b9c0, #cbd0cd 48%, #e6d6c0 88%);
+  --scene-sun: #f8e6c6; --scene-cloud: #e9e8e1; --scene-hill-far: #bfc6bb; --scene-hill-near: #a9b5a4; --scene-tree: #61776a;
+  --step-1: #c0b295; --step-2: #cbbea4; --step-3: #d5cab3; --step-edge: #ece5d2;
+}
+[data-theme="winter"] .stoa-scene {
+  --dusk-1: #2c3946; --dusk-2: #5b6472; --dusk-3: #9c8378; --dusk-4: #d3ae88;
+  --day-1: #64808f; --day-2: #a0aeae; --day-3: #dcd3be; --night-1: #10181f; --night-2: #232f3a; --night-3: #4a545a;
+  --land-far: #7f8a80; --land-near: #687567; --land-front: #48544b;
+}
+[data-theme="winter"] .landing-page { --earth: #2b3533; }
+
+/* Tết Dương lịch */
+[data-theme="new_year"] { --light: #f6d987; --particle-size: 13px; }
+:is([data-theme="new_year"] .app-page, .theme-colors[data-theme="new_year"]) {
+  --page: #e3d5bd; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #cdbda3;
+  --accent: #42508a; --accent-strong: #333e6d; --accent-soft: #ced1e2; --notice: #8d3541;
+  --scene-sky: linear-gradient(#a9b4d0, #d3cfd6 48%, #f2d5b8 88%);
+  --scene-sun: #fbe6bd; --scene-cloud: #ece8e6; --scene-hill-far: #b9bccd; --scene-hill-near: #a4abb8; --scene-tree: #5f7474;
+  --step-1: #c4b295; --step-2: #cfbfa5; --step-3: #d9cbb3; --step-edge: #f1e6cd;
+}
+[data-theme="new_year"] .stoa-scene {
+  --dusk-1: #20264a; --dusk-2: #54507a; --dusk-3: #b0757c; --dusk-4: #eab37c;
+  --day-1: #5b6f9e; --day-2: #a3a9bf; --day-3: #ead5bb; --night-1: #0e1226; --night-2: #20264a; --night-3: #4b4b6b;
+  --land-far: #6f7390; --land-near: #5c6280; --land-front: #3f4562;
+}
+[data-theme="new_year"] .landing-page { --earth: #262a41; }
+
+/* Tết Nguyên Đán */
+[data-theme="lunar_new_year"] { --particle-size: 15px; }
+:is([data-theme="lunar_new_year"] .app-page, .theme-colors[data-theme="lunar_new_year"]) {
+  --page: #ead5b0; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #d8bf92;
+  --accent: #9b2f26; --accent-strong: #7a231c; --accent-soft: #eecfae; --notice: #8d2a20;
+  --scene-sky: linear-gradient(#e3c9b0, #f0d7b6 48%, #f7d79a 88%);
+  --scene-sun: #fde5a2; --scene-cloud: #f8ecd8; --scene-hill-far: #d6c391; --scene-hill-near: #bdb478; --scene-tree: #708a52;
+  --step-1: #d9b47c; --step-2: #e1c18e; --step-3: #e8cc9f; --step-edge: #f8e4b4;
+}
+[data-theme="lunar_new_year"] .stoa-scene {
+  --dusk-1: #57272c; --dusk-2: #934542; --dusk-3: #cf7a4d; --dusk-4: #f3bf6c;
+  --day-1: #b0765c; --day-2: #dcae80; --day-3: #f5dca2; --night-1: #240f14; --night-2: #4a1f24; --night-3: #7a4038;
+  --land-far: #97804e; --land-near: #7a6d42; --land-front: #5a4a30;
+}
+[data-theme="lunar_new_year"] .landing-page { --earth: #4a2320; }
+
+/* Valentine */
+[data-theme="valentine"] { --particle-size: 15px; --particle-motion: particle-rise; }
+:is([data-theme="valentine"] .app-page, .theme-colors[data-theme="valentine"]) {
+  --page: #ead5c4; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #d8bcab;
+  --accent: #9a3a52; --accent-strong: #792c40; --accent-soft: #efcfcb; --notice: #8d2f2c;
+  --scene-sky: linear-gradient(#dcc1c8, #eed3cd 48%, #f6d9bd 88%);
+  --scene-sun: #fce5c0; --scene-cloud: #f8e9e3; --scene-hill-far: #d9bcae; --scene-hill-near: #c8a99a; --scene-tree: #8c7a68;
+  --step-1: #d3b19c; --step-2: #dbbdaa; --step-3: #e3c9b8; --step-edge: #f7e4d6;
+}
+[data-theme="valentine"] .stoa-scene {
+  --dusk-1: #4a2c44; --dusk-2: #88506a; --dusk-3: #cc7f83; --dusk-4: #f0b999;
+  --day-1: #a3708a; --day-2: #d3a3a3; --day-3: #f2d3b8; --night-1: #20121f; --night-2: #42253a; --night-3: #74475a;
+  --land-far: #96707a; --land-near: #7e5c60; --land-front: #5c4149;
+}
+[data-theme="valentine"] .landing-page { --earth: #43292f; }
+
+/* Quốc tế Phụ nữ */
+[data-theme="womens_day"] { --particle-size: 14px; }
+:is([data-theme="womens_day"] .app-page, .theme-colors[data-theme="womens_day"]) {
+  --page: #e6d6bd; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #d0bda6;
+  --accent: #74477f; --accent-strong: #5a3563; --accent-soft: #dccbdc; --notice: #923549;
+  --scene-sky: linear-gradient(#c6bed4, #e3d5d6 48%, #f6e0b0 88%);
+  --scene-sun: #fdeaaa; --scene-cloud: #f3ebe6; --scene-hill-far: #c9c69c; --scene-hill-near: #b3b982; --scene-tree: #75905c;
+  --step-1: #ccb594; --step-2: #d5c1a3; --step-3: #decdb3; --step-edge: #f3e6cb;
+}
+[data-theme="womens_day"] .stoa-scene {
+  --dusk-1: #38304f; --dusk-2: #73597f; --dusk-3: #be8389; --dusk-4: #f1c488;
+  --day-1: #7d74a0; --day-2: #b8a8b9; --day-3: #f0dab0; --night-1: #171326; --night-2: #322845; --night-3: #5f4e62;
+  --land-far: #8a8262; --land-near: #72724e; --land-front: #505640;
+}
+[data-theme="womens_day"] .landing-page { --earth: #37304a; }
+
+/* Giỗ Tổ Hùng Vương */
+[data-theme="hung_kings"] { --particle-size: 11px; --particle-motion: particle-rise; }
+:is([data-theme="hung_kings"] .app-page, .theme-colors[data-theme="hung_kings"]) {
+  --page: #e5d3aa; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #ccb688;
+  --accent: #7b4e21; --accent-strong: #5e3a17; --accent-soft: #e4cd9d; --notice: #8a3323;
+  --scene-sky: linear-gradient(#c9c9ad, #e3d5ab 48%, #f3d492 88%);
+  --scene-sun: #fbe3a0; --scene-cloud: #f1e6c9; --scene-hill-far: #bfb982; --scene-hill-near: #a3a66d; --scene-tree: #6b7d4c;
+  --step-1: #c9ab74; --step-2: #d3b885; --step-3: #dcc496; --step-edge: #efdcae;
+}
+[data-theme="hung_kings"] .stoa-scene {
+  --dusk-1: #3b3626; --dusk-2: #756038; --dusk-3: #b9803f; --dusk-4: #ecba68;
+  --day-1: #7c8058; --day-2: #b9ac73; --day-3: #ecd595; --night-1: #18160f; --night-2: #352f1e; --night-3: #65573a;
+  --land-far: #837a4c; --land-near: #69693f; --land-front: #4b4b2e;
+}
+[data-theme="hung_kings"] .landing-page { --earth: #38311f; }
+
+/* 30/4 và 1/5 */
+[data-theme="reunification"] { --particle-size: 13px; }
+:is([data-theme="reunification"] .app-page, .theme-colors[data-theme="reunification"]) {
+  --page: #e8d6b0; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #d3bf94;
+  --accent: #9a3227; --accent-strong: #7a251d; --accent-soft: #ecd0ab; --notice: #8d2a20;
+  --scene-sky: linear-gradient(#a6cbd4, #d9e0cd 48%, #f7dca6 88%);
+  --scene-sun: #fde9ac; --scene-cloud: #f6f0df; --scene-hill-far: #bccd98; --scene-hill-near: #9cba79; --scene-tree: #5e8a55;
+  --step-1: #d3b783; --step-2: #dbc493; --step-3: #e3cfa4; --step-edge: #f5e6bd;
+}
+[data-theme="reunification"] .stoa-scene {
+  --dusk-1: #2d4757; --dusk-2: #6b7472; --dusk-3: #d1814f; --dusk-4: #f4be6c;
+  --day-1: #4c8796; --day-2: #9dbfb2; --day-3: #f1dba0; --night-1: #111d28; --night-2: #273b45; --night-3: #566055;
+  --land-far: #82925c; --land-near: #657d47; --land-front: #465b38;
+}
+[data-theme="reunification"] .landing-page { --earth: #403024; }
+
+/* Quốc tế Thiếu nhi */
+[data-theme="childrens_day"] { --particle-size: 22px; --particle-motion: particle-rise; }
+:is([data-theme="childrens_day"] .app-page, .theme-colors[data-theme="childrens_day"]) {
+  --page: #e7d8b2; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #d1c198;
+  --accent: #2b6a7d; --accent-strong: #1f505f; --accent-soft: #c1dbdb; --notice: #9a3b28;
+  --scene-sky: linear-gradient(#a2cfdc, #d5e4d8 48%, #f9e2ae 88%);
+  --scene-sun: #fdecaa; --scene-cloud: #f7f2e3; --scene-hill-far: #bdd399; --scene-hill-near: #9cc27c; --scene-tree: #559259;
+  --step-1: #d1bb89; --step-2: #dac79a; --step-3: #e3d2aa; --step-edge: #f5e8c4;
+}
+[data-theme="childrens_day"] .stoa-scene {
+  --dusk-1: #26475f; --dusk-2: #648195; --dusk-3: #da9270; --dusk-4: #f7c67a;
+  --day-1: #4491a6; --day-2: #99c8c2; --day-3: #f3dfa8; --night-1: #101e2e; --night-2: #243f52; --night-3: #51685f;
+  --land-far: #85a065; --land-near: #67894e; --land-front: #45643c;
+}
+[data-theme="childrens_day"] .landing-page { --earth: #27414a; }
+
+/* Vu Lan */
+[data-theme="vu_lan"] { --particle-size: 12px; --particle-motion: particle-rise; }
+:is([data-theme="vu_lan"] .app-page, .theme-colors[data-theme="vu_lan"]) {
+  --page: #e4d6bf; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #cdbca4;
+  --accent: #7d4a50; --accent-strong: #61383e; --accent-soft: #e3cfc7; --notice: #8b3135;
+  --scene-sky: linear-gradient(#b7c3c4, #d8d3c6 48%, #f0d5b3 88%);
+  --scene-sun: #fae3b4; --scene-cloud: #eee9dd; --scene-hill-far: #bcc4a6; --scene-hill-near: #a4b38f; --scene-tree: #637f63;
+  --step-1: #c7b391; --step-2: #d1bfa1; --step-3: #dbccb1; --step-edge: #efe4c9;
+}
+[data-theme="vu_lan"] .stoa-scene {
+  --dusk-1: #2e3a48; --dusk-2: #675f6d; --dusk-3: #ad7c70; --dusk-4: #e5b684;
+  --day-1: #64828a; --day-2: #a7b3a6; --day-3: #e8d4b1; --night-1: #111820; --night-2: #28323c; --night-3: #565652;
+  --land-far: #7c8468; --land-near: #65735a; --land-front: #475646;
+}
+[data-theme="vu_lan"] .landing-page { --earth: #333431; }
+
+/* Quốc khánh */
+[data-theme="national_day"] { --particle-size: 11px; --particle-motion: particle-rise; }
+:is([data-theme="national_day"] .app-page, .theme-colors[data-theme="national_day"]) {
+  --page: #e9d5ae; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #d5bf92;
+  --accent: #99291f; --accent-strong: #781f18; --accent-soft: #eecfa9; --notice: #8d2a20;
+  --scene-sky: linear-gradient(#abc6cc, #dddcc4 48%, #f7d798 88%);
+  --scene-sun: #fde5a0; --scene-cloud: #f6eeda; --scene-hill-far: #c3c891; --scene-hill-near: #a6b474; --scene-tree: #648750;
+  --step-1: #d3b27a; --step-2: #dbbf8b; --step-3: #e3cb9d; --step-edge: #f7e4b3;
+}
+[data-theme="national_day"] .stoa-scene {
+  --dusk-1: #4c2a30; --dusk-2: #8b5148; --dusk-3: #d0804b; --dusk-4: #f4c069;
+  --day-1: #598590; --day-2: #aebda4; --day-3: #f3da99; --night-1: #1f1217; --night-2: #43262a; --night-3: #704a3c;
+  --land-far: #8d8752; --land-near: #6f743f; --land-front: #4f5633;
+}
+[data-theme="national_day"] .landing-page { --earth: #46251e; }
+
+/* Tết Trung thu */
+[data-theme="mid_autumn"] { --particle-size: 13px; --particle-motion: particle-rise; }
+:is([data-theme="mid_autumn"] .app-page, .theme-colors[data-theme="mid_autumn"]) {
+  --page: #e5d4b1; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #cfbc94;
+  --accent: #8a4a1f; --accent-strong: #6a3716; --accent-soft: #e9cfa0; --notice: #933220;
+  --scene-sky: linear-gradient(#a5b5c0, #d1cfbd 48%, #f3d398 88%);
+  --scene-sun: #fae0a0; --scene-cloud: #ece5d3; --scene-hill-far: #b7b992; --scene-hill-near: #9caa7b; --scene-tree: #5e7a55;
+  --step-1: #cbb07c; --step-2: #d4bc8d; --step-3: #ddc99e; --step-edge: #f2e1b5;
+}
+[data-theme="mid_autumn"] .stoa-scene {
+  --dusk-1: #1e2c46; --dusk-2: #4c506b; --dusk-3: #a77055; --dusk-4: #ecb565;
+  --day-1: #56708a; --day-2: #a3ada5; --day-3: #edd49a; --night-1: #0d1526; --night-2: #1e2c42; --night-3: #4a5058;
+  --land-far: #6f7857; --land-near: #5a6946; --land-front: #3f4d36;
+}
+[data-theme="mid_autumn"] .landing-page { --earth: #2b2f33; }
+
+/* Phụ nữ Việt Nam */
+[data-theme="vietnamese_womens_day"] { --particle-size: 15px; }
+:is([data-theme="vietnamese_womens_day"] .app-page, .theme-colors[data-theme="vietnamese_womens_day"]) {
+  --page: #ead6be; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #d6bfa5;
+  --accent: #97385a; --accent-strong: #762a45; --accent-soft: #edcfcb; --notice: #8f2f33;
+  --scene-sky: linear-gradient(#c3cbd0, #e6d9d0 48%, #f7d8b8 88%);
+  --scene-sun: #fde6b8; --scene-cloud: #f6ece4; --scene-hill-far: #ccc89f; --scene-hill-near: #b2ba84; --scene-tree: #6f8f62;
+  --step-1: #d2b593; --step-2: #dac1a3; --step-3: #e2cdb2; --step-edge: #f6e5cd;
+}
+[data-theme="vietnamese_womens_day"] .stoa-scene {
+  --dusk-1: #3f3247; --dusk-2: #7f5a6c; --dusk-3: #c98079; --dusk-4: #f1ba8c;
+  --day-1: #77869a; --day-2: #bdb3ae; --day-3: #f1d7b2; --night-1: #191320; --night-2: #37293a; --night-3: #69505a;
+  --land-far: #8d8160; --land-near: #72714c; --land-front: #51563d;
+}
+[data-theme="vietnamese_womens_day"] .landing-page { --earth: #40293a; }
+
+/* Halloween */
+[data-theme="halloween"] { --light: #f8d37a; --particle-size: 16px; }
+:is([data-theme="halloween"] .app-page, .theme-colors[data-theme="halloween"]) {
+  --page: #e2d0b1; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #cab594;
+  --accent: #7a4318; --accent-strong: #5d3211; --accent-soft: #e8cb9b; --notice: #8b2f1f;
+  --scene-sky: linear-gradient(#b2a9ba, #d8c3b4 48%, #f0c08a 88%);
+  --scene-sun: #f8d9a0; --scene-cloud: #e8dcd2; --scene-hill-far: #b9a785; --scene-hill-near: #ab9d77; --scene-tree: #6b6a4e;
+  --step-1: #c4a87c; --step-2: #ceb58d; --step-3: #d8c29e; --step-edge: #eddcb8;
+}
+[data-theme="halloween"] .stoa-scene {
+  --dusk-1: #2a2238; --dusk-2: #5b4358; --dusk-3: #b0643f; --dusk-4: #eaa04f;
+  --day-1: #756a8a; --day-2: #b39d96; --day-3: #e9c48d; --night-1: #120e1c; --night-2: #2a2138; --night-3: #54404a;
+  --land-far: #6d5f50; --land-near: #57503f; --land-front: #3d3a30;
+}
+[data-theme="halloween"] .landing-page { --earth: #2c2530; }
+
+/* Nhà giáo Việt Nam */
+[data-theme="teachers_day"] { --particle-size: 15px; }
+:is([data-theme="teachers_day"] .app-page, .theme-colors[data-theme="teachers_day"]) {
+  --page: #e6d7b6; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #cfbf99;
+  --accent: #2f6250; --accent-strong: #21493b; --accent-soft: #c5d8c4; --notice: #92382b;
+  --scene-sky: linear-gradient(#b2c7c3, #dbdac7 48%, #f4d7a2 88%);
+  --scene-sun: #fbe5ac; --scene-cloud: #f2ecdb; --scene-hill-far: #bfc894; --scene-hill-near: #a4b479; --scene-tree: #5f8558;
+  --step-1: #cdb584; --step-2: #d6c194; --step-3: #dfcda5; --step-edge: #f1e4be;
+}
+[data-theme="teachers_day"] .stoa-scene {
+  --dusk-1: #2c4146; --dusk-2: #63695f; --dusk-3: #b97f55; --dusk-4: #ecba74;
+  --day-1: #588283; --day-2: #a1b49e; --day-3: #ecd79f; --night-1: #111b1e; --night-2: #263638; --night-3: #535c4e;
+  --land-far: #7f8858; --land-near: #647345; --land-front: #465535;
+}
+[data-theme="teachers_day"] .landing-page { --earth: #283c33; }

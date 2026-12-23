@@ -17,3 +17,4 @@ Tên file: số thứ tự 4 chữ số (để xếp theo thời gian) + chủ �
 | [0008](0008-recurring-events.md) | Sự kiện lặp lưu bằng quy tắc RRULE, tính khi đọc | Đề xuất |
 | [0009](0009-daily-review-composition.md) | Trang tổng kết ghép các mục do module tự đăng ký | Đề xuất |
 | [0010](0010-account-administration.md) | Quyền của admin với tài khoản người khác | Đề xuất |
+| [0011](0011-scene-themes.md) | Cảnh nền theo mùa và ngày lễ, tự tính âm lịch | Đề xuất |

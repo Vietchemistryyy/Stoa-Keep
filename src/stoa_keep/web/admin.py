@@ -14,6 +14,8 @@ from stoa_keep.core.auth import CurrentAdmin, DatabaseSession
 from stoa_keep.core.clock import as_utc, to_local
 from stoa_keep.core.login_throttle import password_check_throttle
 from stoa_keep.core.passwords import verify_password
+from stoa_keep.core.scene_schedule import load_schedule
+from stoa_keep.core.scene_themes import today_in_vietnam
 from stoa_keep.core.site_settings import is_signup_allowed
 from stoa_keep.core.users import User, UserNotFoundError, get_user, list_users
 from stoa_keep.web.templating import templates
@@ -41,6 +43,8 @@ def dashboard(request: Request, admin: CurrentAdmin, session: DatabaseSession) -
             "statistics": administration.get_account_statistics(session),
             "allows_signup": is_signup_allowed(session),
             "accounts": list_users(session),
+            "scene_schedule": load_schedule(session),
+            "today": today_in_vietnam(),
             "actions": administration.list_recent_actions(session),
             # Mọi thời điểm trên trang hiện theo múi giờ của admin đang xem
             "local_time": lambda moment: to_local(as_utc(moment), admin.timezone),

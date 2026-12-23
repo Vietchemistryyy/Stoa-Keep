@@ -1,4 +1,5 @@
-"""Việc admin làm được với tài khoản khác, và nhật ký ghi lại các việc đó (CORE-08, ADR-0010).
+"""Việc admin làm được với tài khoản khác và với cả hệ thống, cùng nhật ký ghi lại các việc đó
+(CORE-08, CORE-10, ADR-0010, ADR-0011).
 
 Mỗi thao tác và dòng nhật ký của nó nằm trong cùng một transaction: không có thao tác nào thiếu nhật
 ký. Admin không thao tác lên chính mình, nên hệ thống luôn còn ít nhất một admin dùng được.
@@ -6,7 +7,7 @@ ký. Admin không thao tác lên chính mình, nên hệ thống luôn còn ít 
 
 import secrets
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from enum import StrEnum
 
 from sqlalchemy import CheckConstraint, DateTime, Index, func, or_
@@ -15,9 +16,12 @@ from sqlmodel import Field, Session, SQLModel, select
 from stoa_keep.core.clock import utc_now
 from stoa_keep.core.db import id_field
 from stoa_keep.core.passwords import hash_password
+from stoa_keep.core.scene_schedule import SceneThemeChoice, SceneThemeSetting
+from stoa_keep.core.scene_themes import EventTheme, SceneTheme
 from stoa_keep.core.sessions import delete_all_sessions
 from stoa_keep.core.site_settings import SiteSettings
 from stoa_keep.core.users import EMAIL_MAX_LENGTH, User, UserError, UserNotFoundError
+from stoa_keep.core.vietnamese_dates import format_date
 
 
 class AdminActionType(StrEnum):
@@ -27,6 +31,9 @@ class AdminActionType(StrEnum):
     DELETE_ACCOUNT = "delete_account"
     OPEN_SIGNUP = "open_signup"
     CLOSE_SIGNUP = "close_signup"
+    CHANGE_SCENE_THEME = "change_scene_theme"
+    SHOW_SCENE_THEME = "show_scene_theme"
+    FOLLOW_SCENE_CALENDAR = "follow_scene_calendar"
 
 
 class AdminAction(SQLModel, table=True):
@@ -36,7 +43,8 @@ class AdminAction(SQLModel, table=True):
     __table_args__ = (
         CheckConstraint(
             "action IN ('reset_password', 'lock_account', 'unlock_account', 'delete_account',"
-            " 'open_signup', 'close_signup')",
+            " 'open_signup', 'close_signup', 'change_scene_theme', 'show_scene_theme',"
+            " 'follow_scene_calendar')",
             name="admin_action_action_known",
         ),
         Index("admin_action_created_at_idx", "created_at"),
@@ -47,6 +55,7 @@ class AdminAction(SQLModel, table=True):
     admin_email: str = Field(max_length=EMAIL_MAX_LENGTH, nullable=False)
     action: str = Field(max_length=30, nullable=False)
     target_email: str | None = Field(default=None, max_length=EMAIL_MAX_LENGTH)
+    detail: str | None = Field(default=None, max_length=200)
 
 
 class AdminRequiredError(UserError):
@@ -98,6 +107,7 @@ def _record(
     action: AdminActionType,
     now: datetime | None,
     target: User | None = None,
+    detail: str | None = None,
 ) -> None:
     session.add(
         AdminAction(
@@ -105,6 +115,7 @@ def _record(
             admin_email=admin.email,
             action=action,
             target_email=target.email if target else None,
+            detail=detail,
         )
     )
 
@@ -176,6 +187,57 @@ def set_signup_allowed(
     session.add(site_settings)
     action = AdminActionType.OPEN_SIGNUP if allowed else AdminActionType.CLOSE_SIGNUP
     _record(session, admin, action, now)
+    session.commit()
+
+
+def change_scene_theme(
+    session: Session,
+    admin: User,
+    theme: SceneTheme,
+    is_enabled: bool,
+    days_before: int | None = None,
+    days_after: int | None = None,
+    now: datetime | None = None,
+) -> None:
+    """Bật tắt một chủ đề. Dịp lễ thì kèm số ngày hiện trước và sau ngày chính, tối đa 60."""
+    setting = session.get(SceneThemeSetting, theme.key) or SceneThemeSetting(
+        theme_key=theme.key, is_enabled=is_enabled
+    )
+    setting.is_enabled = is_enabled
+    detail = f"{theme.name}: {'bật' if is_enabled else 'tắt'}"
+    if isinstance(theme, EventTheme):
+        setting.days_before = theme.days_before if days_before is None else days_before
+        setting.days_after = theme.days_after if days_after is None else days_after
+        detail += f", trước {setting.days_before} ngày, sau {setting.days_after} ngày"
+    session.add(setting)
+    _record(session, admin, AdminActionType.CHANGE_SCENE_THEME, now, detail=detail)
+    session.commit()
+
+
+def show_scene_theme(
+    session: Session,
+    admin: User,
+    theme: SceneTheme,
+    shown_until: date | None = None,
+    now: datetime | None = None,
+) -> None:
+    """Hiện một chủ đề cho mọi người ngay bây giờ, tới hết `shown_until` hoặc tới khi đổi lại."""
+    choice = session.get(SceneThemeChoice, 1) or SceneThemeChoice(theme_key=theme.key)
+    choice.theme_key = theme.key
+    choice.shown_until = shown_until
+    session.add(choice)
+    detail = f"{theme.name}, đến hết {format_date(shown_until)}" if shown_until else theme.name
+    _record(session, admin, AdminActionType.SHOW_SCENE_THEME, now, detail=detail)
+    session.commit()
+
+
+def follow_scene_calendar(session: Session, admin: User, now: datetime | None = None) -> None:
+    """Bỏ chủ đề đang chọn tay, cảnh nền lại tự đổi theo lịch."""
+    choice = session.get(SceneThemeChoice, 1)
+    if choice is None:
+        return
+    session.delete(choice)
+    _record(session, admin, AdminActionType.FOLLOW_SCENE_CALENDAR, now)
     session.commit()
 
 

@@ -100,6 +100,7 @@ Mức ưu tiên dùng **MoSCoW**: *Must* (thiếu thì không ra mắt), *Should
 | CORE-07 | Khách tự tạo tài khoản tại `/signup`; bật tắt bằng `STOA_SIGNUP_ENABLED`, mặc định tắt ở production; admin đã chọn ở `/admin` thì theo lựa chọn đó | Must |
 | CORE-08 | Admin quản lý tài khoản tại `/admin`: đặt lại mật khẩu, khóa, mở khóa, xóa, bật tắt đăng ký, xem thống kê và nhật ký thao tác; người khác nhận 404. Chỉ nâng quyền được bằng lệnh `stoa-keep grant-admin`, không làm được trên web (ADR-0010) | Must |
 | CORE-09 | Người dùng tự đổi mật khẩu tại `/password`; đang dùng mật khẩu tạm thì phải đổi trước khi vào trang khác | Must |
+| CORE-10 | Cảnh nền tự đổi theo mùa và ngày lễ theo giờ Việt Nam, kể cả ngày âm lịch. Admin xem lịch cả năm, bật tắt, chỉnh số ngày, xem thử và chọn một chủ đề cho mọi người tại `/admin/scenes` (ADR-0011) | Should |
 | CORE-06 | Người dùng tự xóa tài khoản và toàn bộ dữ liệu của mình | Won't (khi có nhiều user) |
 
 ## 4. Yêu cầu phi chức năng

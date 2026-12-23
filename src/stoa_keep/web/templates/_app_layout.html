@@ -2,7 +2,8 @@
    ba bậc thềm dẫn xuống nội dung. Nội dung nằm trên nền đứng yên để đọc và gõ không bị phân tâm. #}
 {% extends "base.html" %}
 {% block head %}<script src="{{ url_for('static', path='scene-clock.js') }}" defer blocking="render"></script>
-  <script src="{{ url_for('static', path='in-place.js') }}" defer></script>{% endblock %}
+  <script src="{{ url_for('static', path='in-place.js') }}" defer></script>
+  <script src="{{ url_for('static', path='select-list.js') }}" defer></script>{% endblock %}
 {% block body_class %}app-page{% endblock %}
 {% block header %}
   <header class="site-header">
@@ -32,6 +33,7 @@
   {% block hero_columns %}
   <div class="stone-colonnade" aria-hidden="true">
     {% for number in [1, 2, 3, 4] %}<span class="column scene-column-{{ number }}"></span>{% endfor %}
+    {% if scene_theme %}<div class="hangings">{% for gap in range(3) %}<svg viewBox="0 0 140 60"><use href="#theme-hanging"/></svg>{% endfor %}</div>{% endif %}
   </div>
   {% endblock %}
 </section>

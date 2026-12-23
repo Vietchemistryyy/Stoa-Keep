@@ -1,0 +1,21 @@
+{# Tết Dương lịch: pháo hoa trên thành phố lên đèn. #}
+{% import "scenes/_drawings.html" as draw %}
+{% macro ground() %}
+  {{ draw.cypress(24, 566, 0.9) }}
+  <g fill="#7d7f9b"><path d="M522 578v-86h30v86zM556 578v-60h40v60zM600 578v-120l17-22 17 22v120zM638 578v-74h38v74zM680 578v-98h28v98zM712 578v-54h40v54zM756 578v-34h30v34z"/><path d="M617 436v-26" stroke="#7d7f9b" stroke-width="4"/></g>
+  <g class="lights-odd"><path d="M530 504h6v7h-6zM540 526h6v7h-6zM566 530h7v7h-7zM608 468h6v7h-6zM620 500h6v7h-6zM648 516h7v7h-7zM688 492h6v7h-6zM722 536h7v7h-7z"/></g>
+  <g class="lights-even"><path d="M540 548h6v7h-6zM580 546h7v7h-7zM620 474h6v7h-6zM608 524h6v7h-6zM662 536h7v7h-7zM696 520h6v7h-6zM736 552h7v7h-7z"/></g>
+  {{ draw.cypress(1342, 566, 0.9) }}
+{% endmacro %}
+{% macro sky() %}
+  {{ draw.firework(738, 176, 1.5, "#c2553f", "#e9bd62") }}{{ draw.firework(648, 262, 1, "#5b69a0", "#a9b3dc") }}{{ draw.firework(806, 292, 0.85, "#c99232", "#f3d998") }}
+{% endmacro %}
+<svg class="scene-art" aria-hidden="true"><defs>
+  <g id="theme-ground">{{ ground() }}</g>
+  <g id="theme-sky">{{ sky() }}</g>
+  <symbol id="theme-hanging" viewBox="0 0 140 60">
+    {{ draw.bunting(["#5b69a0", "#d9ad54", "#efe6d2"]) }}
+  </symbol>
+  <g id="theme-particle-alt"><path d="M6 7l7-2 2 6-7 2z" fill="#d9ad54"/></g>
+  <g id="theme-particle"><path d="M7 5l6 3-3 7-6-3z" fill="#6c79b0"/></g>
+</defs></svg>

@@ -1,0 +1,39 @@
+{# Giáng sinh: đồi tuyết, cây thông treo đèn, vòng lá trên hiên cột và tuyết rơi. #}
+{% macro fir(x, y, scale, is_decorated=false) %}
+<g transform="translate({{ x }} {{ y }}) scale({{ scale }})">
+  <path d="M-6 -20h12V0h-12z" fill="#6b4f3a"/>
+  <path class="fir" d="M0-160C10-138 22-122 34-112Q22-110 16-112C26-92 38-78 50-68Q36-64 26-68C36-46 48-30 62-20Q0-4-62-20C-48-30-36-46-26-68Q-36-64-50-68C-38-78-26-92-16-112Q-22-110-34-112C-22-122-10-138 0-160z"/>
+  <path class="snow" d="M0-160C10-138 22-122 34-112Q24-112 16-119Q8-109 0-119Q-8-109-16-119Q-24-112-34-112C-22-122-10-138 0-160zM-50-68Q-40-82-26-74Q-36-63-50-68zM50-68Q40-82 26-74Q36-63 50-68zM-62-20Q-50-36-33-27Q-46-15-62-20zM62-20Q50-36 33-27Q46-15 62-20z"/>
+  {% if is_decorated %}
+  <path d="M-20-104Q2-88 24-100M-34-74Q4-50 38-72M-46-34Q2-12 48-34" fill="none" stroke="#d9b45f" stroke-width="2.5"/>
+  <g fill="#b23a3f"><circle cx="-8" cy="-88" r="5"/><circle cx="22" cy="-58" r="5.5"/><circle cx="-24" cy="-40" r="5.5"/><circle cx="8" cy="-26" r="5.5"/></g>
+  <g class="lights-odd"><circle cx="10" cy="-96" r="3.5"/><circle cx="-16" cy="-62" r="3.5"/><circle cx="30" cy="-28" r="3.5"/></g>
+  <g class="lights-even"><circle cx="-12" cy="-100" r="3.5"/><circle cx="4" cy="-60" r="3.5"/><circle cx="-36" cy="-29" r="3.5"/><circle cx="24" cy="-44" r="3.5"/></g>
+  <path d="M0-184l5 13 14 1-11 9 4 14-12-8-12 8 4-14-11-9 14-1z" fill="#e9bf57"/>
+  {% endif %}
+</g>
+{% endmacro %}
+{% macro ground() %}
+  {{ fir(26, 566, 0.55) }}{{ fir(718, 560, 0.62) }}
+  {{ fir(610, 578, 1.05, true) }}
+  <g transform="translate(546 580)">
+    <circle class="snow" cy="-14" r="17"/><circle class="snow" cy="-40" r="12"/>
+    <path d="M-9-50h18M-6-50v-12h12v12" fill="#3b3a36" stroke="#3b3a36" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M-11-31q11 6 22 0l2 5q-13 6-26 0zM5-28l5 14-6 2-4-13z" fill="#b23a3f"/>
+    <circle cx="-4" cy="-42" r="1.6" fill="#3b3a36"/><circle cx="4" cy="-42" r="1.6" fill="#3b3a36"/><path d="M0-39l9 2-9 2z" fill="#d58a3c"/>
+  </g>
+  <g><path d="M646 556h26v24h-26z" fill="#b23a3f"/><path d="M656 556h6v24h-6z" fill="#e9d3a0"/><path d="M676 563h20v17h-20z" fill="#d6a94f"/><path d="M684 563h4v17h-4z" fill="#8f2f35"/><path d="M659 556q-12-12-2-12 4 2 2 12 -2-10 4-12 9 0-4 12z" fill="#e9d3a0"/></g>
+  {{ fir(812, 552, 0.5) }}{{ fir(1342, 562, 0.7) }}
+{% endmacro %}
+<svg class="scene-art" aria-hidden="true"><defs>
+  <g id="theme-ground">{{ ground() }}</g>
+  <symbol id="theme-hanging" viewBox="0 0 140 60">
+    <path d="M0 4Q70 66 140 4" fill="none" stroke="#33604b" stroke-width="9" stroke-linecap="round"/>
+    <path d="M4 4Q70 70 136 4" fill="none" stroke="#5d8a6c" stroke-width="5" stroke-dasharray="2 6"/>
+    <g class="lights-odd"><circle cx="22" cy="21" r="3.6"/><circle cx="58" cy="35" r="3.6"/><circle cx="96" cy="32" r="3.6"/></g>
+    <g class="lights-even"><circle cx="39" cy="30" r="3.6"/><circle cx="78" cy="36" r="3.6"/><circle cx="117" cy="21" r="3.6"/></g>
+    <g fill="#b23a3f"><path d="M0 6l-12-7v14zM0 6l12-7v14zM-2 6l-5 18 7-5 7 5-5-18zM140 6l-12-7v14zM140 6l12-7v14zM138 6l-5 18 7-5 7 5-5-18z"/></g>
+  </symbol>
+  <g id="theme-particle"><circle class="snow" cx="10" cy="10" r="5"/></g>
+  <g id="theme-particle-alt"><path d="M10 1v18M2.2 5.5l15.6 9M2.2 14.5l15.6-9M10 4l-2.5-2M10 4l2.5-2M10 16l-2.5 2M10 16l2.5 2" fill="none" stroke="var(--snow)" stroke-width="1.8" stroke-linecap="round"/></g>
+</defs></svg>

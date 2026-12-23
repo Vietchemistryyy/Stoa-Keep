@@ -1,0 +1,12 @@
+{# Bức tranh nhỏ của một chủ đề, dùng lại đúng hình vẽ và màu của cảnh nền. `theme_key` rỗng thì là
+   cảnh cơ bản. #}
+{% macro theme_picture(theme_key) %}
+{% if theme_key %}{% import "scenes/" ~ theme_key ~ ".html" as scene %}{% endif %}
+<svg class="theme-picture theme-colors"{% if theme_key %} data-theme="{{ theme_key }}"{% endif %} viewBox="420 380 480 205" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <circle class="scene-sun" cx="846" cy="432" r="22"/>
+  <path class="scene-hill-far" d="M420 510Q520 470 640 512T900 500V600H420z"/>
+  <path class="scene-hill-near" d="M420 566Q560 540 680 562T900 556V600H420z"/>
+  {% if scene and scene.sky %}<g transform="translate(476 438) scale(0.5) translate(-742 -212)">{{ scene.sky() }}</g>{% endif %}
+  {% if scene %}{{ scene.ground() }}{% else %}<g class="scene-tree"><path d="M600 572q-22-60 0-126 22 66 0 126zM640 574q-16-44 0-90 16 46 0 90zM700 570q-19-52 0-108 19 56 0 108z"/></g>{% endif %}
+</svg>
+{% endmacro %}

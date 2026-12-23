@@ -28,6 +28,7 @@
 {% block hero %}<h1>{{ title }}</h1>{% endblock %}
 {% block page %}
 <section class="panel narrow">
+  {% include "_garland.html" %}
 <p class="account-label"><strong>{{ account.email }}</strong></p>
 <p>{{ consequence }}</p>
 <form method="post" action="/admin/accounts/{{ account.id }}/{{ operation }}" class="stacked-form" novalidate>

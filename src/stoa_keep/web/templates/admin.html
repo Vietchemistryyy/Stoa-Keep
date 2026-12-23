@@ -1,4 +1,5 @@
 {% extends "_app_layout.html" %}
+{% from "_theme_picture.html" import theme_picture %}
 {% block title %}Quản trị - Stoa Keep{% endblock %}
 {% block hero %}<h1>Quản trị</h1>{% endblock %}
 {% block page %}
@@ -20,7 +21,18 @@
   </form>
 </section>
 
+{% set theme = scene_schedule.theme_on(today) %}
+<section class="panel signup-switch">
+  {{ theme_picture(theme.key if theme else none) }}
+  <div>
+    <h2>Chủ đề cảnh nền</h2>
+    <p class="muted">{{ "Đang hiện " ~ theme.name if theme else "Đang dùng cảnh cơ bản" }}{{ ", do admin chọn" if scene_schedule.forced_theme(today) else ", tự đổi theo lịch" }}.</p>
+  </div>
+  <a href="/admin/scenes" class="button button-quiet">Quản lý chủ đề</a>
+</section>
+
 <section class="panel">
+  {% include "_garland.html" %}
 <h2>Danh sách tài khoản</h2>
 <ul class="plain-list">
   {% for account in accounts %}
@@ -55,6 +67,7 @@
 </section>
 
 <section class="panel">
+  {% include "_garland.html" %}
 <h2>Thao tác gần đây</h2>
 {% if actions %}
 {% set action_names = {
@@ -64,11 +77,14 @@
   "delete_account": "xóa tài khoản",
   "open_signup": "mở đăng ký",
   "close_signup": "đóng đăng ký",
+  "change_scene_theme": "chỉnh chủ đề",
+  "show_scene_theme": "cho mọi người xem chủ đề",
+  "follow_scene_calendar": "để chủ đề tự đổi theo lịch",
 } %}
 <ul class="plain-list">
   {% for action in actions %}
   <li>
-    <span class="account-label">{{ action.admin_email }} đã {{ action_names[action.action] }}{% if action.target_email %} {{ action.target_email }}{% endif %}</span>
+    <span class="account-label">{{ action.admin_email }} đã {{ action_names[action.action] }}{% if action.target_email %} {{ action.target_email }}{% endif %}{% if action.detail %} {{ action.detail }}{% endif %}</span>
     <span class="hint">{{ local_time(action.created_at)|time_and_date }}</span>
   </li>
   {% endfor %}
