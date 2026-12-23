@@ -1,12 +1,12 @@
 """Chặn các kiểu tấn công web phổ biến cho mọi trang, để từng tính năng không phải tự lo (#15).
 
 Thứ tự một request đi qua: gắn security header, kiểm tra host, chuyển sang HTTPS, chuẩn bị token
-CSRF, rồi mới tới route.
+CSRF, giới hạn dung lượng gửi lên, rồi mới tới route.
 """
 
 from typing import Any
 
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, HTTPException
 from starlette.datastructures import MutableHeaders
 from starlette.middleware.httpsredirect import HTTPSRedirectMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -53,6 +53,32 @@ class PublicHttpsMiddleware(HTTPSRedirectMiddleware):
             await super().__call__(scope, receive, send)
 
 
+class BodySizeLimitMiddleware:
+    """Ngừng đọc khi nội dung gửi lên vượt 10 MB, để không ai làm đầy ổ đĩa hay bộ nhớ.
+
+    Đếm lúc đọc thay vì tin `Content-Length`, vì người gửi có thể không khai. Phải chặn ở đây: token
+    CSRF nằm trong form, nên cả form được đọc trước khi biết người gửi là ai.
+    """
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        received_bytes = 0
+
+        async def receive_with_limit() -> Message:
+            nonlocal received_bytes
+            message = await receive()
+            received_bytes += len(message.get("body", b""))
+            if received_bytes > 10 * 1024 * 1024:
+                raise HTTPException(
+                    status_code=413, detail="Nội dung gửi lên quá lớn, tối đa 10 MB."
+                )
+            return message
+
+        await self.app(scope, receive_with_limit if scope["type"] == "http" else receive, send)
+
+
 class SecurityHeadersMiddleware:
     def __init__(self, app: ASGIApp, uses_https: bool, docs_path: str | None) -> None:
         self.app = app
@@ -87,6 +113,7 @@ class SecuredApp(FastAPI):
         super().__init__(dependencies=[Depends(require_csrf_token)], **options)
         self.uses_https = not settings.is_local
         # Lớp thêm sau nằm ngoài, chạy trước
+        self.add_middleware(BodySizeLimitMiddleware)
         self.add_middleware(CsrfCookieMiddleware, is_secure=self.uses_https)
         if self.uses_https:
             self.add_middleware(PublicHttpsMiddleware)

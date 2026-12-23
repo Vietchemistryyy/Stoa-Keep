@@ -67,8 +67,6 @@ a:hover { color: var(--accent-strong); }
 .site-nav a { padding: 0.4rem 0.9rem; border-radius: 999px; color: #f1e9d4; text-decoration: none; white-space: nowrap; }
 .site-nav a:hover { background: rgb(251 246 232 / 14%); }
 .site-nav a[aria-current] { background: var(--glow); color: var(--night); font-weight: 600; }
-.logout-form { display: flex; grid-column: 3; gap: 0.9rem; align-items: center; justify-self: end; max-width: 100%; margin: 0; }
-.account-name { font-size: 0.95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Nút và ô nhập */
 input, select, button { font: inherit; color: inherit; }
@@ -303,7 +301,6 @@ cite { font-style: italic; }
 .app-page .site-nav a { color: var(--ink); font-weight: 500; }
 .app-page .site-nav a:hover { background: color-mix(in oklab, var(--surface) 75%, transparent); }
 .app-page .site-nav a[aria-current] { background: var(--surface); box-shadow: var(--shadow); font-weight: 600; }
-.logout-form .pill { --pill: color-mix(in oklab, var(--surface) 62%, transparent); border-color: color-mix(in oklab, var(--ink) 45%, transparent); }
 /* Logo, menu và tài khoản đặt thẳng lên trời, không có ô nào phía sau. Một dải sáng mờ chạy suốt bề
    ngang cảnh giữ cho chữ luôn rõ khi hình vẽ vươn tới đây. Hai cột bên rộng bằng nhau nên menu ở chính
    giữa; không đủ chỗ thì menu cuộn ngang, không đè lên logo. */
@@ -317,7 +314,6 @@ cite { font-style: italic; }
   .app-page .site-nav a[aria-current] { background: none; box-shadow: none; color: color-mix(in oklab, var(--accent-strong) 70%, var(--ink)); font-weight: 700; }
   /* Hai chủ đề này có hình vươn tới sau menu nên mục đang mở cần chữ sẫm hơn */
   :is([data-theme="spring"], [data-theme="halloween"]) .app-page .site-nav a[aria-current] { color: color-mix(in oklab, var(--accent-strong) 30%, var(--ink)); }
-  .app-page .logout-form .pill:not(:hover) { background: none; }
   .page-scene::after { content: ""; position: absolute; inset: 0 0 auto; height: 13rem; background: linear-gradient(color-mix(in oklab, var(--surface) 60%, transparent), color-mix(in oklab, var(--surface) 46%, transparent) 35%, color-mix(in oklab, var(--surface) 16%, transparent) 70%, transparent); }
 }
 .page-hero { --steps: 92px; --column-width: 62px; position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 3rem; align-items: end; min-height: 372px; padding: 6.5rem var(--gutter) var(--steps); background: var(--scene-sky); }
@@ -705,7 +701,6 @@ dialog p:last-child { margin-bottom: 0; }
 /* Hẹp dần: hàng cột bớt khoảng cách, rồi xuống dưới phần chữ */
 @media (min-width: 861px) and (max-width: 1400px) { .app-page .site-nav a { padding-inline: 0.75rem; } }
 @media (min-width: 861px) and (max-width: 1280px) {
-  .account-name { display: none; }
   .app-page .site-nav a { padding-inline: 0.6rem; }
 }
 @media (max-width: 1240px) {
@@ -734,8 +729,6 @@ dialog p:last-child { margin-bottom: 0; }
   .scene-now { grid-template-columns: minmax(0, 1fr); padding: 0 0 1.5rem; }
   .scene-now > :not(.theme-picture) { margin-inline: 1.5rem; }
   .site-header { grid-template-columns: auto minmax(0, 1fr); padding-block: 1rem; }
-  .logout-form { grid-column: 2; }
-  .account-name { display: none; }
   .app-page .brand { font-size: 1.6rem; }
   .app-page .brand img { width: 40px; height: 40px; }
   .site-nav { order: 1; grid-column: 1 / -1; }
