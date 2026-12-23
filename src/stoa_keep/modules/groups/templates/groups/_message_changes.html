@@ -1,0 +1,5 @@
+{# Phần đã đổi của cuộc trò chuyện: tin mới được thêm vào cuối #message-list, tin bị xóa được gỡ, và số thứ
+   tự cho lần hỏi sau được cập nhật. Cần biến: changes (MessageChanges) và các biến của _message.html. #}
+{% for message in changes.new_messages %}{% include "groups/_message.html" %}{% endfor %}
+{% for message_id in changes.deleted_ids %}<li id="message-{{ message_id }}" hx-swap-oob="delete"></li>{% endfor %}
+<input type="hidden" id="message-cursor" name="after" autocomplete="off" value="{{ changes.revision }}" hx-swap-oob="true">

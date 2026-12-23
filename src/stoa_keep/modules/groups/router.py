@@ -1,0 +1,247 @@
+"""Route của module nhóm: chỉ đọc input, gọi service, chọn template.
+
+Mọi route đều kiểm tra người gọi có trong nhóm không, qua service. Người ngoài nhận 404 (ADR-0016).
+"""
+
+from collections.abc import Iterator
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from sqlmodel import Session
+
+from stoa_keep.core.auth import CurrentUser, DatabaseSession
+from stoa_keep.core.clock import to_local, utc_now
+from stoa_keep.core.login_throttle import LoginThrottle
+from stoa_keep.core.users import User
+from stoa_keep.modules.groups import service
+from stoa_keep.modules.groups.templating import templates
+
+
+def translate_group_errors() -> Iterator[None]:
+    """Bọc mọi route của module: người ngoài nhóm nhận 404, không phải trưởng nhóm nhận 403.
+
+    Nhờ vậy không route nào quên đổi lỗi, và không phải hỏi database thêm lần nào.
+    """
+    try:
+        yield
+    except service.GroupLeadRequiredError as error:
+        raise HTTPException(status_code=403, detail=str(error)) from error
+    except (
+        service.GroupNotFoundError,
+        service.MemberNotFoundError,
+        service.MessageNotFoundError,
+    ) as error:
+        raise HTTPException(status_code=404) from error
+
+
+router = APIRouter(
+    prefix="/groups", tags=["groups"], dependencies=[Depends(translate_group_errors)]
+)
+
+# Đếm số lần thêm một email không có tài khoản, theo id của user: không dò được ai đang dùng app
+member_lookup_throttle = LoginThrottle(max_failures=20)
+
+
+def _message_context(user: User) -> dict[str, object]:
+    """Biến mà `_message.html` cần để viết giờ gửi theo múi giờ của người xem."""
+    return {
+        "today": to_local(utc_now(), user.timezone).date(),
+        "to_viewer_time": lambda moment: to_local(moment, user.timezone),
+    }
+
+
+def _groups_page(
+    request: Request, session: Session, user: User, name: str = "", error: str | None = None
+) -> HTMLResponse:
+    return templates.TemplateResponse(
+        request,
+        "groups/groups.html",
+        {"groups": service.list_groups(session, user.id), "name": name, "error": error},
+        status_code=400 if error else 200,
+    )
+
+
+def _group_page(
+    request: Request,
+    session: Session,
+    user: User,
+    group_id: int,
+    *,
+    before: int | None = None,
+    message: str = "",
+    message_error: str | None = None,
+    email: str = "",
+    email_error: str | None = None,
+) -> HTMLResponse:
+    group = service.get_group(session, user.id, group_id)
+    group_name, revision = group.name, group.last_revision
+    members = service.list_members(session, user.id, group_id)
+    return templates.TemplateResponse(
+        request,
+        "groups/group.html",
+        {
+            "group_id": group_id,
+            "group_name": group_name,
+            "revision": revision,
+            "members": members,
+            "viewer_id": user.id,
+            "is_lead": members[0].user_id == user.id,
+            "page": service.read_older_messages(session, user.id, group_id, before)
+            if before
+            else service.read_latest_messages(session, user.id, group_id, revision),
+            "is_older_page": bool(before),
+            "message": message,
+            "message_error": message_error,
+            "email": email,
+            "email_error": email_error,
+            **_message_context(user),
+        },
+        status_code=400 if message_error or email_error else 200,
+    )
+
+
+def _changes_partial(
+    request: Request, session: Session, user: User, group_id: int, after: int
+) -> Response:
+    changes = service.list_changes(session, user.id, group_id, after)
+    if changes is None:
+        return Response(status_code=204)
+    return templates.TemplateResponse(
+        request,
+        "groups/_message_changes.html",
+        {"group_id": group_id, "changes": changes, **_message_context(user)},
+    )
+
+
+@router.get("", response_class=HTMLResponse)
+def groups_page(request: Request, user: CurrentUser, session: DatabaseSession) -> HTMLResponse:
+    return _groups_page(request, session, user)
+
+
+@router.post("")
+def create_group(
+    request: Request,
+    user: CurrentUser,
+    session: DatabaseSession,
+    name: Annotated[str, Form()] = "",
+) -> Response:
+    try:
+        group = service.create_group(session, user.id, name)
+    except service.InvalidGroupNameError as error:
+        return _groups_page(request, session, user, name, str(error))
+    return RedirectResponse(f"/groups/{group.id}", status_code=303)
+
+
+@router.get("/{group_id}", response_class=HTMLResponse)
+def group_page(
+    request: Request,
+    group_id: int,
+    user: CurrentUser,
+    session: DatabaseSession,
+    before: int | None = None,
+) -> HTMLResponse:
+    """Cuộc trò chuyện và thành viên. `?before=120` xem các tin trước tin số 120."""
+    return _group_page(request, session, user, group_id, before=before)
+
+
+@router.post("/{group_id}/members")
+def add_member(
+    request: Request,
+    group_id: int,
+    user: CurrentUser,
+    session: DatabaseSession,
+    email: Annotated[str, Form()] = "",
+) -> Response:
+    throttle_key = str(user.id)
+    if member_lookup_throttle.is_locked(throttle_key):
+        problem = "Bạn đã nhập sai quá nhiều email. Hãy thử lại sau 15 phút"
+        return _group_page(request, session, user, group_id, email=email, email_error=problem)
+    try:
+        service.add_member(session, user.id, group_id, email)
+    except service.MemberNotAddedError as error:
+        if isinstance(error, service.UnknownEmailError):
+            member_lookup_throttle.record_failure(throttle_key)
+        return _group_page(request, session, user, group_id, email=email, email_error=str(error))
+    return RedirectResponse(f"/groups/{group_id}", status_code=303)
+
+
+@router.post("/{group_id}/members/{user_id}/remove")
+def remove_member(
+    group_id: int, user_id: int, user: CurrentUser, session: DatabaseSession
+) -> RedirectResponse:
+    """`user_id` là mình thì rời nhóm; là người khác thì chỉ trưởng nhóm làm được."""
+    is_leaving = user_id == user.id
+    service.remove_member(session, user.id, group_id, user_id)
+    return RedirectResponse("/groups" if is_leaving else f"/groups/{group_id}", status_code=303)
+
+
+@router.post("/{group_id}/messages")
+def send_message(
+    request: Request,
+    group_id: int,
+    user: CurrentUser,
+    session: DatabaseSession,
+    message: Annotated[str, Form()] = "",
+) -> Response:
+    """Gửi khi không có JavaScript."""
+    try:
+        service.send_message(session, user.id, group_id, message)
+    except service.MessageNotSentError as error:
+        return _group_page(
+            request, session, user, group_id, message=message, message_error=str(error)
+        )
+    return RedirectResponse(f"/groups/{group_id}#message", status_code=303)
+
+
+@router.post("/{group_id}/messages/{message_id}/delete")
+def delete_message(
+    group_id: int, message_id: int, user: CurrentUser, session: DatabaseSession
+) -> RedirectResponse:
+    service.delete_message(session, user.id, group_id, message_id)
+    return RedirectResponse(f"/groups/{group_id}", status_code=303)
+
+
+# ---------- Mảnh HTML cho HTMX ----------
+
+
+@router.get("/{group_id}/partials/changes", response_class=HTMLResponse)
+def message_changes(
+    request: Request, group_id: int, after: int, user: CurrentUser, session: DatabaseSession
+) -> Response:
+    """Tin mới và tin bị xóa sau số thứ tự `after`; 204 khi không có gì mới."""
+    return _changes_partial(request, session, user, group_id, after)
+
+
+@router.post("/{group_id}/partials/changes", response_class=HTMLResponse)
+def send_message_in_place(
+    request: Request,
+    group_id: int,
+    user: CurrentUser,
+    session: DatabaseSession,
+    after: Annotated[int, Form()],
+    message: Annotated[str, Form()] = "",
+) -> Response:
+    """Gửi tin rồi trả mọi thay đổi sau `after`, gồm tin vừa gửi và tin người khác gửi xen vào."""
+    try:
+        service.send_message(session, user.id, group_id, message)
+    except service.MessageNotSentError as error:
+        return templates.TemplateResponse(
+            request, "groups/_message_problem.html", {"message_error": str(error)}, status_code=400
+        )
+    return _changes_partial(request, session, user, group_id, after)
+
+
+@router.get("/{group_id}/partials/older-messages", response_class=HTMLResponse)
+def older_messages(
+    request: Request, group_id: int, before: int, user: CurrentUser, session: DatabaseSession
+) -> HTMLResponse:
+    return templates.TemplateResponse(
+        request,
+        "groups/_messages.html",
+        {
+            "group_id": group_id,
+            "page": service.read_older_messages(session, user.id, group_id, before),
+            **_message_context(user),
+        },
+    )

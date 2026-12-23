@@ -1,0 +1,20 @@
+{# Một tin nhắn. Cần biến: message (MessageView), group_id, today, to_viewer_time. #}
+{% set sent_at = to_viewer_time(message.sent_at) %}
+<li id="message-{{ message.id }}" class="message{{ ' is-mine' if message.is_mine }}">
+  {% if not message.is_mine %}<span class="avatar" aria-hidden="true">{{ message.author_name[0]|upper }}</span>{% endif %}
+  <div class="message-content">
+    <p class="message-about"><strong{% if message.is_mine %} class="visually-hidden"{% endif %}>{{ "Bạn" if message.is_mine else message.author_name }}</strong>
+      <time datetime="{{ sent_at.isoformat() }}" title="{{ sent_at|time_and_date }}">{{ sent_at.strftime("%H:%M") if sent_at.date() == today else sent_at|time_and_date }}</time></p>
+    <p class="message-body">{{ message.body }}</p>
+    {% if message.is_mine %}
+    <details class="delete-task">
+      <summary class="message-delete">Xóa<span class="visually-hidden"> tin này</span></summary>
+      <form method="post" action="/groups/{{ group_id }}/messages/{{ message.id }}/delete" hx-post="/groups/{{ group_id }}/messages/{{ message.id }}/delete" hx-target="#message-{{ message.id }}" hx-swap="delete">
+        <span>Xóa với cả nhóm?</span>
+        <button type="submit" class="pill is-risky">Xóa hẳn</button>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      </form>
+    </details>
+    {% endif %}
+  </div>
+</li>

@@ -25,7 +25,7 @@ tối nhanh hơn, nhẹ hơn, thật hơn không?
 | Vai trò | Mô tả | Giai đoạn |
 |---|---|---|
 | Chủ app | Một người, dùng chủ yếu trên điện thoại buổi tối và trên laptop ban ngày | Từ Sprint 1 |
-| Người dùng khác | Người tự tạo tài khoản khi đăng ký được bật, dữ liệu tách biệt hoàn toàn | Đã đăng ký và đổi mật khẩu được; quên mật khẩu hoặc muốn xóa tài khoản thì nhờ admin; chưa có xác minh email |
+| Người dùng khác | Người tự tạo tài khoản khi đăng ký được bật, dữ liệu tách biệt hoàn toàn, trừ những gì họ gửi vào nhóm mình tham gia (GRP-01) | Đã đăng ký và đổi mật khẩu được; quên mật khẩu hoặc muốn xóa tài khoản thì nhờ admin; chưa có xác minh email |
 | Admin | Tài khoản được nâng quyền bằng lệnh trên máy chủ, đăng nhập như bình thường. Quản lý tài khoản và việc đăng ký; không có trang nào cho xem dữ liệu của người khác | Từ Sprint 1 |
 
 Hệ quả thiết kế quan trọng nhất của bảng này: dù chỉ có một user, **mọi dữ liệu nghiệp vụ đều thuộc
@@ -88,7 +88,17 @@ Mức ưu tiên dùng **MoSCoW**: *Must* (thiếu thì không ra mắt), *Should
 | REV-04 | Xem lại tổng kết của một ngày bất kỳ trong quá khứ | Should |
 | REV-05 | Tổng kết tuần và tháng | Could |
 
-### 3.5. Yêu cầu chung (thuộc `core`)
+### 3.5. Nhóm, đang thử nghiệm (module `groups`)
+
+| Mã | Yêu cầu | Ưu tiên |
+|---|---|---|
+| GRP-01 | Tạo nhóm và thêm người bằng email của tài khoản. Trưởng nhóm là người vào sớm nhất, thêm và mời người ra; ai cũng tự rời được; người cuối cùng rời đi thì nhóm bị xóa. Tối đa 30 người mỗi nhóm, 20 nhóm mỗi người (ADR-0016) | Should |
+| GRP-02 | Nhắn tin trong nhóm, tin mới tự hiện sau vài giây; xóa được tin của mình. Tối đa 2.000 ký tự mỗi tin, 20 tin mỗi phút | Should |
+| GRP-03 | Gửi ảnh và GIF, có giới hạn dung lượng | Should |
+| GRP-04 | Thả cảm xúc và emoji do nhóm tự thêm | Could |
+| GRP-05 | Chi tiêu nhóm | Could |
+
+### 3.6. Yêu cầu chung (thuộc `core`)
 
 | Mã | Yêu cầu | Ưu tiên |
 |---|---|---|
