@@ -3,6 +3,6 @@
 set -eu
 
 echo "Chạy migration database..."
-alembic upgrade head
+stoa-keep migrate
 
 exec "$@"

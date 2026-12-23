@@ -38,6 +38,11 @@ ENV PATH="/app/.venv/bin:$PATH" \
     STOA_HOST=0.0.0.0 \
     STOA_PORT=8000
 
+# Commit của bản build, hiện ở /health để biết server đang chạy bản nào. Đặt cuối để đổi commit không
+# làm mất cache của các lớp trên.
+ARG REVISION=local
+ENV STOA_REVISION=${REVISION}
+
 # Chạy bằng user thường, không phải root
 USER stoa
 EXPOSE 8000

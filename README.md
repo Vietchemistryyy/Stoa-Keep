@@ -122,7 +122,8 @@ Stoa-Keep/
 ├── alembic.ini             # Cấu hình Alembic (URL database lấy từ .env)
 ├── docs/                   # Requirements, system design, kiến trúc, ADR, quy trình làm việc
 ├── .github/
-│   ├── workflows/ci.yml    # GitHub tự chạy lint + kiểm tra kiểu + test + quét bí mật mỗi lần push/PR
+│   ├── workflows/          # ci.yml kiểm tra mỗi push/PR và deploy develop; các file khác lên staging, rollback
+│   ├── scripts/            # Script bash mà các workflow dùng
 │   └── dependabot.yml      # Tự mở PR khi thư viện có bản vá bảo mật
 ├── pyproject.toml          # Khai báo project, thư viện, cấu hình ruff/mypy/pytest
 ├── uv.lock                 # Khóa chính xác phiên bản thư viện (commit file này)
