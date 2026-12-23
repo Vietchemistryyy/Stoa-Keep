@@ -21,7 +21,11 @@
     </nav>
     {% endif %}
     <form method="post" action="/logout" class="logout-form">
-      <span class="account-email">{{ request.state.user.email }}</span>
+      {% set email = request.state.user.email %}
+      <span class="account" title="{{ email }}">
+        <span class="account-initial" aria-hidden="true">{{ email[0] | upper }}</span>
+        <span class="account-name">{{ email.split("@")[0] }}</span>
+      </span>
       <button type="submit" class="pill">Đăng xuất</button>
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     </form>

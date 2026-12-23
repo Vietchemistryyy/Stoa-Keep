@@ -118,3 +118,9 @@ def test_deleting_an_account_stands_apart_from_other_operations(
     page = logged_in_client.get("/admin").text
     assert f'href="/admin/accounts/{other.id}/delete" class="pill is-risky"' in page
     assert f'href="/admin/accounts/{other.id}/lock" class="pill"' in page
+
+
+def test_header_shows_short_account_name_and_keeps_full_email(logged_in_client):
+    page = logged_in_client.get("/").text
+    assert '<span class="account" title="viet@example.com">' in page
+    assert '<span class="account-name">viet</span>' in page

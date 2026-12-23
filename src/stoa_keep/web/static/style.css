@@ -19,10 +19,10 @@
   --night: #1f2b2a;
   --earth: #26312b;
   --parchment: #f1ebdc;
-  /* Lề hai bên. Phần đầu trang luôn bám hai mép; nội dung thẳng hàng với nó, chỉ dừng giãn khi màn
-     hình rộng hơn 1920px để mắt không phải đi quá xa. */
-  --gutter: clamp(1.25rem, 3vw, 3.5rem);
-  --content-gutter: max(var(--gutter), (100vw - 1808px) / 2);
+  /* Bề ngang của trang: phần đầu trang và nội dung cùng nằm trong khung này. Muốn trang rộng ra hay
+     hẹp lại thì chỉ sửa --page-width. */
+  --page-width: 1420px;
+  --gutter: max(clamp(1.25rem, 4.5vw, 4.5rem), (100vw - var(--page-width)) / 2);
   --button: var(--accent);
   --button-ink: #fff;
   --button-hover: var(--accent-strong);
@@ -62,7 +62,9 @@ a:hover { color: var(--accent-strong); }
 .site-nav a:hover { background: rgb(251 246 232 / 14%); }
 .site-nav a[aria-current] { background: var(--glow); color: var(--night); font-weight: 600; }
 .logout-form { display: flex; grid-column: 3; gap: 0.9rem; align-items: center; justify-self: end; max-width: 100%; margin: 0; }
-.account-email { font-size: 0.95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account { display: flex; gap: 0.5rem; align-items: center; min-width: 0; }
+.account-initial { flex: none; display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 50%; background: var(--button); color: var(--button-ink); font-size: 0.95rem; font-weight: 600; }
+.account-name { font-size: 0.95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Nút và ô nhập */
 input, select, button { font: inherit; color: inherit; }
@@ -298,7 +300,18 @@ cite { font-style: italic; }
 .app-page .site-nav a:hover { background: color-mix(in oklab, var(--surface) 75%, transparent); }
 .app-page .site-nav a[aria-current] { background: var(--surface); box-shadow: var(--shadow); font-weight: 600; }
 .logout-form .pill { --pill: color-mix(in oklab, var(--surface) 62%, transparent); border-color: color-mix(in oklab, var(--ink) 45%, transparent); }
-.page-hero { --steps: 92px; --column-width: 62px; position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 3rem; align-items: end; min-height: 372px; padding: 6.5rem var(--content-gutter) var(--steps); background: var(--scene-sky); }
+/* Logo, menu và tài khoản nằm chung một thanh, hai mép thẳng với các ô nội dung bên dưới. Hai cột bên
+   rộng bằng nhau nên menu ở chính giữa dù tên dài hay ngắn. Menu không đủ chỗ thì cuộn ngang trong
+   thanh, không đè lên logo. */
+@media (min-width: 861px) {
+  .app-page .site-header { inset: 1rem var(--gutter) auto; grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(9.5rem, 1fr); padding: 0.6rem 1.25rem; border: 1px solid color-mix(in oklab, var(--surface) 80%, var(--accent)); border-radius: 22px; background: color-mix(in oklab, var(--surface) 90%, transparent); box-shadow: var(--shadow); }
+  .app-page .brand { gap: 0.6rem; font-size: 1.7rem; }
+  .app-page .brand img { width: 40px; height: 40px; }
+  .app-page .site-nav { padding: 0.25rem 0; border-radius: 0; background: none; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--accent) transparent; }
+  .app-page .site-nav a:hover { background: color-mix(in oklab, var(--accent-soft) 60%, transparent); }
+  .app-page .site-nav a[aria-current] { background: var(--accent-soft); box-shadow: none; color: var(--accent-strong); }
+}
+.page-hero { --steps: 92px; --column-width: 62px; position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 3rem; align-items: end; min-height: 372px; padding: 6.5rem var(--gutter) var(--steps); background: var(--scene-sky); }
 .page-hero.is-tall { min-height: max(68vh, 540px); min-height: max(68svh, 540px); }
 .page-hero.is-tall .page-hero-text { align-self: center; padding-bottom: 0; }
 .page-hero-text { position: relative; padding-bottom: 2rem; }
@@ -339,7 +352,7 @@ cite { font-style: italic; }
 .is-tall .stone-colonnade { --column-width: 76px; height: min(46vh, 380px); padding-top: 38px; }
 .is-tall .stone-colonnade::before { height: 38px; }
 
-.page-body { display: grid; gap: 1.5rem; padding: 2.25rem var(--content-gutter) 5rem; }
+.page-body { display: grid; gap: 1.5rem; padding: 2.25rem var(--gutter) 5rem; }
 .page-body > * { min-width: 0; }
 .page-body h2, .page-body h3 { margin: 0; }
 .page-body h2 { font-size: 1.6rem; }
@@ -681,6 +694,11 @@ dialog p:last-child { margin-bottom: 0; }
   .scene-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 /* Hẹp dần: hàng cột bớt khoảng cách, rồi xuống dưới phần chữ */
+@media (max-width: 1400px) { .app-page .site-nav a { padding-inline: 0.75rem; } }
+@media (max-width: 1280px) {
+  .account-name { display: none; }
+  .app-page .site-nav a { padding-inline: 0.6rem; }
+}
 @media (max-width: 1240px) {
   .page-hero { --column-width: 52px; }
   .colonnade { gap: 0.3rem; }
@@ -688,7 +706,6 @@ dialog p:last-child { margin-bottom: 0; }
   .column-name { font-size: 0.75rem; }
 }
 @media (max-width: 1080px) {
-  .account-email { display: none; }
   .has-colonnade { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
   .has-colonnade .page-hero-text { padding-bottom: 0; }
   .colonnade { justify-content: space-between; }
@@ -709,6 +726,7 @@ dialog p:last-child { margin-bottom: 0; }
   .scene-now > :not(.theme-picture) { margin-inline: 1.5rem; }
   .site-header { grid-template-columns: auto minmax(0, 1fr); padding-block: 1rem; }
   .logout-form { grid-column: 2; }
+  .account { display: none; }
   .app-page .brand { font-size: 1.6rem; }
   .app-page .brand img { width: 40px; height: 40px; }
   .site-nav { order: 1; grid-column: 1 / -1; }
