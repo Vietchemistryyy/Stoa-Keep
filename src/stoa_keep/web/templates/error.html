@@ -1,0 +1,8 @@
+{# Cần biến: title, message. Trang lỗi 500 được dựng không có scene_theme, xem error_pages.py. #}
+{% extends "_auth_layout.html" %}
+{% block title %}{{ title }} - Stoa Keep{% endblock %}
+{% block form %}
+<h1>{{ title }}</h1>
+<p class="auth-lead">{{ message }}</p>
+<p class="auth-switch"><a href="/" class="button">Về trang chủ</a></p>
+{% endblock %}

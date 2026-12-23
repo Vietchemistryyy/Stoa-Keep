@@ -97,6 +97,12 @@ Alpine là bản dành cho Content-Security-Policy: khai báo component bằng `
 `web/static/`, lắng nghe sự kiện `alpine:init`, và nạp file trong `{% block head %}`. HTMX đã tắt
 `allowEval`, nên không dùng `hx-on` hay bộ lọc trong `hx-trigger`.
 
+## Trang lỗi
+
+`web/error_pages.py` đổi lỗi thành trang HTML khi trình duyệt mở trang (`Accept: text/html`), còn client
+API vẫn nhận JSON. Route chỉ cần `raise HTTPException(404)`; muốn nói rõ lý do cho người dùng thì viết
+tiếng Việt vào `detail`. Trang lỗi 500 không đọc database và không nêu chi tiết lỗi.
+
 ## Module AI
 
 Các module nghiệp vụ không gọi thẳng SDK của nhà cung cấp AI. Chúng dùng interface chung:
