@@ -1,16 +1,21 @@
-{# Bảy ngày của tuần đang xem. Cần biến: week, day, today. `is_update` khi gửi kèm trả lời tự lưu. #}
-{% from "reflection/_mood_icon.html" import mood_icon %}
-<ol class="reflection-week" id="reflection-week"{% if is_update %} hx-swap-oob="true"{% endif %}>
-  {% for item in week %}
-  {% set is_written = item.entry is not none %}
-  <li{% if item.day > today %} class="is-future"{% endif %}>
-    {% if item.day <= today %}<a href="/reflection/{{ item.day }}"{% if item.day == day %} aria-current="date"{% endif %}>{% else %}<span>{% endif %}
-      <span class="week-day-name">{{ "CN" if item.day.weekday() == 6 else "T" ~ (item.day.weekday() + 2) }}</span>
-      {% if is_written and item.entry.mood %}{{ mood_icon(item.entry.mood) }}
-      {% else %}<span class="category-icon {{ 'is-written' if is_written else 'is-blank' }}">{% if is_written %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1-4L16 5l3 3L9 18zM14 7l3 3"/></svg>{% endif %}</span>{% endif %}
-      <span class="week-day-date">{{ item.day.strftime("%d/%m") }}</span>
-      <span class="visually-hidden">{{ "chưa tới" if item.day > today else "đã viết" if is_written else "chưa viết" }}</span>
-    {% if item.day <= today %}</a>{% else %}</span>{% endif %}
-  </li>
-  {% endfor %}
-</ol>
+{# Bảy đêm của tuần đang xem, mỗi đêm một ngọn đèn trong hiên. Viết rồi thì đèn sáng, màu lửa là tâm trạng.
+   Cần biến: week, day, today. `is_update` khi gửi kèm trả lời tự lưu. #}
+<div class="porch week-porch" id="reflection-week"{% if is_update %} hx-swap-oob="true"{% endif %}>
+  <div class="porch-beam"></div>
+  <ol class="porch-bays" style="--bays: 7" aria-label="Các ngày trong tuần">
+    {% for item in week %}
+    {% set is_written = item.entry is not none %}
+    {% set mood = moods[item.entry.mood] if is_written and item.entry.mood else none %}
+    <li class="bay{{ ' is-lit' if is_written }}{{ ' is-empty' if item.day > today }}" id="night-{{ item.day }}"{% if mood %} style="--flame: {{ mood.color }}"{% endif %}>
+      <span class="column" aria-hidden="true"></span>
+      {% if scene_theme %}<svg class="bay-hanging" viewBox="0 0 140 60" aria-hidden="true"><use href="#theme-hanging"/></svg>{% endif %}
+      {% if item.day <= today %}<a href="/reflection/{{ item.day }}"{% if item.day == day %} aria-current="date"{% endif %}><span class="lamp">{% include "_lamp.html" %}</span>{% else %}<span class="bay-hook" aria-hidden="true"></span>{% endif %}
+        <span class="bay-label"><span class="bay-title">{{ "CN" if item.day.weekday() == 6 else "T" ~ (item.day.weekday() + 2) }}</span>
+          <span>{{ item.day.strftime("%d/%m") }}</span>
+          <span class="visually-hidden">{{ "chưa tới" if item.day > today else mood.name if mood else "đã viết" if is_written else "chưa viết" }}</span></span>
+      {% if item.day <= today %}</a>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+  <span class="column porch-end" aria-hidden="true"></span>
+</div>

@@ -197,16 +197,18 @@ def delete_task(task_id: int, user: CurrentUser, session: DatabaseSession) -> Re
 def daily_summary(
     request: Request, date: date, user: CurrentUser, session: DatabaseSession
 ) -> HTMLResponse:
-    """Việc đã xong và chưa xong của một ngày. Chỉ hôm nay mới đánh dấu xong được."""
+    """Hiên đèn của một ngày: việc đã xong và chưa xong. Chỉ hôm nay mới thắp đèn được."""
     if not has_day_started(user, date):
         raise HTTPException(status_code=404)
+    day_tasks = service.day_tasks(session, user, date)
     return templates.TemplateResponse(
         request,
         "schedule/_daily_summary.html",
         {
             "day": date,
             "today": logical_today_for(user),
-            "day_tasks": service.day_tasks(session, user, date),
+            "tasks": day_tasks.open + day_tasks.done,
+            "done_count": len(day_tasks.done),
         },
     )
 

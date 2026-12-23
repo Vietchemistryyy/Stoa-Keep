@@ -1,0 +1,32 @@
+{# Form sửa một việc, mở ngay tại chỗ của việc đó. Cần biến: task, today, tomorrow, edit_form, errors. #}
+{% from "_field_message.html" import field_message, message_attributes %}
+{% from "_date_field.html" import date_field %}
+<form method="post" action="/schedule/tasks/{{ task.id }}/edit" class="task-form" novalidate>
+  <div class="field">
+    <label for="edit-title">Việc cần làm</label>
+    <input id="edit-title" name="title" value="{{ edit_form.title }}" maxlength="200" autocomplete="off"{% if not errors %} autofocus{% endif %} {{ message_attributes("edit-title", errors.title) }}>
+    {{ field_message("edit-title", errors.title) }}
+  </div>
+  {{ date_field("planned_for", "Làm ngày", edit_form.planned_for, today, errors.planned_for, prefix="edit-") }}
+  {{ date_field("due_on", "Hạn chót", edit_form.due_on, today, errors.due_on, prefix="edit-") }}
+  <div class="field">
+    <label for="edit-note">Ghi chú</label>
+    <input id="edit-note" name="note" value="{{ edit_form.note }}" maxlength="500" autocomplete="off" {{ message_attributes("edit-note", errors.note) }}>
+    {{ field_message("edit-note", errors.note) }}
+  </div>
+  <div class="actions">
+    {# Cùng id với nút mở form: lưu xong con trỏ bàn phím quay về đúng việc này #}
+    <button type="submit" id="task-{{ task.id }}-edit">Lưu</button>
+    <a href="/schedule/tasks" class="button button-quiet">Thôi</a>
+  </div>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+</form>
+<div class="task-actions">
+  {% if task.planned_for != tomorrow %}
+  <form method="post" action="/schedule/tasks/{{ task.id }}/plan">
+    <button type="submit" name="planned_for" value="{{ tomorrow }}" class="pill">Để mai</button>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  </form>
+  {% endif %}
+  {% include "schedule/_cancel_task.html" %}
+</div>

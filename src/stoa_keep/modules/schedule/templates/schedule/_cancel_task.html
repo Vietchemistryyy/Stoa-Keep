@@ -1,0 +1,5 @@
+{# Nút bỏ một việc. tasks.js hiện "Hoàn tác" sau khi bỏ. Cần biến: task. #}
+<form method="post" action="/schedule/tasks/{{ task.id }}/status" data-cancelled-message="Đã bỏ: {{ task.title }}" data-undo-status="todo">
+  <button type="submit" name="status" value="cancelled" class="pill is-risky" aria-label="Bỏ: {{ task.title }}">Bỏ</button>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+</form>

@@ -1,59 +1,32 @@
-{# Một dòng việc cần làm. Cần biến: task, today, tomorrow, edited_id, edit_form, errors.
-   `place` là cột đang chứa nó: leftover, today, tomorrow, later. #}
-{% from "_field_message.html" import field_message, message_attributes %}
-{% from "_date_field.html" import date_field %}
-{% set is_done = task.status == "done" %}
-<li id="task-{{ task.id }}" class="task{{ ' is-done' if is_done }}">
+{# Một việc chưa tới lượt hôm nay: đèn còn dở từ hôm trước, hoặc đèn đặt trên kệ. Cần biến: task, today,
+   tomorrow, edited_id, edit_form, errors. `place` là chỗ đang chứa nó: leftover, tomorrow, later. #}
 {% if edited_id == task.id %}
-  <form method="post" action="/schedule/tasks/{{ task.id }}/edit" class="task-edit" novalidate>
-    <div class="field">
-      <label for="edit-title">Việc cần làm</label>
-      <input id="edit-title" name="title" value="{{ edit_form.title }}" maxlength="200" autocomplete="off"{% if not errors %} autofocus{% endif %} {{ message_attributes("edit-title", errors.title) }}>
-      {{ field_message("edit-title", errors.title) }}
-    </div>
-    {{ date_field("planned_for", "Làm ngày", edit_form.planned_for, today, errors.planned_for, prefix="edit-") }}
-    {{ date_field("due_on", "Hạn chót", edit_form.due_on, today, errors.due_on, prefix="edit-") }}
-    <div class="field">
-      <label for="edit-note">Ghi chú</label>
-      <input id="edit-note" name="note" value="{{ edit_form.note }}" maxlength="500" autocomplete="off" {{ message_attributes("edit-note", errors.note) }}>
-      {{ field_message("edit-note", errors.note) }}
-    </div>
-    <div class="actions">
-      {# Cùng id với nút mở form: lưu xong con trỏ bàn phím quay về đúng dòng này #}
-      <button type="submit" id="task-{{ task.id }}-edit">Lưu</button>
-      <a href="/schedule/tasks" class="button button-quiet">Thôi</a>
-    </div>
-    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-  </form>
+<li id="task-{{ task.id }}" class="task is-edited">{% include "schedule/_task_edit.html" %}</li>
 {% else %}
+<li id="task-{{ task.id }}" class="task">
   <form method="post" action="/schedule/tasks/{{ task.id }}/status">
-    <button type="submit" name="status" value="{{ 'todo' if is_done else 'done' }}" class="task-check" id="task-{{ task.id }}-check" title="{{ 'Chưa xong' if is_done else 'Xong' }}" aria-label="{{ 'Đánh dấu chưa xong' if is_done else 'Đánh dấu xong' }}: {{ task.title }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9"/></svg></button>
+    <button type="submit" name="status" value="done" class="lamp" id="task-{{ task.id }}-check" title="Xong" aria-label="Đánh dấu xong: {{ task.title }}">{% include "_lamp.html" %}</button>
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
   </form>
   <div class="task-label">
     <span class="task-title">{{ task.title }}</span>
     {% if task.note %}<span class="task-note">{{ task.note }}</span>{% endif %}
-    {% if not is_done and (task.due_on or place in ("leftover", "later") and task.planned_for) %}
+    {% if task.due_on or place != "tomorrow" and task.planned_for %}
     <span class="task-days">
-      {% if place in ("leftover", "later") and task.planned_for %}<span>{{ "Định làm" if place == "leftover" else "Làm" }} {{ task.planned_for|weekday }}, {{ task.planned_for|date }}</span>{% endif %}
+      {% if place != "tomorrow" and task.planned_for %}<span>{{ "Định làm" if place == "leftover" else "Làm" }} {{ task.planned_for|weekday }}, {{ task.planned_for|date }}</span>{% endif %}
       {% if task.due_on %}<span{% if task.due_on <= today %} class="is-due"{% endif %}>{% if task.due_on < today %}Quá hạn {{ task.due_on|date }}{% elif task.due_on == today %}Hạn hôm nay{% else %}Hạn {{ task.due_on|date }}{% endif %}</span>{% endif %}
     </span>
     {% endif %}
   </div>
-  {% if not is_done %}
   <div class="task-actions">
-    {% for label, day in [("Làm hôm nay", today), ("Để mai", tomorrow)] if place != "today" and day == today or place in ("today", "later") and day == tomorrow %}
+    {% for label, day in [("Làm hôm nay", today), ("Để mai", tomorrow)] if day == today or place == "later" %}
     <form method="post" action="/schedule/tasks/{{ task.id }}/plan">
       <button type="submit" name="planned_for" value="{{ day }}" class="pill" id="task-{{ task.id }}-plan-{{ loop.index }}">{{ label }}</button>
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     </form>
     {% endfor %}
     <a href="/schedule/tasks?edit={{ task.id }}" class="pill" id="task-{{ task.id }}-edit" aria-label="{{ 'Đổi ngày' if place == 'leftover' else 'Sửa' }}: {{ task.title }}">{{ "Đổi ngày" if place == "leftover" else "Sửa" }}</a>
-    <form method="post" action="/schedule/tasks/{{ task.id }}/status" data-cancelled-message="Đã bỏ: {{ task.title }}" data-undo-status="todo">
-      <button type="submit" name="status" value="cancelled" class="pill is-risky" aria-label="Bỏ: {{ task.title }}">Bỏ</button>
-      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    </form>
+    {% if place == "leftover" %}{% include "schedule/_cancel_task.html" %}{% endif %}
   </div>
-  {% endif %}
-{% endif %}
 </li>
+{% endif %}

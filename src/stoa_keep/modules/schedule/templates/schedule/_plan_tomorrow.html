@@ -8,6 +8,7 @@
     <ul class="task-list" id="chosen-task-forms" hx-boost="true" hx-push-url="false" hx-swap="none" data-refreshes-tasks>
       {% for task in chosen %}
       <li class="plan-row">
+        <span class="lamp" aria-hidden="true">{% include "_lamp.html" %}</span>
         <span class="task-title">{{ task.title }}</span>
         <form method="post" action="/schedule/tasks/{{ task.id }}/plan">
           <button type="submit" name="planned_for" value="" class="pill" id="plan-{{ task.id }}" aria-label="Bỏ khỏi ngày mai: {{ task.title }}">Để sau</button>

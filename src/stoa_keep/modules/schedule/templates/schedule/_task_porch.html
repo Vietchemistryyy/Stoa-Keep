@@ -1,0 +1,38 @@
+{# Hiên đèn: mỗi việc của một ngày là một ngọn đèn treo giữa hàng cột, xong việc thì đèn sáng. Đèn xếp theo
+   thứ tự thêm việc nên thắp xong vẫn ở chỗ cũ. Ít việc thì các gian còn lại để trống.
+   Cần biến: tasks, empty_text, today, can_light (bấm đèn được), can_edit (có nút sửa). #}
+{% set gaps = [4, tasks|length]|max if tasks|length <= 6 else 4 if tasks|length <= 8 else 6 %}
+{% set empty_gaps = gaps if not tasks else -(tasks|length) % gaps %}
+<ul class="porch-bays{{ ' has-floors' if tasks|length > gaps }}" style="--bays: {{ gaps }}">
+  {% for task in tasks|sort(attribute="id") %}
+  {% set is_done = task.status == "done" %}
+  <li class="bay{{ ' is-lit' if is_done }}" id="lamp-{{ task.id }}">
+    <span class="column" aria-hidden="true"></span>
+    {% if scene_theme %}<svg class="bay-hanging" viewBox="0 0 140 60" aria-hidden="true"><use href="#theme-hanging"/></svg>{% endif %}
+    {% if can_light %}
+    <form method="post" action="/schedule/tasks/{{ task.id }}/status">
+      <button type="submit" name="status" value="{{ 'todo' if is_done else 'done' }}" class="lamp" id="task-{{ task.id }}-check" title="{{ 'Chưa xong' if is_done else 'Xong' }}" aria-label="{{ 'Đánh dấu chưa xong' if is_done else 'Đánh dấu xong' }}: {{ task.title }}">{% include "_lamp.html" %}</button>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    </form>
+    {% else %}
+    <span class="lamp" role="img" aria-label="{{ 'Đã xong' if is_done else 'Chưa xong' }}">{% include "_lamp.html" %}</span>
+    {% endif %}
+    <div class="bay-label">
+      <span class="bay-title" title="{{ task.title }}">{{ task.title }}</span>
+      {% if task.due_on and not is_done %}<span>{% if task.due_on < today %}Quá hạn {{ task.due_on|date }}{% elif task.due_on == today %}Hạn hôm nay{% else %}Hạn {{ task.due_on|date }}{% endif %}</span>
+      {% elif task.note %}<span class="bay-note">{{ task.note }}</span>{% endif %}
+      {% if can_edit and not is_done %}<a href="/schedule/tasks?edit={{ task.id }}" class="pill" id="task-{{ task.id }}-edit" aria-label="Sửa: {{ task.title }}">Sửa</a>{% endif %}
+    </div>
+  </li>
+  {% endfor %}
+  {% for gap in range(empty_gaps) %}
+  <li class="bay is-empty"{% if tasks or gap %} aria-hidden="true"{% endif %}>
+    <span class="column" aria-hidden="true"></span>
+    {% if scene_theme %}<svg class="bay-hanging" viewBox="0 0 140 60" aria-hidden="true"><use href="#theme-hanging"/></svg>{% endif %}
+    {% if tasks or gap %}<span class="bay-hook"></span>
+    {% else %}<span class="lamp" aria-hidden="true">{% include "_lamp.html" %}</span>
+    <p class="bay-label">{{ empty_text }}</p>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+<span class="column porch-end" aria-hidden="true"></span>

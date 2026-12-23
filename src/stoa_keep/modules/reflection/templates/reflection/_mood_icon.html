@@ -1,4 +1,0 @@
-{# Hình thời tiết của một mức tâm trạng. Màu lấy từ biến --category như hình danh mục chi tiêu. #}
-{% macro mood_icon(value) %}
-<span class="category-icon" style="--category: {{ moods[value].color }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ moods[value].path }}"/></svg></span>
-{% endmacro %}

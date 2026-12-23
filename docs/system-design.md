@@ -537,6 +537,7 @@ class DailyReviewSection:
     order: int  # vị trí trên trang
     partial_path: str  # "/expenses/partials/daily-summary"
     scripts: tuple[str, ...] = ()  # file trong web/static/ mà mục cần
+    is_in_scene: bool = False  # nằm trong cảnh đầu trang, như hiên đèn của việc trong ngày
     is_wide: bool = False
     is_today_only: bool = False  # "Chọn việc cho ngày mai" ẩn khi xem ngày cũ
 
@@ -557,7 +558,7 @@ sequenceDiagram
     Note over Reg: main.py đăng ký mục của từng module lúc khởi động
     B->>W: GET /review/2026-12-16
     W->>Reg: sections()
-    Reg-->>W: [chi tiêu, việc trong ngày, suy ngẫm, kế hoạch ngày mai]
+    Reg-->>W: [chi tiêu, việc trong ngày, kế hoạch ngày mai, suy ngẫm]
     W-->>B: khung trang, mỗi mục là một thẻ hx-get, hx-trigger="load"
     par Các mục tải song song
         B->>E: GET /expenses/partials/daily-summary?date=2026-12-16
