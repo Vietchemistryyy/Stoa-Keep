@@ -2,7 +2,7 @@ from datetime import UTC, date, datetime, timedelta, timezone
 
 import pytest
 
-from stoa_keep.core.clock import logical_date, logical_today, to_local, utc_now
+from stoa_keep.core.clock import logical_date, logical_day_bounds, logical_today, to_local, utc_now
 
 VIETNAM = "Asia/Ho_Chi_Minh"
 
@@ -74,3 +74,12 @@ def test_logical_today_reads_defaults_from_settings(monkeypatch):
     get_settings.cache_clear()
     assert logical_today(now=vietnam_time(17, 0, 30)) == date(2026, 12, 16)
     assert logical_today(day_start_hour=0, now=vietnam_time(17, 0, 30)) == date(2026, 12, 17)
+
+
+def test_logical_day_bounds_match_logical_date():
+    start, end = logical_day_bounds(date(2026, 12, 16), "Asia/Ho_Chi_Minh", 4)
+    assert start == datetime(2026, 12, 15, 21, tzinfo=UTC)
+    assert end == datetime(2026, 12, 16, 21, tzinfo=UTC)
+    last_moment = end - timedelta(microseconds=1)
+    assert logical_date(last_moment, "Asia/Ho_Chi_Minh", 4) == date(2026, 12, 16)
+    assert logical_date(end, "Asia/Ho_Chi_Minh", 4) == date(2026, 12, 17)

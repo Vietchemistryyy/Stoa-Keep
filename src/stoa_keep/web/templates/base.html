@@ -11,8 +11,9 @@
   <link rel="stylesheet" href="{{ url_for('static', path='scene-themes.css') }}">
   <script src="{{ url_for('static', path='form-messages.js') }}" defer></script>
   {# Tắt những phần của HTMX mà Content-Security-Policy chặn, và không lưu nội dung trang vào trình duyệt.
-     Mã 409 vẫn là lỗi nhưng trả kèm nội dung để người dùng chọn cách xử lý, nên được hiện ra. #}
-  <meta name="htmx-config" content='{"includeIndicatorStyles": false, "allowEval": false, "historyCacheSize": 0, "responseHandling": [{"code": "204", "swap": false}, {"code": "[23]..", "swap": true}, {"code": "409", "swap": true, "error": true}, {"code": "[45]..", "swap": false, "error": true}]}'>
+     Mã 400 (ô nhập chưa hợp lệ) và 409 (hai bản lệch nhau) vẫn là lỗi nhưng trả kèm nội dung để người
+     dùng xử lý, nên được hiện ra. #}
+  <meta name="htmx-config" content='{"includeIndicatorStyles": false, "allowEval": false, "historyCacheSize": 0, "responseHandling": [{"code": "204", "swap": false}, {"code": "[23]..", "swap": true}, {"code": "400|409", "swap": true, "error": true}, {"code": "[45]..", "swap": false, "error": true}]}'>
   <script src="{{ url_for('static', path='vendor/htmx.min.js') }}" defer></script>
   <script src="{{ url_for('static', path='htmx-setup.js') }}" defer></script>
   {% block head %}{% endblock %}

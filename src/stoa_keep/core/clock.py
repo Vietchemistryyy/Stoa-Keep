@@ -13,7 +13,7 @@ Các hàm nhận `now` làm tham số (mặc định là đồng hồ thật) đ
 chờ tới 0h30 hay giả lập đồng hồ hệ thống.
 """
 
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from stoa_keep.core.config import get_settings
@@ -43,6 +43,15 @@ def logical_date(moment: datetime, timezone: str, day_start_hour: int) -> date:
     if not 0 <= day_start_hour <= 23:
         raise ValueError("day_start_hour phải từ 0 đến 23")
     return (to_local(moment, timezone) - timedelta(hours=day_start_hour)).date()
+
+
+def logical_day_bounds(day: date, timezone: str, day_start_hour: int) -> tuple[datetime, datetime]:
+    """Lúc bắt đầu và lúc kết thúc (không tính) của một ngày logic, theo UTC để so với database."""
+    start, end = (
+        datetime.combine(item, time(day_start_hour), ZoneInfo(timezone)).astimezone(UTC)
+        for item in (day, day + timedelta(days=1))
+    )
+    return start, end
 
 
 def logical_today(
