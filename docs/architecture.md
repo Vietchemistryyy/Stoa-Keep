@@ -56,9 +56,12 @@ Thêm một module:
   thì trả 403. `tests/core/test_web_security.py` đỏ nếu có form nào quên ô này.
 - Content-Security-Policy chỉ cho chạy script và nạp CSS từ file của app: không viết `<script>` có nội
   dung, `<style>` hay `onclick="..."` trong template. Thuộc tính `style="--ten-bien: ..."` thì được.
-- Ngoài `development`: bắt buộc đặt `STOA_ALLOWED_HOSTS`, HTTP bị chuyển sang HTTPS, và app chỉ tin
+- Ngoài `development`: bắt buộc đặt `STOA_ALLOWED_HOSTS`, `STOA_SECRET_KEY` và `STOA_DATABASE_URL`, log ra
+  dạng JSON (`core/json_logging.py`), HTTP bị chuyển sang HTTPS, và app chỉ tin
   `X-Forwarded-*` từ IP trong `STOA_FORWARDED_ALLOW_IPS`. `/health` không bị chuyển hướng hay kiểm tra
   host, vì nơi host gọi thẳng vào container.
+- Lỗi database trong log không kèm giá trị của câu lệnh hay dòng dữ liệu (`core/db.py`). Tự ghi log thì cũng
+  không đưa nội dung người dùng viết vào.
 
 ## Sửa tại chỗ, không rời trang
 

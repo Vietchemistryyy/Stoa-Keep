@@ -3,17 +3,15 @@
 from logging.config import fileConfig
 
 from alembic import context
-from sqlalchemy import engine_from_config, pool
 from sqlmodel import SQLModel
 
 import stoa_keep.modules
 from stoa_keep.core.config import get_settings
+from stoa_keep.core.db import get_engine
 
 config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name, disable_existing_loggers=False)
-
-config.set_main_option("sqlalchemy.url", get_settings().database_url)
 
 
 stoa_keep.modules.import_all_models()
@@ -22,7 +20,7 @@ target_metadata = SQLModel.metadata
 
 def run_migrations_offline() -> None:
     context.configure(
-        url=config.get_main_option("sqlalchemy.url"),
+        url=get_settings().database_url.get_secret_value(),
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
@@ -33,12 +31,8 @@ def run_migrations_offline() -> None:
 
 
 def run_migrations_online() -> None:
-    connectable = engine_from_config(
-        config.get_section(config.config_ini_section, {}),
-        prefix="sqlalchemy.",
-        poolclass=pool.NullPool,
-    )
-    with connectable.connect() as connection:
+    # Dùng chung engine với app để lỗi migration cũng không chép dữ liệu người dùng vào log
+    with get_engine().connect() as connection:
         # render_as_batch: cho phép ALTER TABLE trên SQLite (dùng trong test)
         context.configure(
             connection=connection, target_metadata=target_metadata, render_as_batch=True
