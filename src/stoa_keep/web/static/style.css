@@ -170,6 +170,7 @@ blockquote { margin: 0; }
 cite { font-style: italic; }
 .closing-quote { max-width: 40rem; margin: 4rem auto 1rem; color: var(--muted); text-align: center; }
 .closing-quote blockquote { margin-bottom: 0.6rem; color: var(--ink); font-family: var(--display); font-size: 1.7rem; line-height: 1.35; text-wrap: balance; }
+.closing-quote .pill { margin-top: 1.1rem; }
 
 /* Cảnh hiên cột: trang mở đầu, đăng nhập, đăng ký. Lớp ::after làm tối phía có chữ. */
 .landing-hero { position: relative; overflow: hidden; isolation: isolate; background: var(--night); color: #fbf6e8; }

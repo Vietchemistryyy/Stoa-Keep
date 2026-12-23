@@ -4,7 +4,7 @@ import pytest
 
 from stoa_keep.core.users import grant_admin
 from stoa_keep.modules.expenses import service as expenses
-from stoa_keep.web.quotes import OPENING_QUOTES
+from stoa_keep.web.quotes import CLOSING_QUOTES, OPENING_QUOTES
 
 
 def links_without_button_shape(html: str) -> list[str]:
@@ -39,6 +39,46 @@ def test_home_page_after_login(logged_in_client):
     # Thẻ chi tiêu do module tự đăng ký
     assert "Tháng này" in response.text
     assert "0 ₫" in response.text
+
+
+def test_home_page_opens_with_the_evening_question(logged_in_client):
+    page = logged_in_client.get("/").text
+    assert CLOSING_QUOTES[0].text in page
+    assert 'hx-get="/partials/closing-quote?quote=1"' in page
+
+
+def test_next_closing_quote_is_only_a_piece_of_html(logged_in_client):
+    response = logged_in_client.get("/partials/closing-quote?quote=1")
+    assert response.status_code == 200
+    assert CLOSING_QUOTES[1].text in response.text
+    assert 'hx-get="/partials/closing-quote?quote=2"' in response.text
+    assert "<html" not in response.text
+
+
+def test_closing_quotes_start_over_after_the_last_one(logged_in_client):
+    last = len(CLOSING_QUOTES) - 1
+    page = logged_in_client.get(f"/partials/closing-quote?quote={last}").text
+    assert 'hx-get="/partials/closing-quote?quote=0"' in page
+    assert CLOSING_QUOTES[0].text in logged_in_client.get(f"/?quote={last + 1}").text
+
+
+def test_closing_quote_link_works_without_javascript(logged_in_client):
+    assert 'href="/?quote=1"' in logged_in_client.get("/").text
+    assert CLOSING_QUOTES[1].text in logged_in_client.get("/?quote=1").text
+
+
+def test_visitor_cannot_load_the_closing_quote(client):
+    response = client.get("/partials/closing-quote", follow_redirects=False)
+    assert response.status_code == 303
+
+
+def test_pages_load_scripts_only_from_the_app(client):
+    scripts = re.findall(r'<script src="([^"]+)"', client.get("/").text)
+    assert any(script.endswith("/static/vendor/htmx.min.js") for script in scripts)
+    assert scripts[-2].endswith("/static/vendor/alpine-csp.min.js")
+    for script in scripts:
+        assert script.startswith("http://testserver/static/")
+        assert client.get(script).status_code == 200
 
 
 @pytest.mark.parametrize("path", ["/", "/login", "/signup"])

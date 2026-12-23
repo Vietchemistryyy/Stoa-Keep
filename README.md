@@ -28,7 +28,7 @@ Hiện tại repo mới có **bộ khung**: server chạy được, trang chủ,
 |---|---|---|
 | Quản lý Python | [uv](https://docs.astral.sh/uv/) | Nhanh, một công cụ lo cả Python, venv và thư viện |
 | Web framework | [FastAPI](https://fastapi.tiangolo.com/) | Gọn, dễ đọc, có sẵn trang tài liệu API tại `/docs` |
-| Giao diện | Jinja2 (HTML render từ server) | Không cần học React/Node; sau này có thể thêm HTMX |
+| Giao diện | Jinja2 (HTML render từ server), [HTMX](https://htmx.org/), [Alpine.js](https://alpinejs.dev/) | Không cần học React/Node; HTMX thay từng phần trang, Alpine.js lo trạng thái nhỏ trên trình duyệt |
 | Database | PostgreSQL 17 + [SQLModel](https://sqlmodel.tiangolo.com/) + [Alembic](https://alembic.sqlalchemy.org/) | Chuẩn công nghiệp; migration có version, rollback được |
 | Đóng gói | Docker, docker compose | Máy local, CI và server chạy cùng một image |
 | Cấu hình | pydantic-settings + `.env` | Tách bí mật ra khỏi code |
