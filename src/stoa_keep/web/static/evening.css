@@ -13,7 +13,10 @@ button.lamp, button.lamp:hover { padding: 0; border: 0; border-radius: 12px; bac
 .lamp-flame { fill: var(--flame); opacity: var(--lamp-light, 0); transform: scale(calc(0.3 + 0.7 * var(--lamp-light, 0))); transform-origin: 40px 66px; transition: opacity 0.35s, transform 0.6s cubic-bezier(0.3, 1.6, 0.5, 1); }
 .lamp-flame-heart { fill: #fffbe9; }
 .is-lit .lamp-glass { fill: color-mix(in oklab, var(--flame) 40%, #fff6dc); }
-button.lamp:hover .lamp-flame { opacity: max(0.55, var(--lamp-light, 0)); transform: none; }
+.task button.lamp:hover .lamp-flame { opacity: max(0.55, var(--lamp-light, 0)); transform: none; }
+
+/* Đèn đang bay từ chỗ vừa bấm lên hiên (lamps.js) */
+.flying-lamp { position: fixed; z-index: 60; pointer-events: none; }
 
 /* Hiên đèn đứng trong cảnh đầu trang, thay cho hàng cột thường. Mỗi gian (.bay) tự mang cây cột bên trái
    và xà ngang phía trên, nên xếp thành nhiều tầng khi nhiều việc. */
@@ -43,6 +46,17 @@ button.lamp:hover .lamp-flame { opacity: max(0.55, var(--lamp-light, 0)); transf
 /* Tết và Trung thu treo lồng đèn trên xà: đèn của việc hạ thấp xuống dưới lồng đèn. Lồng đèn cao theo bề ngang gian */
 :is([data-theme="lunar_new_year"], [data-theme="mid_autumn"]) .bay { container-type: inline-size; }
 :is([data-theme="lunar_new_year"], [data-theme="mid_autumn"]) .bay::before { content: ""; flex: none; height: max(0px, 43cqw - 1.5rem); }
+/* Đèn đung đưa quanh đầu dây treo, đưa chuột tới thì lay nhẹ */
+.bay .lamp { transform-origin: 50% -5rem; }
+@media (hover: hover) {
+  .bay :is(button.lamp:hover, a:hover .lamp) { animation: lamp-sway 1.8s ease-in-out; }
+}
+@keyframes lamp-sway {
+  20% { transform: rotate(3deg); }
+  45% { transform: rotate(-2.4deg); }
+  70% { transform: rotate(1.4deg); }
+  88% { transform: rotate(-0.6deg); }
+}
 /* Dây treo và quầng sáng trên tường */
 .bay .lamp::before { content: ""; position: absolute; bottom: calc(100% - 2px); left: 50%; width: 2px; height: 12rem; margin-left: -1px; background: #2b2220; }
 .bay .lamp::after { content: ""; position: absolute; z-index: -1; inset: -5.5rem; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--flame) 82%, transparent), color-mix(in srgb, var(--flame) 28%, transparent) 40%, transparent 70%); opacity: var(--lamp-light, 0); transition: opacity 0.7s; pointer-events: none; }

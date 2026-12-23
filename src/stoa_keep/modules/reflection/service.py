@@ -22,7 +22,7 @@ REVIEW_SECTION = DailyReviewSection(
     title="Suy ngẫm",
     order=40,
     partial_path="/reflection/partials/editor",
-    scripts=("reflection-draft.js",),
+    scripts=("reflection-draft.js", "lamps.js"),
     is_wide=True,
 )
 

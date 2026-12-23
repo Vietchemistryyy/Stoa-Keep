@@ -64,6 +64,7 @@ def test_day_that_has_not_come_is_not_found(logged_in_client, today, path):
 def test_each_script_is_loaded_once(logged_in_client):
     page = logged_in_client.get("/review").text
     assert page.count("/static/tasks.js") == 1
+    assert page.count("/static/lamps.js") == 1
     assert page.count("/static/reflection-draft.js") == 1
 
 

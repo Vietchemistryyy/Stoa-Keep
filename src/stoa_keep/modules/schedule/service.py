@@ -22,7 +22,7 @@ REVIEW_SECTIONS = (
         title="Việc trong ngày",
         order=20,
         partial_path="/schedule/partials/daily-summary",
-        scripts=("tasks.js",),
+        scripts=("tasks.js", "lamps.js"),
         is_in_scene=True,
     ),
     DailyReviewSection(
@@ -30,7 +30,7 @@ REVIEW_SECTIONS = (
         title="Chọn việc cho ngày mai",
         order=30,
         partial_path="/schedule/partials/plan-tomorrow",
-        scripts=("tasks.js",),
+        scripts=("tasks.js", "lamps.js"),
         is_today_only=True,
     ),
 )

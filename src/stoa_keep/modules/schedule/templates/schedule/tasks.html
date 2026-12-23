@@ -3,7 +3,8 @@
 {% from "_date_field.html" import date_field %}
 {% block title %}Việc cần làm - Stoa Keep{% endblock %}
 {% block head %}{{ super() }}
-  <script src="{{ url_for('static', path='tasks.js') }}" defer></script>{% endblock %}
+  <script src="{{ url_for('static', path='tasks.js') }}" defer></script>
+  <script src="{{ url_for('static', path='lamps.js') }}" defer></script>{% endblock %}
 {% block hero_class %}has-porch{% endblock %}
 {% block hero %}
 <h1>Việc cần làm</h1>

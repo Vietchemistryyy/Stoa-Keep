@@ -1,7 +1,8 @@
 {% extends "_app_layout.html" %}
 {% block title %}Suy ngẫm {{ day|date }} - Stoa Keep{% endblock %}
 {% block head %}{{ super() }}
-  <script src="{{ url_for('static', path='reflection-draft.js') }}" defer></script>{% endblock %}
+  <script src="{{ url_for('static', path='reflection-draft.js') }}" defer></script>
+  <script src="{{ url_for('static', path='lamps.js') }}" defer></script>{% endblock %}
 {% block hero_class %}has-porch{% endblock %}
 {% block hero %}
 <nav class="month-nav day-nav" aria-label="Chọn ngày">
