@@ -1,9 +1,12 @@
+from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
+from time import sleep
 
 import pytest
 from PIL import Image
 from sqlmodel import select
 
+from stoa_keep.core import avatars
 from stoa_keep.core.administration import delete_account
 from stoa_keep.core.avatars import (
     InvalidAvatarError,
@@ -85,11 +88,34 @@ def test_other_and_broken_files_are_refused(content):
         prepare_avatar(content)
 
 
-@pytest.mark.parametrize("size", [(5001, 5000), (20000, 20000)])
+@pytest.mark.parametrize("size", [(4100, 3075), (20000, 20000)])
 def test_picture_with_too_many_pixels_is_refused(size):
     """File nén chỉ vài chục KB nhưng bung ra hàng trăm MB."""
-    with pytest.raises(InvalidAvatarError, match="25 triệu điểm ảnh"):
+    with pytest.raises(InvalidAvatarError, match="tối đa 12,5 triệu điểm ảnh"):
         prepare_avatar(picture_file(size, color=0, mode="1"))
+
+
+def test_full_size_phone_photo_is_accepted():
+    """Trình duyệt tắt JavaScript thì ảnh gốc của điện thoại được gửi thẳng lên."""
+    assert open_avatar(picture_file((4032, 3024), file_format="JPEG")).size == (384, 384)
+
+
+def test_pictures_sent_at_the_same_time_are_decoded_one_by_one(monkeypatch):
+    """Hai ảnh lớn giải mã cùng lúc có thể vượt bộ nhớ của máy chủ."""
+    running = []
+    most_running = []
+
+    def slow_draw(content: bytes) -> bytes:
+        running.append(content)
+        most_running.append(len(running))
+        sleep(0.02)
+        running.remove(content)
+        return content
+
+    monkeypatch.setattr(avatars, "_draw_square", slow_draw)
+    with ThreadPoolExecutor(4) as pool:
+        assert len(list(pool.map(prepare_avatar, [b"1", b"2", b"3", b"4"]))) == 4
+    assert max(most_running) == 1
 
 
 def test_empty_and_heavy_files_are_refused():
