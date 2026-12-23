@@ -14,8 +14,10 @@ from sqlmodel import Session
 
 def run_server() -> None:
     import uvicorn
+    from uvicorn.config import LOGGING_CONFIG
 
     from stoa_keep.core.config import get_settings
+    from stoa_keep.core.json_logging import json_log_config
 
     settings = get_settings()
     uvicorn.run(
@@ -25,6 +27,7 @@ def run_server() -> None:
         reload=settings.debug,
         proxy_headers=True,
         forwarded_allow_ips=settings.forwarded_allow_ips,
+        log_config=LOGGING_CONFIG if settings.is_local else json_log_config(),
     )
 
 
