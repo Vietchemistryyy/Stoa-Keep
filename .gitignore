@@ -39,3 +39,7 @@ Thumbs.db
 
 # ===== Claude Code: file cấu hình cá nhân =====
 .claude/settings.local.json
+
+# ===== File làm việc tạm của skill (kế hoạch nháp, worktree) =====
+.superpowers/
+.worktrees/

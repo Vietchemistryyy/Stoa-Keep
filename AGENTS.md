@@ -13,6 +13,7 @@ File này nói cách làm việc và cách viết code. Những gì tài liệu 
 | Yêu cầu và thiết kế hệ thống | `docs/requirements.md`, `docs/system-design.md` |
 | Cài đặt lần đầu và cách chạy app | `README.md` |
 | Cách viết migration | `migrations/README.md` |
+| Nguồn, phiên bản và giấy phép của các skill | `.claude/skills/README.md` |
 
 ## 1. Giao tiếp
 
@@ -169,3 +170,17 @@ không refactor các hằng số có sẵn nằm ngoài phạm vi task.
 - [ ] Có test cho thay đổi; ruff và pytest đều pass
 - [ ] Tài liệu, `.env.example` và migration được cập nhật nếu liên quan
 - [ ] Tóm tắt cho người dùng: đã đổi gì, vì sao, còn tồn đọng gì
+
+## 10. Skill có sẵn
+
+Skill nằm ở `.claude/skills/`. File này luôn được ưu tiên hơn skill. Những chỗ skill nói khác thì làm như sau:
+
+- Trả lời, báo cáo review và tài liệu viết bằng tiếng Việt, không emoji, kể cả khi mẫu của skill bằng tiếng Anh.
+- Issue đã có tiêu chí rõ và kế hoạch đã duyệt thì coi là thiết kế đã duyệt, `brainstorming` không hỏi lại.
+- Thiết kế và kế hoạch ghi vào issue theo `docs/process.md`, không commit vào `docs/superpowers/`. Skill cần
+  file kế hoạch để chạy thì đặt trong `.superpowers/` (đã được git bỏ qua).
+- `finishing-a-development-branch`: luôn chọn push và mở PR, không merge vào `main` ở máy.
+- `architecture`: viết ADR theo mẫu và cách đánh số đang dùng trong `docs/adr/`.
+- `frontend-design`: giữ phong cách và CSS hiện có trong `web/`, chỉ đổi hướng thiết kế khi được yêu cầu. Font
+  phải hiển thị đủ dấu tiếng Việt.
+- `ponytail`: viết ít code nhất có thể, nhưng vẫn đủ test, type hint và docstring theo mục 5 và 8.
