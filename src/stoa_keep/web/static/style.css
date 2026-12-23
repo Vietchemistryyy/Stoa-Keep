@@ -694,8 +694,8 @@ dialog p:last-child { margin-bottom: 0; }
   .scene-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 /* Hẹp dần: hàng cột bớt khoảng cách, rồi xuống dưới phần chữ */
-@media (max-width: 1400px) { .app-page .site-nav a { padding-inline: 0.75rem; } }
-@media (max-width: 1280px) {
+@media (min-width: 861px) and (max-width: 1400px) { .app-page .site-nav a { padding-inline: 0.75rem; } }
+@media (min-width: 861px) and (max-width: 1280px) {
   .account-name { display: none; }
   .app-page .site-nav a { padding-inline: 0.6rem; }
 }
@@ -751,7 +751,7 @@ dialog p:last-child { margin-bottom: 0; }
   .is-tall { grid-template-columns: minmax(0, 1fr); }
   .is-tall .stone-colonnade { --column-width: 44px; justify-self: end; height: 190px; padding-top: 26px; }
   .is-tall .stone-colonnade::before { height: 26px; }
-  .site-nav { gap: 0; justify-content: space-between; }
+  .site-nav { gap: 0; justify-content: space-between; overflow-x: auto; scrollbar-width: none; }
   .site-nav a { padding: 0.4rem; font-size: 0.95rem; }
   .month-nav { flex-wrap: nowrap; }
   .month-nav h1 { margin-right: auto; white-space: nowrap; }
