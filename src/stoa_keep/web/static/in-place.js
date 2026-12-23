@@ -167,3 +167,13 @@ document.addEventListener("form-saved", async (event) => {
 if (matchMedia("(hover: hover) and (min-width: 861px)").matches && !document.querySelector("[aria-invalid]")) {
   document.querySelector(".entry input")?.focus({ preventScroll: true });
 }
+
+// Thao tác qua HTMX mà không thành thì trang giữ nguyên, nên phải nói cho người dùng biết
+document.addEventListener("htmx:afterRequest", (event) => {
+  const { successful, xhr } = event.detail;
+  if (successful || [400, 409].includes(xhr.status)) return;
+  showNotice(xhr.status ? "Chưa làm được. Hãy tải lại trang rồi thử lại." : "Mất kết nối. Hãy thử lại.");
+});
+
+// Trên điện thoại hàng menu cuộn ngang: đưa mục đang xem vào tầm mắt
+document.querySelector(".site-nav [aria-current]")?.scrollIntoView({ block: "nearest", inline: "center" });

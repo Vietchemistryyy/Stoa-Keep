@@ -94,11 +94,22 @@ Quy ước template partial:
   `/<module>/partials/<tên>`), chỉ trả mảnh HTML đó và kiểm tra quyền như mọi route khác.
 - Phần tử có `hx-get` vẫn có `href` hoặc nằm trong form thường khi thao tác đó cần chạy được lúc không có
   JavaScript. Đặt `id` cho nút được thay để con trỏ bàn phím không bị mất sau khi thay.
-- `htmx-setup.js` tự gửi token CSRF theo mọi request.
+- `htmx-setup.js` tự gửi token CSRF theo mọi request, và đưa cả trang về `/login` khi hết phiên đăng nhập.
+- Mã lỗi thì HTMX không thay nội dung và trang hiện thông báo chung, trừ 400 (form có ô chưa hợp lệ, trả lại
+  form kèm thông báo) và 409 (hai bản lệch nhau, trả kèm mảnh HTML để chọn).
+- Cả một vùng gồm nhiều form, như danh sách việc cần làm: đặt `hx-boost="true"` cùng `hx-target`, `hx-select`
+  trên vùng đó. Form và đường dẫn bên trong viết như HTML thường, HTMX gửi chúng rồi chỉ thay vùng này, nên
+  không cần route `/partials/`.
 
 Alpine là bản dành cho Content-Security-Policy: khai báo component bằng `Alpine.data(...)` trong một file ở
 `web/static/`, lắng nghe sự kiện `alpine:init`, và nạp file trong `{% block head %}`. HTMX đã tắt
 `allowEval`, nên không dùng `hx-on` hay bộ lọc trong `hx-trigger`.
+
+## Mục trên trang tổng kết cuối ngày
+
+Module muốn góp một mục vào `/review` thì khai báo một `DailyReviewSection` (`core/daily_review.py`), thêm
+route partial của mục đó, rồi đăng ký trong `register_module_hooks()` ở `main.py`. Không sửa trang tổng kết.
+Mỗi mục tự tải bằng HTMX nên lỗi ở mục nào chỉ hiện ở mục đó (ADR-0009).
 
 ## Trang lỗi
 
