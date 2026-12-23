@@ -733,7 +733,7 @@ dialog p:last-child { margin-bottom: 0; }
   .is-tall .stone-colonnade { --column-width: 44px; justify-self: end; height: 190px; padding-top: 26px; }
   .is-tall .stone-colonnade::before { height: 26px; }
   .site-nav { gap: 0; justify-content: space-between; }
-  .site-nav a { padding: 0.4rem 0.6rem; font-size: 0.95rem; }
+  .site-nav a { padding: 0.4rem; font-size: 0.95rem; }
   .month-nav { flex-wrap: nowrap; }
   .month-nav h1 { margin-right: auto; white-space: nowrap; }
   /* Chín cột vừa bề ngang điện thoại nên chỉ còn hình; tên và số tiền có ở "Theo danh mục" */
@@ -746,7 +746,7 @@ dialog p:last-child { margin-bottom: 0; }
   .expense-list .icon-actions a { width: 2.1rem; }
   .has-form .expense-form { grid-template: "amount amount" auto "category category" auto "note date" auto "buttons buttons" auto / minmax(0, 1fr) 9.75rem; }
   .category-niches li { min-height: 13.5rem; padding-inline: 0.5rem; }
-  .pill-actions .pill.is-risky { margin-left: 0; }
+  :is(.pill-actions, .row-actions) .pill.is-risky { margin-left: 0; }
   .category-niches li > .category-icon { width: 4rem; height: 4rem; }
   .month-difference { border-radius: 18px; }
   .notice, .preview-bar { border-radius: 18px; }
