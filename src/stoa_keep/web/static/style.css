@@ -443,6 +443,8 @@ input:checked ~ .choice-name { font-weight: 700; }
 .ledger { display: grid; gap: 1rem; align-content: start; min-width: 0; }
 .ledger-day { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; isolation: isolate; padding: 0.85rem 1.5rem 0.9rem; scroll-margin-top: 1.5rem; }
 .app-page .ledger-day { padding-top: 0.85rem; background: var(--surface); }
+/* Lịch đang mở thì nằm trên ô của ngày kế tiếp */
+.ledger-day:has(.calendar:not([hidden])) { z-index: 1; }
 /* Dải màu sau tên ngày */
 .ledger-day::before { content: ""; grid-area: 1 / 1 / 2 / 3; align-self: stretch; z-index: -1; margin: -0.85rem -1.5rem -0.55rem; border-radius: var(--radius-soft) var(--radius-soft) 0 0; background: linear-gradient(90deg, var(--accent-soft), color-mix(in oklab, var(--accent-soft) 45%, var(--surface))); }
 .ledger-day > h2 { grid-area: 1 / 1; }
