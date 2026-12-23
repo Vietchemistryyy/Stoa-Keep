@@ -1,0 +1,28 @@
+# Sao lưu database production mỗi ngày, để khi hỏng thì mất tối đa 24 giờ dữ liệu (NFR-03)
+name: Backup
+
+on:
+  schedule:
+    # 20:17 UTC là 3:17 sáng giờ Việt Nam. Tránh đúng giờ chẵn vì lúc đó GitHub hay chạy trễ
+    - cron: "17 20 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup-production:
+    # Đặt BACKUP_BUCKET sau khi có nơi lưu (docs/runbook.md); chưa đặt thì bỏ qua thay vì báo đỏ mỗi ngày
+    if: vars.BACKUP_BUCKET != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Sao lưu và tải lên
+        env:
+          DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+          BACKUP_BUCKET: ${{ vars.BACKUP_BUCKET }}
+          BACKUP_ENDPOINT: ${{ vars.BACKUP_ENDPOINT }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_SECRET_ACCESS_KEY }}
+        run: .github/scripts/backup-database.sh daily
