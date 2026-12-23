@@ -56,6 +56,9 @@ Thêm một module:
   thì trả 403. `tests/core/test_web_security.py` đỏ nếu có form nào quên ô này.
 - Content-Security-Policy chỉ cho chạy script và nạp CSS từ file của app: không viết `<script>` có nội
   dung, `<style>` hay `onclick="..."` trong template. Thuộc tính `style="--ten-bien: ..."` thì được.
+- Trang đăng nhập đếm số lần thử mật khẩu theo IP và theo email trong database
+  (`core/login_attempts.py`, ADR-0013). Đổi `STOA_SECRET_KEY` thì các bộ đếm và cookie nhận ra thiết bị quen
+  đều hết tác dụng.
 - Mỗi request chỉ được gửi lên tối đa 10 MB, vượt quá thì trả 413. File người dùng gửi phải được kiểm tra
   theo nội dung và mã hóa lại trước khi lưu, như `core/avatars.py` (ADR-0012).
 - Ngoài `development`: bắt buộc đặt `STOA_ALLOWED_HOSTS`, `STOA_SECRET_KEY` và `STOA_DATABASE_URL`, log ra
