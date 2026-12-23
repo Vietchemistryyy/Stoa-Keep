@@ -91,7 +91,9 @@ Quy ước template partial:
   `/<module>/partials/<tên>`), chỉ trả mảnh HTML đó và kiểm tra quyền như mọi route khác.
 - Phần tử có `hx-get` vẫn có `href` hoặc nằm trong form thường khi thao tác đó cần chạy được lúc không có
   JavaScript. Đặt `id` cho nút được thay để con trỏ bàn phím không bị mất sau khi thay.
-- `htmx-setup.js` tự gửi token CSRF theo mọi request.
+- `htmx-setup.js` tự gửi token CSRF theo mọi request, và đưa cả trang về `/login` khi hết phiên đăng nhập.
+- Mã lỗi thì HTMX không thay nội dung, trừ 409: route trả kèm mảnh HTML để người dùng chọn cách xử lý, như
+  hai bản suy ngẫm lệch nhau.
 
 Alpine là bản dành cho Content-Security-Policy: khai báo component bằng `Alpine.data(...)` trong một file ở
 `web/static/`, lắng nghe sự kiện `alpine:init`, và nạp file trong `{% block head %}`. HTMX đã tắt

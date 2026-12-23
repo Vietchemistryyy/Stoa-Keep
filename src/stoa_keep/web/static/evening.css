@@ -1,0 +1,63 @@
+/* Các trang của buổi tối: suy ngẫm, việc cần làm, tổng kết. Màu và khối chung nằm ở style.css. */
+
+/* Suy ngẫm. Form và dải bảy ngày chung một lưới: tâm trạng ở trên, ba câu hỏi đứng cạnh nhau như ba
+   phiến đá, bên dưới là phần viết tự do và tuần này. */
+.reflection-page, .reflection-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; }
+.reflection-page > .reflection-form { display: contents; }
+.reflection-page .mood-choices { position: relative; margin-top: -4rem; }
+.mood-choices { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 1rem 2.5rem; align-items: center; min-width: 0; margin: 0; border: 0; }
+.mood-choices legend { float: left; padding: 0; font-size: 1.15rem; font-weight: 600; }
+.mood-choices > div { flex: 1 1 26rem; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.5rem; }
+.mood-choices .category-icon { width: 3.2rem; height: 3.2rem; font-size: 1.15rem; }
+.mood-choices .choice-name { font-size: 0.9rem; }
+.category-icon.is-blank { border: 1.5px dashed var(--field-line); background: none; }
+.category-icon.is-written { --category: var(--accent); }
+.question { display: flex; flex-direction: column; gap: 0.75rem; }
+.question-2 { --tint: var(--scene-sun) !important; }
+.question-3 { --tint: color-mix(in oklab, var(--scene-hill-far) 55%, var(--surface)) !important; }
+.question-4 { grid-column: span 2; }
+.question label { font-size: 1.15rem; font-weight: 600; line-height: 1.35; }
+/* Ô viết là trang giấy có dòng kẻ, tự cao theo nội dung */
+textarea { --line-height: 1.9rem; flex: 1; width: 100%; min-height: calc(var(--line-height) * 6 + 1.2rem); padding: 0.6rem 0.9rem; border: 1px solid var(--field-line); border-radius: var(--radius); background: repeating-linear-gradient(transparent 0 calc(var(--line-height) - 1px), color-mix(in oklab, var(--line) 60%, transparent) calc(var(--line-height) - 1px) var(--line-height)) local 0 0.6rem, var(--field, var(--surface)); color: inherit; font: inherit; line-height: var(--line-height); resize: vertical; field-sizing: content; }
+textarea::placeholder { color: var(--muted); opacity: 1; }
+.week-panel { --tint: var(--scene-sun); display: flex; flex-direction: column; }
+.page-body .week-panel h2 { font-family: inherit; font-size: 1.15rem; font-weight: 600; }
+.reflection-week { flex: 1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); align-items: center; margin: 0; padding: 0; list-style: none; }
+.reflection-week li > * { display: grid; gap: 0.35rem; justify-items: center; padding: 0.6rem 0; border-radius: 14px; color: var(--ink); text-decoration: none; }
+.reflection-week a:hover { background: var(--accent-soft); }
+.reflection-week a[aria-current] { background: var(--field); box-shadow: inset 0 0 0 2px var(--accent); }
+.reflection-week .category-icon { width: 2.2rem; height: 2.2rem; font-size: 0.85rem; }
+.week-day-name { font-weight: 600; }
+.week-day-date { color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.is-future { opacity: 0.55; }
+/* Trạng thái lưu luôn ở trong tầm mắt khi viết dài */
+.save-bar { position: sticky; bottom: max(1rem, env(safe-area-inset-bottom)); z-index: 2; grid-column: 1 / -1; justify-self: center; display: flex; gap: 0.75rem 1.5rem; align-items: center; max-width: 100%; padding: 0.55rem 0.6rem 0.55rem 1.5rem; border-radius: 30px; background: var(--surface); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--accent) 32%, var(--surface)), var(--shadow); }
+.save-bar p { margin: 0; }
+.save-bar > button { flex: none; border-radius: 999px; }
+.reflection-page .save-bar { order: 1; }
+[x-cloak] { display: none !important; }
+.save-bar:has(.conflict) { position: static; justify-self: stretch; padding: 1.5rem; border-radius: var(--radius-soft); }
+.save-bar:has(.conflict) > button { display: none; }
+.save-status:has(.conflict) { flex: 1; min-width: 0; }
+.page-body .conflict h2 { font-family: inherit; font-size: 1.15rem; font-weight: 600; }
+.conflict dl { display: grid; gap: 0.9rem; max-height: 22rem; margin: 1rem 0; padding: 1rem 1.25rem; overflow-y: auto; border-radius: var(--radius); background: var(--field); }
+.conflict dt { color: var(--muted); font-size: 0.9rem; }
+.conflict dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+
+@media (max-width: 1080px) {
+  .reflection-page, .reflection-form { grid-template-columns: minmax(0, 1fr); }
+  .question-4 { grid-column: auto; }
+  .question textarea { min-height: calc(var(--line-height) * 4 + 1.2rem); }
+}
+@media (max-width: 860px) {
+  .reflection-page .mood-choices { margin-top: -3rem; }
+  /* Nhiều mục hơn bề ngang điện thoại: hàng menu cuộn ngang */
+  .app-page .site-nav { overflow-x: auto; justify-content: flex-start; scrollbar-width: none; }
+}
+@media (max-width: 620px) {
+  /* Tên ngày cần cả bề ngang, hàng cột nhường chỗ */
+  .page-hero:has(.day-nav) .stone-colonnade { display: none; }
+  .page-hero:has(.day-nav) { grid-template-columns: minmax(0, 1fr); }
+  .save-bar { padding-left: 1.1rem; }
+  .mood-choices > div { flex-basis: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.9rem 0.5rem; }
+}

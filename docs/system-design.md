@@ -256,7 +256,8 @@ Các cột `created_at`, `updated_at` có ở mọi bảng nhưng không vẽ đ
 
 **`reflection_entry`**
 - `UNIQUE (user_id, entry_date)` bảo đảm REF-01 ở tầng database: kể cả hai request lưu cùng lúc
-  cũng không tạo được hai bài cho một ngày. Lưu bằng `INSERT ... ON CONFLICT (user_id, entry_date) DO UPDATE`.
+  cũng không tạo được hai bài cho một ngày. Request đến sau bị
+  ràng buộc này chặn và được xử lý như một lần sửa trùng (mục 5.7).
 - `version` phục vụ REF-05 (mục 5.7).
 - Ba câu hỏi là ba cột riêng chứ không gộp vào một cột JSON: chúng cố định, cần tìm kiếm và thống kê
   độ dài. Nếu sau này người dùng tự định nghĩa câu hỏi, lúc đó mới cân nhắc bảng câu hỏi riêng.
@@ -578,8 +579,8 @@ sequenceDiagram
     participant S as reflection/service.py
     participant D as PostgreSQL
 
-    loop Mỗi lần ngừng gõ 2 giây (hx-trigger="keyup changed delay:2s")
-        B->>R: PUT /reflection/2026-12-16 (nội dung, version=3)
+    loop Mỗi lần ngừng gõ 2 giây (hx-trigger="input delay:2s")
+        B->>R: PUT /reflection/partials/editor?date=2026-12-16 (nội dung, version=3)
         R->>S: save_entry(session, user_id, date, data, version=3)
         S->>D: UPDATE ... WHERE ... AND version = 3
         alt Một dòng được cập nhật
@@ -622,8 +623,8 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 | expenses | `GET /expenses/{id}/edit`, `PUT /expenses/{id}`, `DELETE /expenses/{id}`, `POST /expenses/restore` | Sửa, xóa, hoàn tác xóa |
 | expenses | `GET /expenses/categories`, `POST /expenses/categories`, `PUT /expenses/categories/{id}`, `GET`, `POST /expenses/categories/{id}/delete` | Quản lý danh mục |
 | expenses | `GET /expenses/partials/daily-summary?date=` | Mục trên trang tổng kết |
-| reflection | `GET /reflection/{date}`, `PUT /reflection/{date}` | Xem, lưu bài |
-| reflection | `GET /reflection/partials/editor?date=` | Mục trên trang tổng kết |
+| reflection | `GET /reflection`, `GET /reflection/{date}`, `POST /reflection/{date}` | Xem, lưu bài khi không có JavaScript |
+| reflection | `PUT /reflection/partials/editor?date=` | Tự lưu khi đang gõ |
 | schedule | `GET /schedule/tasks`, `POST /schedule/tasks`, `PUT /schedule/tasks/{id}` | Việc cần làm |
 | schedule | `POST /schedule/tasks/{id}/plan` | Chọn ngày làm (SCH-02, SCH-03) |
 | schedule | `GET /schedule/week?start=`, `POST /schedule/events`, `PUT /schedule/events/{id}` | Lịch và sự kiện |

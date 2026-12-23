@@ -167,3 +167,6 @@ document.addEventListener("form-saved", async (event) => {
 if (matchMedia("(hover: hover) and (min-width: 861px)").matches && !document.querySelector("[aria-invalid]")) {
   document.querySelector(".entry input")?.focus({ preventScroll: true });
 }
+
+// Trên điện thoại hàng menu cuộn ngang: đưa mục đang xem vào tầm mắt
+document.querySelector(".site-nav [aria-current]")?.scrollIntoView({ block: "nearest", inline: "center" });
