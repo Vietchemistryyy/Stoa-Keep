@@ -106,6 +106,24 @@ def save_entry(
     return RedirectResponse(f"/reflection/{day}", status_code=303)
 
 
+@router.get("/partials/editor", response_class=HTMLResponse)
+def entry_editor(
+    request: Request, date: date, user: CurrentUser, session: DatabaseSession
+) -> HTMLResponse:
+    """Form viết của một ngày, là mục suy ngẫm trên trang tổng kết."""
+    _ensure_day_is_available(user, date)
+    entry = service.get_entry(session, user.id, date)
+    return templates.TemplateResponse(
+        request,
+        "reflection/_editor.html",
+        {
+            "content": entry or EntryContent(),
+            "user_id": user.id,
+            **_status_context(user, date, entry),
+        },
+    )
+
+
 @router.put("/partials/editor", response_class=HTMLResponse)
 def autosave_entry(
     request: Request,
@@ -113,8 +131,12 @@ def autosave_entry(
     user: CurrentUser,
     session: DatabaseSession,
     form: Annotated[EntryForm, Form()],
+    shows_week: bool = False,
 ) -> HTMLResponse:
-    """Tự lưu khi đang gõ. Chỉ trả phần trạng thái, không đụng vào các ô đang viết."""
+    """Tự lưu khi đang gõ. Chỉ trả phần trạng thái, không đụng vào các ô đang viết.
+
+    `shows_week`: trang đang mở có dải bảy ngày nên cần kèm bản mới của nó.
+    """
     try:
         entry = _save(session, user, date, form)
     except service.EntryConflictError as error:
@@ -130,6 +152,6 @@ def autosave_entry(
         {
             **_status_context(user, date, entry),
             "today": logical_today_for(user),
-            "week": service.week_of(session, user.id, date),
+            "week": service.week_of(session, user.id, date) if shows_week else None,
         },
     )

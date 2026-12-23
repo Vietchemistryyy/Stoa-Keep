@@ -1,0 +1,53 @@
+{# Mục chọn việc cho ngày mai trên trang tổng kết. Cần biến: today, tomorrow, chosen, candidates, title,
+   error. Thêm việc mới thì máy chủ trả lại chính mục này. #}
+{% from "_field_message.html" import field_message, message_attributes %}
+<div id="plan-tomorrow" class="plan-tomorrow" hx-get="/schedule/partials/plan-tomorrow" hx-trigger="tasks-changed from:body" hx-target="#plan-tomorrow" hx-swap="outerHTML">
+  <div>
+    <h3>Ngày mai sẽ làm</h3>
+    {% if chosen %}
+    <ul class="task-list" id="chosen-task-forms" hx-boost="true" hx-push-url="false" hx-swap="none" data-refreshes-tasks>
+      {% for task in chosen %}
+      <li class="plan-row">
+        <span class="task-title">{{ task.title }}</span>
+        <form method="post" action="/schedule/tasks/{{ task.id }}/plan">
+          <button type="submit" name="planned_for" value="" class="pill" id="plan-{{ task.id }}" aria-label="Bỏ khỏi ngày mai: {{ task.title }}">Để sau</button>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted">Chưa chọn việc nào. Một hai việc là đủ.</p>
+    {% endif %}
+    <form method="post" action="/schedule/partials/plan-tomorrow" hx-post="/schedule/partials/plan-tomorrow" class="plan-form" novalidate>
+      <label for="tomorrow-title" class="visually-hidden">Thêm việc cho ngày mai</label>
+      <input id="tomorrow-title" name="title" value="{{ title }}" maxlength="200" autocomplete="off" placeholder="Thêm một việc cho ngày mai" {{ message_attributes("tomorrow-title", error) }}>
+      <button type="submit" id="add-tomorrow-task">Thêm</button>
+      {{ field_message("tomorrow-title", error) }}
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    </form>
+  </div>
+  <div>
+    <h3>Việc đang chờ</h3>
+    {% if candidates %}
+    <ul class="task-list" id="candidate-task-forms" hx-boost="true" hx-push-url="false" hx-swap="none" data-refreshes-tasks>
+      {% for task in candidates[:6] %}
+      <li class="plan-row">
+        <div><span class="task-title">{{ task.title }}</span>
+          <span class="task-days">
+            {% if task.planned_for == today %}<span>Hôm nay chưa xong</span>{% elif task.planned_for %}<span>Còn dở từ {{ task.planned_for|date }}</span>{% endif %}
+            {% if task.due_on %}<span{% if task.due_on <= tomorrow %} class="is-due"{% endif %}>Hạn {{ task.due_on|date }}</span>{% endif %}
+          </span></div>
+        <form method="post" action="/schedule/tasks/{{ task.id }}/plan">
+          <button type="submit" name="planned_for" value="{{ tomorrow }}" class="pill" id="plan-{{ task.id }}" aria-label="Để mai: {{ task.title }}">Để mai</button>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+    {% if candidates|length > 6 %}<a href="/schedule/tasks" class="pill">Xem thêm {{ candidates|length - 6 }} việc</a>{% endif %}
+    {% else %}
+    <p class="muted">Không còn việc nào đang chờ.</p>
+    {% endif %}
+  </div>
+</div>

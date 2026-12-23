@@ -1,4 +1,5 @@
 from datetime import timedelta
+from html import escape
 
 import pytest
 
@@ -33,14 +34,21 @@ def test_saving_without_javascript_shows_the_text_again(logged_in_client, today)
     assert 'name="version" value="1"' in page
 
 
-def test_autosave_answers_only_with_status_and_week(logged_in_client, today):
+def test_autosave_answers_only_with_status(logged_in_client, today):
     response = autosave(logged_in_client, today, did_well="Đọc sách", mood="", version="0")
     assert response.status_code == 200
     assert "Đã lưu" in response.text
     assert 'name="version" value="1"' in response.text
-    assert 'id="reflection-week" hx-swap-oob="true"' in response.text
+    assert "reflection-week" not in response.text
     assert "<textarea" not in response.text
     assert "<html" not in response.text
+
+
+def test_autosave_also_updates_the_week_on_the_reflection_page(logged_in_client, today):
+    autosave_url = f"/reflection/partials/editor?date={today}&shows_week=true"
+    assert escape(autosave_url) in logged_in_client.get("/reflection").text
+    response = logged_in_client.put(autosave_url, data={"mood": "5"})
+    assert 'id="reflection-week" hx-swap-oob="true"' in response.text
 
 
 def test_conflict_shows_the_other_version_and_overwrites_only_when_asked(logged_in_client, today):

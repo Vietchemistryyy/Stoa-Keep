@@ -1,3 +1,3 @@
-{# Trả lời của mỗi lần tự lưu: trạng thái mới, kèm dải bảy ngày để HTMX thay cùng lúc. #}
+{# Trả lời của mỗi lần tự lưu: trạng thái mới, kèm dải bảy ngày (nếu trang có) để HTMX thay cùng lúc. #}
 {% include "reflection/_save_status.html" %}
-{% with is_update=true %}{% include "reflection/_week.html" %}{% endwith %}
+{% if week %}{% with is_update=true %}{% include "reflection/_week.html" %}{% endwith %}{% endif %}

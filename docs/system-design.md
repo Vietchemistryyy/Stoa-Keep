@@ -526,10 +526,12 @@ kiến trúc cấm module import lẫn nhau và cấm `web` import `modules`.
 @dataclass(frozen=True)
 class DailyReviewSection:
     key: str  # "expenses"
-    title: str  # "Chi tiêu hôm nay"
+    title: str  # "Chi tiêu"
     order: int  # vị trí trên trang
     partial_path: str  # "/expenses/partials/daily-summary"
-    ai_context: Callable[[Session, int, date], str] | None = None  # tóm tắt dạng chữ cho AI
+    scripts: tuple[str, ...] = ()  # file trong web/static/ mà mục cần
+    is_wide: bool = False
+    is_today_only: bool = False  # "Chọn việc cho ngày mai" ẩn khi xem ngày cũ
 
 
 def register_section(section: DailyReviewSection) -> None: ...
@@ -563,8 +565,9 @@ sequenceDiagram
     Note over B: Một mục lỗi thì HTMX chỉ thay mục đó bằng thông báo lỗi (REV-03)
 ```
 
-Khi gợi ý AI (REF-07), module `reflection` gọi `ai_context` của các mục qua `core/daily_review`, ghép
-thành ngữ cảnh ("Hôm nay chi 320.000đ, xong 4/6 việc") mà không biết module nào cung cấp.
+Khi làm gợi ý AI (REF-07), thêm cho mỗi mục một hàm `ai_context` tùy chọn. Module `reflection` gọi các hàm đó
+qua `core/daily_review` rồi ghép thành ngữ cảnh ("Hôm nay chi 320.000đ, xong 4/6 việc") mà không biết module
+nào cung cấp.
 
 > **Kiến thức: đảo ngược phụ thuộc (Dependency Inversion).** Thay vì trang tổng kết phụ thuộc vào ba
 > module cụ thể, cả trang và các module cùng phụ thuộc vào một giao diện trừu tượng nằm ở tầng thấp hơn
@@ -619,18 +622,18 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 | web | `GET /admin`, `POST /admin/signup` | Trang quản trị, bật tắt đăng ký, chỉ admin (CORE-08) |
 | web | `GET`, `POST /admin/accounts/{user_id}/{operation}` | Đặt lại mật khẩu, khóa, mở khóa, xóa tài khoản (CORE-08) |
 | core | `GET /export` | Xuất dữ liệu (CORE-04) |
-| web | `GET /review/{date}` | Trang tổng kết, mặc định ngày logic hôm nay |
+| web | `GET /review`, `GET /review/{date}` | Trang tổng kết, mặc định ngày logic hôm nay |
 | expenses | `GET /expenses`, `POST /expenses` | Danh sách theo tháng, ghi khoản chi |
 | expenses | `GET /expenses/{id}/edit`, `PUT /expenses/{id}`, `DELETE /expenses/{id}`, `POST /expenses/restore` | Sửa, xóa, hoàn tác xóa |
 | expenses | `GET /expenses/categories`, `POST /expenses/categories`, `PUT /expenses/categories/{id}`, `GET`, `POST /expenses/categories/{id}/delete` | Quản lý danh mục |
 | expenses | `GET /expenses/partials/daily-summary?date=` | Mục trên trang tổng kết |
 | reflection | `GET /reflection`, `GET /reflection/{date}`, `POST /reflection/{date}` | Xem, lưu bài khi không có JavaScript |
-| reflection | `PUT /reflection/partials/editor?date=` | Tự lưu khi đang gõ |
+| reflection | `GET`, `PUT /reflection/partials/editor?date=` | Mục trên trang tổng kết; tự lưu khi đang gõ |
 | schedule | `GET /schedule/tasks`, `POST /schedule/tasks`, `POST /schedule/tasks/{id}/edit` | Xem, thêm, sửa việc; `?edit={id}` mở form sửa tại dòng |
 | schedule | `POST /schedule/tasks/{id}/status`, `POST /schedule/tasks/{id}/delete` | Xong, bỏ, làm lại, xóa hẳn |
 | schedule | `POST /schedule/tasks/{id}/plan` | Chọn ngày làm (SCH-02, SCH-03) |
 | schedule | `GET /schedule/week?start=`, `POST /schedule/events`, `PUT /schedule/events/{id}` | Lịch và sự kiện |
-| schedule | `GET /schedule/partials/daily-summary?date=`, `GET /schedule/partials/plan-tomorrow?date=` | Mục trên trang tổng kết |
+| schedule | `GET /schedule/partials/daily-summary?date=`, `GET`, `POST /schedule/partials/plan-tomorrow` | Mục trên trang tổng kết |
 
 Dùng `PUT`, `DELETE` qua HTMX (`hx-put`, `hx-delete`) dù form HTML thuần chỉ có `GET`, `POST`: route
 đúng ngữ nghĩa HTTP, và API dùng lại được nếu sau này có app mobile. Chưa có HTMX (#18) thì sửa và xóa là

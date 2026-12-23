@@ -1,5 +1,6 @@
 // Việc cần làm: HTMX lo việc gửi form và thay danh sách, ở đây chỉ thêm nút "Hoàn tác" sau khi bỏ một
-// việc và giữ các phần đang mở không bị đóng lại khi danh sách được thay.
+// việc, giữ các phần đang mở không bị đóng lại khi danh sách được thay, và báo cho các mục trên trang
+// tổng kết tải lại khi có việc thay đổi.
 let openSections = [];
 
 document.addEventListener("htmx:beforeSwap", () => {
@@ -16,6 +17,7 @@ document.addEventListener("htmx:afterRequest", (event) => {
   if (!successful || requestConfig.verb !== "post") return;
   const notice = document.querySelector("[data-notice]");
   notice.replaceChildren(); // thao tác mới xong thì lời mời hoàn tác của việc trước không còn đúng nữa
+  if (form.closest("[data-refreshes-tasks]")) document.body.dispatchEvent(new CustomEvent("tasks-changed"));
   if (!form.dataset.cancelledMessage) return;
   showNotice(form.dataset.cancelledMessage, () => {
     // Vùng danh sách làm nguồn, để HTMX dùng lại đúng hx-target, hx-select đã khai báo ở đó

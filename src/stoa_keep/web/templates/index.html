@@ -5,7 +5,10 @@
 {% block hero %}
 <p class="hero-date">{{ today|weekday }}, {{ today|date }}</p>
 <h1>Hôm nay của bạn thế nào?</h1>
-<a href="/expenses" class="button button-glow">Ghi khoản chi</a>
+<div class="actions">
+  <a href="/expenses" class="button button-glow">Ghi khoản chi</a>
+  <a href="/review" class="button button-quiet">Tổng kết cuối ngày</a>
+</div>
 {% endblock %}
 {% block page %}
 <section class="modules" aria-label="Các phần của ứng dụng">

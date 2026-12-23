@@ -11,10 +11,20 @@ from typing import Any
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select, update
 
+from stoa_keep.core.daily_review import DailyReviewSection
 from stoa_keep.core.home_cards import HomeCard
-from stoa_keep.core.users import User, logical_today_for
+from stoa_keep.core.users import User, has_day_started, logical_today_for
 from stoa_keep.modules.reflection.models import ReflectionEntry
 from stoa_keep.modules.reflection.schemas import EntryContent
+
+REVIEW_SECTION = DailyReviewSection(
+    key="reflection",
+    title="Suy ngẫm",
+    order=30,
+    partial_path="/reflection/partials/editor",
+    scripts=("reflection-draft.js",),
+    is_wide=True,
+)
 
 
 class ReflectionError(ValueError):
@@ -35,7 +45,7 @@ class EntryConflictError(ReflectionError):
 
 
 def ensure_day_is_available(user: User, day: date, now: datetime | None = None) -> None:
-    if not date(2000, 1, 1) <= day <= logical_today_for(user, now):
+    if not has_day_started(user, day, now):
         raise DayNotAvailableError()
 
 

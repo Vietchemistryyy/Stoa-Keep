@@ -235,3 +235,8 @@ def authenticate(session: Session, email: str, password: str) -> User | None:
 def logical_today_for(user: User, now: datetime | None = None) -> date:
     """ "Hôm nay" của user theo múi giờ và giờ cắt ngày của chính họ."""
     return logical_date(now or utc_now(), user.timezone, user.day_start_hour)
+
+
+def has_day_started(user: User, day: date, now: datetime | None = None) -> bool:
+    """Ngày này là hôm nay hoặc đã qua. Ngày trước năm 2000 chắc chắn là gõ nhầm nên không nhận."""
+    return date(2000, 1, 1) <= day <= logical_today_for(user, now)
