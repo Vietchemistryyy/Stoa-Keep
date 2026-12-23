@@ -9,7 +9,7 @@ from sqlalchemy import MetaData
 from sqlmodel import Session
 
 from stoa_keep.core.config import get_settings
-from stoa_keep.core.db import get_engine
+from stoa_keep.core.db import get_database_slots, get_engine
 
 REPO_ROOT = Path(__file__).parent.parent
 
@@ -33,9 +33,11 @@ def test_settings(database_url, monkeypatch):
     monkeypatch.setenv("STOA_DAY_START_HOUR", "4")
     get_settings.cache_clear()
     get_engine.cache_clear()
+    get_database_slots.cache_clear()
     yield
     get_settings.cache_clear()
     get_engine.cache_clear()
+    get_database_slots.cache_clear()
 
 
 @pytest.fixture

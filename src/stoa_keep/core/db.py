@@ -1,17 +1,23 @@
 """Kết nối database qua SQLModel. Bảng được tạo bằng migration Alembic, không tạo ở đây."""
 
-from collections.abc import Iterator
+import asyncio
+from collections.abc import AsyncIterator, Iterator
 from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any
 
+from fastapi import Depends
 from sqlalchemy import BigInteger, Column, DateTime, Identity, Integer, event, func
 from sqlalchemy.engine import Engine, ExceptionContext
 from sqlmodel import Field, Session, SQLModel, create_engine
 
 from stoa_keep.core.clock import utc_now
 from stoa_keep.core.config import get_settings
+
+# Số request được dùng database cùng lúc, các request sau xếp hàng chờ. Mỗi request giữ tối đa hai
+# kết nối: một của `get_session`, một lúc dựng trang để đọc chủ đề cảnh nền (web/scene.py).
+MAX_DATABASE_REQUESTS = 10
 
 # Khóa chính là bigint ở Postgres (ADR-0007). SQLite chỉ tự tăng với đúng kiểu INTEGER PRIMARY KEY,
 # nên khi chạy test bằng SQLite thì dùng Integer (SQLite vẫn lưu được số 64 bit).
@@ -74,14 +80,33 @@ def get_engine() -> Engine:
         Path(url.removeprefix("sqlite:///")).parent.mkdir(parents=True, exist_ok=True)
     connect_args = {"check_same_thread": False} if url.startswith("sqlite") else {}
     # hide_parameters: lỗi database ghi vào log không kèm giá trị của câu lệnh, ví dụ ghi chú
-    engine = create_engine(url, connect_args=connect_args, pool_pre_ping=True, hide_parameters=True)
+    engine = create_engine(
+        url,
+        connect_args=connect_args,
+        pool_pre_ping=True,
+        hide_parameters=True,
+        # Đủ hai kết nối cho mỗi request, nếu không các request giữ kết nối thứ nhất sẽ chờ nhau mãi
+        pool_size=MAX_DATABASE_REQUESTS,
+        max_overflow=MAX_DATABASE_REQUESTS,
+    )
     event.listen(engine, "handle_error", _drop_row_values_from_error)
     if url.startswith("sqlite"):
         event.listen(engine, "connect", _enable_sqlite_foreign_keys)
     return engine
 
 
-def get_session() -> Iterator[Session]:
+@lru_cache
+def get_database_slots() -> asyncio.Semaphore:
+    return asyncio.Semaphore(MAX_DATABASE_REQUESTS)
+
+
+async def wait_for_database_slot() -> AsyncIterator[None]:
+    """Chờ tới lượt mà không chiếm luồng nào, để request đang chạy luôn còn luồng để làm xong."""
+    async with get_database_slots():
+        yield
+
+
+def get_session(_slot: Annotated[None, Depends(wait_for_database_slot)]) -> Iterator[Session]:
     """Dependency cho FastAPI: mỗi request một session."""
     with Session(get_engine()) as session:
         yield session
