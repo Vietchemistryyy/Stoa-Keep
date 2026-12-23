@@ -62,8 +62,10 @@ uv run pytest tests/core/test_money.py::<tên_test>            # một test
 Bắt buộc chạy trước mỗi commit:
 
 ```bash
-uv run ruff check . && uv run ruff format . && uv run pytest
+uv run ruff check . && uv run ruff format . && uv run mypy && uv run pytest
 ```
+
+CI còn đo độ phủ test (`uv run pytest --cov`) và đỏ khi dưới 80%.
 
 Mặc định test dùng SQLite tạm; CI chạy với PostgreSQL 17. Thay đổi liên quan tới database (migration,
 ràng buộc, truy vấn đặc thù) nên chạy thêm với Postgres qua `STOA_TEST_DATABASE_URL`, xem `README.md`.
@@ -167,7 +169,7 @@ không refactor các hằng số có sẵn nằm ngoài phạm vi task.
 - [ ] Tên có nghĩa, có type hint, không tách hằng số không cần thiết (mục 4)
 - [ ] Đúng luật import; truy vấn dữ liệu người dùng luôn kèm user sở hữu
 - [ ] Lỗi được xử lý cụ thể; không có bí mật hay dữ liệu cá nhân trong code và log
-- [ ] Có test cho thay đổi; ruff và pytest đều pass
+- [ ] Có test cho thay đổi; ruff, mypy và pytest đều pass
 - [ ] Tài liệu, `.env.example` và migration được cập nhật nếu liên quan
 - [ ] Tóm tắt cho người dùng: đã đổi gì, vì sao, còn tồn đọng gì
 

@@ -15,7 +15,7 @@ import secrets
 from datetime import datetime, timedelta
 
 from sqlalchemy import DateTime, Index, LargeBinary, UniqueConstraint, delete
-from sqlmodel import Field, Session, SQLModel, select
+from sqlmodel import Field, Session, SQLModel, col, select
 
 from stoa_keep.core.clock import as_utc, utc_now
 from stoa_keep.core.config import get_settings
@@ -34,7 +34,7 @@ class UserSession(SQLModel, table=True):
         UniqueConstraint("token_hash", name="user_session_token_hash_key"),
     )
 
-    id: int | None = id_field()
+    id: int = id_field()
     user_id: int = user_id_field()
     token_hash: bytes = Field(sa_type=LargeBinary(32), nullable=False)
     created_at: datetime = Field(default_factory=utc_now, sa_type=DateTime(timezone=True))
@@ -74,7 +74,7 @@ def get_user_for_token(session: Session, token: str, now: datetime | None = None
     now = now or utc_now()
     result = session.exec(
         select(UserSession, User)
-        .join(User, User.id == UserSession.user_id)
+        .join(User, col(User.id) == col(UserSession.user_id))
         .where(UserSession.token_hash == hash_token(token))
     ).first()
     if result is None:
@@ -98,13 +98,13 @@ def get_user_for_token(session: Session, token: str, now: datetime | None = None
 
 def delete_session(session: Session, token: str) -> None:
     """Đăng xuất: xóa phiên của token này. Token không tồn tại thì không làm gì."""
-    session.exec(delete(UserSession).where(UserSession.token_hash == hash_token(token)))
+    session.exec(delete(UserSession).where(col(UserSession.token_hash) == hash_token(token)))
     session.commit()
 
 
 def delete_all_sessions(session: Session, user_id: int) -> None:
     """Đăng xuất khỏi mọi thiết bị."""
-    session.exec(delete(UserSession).where(UserSession.user_id == user_id))
+    session.exec(delete(UserSession).where(col(UserSession.user_id) == user_id))
     session.commit()
 
 

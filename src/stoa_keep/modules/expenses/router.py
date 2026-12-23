@@ -11,6 +11,7 @@ from typing import Annotated
 from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from pydantic import ValidationError
+from sqlmodel import Session
 
 from stoa_keep.core.auth import CurrentUser, DatabaseSession
 from stoa_keep.core.clock import as_utc
@@ -19,7 +20,7 @@ from stoa_keep.core.users import User, logical_today_for
 from stoa_keep.core.vietnamese_dates import format_date, parse_date
 from stoa_keep.modules.expenses import service
 from stoa_keep.modules.expenses.colonnade import build_colonnade
-from stoa_keep.modules.expenses.models import ExpenseCategory
+from stoa_keep.modules.expenses.models import Expense, ExpenseCategory
 from stoa_keep.modules.expenses.pace_chart import build_pace_chart
 from stoa_keep.modules.expenses.schemas import NOTE_MAX_LENGTH, CategoryInput
 from stoa_keep.modules.expenses.templating import templates
@@ -31,14 +32,14 @@ CATEGORY_NAME_RULE = "Tên danh mục cần từ 1 đến 50 ký tự."
 
 def _categories_page(
     request: Request,
-    session,
+    session: Session,
     user_id: int,
     error: str | None = None,
     typed_name: str = "",
     chosen_icon: str | None = None,
     edited_id: int | None = None,
     status: int = 200,
-):
+) -> HTMLResponse:
     """`error` hiện dưới ô tên của danh mục `edited_id` đang sửa, hoặc của form thêm mới."""
     return templates.TemplateResponse(
         request,
@@ -66,7 +67,7 @@ def _category_name_error(name: str, error: ValueError) -> str:
 
 
 @router.get("/categories", response_class=HTMLResponse)
-def categories_page(request: Request, user: CurrentUser, session: DatabaseSession):
+def categories_page(request: Request, user: CurrentUser, session: DatabaseSession) -> HTMLResponse:
     return _categories_page(request, session, user.id)
 
 
@@ -77,7 +78,7 @@ def create_category(
     session: DatabaseSession,
     name: Annotated[str, Form()] = "",
     icon: Annotated[str, Form()] = "tag",
-):
+) -> Response:
     try:
         service.create_category(session, user.id, _parse_category_name(name), icon)
     except (ValidationError, service.ExpenseError) as error:
@@ -94,7 +95,7 @@ def edit_category(
     session: DatabaseSession,
     name: Annotated[str, Form()] = "",
     icon: Annotated[str | None, Form()] = None,
-):
+) -> Response:
     try:
         service.update_category(session, user.id, category_id, _parse_category_name(name), icon)
     except service.CategoryNotFoundError as error:
@@ -108,16 +109,22 @@ def edit_category(
 
 
 @router.post("/categories/{category_id}/archive")
-def archive_category(category_id: int, user: CurrentUser, session: DatabaseSession):
+def archive_category(
+    category_id: int, user: CurrentUser, session: DatabaseSession
+) -> RedirectResponse:
     return _set_archived(session, user.id, category_id, archived=True)
 
 
 @router.post("/categories/{category_id}/unarchive")
-def unarchive_category(category_id: int, user: CurrentUser, session: DatabaseSession):
+def unarchive_category(
+    category_id: int, user: CurrentUser, session: DatabaseSession
+) -> RedirectResponse:
     return _set_archived(session, user.id, category_id, archived=False)
 
 
-def _set_archived(session, user_id: int, category_id: int, archived: bool):
+def _set_archived(
+    session: Session, user_id: int, category_id: int, archived: bool
+) -> RedirectResponse:
     try:
         service.set_category_archived(session, user_id, category_id, archived)
     except service.CategoryNotFoundError as error:
@@ -129,7 +136,7 @@ def _set_archived(session, user_id: int, category_id: int, archived: bool):
 
 def _delete_category_page(
     request: Request,
-    session,
+    session: Session,
     user_id: int,
     category_id: int,
     error: str | None = None,
@@ -200,7 +207,8 @@ class ExpenseFormError(ValueError):
 def _draft_from_form(currency: str, form: dict[str, str]) -> service.ExpenseDraft:
     """Đổi chữ trong form thành `ExpenseDraft`; gom lỗi của mọi ô để báo cùng lúc."""
     errors = {}
-    money = day = None
+    money: Money | None = None
+    day: date | None = None
     try:
         money = Money.parse(form["amount"], currency)
     except MoneyError:
@@ -217,7 +225,7 @@ def _draft_from_form(currency: str, form: dict[str, str]) -> service.ExpenseDraf
         day = parse_date(form["spent_on"]) if form["spent_on"] else None
     except ValueError:
         errors["spent_on"] = "Ngày chưa đúng. Viết theo kiểu 22/12/2026."
-    if errors:
+    if errors or money is None:
         raise ExpenseFormError(errors)
     return service.ExpenseDraft(
         category_id=int(form["category_id"]), amount=money, note=form["note"], spent_on=day
@@ -229,7 +237,7 @@ def _expense_form_errors(error: ExpenseFormError | service.ExpenseError) -> dict
     return error.errors if isinstance(error, ExpenseFormError) else {"category": f"{error}."}
 
 
-def _categories_by_id(session, user_id: int) -> dict[int, ExpenseCategory]:
+def _categories_by_id(session: Session, user_id: int) -> dict[int, ExpenseCategory]:
     categories = service.list_categories(session, user_id, include_archived=True)
     return {category.id: category for category in categories}
 
@@ -247,13 +255,13 @@ def _parse_month(month: str | None, today: date) -> date:
 
 def _expenses_page(
     request: Request,
-    session,
+    session: Session,
     user: User,
     month: date | None = None,
-    form: dict | None = None,
+    form: dict[str, str] | None = None,
     errors: dict[str, str] | None = None,
     status: int = 200,
-):
+) -> HTMLResponse:
     today = logical_today_for(user)
     month = month or today.replace(day=1)
     summary = service.month_summary(session, user.id, month.year, month.month)
@@ -295,13 +303,15 @@ def _expenses_page(
 @router.get("", response_class=HTMLResponse)
 def expenses_page(
     request: Request, user: CurrentUser, session: DatabaseSession, month: str | None = None
-):
+) -> HTMLResponse:
     """Form ghi nhanh và danh sách khoản chi của một tháng, nhóm theo ngày, có tổng."""
     return _expenses_page(request, session, user, _parse_month(month, logical_today_for(user)))
 
 
 @router.get("/day/{day}", response_class=HTMLResponse)
-def expenses_day_page(request: Request, day: date, user: CurrentUser, session: DatabaseSession):
+def expenses_day_page(
+    request: Request, day: date, user: CurrentUser, session: DatabaseSession
+) -> HTMLResponse:
     return templates.TemplateResponse(
         request,
         "expenses/day.html",
@@ -324,7 +334,7 @@ def create_expense(
     category_id: Annotated[str, Form()] = "",
     note: Annotated[str, Form()] = "",
     spent_on: Annotated[str, Form()] = "",
-):
+) -> Response:
     form = {"amount": amount, "category_id": category_id, "note": note, "spent_on": spent_on}
     try:
         draft = _draft_from_form(user.default_currency, form)
@@ -346,7 +356,7 @@ def restore_expense(
     spent_on: Annotated[str, Form()],
     created_at: Annotated[datetime, Form()],
     note: Annotated[str, Form()] = "",
-):
+) -> RedirectResponse:
     """Hoàn tác việc xóa: trang gửi lại đúng những gì khoản chi vừa xóa đang có."""
     form = {"amount": amount, "category_id": category_id, "note": note, "spent_on": spent_on}
     try:
@@ -357,14 +367,22 @@ def restore_expense(
     return RedirectResponse("/expenses", status_code=303)
 
 
-def _get_expense_or_404(session, user_id: int, expense_id: int):
+def _get_expense_or_404(session: Session, user_id: int, expense_id: int) -> Expense:
     try:
         return service.get_expense(session, user_id, expense_id)
     except service.ExpenseNotFoundError as error:
         raise HTTPException(status_code=404) from error
 
 
-def _edit_page(request, session, user, expense, form=None, errors=None, status=200):
+def _edit_page(
+    request: Request,
+    session: Session,
+    user: User,
+    expense: Expense,
+    form: dict[str, str] | None = None,
+    errors: dict[str, str] | None = None,
+    status: int = 200,
+) -> HTMLResponse:
     money = service.expense_money(expense)
     categories = [
         category
@@ -395,7 +413,7 @@ def _edit_page(request, session, user, expense, form=None, errors=None, status=2
 @router.get("/{expense_id}/edit", response_class=HTMLResponse)
 def edit_expense_page(
     request: Request, expense_id: int, user: CurrentUser, session: DatabaseSession
-):
+) -> HTMLResponse:
     expense = _get_expense_or_404(session, user.id, expense_id)
     return _edit_page(request, session, user, expense)
 
@@ -410,7 +428,7 @@ def update_expense(
     category_id: Annotated[str, Form()] = "",
     note: Annotated[str, Form()] = "",
     spent_on: Annotated[str, Form()] = "",
-):
+) -> Response:
     expense = _get_expense_or_404(session, user.id, expense_id)
     form = {"amount": amount, "category_id": category_id, "note": note, "spent_on": spent_on}
     if not spent_on:
@@ -429,7 +447,7 @@ def update_expense(
 @router.get("/{expense_id}/delete", response_class=HTMLResponse)
 def delete_expense_page(
     request: Request, expense_id: int, user: CurrentUser, session: DatabaseSession
-):
+) -> HTMLResponse:
     """Trang hỏi lại trước khi xóa, dùng khi trình duyệt không chạy JavaScript (EXP-02)."""
     expense = _get_expense_or_404(session, user.id, expense_id)
     return templates.TemplateResponse(
@@ -444,7 +462,9 @@ def delete_expense_page(
 
 
 @router.post("/{expense_id}/delete")
-def delete_expense(expense_id: int, user: CurrentUser, session: DatabaseSession):
+def delete_expense(
+    expense_id: int, user: CurrentUser, session: DatabaseSession
+) -> RedirectResponse:
     try:
         service.delete_expense(session, user.id, expense_id)
     except service.ExpenseNotFoundError as error:

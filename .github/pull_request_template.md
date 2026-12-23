@@ -14,6 +14,6 @@
 
 - [ ] Tên nhánh và commit theo quy ước trong `docs/process.md`
 - [ ] Có test cho thay đổi
-- [ ] `uv run ruff check . && uv run ruff format --check . && uv run pytest` chạy xanh
+- [ ] `uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest` chạy xanh
 - [ ] Migration (nếu có) viết được chiều `downgrade`
 - [ ] Tài liệu cập nhật nếu đổi cách chạy hoặc cấu hình

@@ -10,8 +10,8 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from enum import StrEnum
 
-from sqlalchemy import CheckConstraint, DateTime, Index, func, or_
-from sqlmodel import Field, Session, SQLModel, select
+from sqlalchemy import CheckConstraint, ColumnElement, DateTime, Index, func, or_
+from sqlmodel import Field, Session, SQLModel, col, select
 
 from stoa_keep.core.clock import utc_now
 from stoa_keep.core.db import id_field
@@ -50,7 +50,7 @@ class AdminAction(SQLModel, table=True):
         Index("admin_action_created_at_idx", "created_at"),
     )
 
-    id: int | None = id_field()
+    id: int = id_field()
     created_at: datetime = Field(sa_type=DateTime(timezone=True), nullable=False)
     admin_email: str = Field(max_length=EMAIL_MAX_LENGTH, nullable=False)
     action: str = Field(max_length=30, nullable=False)
@@ -85,8 +85,8 @@ def _load_target(session: Session, admin: User, target_id: int) -> User:
         user.id: user
         for user in session.exec(
             select(User)
-            .where(or_(User.id == target_id, User.is_admin))
-            .order_by(User.id)
+            .where(or_(col(User.id) == target_id, col(User.is_admin)))
+            .order_by(col(User.id))
             .with_for_update()
             .execution_options(populate_existing=True)
         )
@@ -246,7 +246,7 @@ def list_recent_actions(session: Session, limit: int = 20) -> list[AdminAction]:
     return list(
         session.exec(
             select(AdminAction)
-            .order_by(AdminAction.created_at.desc(), AdminAction.id.desc())
+            .order_by(col(AdminAction.created_at).desc(), col(AdminAction.id).desc())
             .limit(limit)
         ).all()
     )
@@ -256,12 +256,12 @@ def get_account_statistics(session: Session, now: datetime | None = None) -> Acc
     """Chỉ đếm tài khoản, không đọc dữ liệu riêng của ai."""
     now = now or utc_now()
 
-    def count(*conditions) -> int:
+    def count(*conditions: ColumnElement[bool]) -> int:
         return session.exec(select(func.count()).select_from(User).where(*conditions)).one()
 
     return AccountStatistics(
         total=count(),
-        created_last_30_days=count(User.created_at >= now - timedelta(days=30)),
-        active_last_7_days=count(User.last_active_at >= now - timedelta(days=7)),
-        locked=count(User.locked_at.is_not(None)),
+        created_last_30_days=count(col(User.created_at) >= now - timedelta(days=30)),
+        active_last_7_days=count(col(User.last_active_at) >= now - timedelta(days=7)),
+        locked=count(col(User.locked_at).is_not(None)),
     )

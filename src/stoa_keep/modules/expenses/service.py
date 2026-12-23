@@ -9,7 +9,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 
-from sqlmodel import Session, func, select, update
+from sqlmodel import Session, col, func, select, update
 
 from stoa_keep.core.clock import utc_now
 from stoa_keep.core.home_cards import HomeCard
@@ -100,7 +100,9 @@ def list_categories(
     if not include_archived:
         query = query.where(ExpenseCategory.is_archived == False)  # noqa: E712 (cú pháp SQLAlchemy)
     query = query.order_by(
-        ExpenseCategory.is_fallback, ExpenseCategory.sort_order, ExpenseCategory.id
+        col(ExpenseCategory.is_fallback),
+        col(ExpenseCategory.sort_order),
+        col(ExpenseCategory.id),
     )
     return list(session.exec(query).all())
 
@@ -199,7 +201,7 @@ def count_expenses_by_category(session: Session, user_id: int) -> dict[int, int]
     query = (
         select(Expense.category_id, func.count())
         .where(Expense.user_id == user_id)
-        .group_by(Expense.category_id)
+        .group_by(col(Expense.category_id))
     )
     return dict(session.exec(query).all())
 
@@ -227,7 +229,7 @@ def delete_category(
             raise ReplacementRequiredError()
         session.exec(
             update(Expense)
-            .where(Expense.user_id == user_id, Expense.category_id == category_id)
+            .where(col(Expense.user_id) == user_id, col(Expense.category_id) == category_id)
             .values(category_id=replacement_id)
         )
     session.delete(category)
@@ -353,7 +355,7 @@ def list_recent_expenses(session: Session, user_id: int, limit: int = 20) -> lis
     query = (
         select(Expense)
         .where(Expense.user_id == user_id)
-        .order_by(Expense.spent_on.desc(), Expense.id.desc())
+        .order_by(col(Expense.spent_on).desc(), col(Expense.id).desc())
         .limit(limit)
     )
     return list(session.exec(query).all())
@@ -407,7 +409,7 @@ def list_expenses_between(
             Expense.spent_on >= start,
             Expense.spent_on < end_exclusive,
         )
-        .order_by(Expense.spent_on.desc(), Expense.id.desc())
+        .order_by(col(Expense.spent_on).desc(), col(Expense.id).desc())
     )
     return list(session.exec(query).all())
 

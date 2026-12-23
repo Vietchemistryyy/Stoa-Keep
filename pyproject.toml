@@ -28,8 +28,10 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     "httpx2>=2.18.1",
+    "mypy>=2.5.0",
     "pre-commit>=4.7.0",
     "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
     "ruff>=0.17.7",
 ]
 
@@ -44,6 +46,20 @@ select = ["E", "F", "I", "B", "UP", "S", "DTZ"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106"]  # cho phép assert và mật khẩu mẫu trong test
+
+[tool.mypy]
+files = ["src"]
+strict = true
+plugins = ["pydantic.mypy"]
+
+[tool.coverage.run]
+source = ["stoa_keep"]
+branch = true
+
+[tool.coverage.report]
+# CI đỏ khi độ phủ test xuống dưới mức này (#20)
+fail_under = 80
+skip_covered = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

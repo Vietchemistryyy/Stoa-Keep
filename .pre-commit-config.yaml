@@ -35,3 +35,14 @@ repos:
       - id: ruff-check
         args: [--fix]
       - id: ruff-format
+
+  # Kiểm tra kiểu cả src/ chứ không riêng file vừa sửa: đổi một hàm có thể làm sai nơi gọi nó.
+  # Chạy bằng uv để mypy thấy đúng các thư viện trong uv.lock.
+  - repo: local
+    hooks:
+      - id: mypy
+        name: mypy
+        entry: uv run mypy
+        language: system
+        pass_filenames: false
+        files: ^(src/.*\.py|pyproject\.toml|uv\.lock)$

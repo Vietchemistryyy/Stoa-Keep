@@ -69,8 +69,11 @@ class SceneSchedule:
         """Thời gian của dịp có ngày chính trong `year`, kể cả khi chủ đề đang tắt."""
         main_day = theme.find_day(year)
         setting = self.settings.get(theme.key)
-        before = theme.days_before if setting is None else setting.days_before
-        after = theme.days_after if setting is None else setting.days_after
+        before, after = theme.days_before, theme.days_after
+        if setting is not None and setting.days_before is not None:
+            before = setting.days_before
+        if setting is not None and setting.days_after is not None:
+            after = setting.days_after
         return ThemePeriod(
             theme, main_day, main_day - timedelta(days=before), main_day + timedelta(days=after)
         )

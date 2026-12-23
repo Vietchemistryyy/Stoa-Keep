@@ -49,7 +49,7 @@ class TimestampedModel(SQLModel):
     )
 
 
-def _enable_sqlite_foreign_keys(dbapi_connection, _connection_record) -> None:
+def _enable_sqlite_foreign_keys(dbapi_connection: Any, _connection_record: Any) -> None:
     # SQLite mặc định KHÔNG kiểm tra khóa ngoại; bật lên để test giống Postgres (cascade, restrict)
     cursor = dbapi_connection.cursor()
     cursor.execute("PRAGMA foreign_keys=ON")
