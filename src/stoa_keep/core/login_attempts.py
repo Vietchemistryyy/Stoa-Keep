@@ -1,4 +1,4 @@
-"""Giới hạn số lần thử mật khẩu ở trang đăng nhập (CORE-12, ADR-0013).
+"""Giới hạn số lần thử mật khẩu ở trang đăng nhập (CORE-12, ADR-0014).
 
 Mỗi lần thử được đếm theo IP và theo email. Phần theo email tách làm hai bộ đếm: một cho thiết bị
 lạ, một cho thiết bị từng đăng nhập đúng tài khoản đó. Nhờ vậy người lạ gõ sai liên tục chỉ chặn

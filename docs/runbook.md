@@ -1,8 +1,11 @@
 # Runbook: dựng và vận hành server
 
-Làm theo từng bước để dựng ba môi trường từ đầu, hoặc dựng lại khi mất. Lý do chọn Render và Neon ở
-[ADR-0003](adr/0003-free-hosting-first-month.md), cách các bản đi qua từng môi trường ở
-[ADR-0002](adr/0002-environments-and-deployment.md).
+Làm theo từng bước để dựng server từ đầu, hoặc dựng lại khi mất. Lý do chọn Render và Neon ở
+[ADR-0003](adr/0003-free-hosting-first-month.md), cách bản mới lên server ở
+[ADR-0013](adr/0013-staging-auto-deploy.md).
+
+Hiện chỉ có một môi trường là `staging`, chạy ở <https://stoa-keep-trial.onrender.com>. `production` chưa
+dựng và không workflow nào deploy lên đó; cách làm sẽ bàn riêng.
 
 Repo này public. Chuỗi kết nối database, khóa và deploy hook chỉ dán vào Render, GitHub Secrets hoặc trình
 quản lý mật khẩu; không dán vào issue, PR, file trong repo hay khung chat.
@@ -12,40 +15,39 @@ quản lý mật khẩu; không dán vào issue, PR, file trong repo hay khung c
 ### 1. Database trên Neon
 
 1. Đăng ký ở [neon.com](https://neon.com) bằng tài khoản GitHub, chọn gói Free, không cần thẻ.
-2. Tạo ba project `stoa-keep-develop`, `stoa-keep-staging`, `stoa-keep-production`. Mỗi project chọn
-   **Postgres 17** và vùng **Singapore**.
-3. Ở mỗi project bấm **Connect**, **tắt Connection pooling**, rồi chép chuỗi `postgresql://...`. App chỉ có
+2. Tạo project `stoa-keep-staging`, chọn **Postgres 17** và vùng **Singapore**.
+3. Bấm **Connect**, **tắt Connection pooling**, rồi chép chuỗi `postgresql://...`. App chỉ có
    một process nên không cần pooling, còn `pg_dump` thì không chạy được qua pooling.
 
 ### 2. App trên Render
 
-Cần có sẵn image mang tag `develop`, `staging`, `production` trong
+Cần có sẵn image mang tag `staging` trong
 [kho image](https://github.com/vietchemistryyy/stoa-keep/pkgs/container/stoa-keep), và kho đó phải là public.
 
 1. Đăng ký ở [render.com](https://render.com), không cần thẻ.
-2. Mở [trang tạo ba service từ `render.yaml`](https://render.com/deploy?repo=https://github.com/vietchemistryyy/stoa-keep).
-   Render hỏi `STOA_DATABASE_URL` của từng service: dán nguyên chuỗi của project Neon cùng tên. Mọi biến
-   khác đã có sẵn trong file.
-3. Đợi ba service báo **Live**, rồi mở `https://stoa-keep-develop.onrender.com/health`.
+2. Mở [trang tạo service từ `render.yaml`](https://render.com/deploy?repo=https://github.com/vietchemistryyy/stoa-keep).
+   Render hỏi `STOA_DATABASE_URL`: dán nguyên chuỗi kết nối của Neon. Mọi biến khác đã có sẵn trong file.
+3. Đợi service báo **Live**, rồi mở `https://stoa-keep-trial.onrender.com/health`.
 
 Nếu tên đã có người dùng, Render thêm đuôi vào địa chỉ và app trả lỗi 400. Khi đó sửa `STOA_ALLOWED_HOSTS`
 trong `render.yaml` theo địa chỉ thật.
 
 ### 3. Nối GitHub với Render
 
-1. Trong repo, mở [Settings > Environments](https://github.com/vietchemistryyy/stoa-keep/settings/environments),
-   tạo ba environment `develop`, `staging`, `production`.
-2. Ở mỗi environment thêm secret `RENDER_DEPLOY_HOOK_URL`. Giá trị lấy ở Render: service cùng tên >
-   **Settings** > **Deploy Hook**. Ai có địa chỉ này thì deploy được, nên coi nó như mật khẩu.
-3. Ở `staging` và `production` bật **Required reviewers** và chọn chính mình. Bỏ trống
-   **Prevent self-review**, nếu không thì không ai approve được.
-4. Mở [Settings > Actions > General](https://github.com/vietchemistryyy/stoa-keep/settings/actions), bật
-   **Allow GitHub Actions to create and approve pull requests** để release-please mở được PR phát hành.
-5. Mở [Settings > Variables](https://github.com/vietchemistryyy/stoa-keep/settings/variables/actions), thêm biến
-   `DEPLOY_ENABLED` có giá trị `true`. Chưa có biến này thì mọi bước deploy và phát hành
-   bị bỏ qua, nên làm bước này sau cùng.
+1. Trên Render, mở service `stoa-keep-trial` > **Settings**. **Image URL** phải là
+   `ghcr.io/vietchemistryyy/stoa-keep:staging`. Nếu đang là một tag `sha-...` thì đổi lại, nếu không thì mỗi lần
+   sửa biến môi trường app quay về bản cũ đó.
+2. Cũng ở trang đó, chép địa chỉ **Deploy Hook**. Ai có địa chỉ này thì deploy được, nên coi nó như mật khẩu.
+3. Trong repo, mở [Settings > Environments](https://github.com/vietchemistryyy/stoa-keep/settings/environments),
+   tạo environment `staging`, để trống **Required reviewers**, rồi thêm vào đó **Environment secret** tên
+   `RENDER_DEPLOY_HOOK_URL` với địa chỉ vừa chép.
+4. Mở [Settings > Variables](https://github.com/vietchemistryyy/stoa-keep/settings/variables/actions), thêm
+   **Repository variable** tên `STAGING_URL`, giá trị `https://stoa-keep-trial.onrender.com`. Chưa có biến này
+   thì bước deploy bị bỏ qua, nên làm sau cùng. Muốn tạm dừng tự deploy thì xóa biến này.
 
 ### 4. Nơi lưu bản sao lưu
+
+Chỉ làm khi có `production`; database `staging` không được sao lưu.
 
 Dùng Backblaze B2: 10 GB miễn phí. Nơi khác tương thích S3 cũng được, chỉ đổi các giá trị ở bước 3.
 
@@ -93,32 +95,21 @@ dải trong `render.yaml` dựa trên cách các app khác quan sát được, n
 
 ## Đưa bản mới lên
 
-| Muốn | Làm | Kết quả |
-|---|---|---|
-| Lên `develop` | Merge PR vào `main` | Tự chạy khi CI xanh |
-| Lên `staging` | Gắn tag rc (lệnh bên dưới) | Chờ bạn approve ở tab Actions |
-| Lên `production` | Merge PR phát hành do release-please mở | Chờ bạn approve, rồi chạy đúng image của bản rc mới nhất |
-| Vá gấp `production` | PR `fix/...` như thường, rồi merge PR phát hành | Bản `vX.Y.1` không cần rc |
-
-Số phiên bản tiếp theo nằm ở tiêu đề PR phát hành. Ví dụ PR ghi `0.2.0` thì:
-
-```bash
-git fetch origin && git tag v0.2.0-rc.1 origin/main && git push origin v0.2.0-rc.1
-```
-
-Merge thêm code sau khi gắn rc thì gắn rc mới (`-rc.2`) và thử lại trên `staging` trước khi merge PR phát hành. Nếu
-lỡ merge trước, bước deploy `production` dừng và báo có code chưa thử: gắn rc mới, rồi bấm **Re-run failed jobs**.
+Merge PR vào `main`. Khi CI trên `main` xanh, job `deploy-staging` tự đưa đúng bản đó lên `staging`. Không có bước
+nào khác, và không có gì lên `production`.
 
 Workflow chỉ xanh khi `/health` trả đúng commit vừa deploy. Nếu đỏ thì GitHub gửi email, Render vẫn giữ bản cũ đang
 chạy; lý do nằm ở **Logs** của service trên Render.
 
+Merge liên tiếp vài PR thì các lần deploy chạy lần lượt. Hai PR merge sát nhau có thể xong ngược thứ tự: nếu
+`revision` ở `/health` không phải commit mới nhất của `main` thì chạy workflow Rollback với commit đó.
+
 ## Quay lại bản cũ
 
 1. Mở [workflow Rollback](https://github.com/vietchemistryyy/stoa-keep/actions/workflows/rollback.yml), bấm
-   **Run workflow**, chọn môi trường và nhập bản muốn quay lại, ví dụ `v0.2.0`. Các bản đã chạy ổn có tag trong
-   [kho image](https://github.com/vietchemistryyy/stoa-keep/pkgs/container/stoa-keep); với `develop` thì nhập
-   `sha-<commit>`.
-2. Approve nếu là `staging` hoặc `production`.
+   **Run workflow** và nhập `sha-<commit>` của bản muốn quay lại, đủ 40 ký tự. Các bản có trong
+   [kho image](https://github.com/vietchemistryyy/stoa-keep/pkgs/container/stoa-keep).
+2. Lần merge kế tiếp lại đưa bản mới nhất lên, nên sửa lỗi hoặc revert trên `main` trước khi merge tiếp.
 
 Rollback chỉ đổi code, không đụng dữ liệu. Image cũ gặp database mới hơn thì bỏ qua bước migration và chạy tiếp, vì
 migration viết theo kiểu expand/contract. Nếu chính migration gây lỗi thì lùi nó từ máy mình, bằng code của bản
@@ -135,9 +126,8 @@ Làm rollback code trước rồi mới lùi migration: bản mới mà khởi �
 
 ## Sao lưu và khôi phục
 
-Database `production` được sao lưu lúc khoảng 3 giờ sáng mỗi ngày (thư mục `daily/`) và ngay trước mỗi lần deploy
-`production` (thư mục `before-deploy/`). Sao lưu lỗi thì không deploy. Bản cũ không tự xóa; nếu gần đầy 10 GB thì
-đặt Lifecycle cho bucket.
+Khi đã làm mục 4 ở trên, database `production` được sao lưu lúc khoảng 3 giờ sáng mỗi ngày (thư mục `daily/`). Bản cũ
+không tự xóa; nếu gần đầy 10 GB thì đặt Lifecycle cho bucket. `staging` chỉ có lịch sử 6 giờ của Neon Free.
 
 GitHub tự tắt workflow chạy theo lịch khi repo public không có hoạt động nào trong 60 ngày, nên nếu nghỉ lâu thì
 kiểm tra tab Actions.
@@ -164,7 +154,7 @@ unset RESTORE_URL
 ## Giới hạn của gói miễn phí
 
 - App ngủ sau 15 phút không ai dùng; lần mở sau đó mất khoảng 1 phút.
-- Ba service dùng chung 750 giờ chạy mỗi tháng. Hết giờ thì cả ba dừng tới đầu tháng sau.
+- Các service trong cùng workspace dùng chung 750 giờ chạy mỗi tháng. Hết giờ thì tất cả dừng tới đầu tháng sau.
 - Neon cho mỗi project 1 GB dữ liệu, 5 GB truyền ra và 100 CU-giờ mỗi tháng, tức khoảng 400 giờ chạy ở mức nhỏ
   nhất (0,25 CU). Database tự ngủ sau 5 phút. Hết giờ hoặc hết lượng truyền ra thì database dừng tới tháng sau;
   đầy 1 GB thì không ghi thêm được. Cả ba trường hợp đều không mất dữ liệu.

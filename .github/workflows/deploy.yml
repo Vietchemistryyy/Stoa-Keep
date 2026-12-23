@@ -7,8 +7,12 @@ on:
       environment:
         required: true
         type: string
+      url:
+        description: Địa chỉ của app, ví dụ https://stoa-keep-trial.onrender.com
+        required: true
+        type: string
       version:
-        description: sha-<commit>, vX.Y.Z-rc.N hoặc vX.Y.Z
+        description: Tag của image, dạng sha-<commit đầy đủ>
         required: true
         type: string
 
@@ -16,10 +20,9 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # staging và production chờ chủ dự án approve ở đây (Settings > Environments)
     environment:
       name: ${{ inputs.environment }}
-      url: https://stoa-keep-${{ inputs.environment }}.onrender.com
+      url: ${{ inputs.url }}
     # Hai lần deploy cùng môi trường thì chạy lần lượt
     concurrency:
       group: deploy-${{ inputs.environment }}
@@ -31,31 +34,25 @@ jobs:
       IMAGE: ghcr.io/vietchemistryyy/stoa-keep
       VERSION: ${{ inputs.version }}
       ENVIRONMENT: ${{ inputs.environment }}
-      APP_URL: https://stoa-keep-${{ inputs.environment }}.onrender.com
+      APP_URL: ${{ inputs.url }}
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
       - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Tìm image của phiên bản cần deploy
+      - name: Kiểm tra image cần deploy
         run: |
-          commit=$(.github/scripts/find-image.sh "$VERSION")
-          echo "COMMIT=$commit" >> "$GITHUB_ENV"
-          echo "Deploy $VERSION lên $ENVIRONMENT, image \`sha-$commit\`" >> "$GITHUB_STEP_SUMMARY"
-      # Image mới tự chạy migration khi khởi động, nên phải sao lưu trước. Sao lưu lỗi thì không deploy
-      - name: Sao lưu database production
-        if: inputs.environment == 'production'
-        env:
-          DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
-          BACKUP_BUCKET: ${{ vars.BACKUP_BUCKET }}
-          BACKUP_ENDPOINT: ${{ vars.BACKUP_ENDPOINT }}
-          AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_SECRET_ACCESS_KEY }}
-        run: .github/scripts/backup-database.sh before-deploy
+          if [[ ! $VERSION =~ ^sha-[0-9a-f]{40}$ ]]; then
+            echo "::error::Phiên bản phải có dạng sha-<commit đủ 40 ký tự>, nhận được: $VERSION"
+            exit 1
+          fi
+          if ! docker buildx imagetools inspect "$IMAGE:$VERSION" >/dev/null; then
+            echo "::error::Không có image $IMAGE:$VERSION."
+            exit 1
+          fi
+          echo "Deploy \`$VERSION\` lên $ENVIRONMENT" >> "$GITHUB_STEP_SUMMARY"
       - name: Báo Render chạy image đó
         env:
           DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
@@ -65,13 +62,9 @@ jobs:
             exit 1
           fi
           curl --fail --silent --show-error --output /dev/null \
-            --get --data-urlencode "imgURL=$IMAGE:sha-$COMMIT" "$DEPLOY_HOOK_URL"
+            --get --data-urlencode "imgURL=$IMAGE:$VERSION" "$DEPLOY_HOOK_URL"
       - name: Đợi /health trả lời bằng bản mới
-        run: .github/scripts/wait-for-revision.sh "$APP_URL" "$COMMIT"
-      # Chỉ gắn khi đã chạy ổn: tag môi trường là bản Render dùng khi tự khởi động lại service, tag
-      # phiên bản là bản workflow Rollback dùng lại được
+        run: .github/scripts/wait-for-revision.sh "${APP_URL%/}" "${VERSION#sha-}"
+      # Chỉ gắn khi đã chạy ổn: đây là tag Render dùng khi tự khởi động lại service
       - name: Ghi nhận bản đang chạy
-        run: |
-          tags=(--tag "$IMAGE:$ENVIRONMENT")
-          if [[ $VERSION == v* ]]; then tags+=(--tag "$IMAGE:$VERSION"); fi
-          docker buildx imagetools create "${tags[@]}" "$IMAGE:sha-$COMMIT"
+        run: docker buildx imagetools create --tag "$IMAGE:$ENVIRONMENT" "$IMAGE:$VERSION"

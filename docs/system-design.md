@@ -183,7 +183,7 @@ erDiagram
         timestamptz last_seen_at
     }
     login_attempt_counter {
-        bytea key_hash PK "HMAC của IP hoặc email, không lưu giá trị gốc (ADR-0013)"
+        bytea key_hash PK "HMAC của IP hoặc email, không lưu giá trị gốc (ADR-0014)"
         int attempt_count
         timestamptz window_started_at "quá 15 phút thì đếm lại từ đầu"
     }

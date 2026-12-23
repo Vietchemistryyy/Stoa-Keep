@@ -1,4 +1,4 @@
-# ADR-0013: Giới hạn đăng nhập theo IP và theo tài khoản, nhận ra thiết bị quen
+# ADR-0014: Giới hạn đăng nhập theo IP và theo tài khoản, nhận ra thiết bị quen
 
 - Trạng thái: Đề xuất
 - Ngày: 2026-12-23

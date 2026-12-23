@@ -16,4 +16,4 @@ labels: bug
 
 ## Môi trường
 
-<!-- development / develop / staging / production, version hoặc commit. -->
+<!-- development / staging / production, version hoặc commit. -->

@@ -118,11 +118,11 @@ Stoa-Keep/
 ├── docker/entrypoint.sh    # Chạy migration rồi khởi động app trong container
 ├── Dockerfile              # Đóng gói app thành image, chạy bằng user thường
 ├── compose.yaml            # Chạy app + PostgreSQL trên máy local
-├── render.yaml             # Ba môi trường trên Render, cách dựng ở docs/runbook.md
+├── render.yaml             # Môi trường staging trên Render, cách dựng ở docs/runbook.md
 ├── alembic.ini             # Cấu hình Alembic (URL database lấy từ .env)
 ├── docs/                   # Requirements, system design, kiến trúc, ADR, quy trình làm việc
 ├── .github/
-│   ├── workflows/          # ci.yml kiểm tra mỗi push/PR và deploy develop; các file khác lên staging, rollback
+│   ├── workflows/          # ci.yml kiểm tra mỗi push/PR và deploy staging; các file khác: rollback, sao lưu
 │   ├── scripts/            # Script bash mà các workflow dùng
 │   └── dependabot.yml      # Tự mở PR khi thư viện có bản vá bảo mật
 ├── pyproject.toml          # Khai báo project, thư viện, cấu hình ruff/mypy/pytest

@@ -8,7 +8,7 @@ Tên file: số thứ tự 4 chữ số (để xếp theo thời gian) + chủ �
 | ADR | Chủ đề | Trạng thái |
 |---|---|---|
 | [0001](0001-tech-stack.md) | Stack công nghệ | Chấp nhận |
-| [0002](0002-environments-and-deployment.md) | Ba môi trường, CI/CD và rollback | Chấp nhận |
+| [0002](0002-environments-and-deployment.md) | Ba môi trường, CI/CD và rollback | Chấp nhận, một phần thay thế bởi 0013 |
 | [0003](0003-free-hosting-first-month.md) | Host miễn phí trên Render + Neon trong tháng đầu | Chấp nhận |
 | [0004](0004-module-structure-and-ai-layer.md) | Cấu trúc theo lớp và module AI dùng chung | Chấp nhận |
 | [0005](0005-money-storage.md) | Lưu tiền bằng số nguyên theo đơn vị nhỏ nhất | Đề xuất |
@@ -19,4 +19,5 @@ Tên file: số thứ tự 4 chữ số (để xếp theo thời gian) + chủ �
 | [0010](0010-account-administration.md) | Quyền của admin với tài khoản người khác | Đề xuất |
 | [0011](0011-scene-themes.md) | Cảnh nền theo mùa và ngày lễ, tự tính âm lịch | Đề xuất |
 | [0012](0012-avatar-storage.md) | Lưu ảnh đại diện trong database, mã hóa lại khi nhận | Đề xuất |
-| [0013](0013-login-attempt-limits.md) | Giới hạn đăng nhập theo IP và theo tài khoản, nhận ra thiết bị quen | Đề xuất |
+| [0013](0013-staging-auto-deploy.md) | Merge vào `main` tự lên staging, production tách riêng | Đề xuất |
+| [0014](0014-login-attempt-limits.md) | Giới hạn đăng nhập theo IP và theo tài khoản, nhận ra thiết bị quen | Đề xuất |
