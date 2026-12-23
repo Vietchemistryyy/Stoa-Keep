@@ -173,7 +173,8 @@ jobs:
 
   # Giữ một PR "phát hành" luôn cập nhật CHANGELOG và số phiên bản. Merge PR đó thì sinh tag vX.Y.Z
   release-please:
-    if: github.event_name == 'push'
+    # Trước khi bật deploy thì bỏ qua: chưa cho Actions mở PR (docs/runbook.md) thì job này báo lỗi
+    if: github.event_name == 'push' && vars.DEPLOY_ENABLED == 'true'
     needs: publish-image
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -190,7 +191,7 @@ jobs:
 
   # Nằm ở đây vì tag do GITHUB_TOKEN tạo ra không tự kích hoạt workflow khác
   deploy-production:
-    if: needs.release-please.outputs.release_created == 'true' && vars.DEPLOY_ENABLED == 'true'
+    if: needs.release-please.outputs.release_created == 'true'
     needs: release-please
     permissions:
       contents: read
