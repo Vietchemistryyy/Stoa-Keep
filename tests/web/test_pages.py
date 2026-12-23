@@ -17,7 +17,7 @@ def links_without_button_shape(html: str) -> list[str]:
         link
         for link in re.findall(r"<a\b.*?</a>", html, flags=re.DOTALL)
         if re.sub(r"<[^>]*>", "", link).strip()
-        and not re.search(r'class="(button|pill|brand|module-card|skip-link)\b', link)
+        and not re.search(r'class="(button|pill|brand|module-card|next-quote|skip-link)\b', link)
     ]
 
 
@@ -63,7 +63,7 @@ def test_closing_quotes_start_over_after_the_last_one(logged_in_client):
 
 
 def test_closing_quote_link_works_without_javascript(logged_in_client):
-    assert 'href="/?quote=1"' in logged_in_client.get("/").text
+    assert 'href="/?quote=1#another-quote"' in logged_in_client.get("/").text
     assert CLOSING_QUOTES[1].text in logged_in_client.get("/?quote=1").text
 
 
