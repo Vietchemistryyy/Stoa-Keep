@@ -1,6 +1,6 @@
 # ADR-0002: Ba môi trường, CI/CD và rollback
 
-- Trạng thái: Chấp nhận
+- Trạng thái: Chấp nhận; phần môi trường và cách deploy được thay thế bởi [ADR-0013](0013-staging-auto-deploy.md)
 - Ngày: 2026-12-16
 
 ## Bối cảnh

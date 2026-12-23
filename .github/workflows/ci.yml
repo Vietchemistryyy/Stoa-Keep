@@ -148,56 +148,25 @@ jobs:
           provenance: false
           build-args: REVISION=${{ github.sha }}
           cache-from: type=gha
-      # Render chỉ tạo được service khi tag đã có. Từ lần deploy đầu, deploy.yml tự chuyển các tag này
-      - name: Tạo tag cho môi trường chưa có
+      # Render chỉ tạo được service khi tag đã có. Từ lần deploy đầu, deploy.yml tự chuyển tag này
+      - name: Tạo tag staging nếu chưa có
         env:
           IMAGE: ghcr.io/vietchemistryyy/stoa-keep
         run: |
-          for environment in develop staging production; do
-            docker buildx imagetools inspect "$IMAGE:$environment" >/dev/null 2>&1 ||
-              docker buildx imagetools create --tag "$IMAGE:$environment" "$IMAGE:sha-$GITHUB_SHA"
-          done
+          docker buildx imagetools inspect "$IMAGE:staging" >/dev/null 2>&1 ||
+            docker buildx imagetools create --tag "$IMAGE:staging" "$IMAGE:sha-$GITHUB_SHA"
 
-  deploy-develop:
-    # Biến DEPLOY_ENABLED đặt sau khi dựng xong Render (docs/runbook.md); chưa đặt thì bỏ qua
-    if: github.event_name == 'push' && vars.DEPLOY_ENABLED == 'true'
+  # Merge vào main chỉ lên staging. Chưa có job nào deploy production (ADR-0013)
+  deploy-staging:
+    # Biến STAGING_URL đặt sau khi dựng xong Render (docs/runbook.md); chưa đặt thì bỏ qua
+    if: github.event_name == 'push' && vars.STAGING_URL != ''
     needs: publish-image
     permissions:
       contents: read
       packages: write
     uses: ./.github/workflows/deploy.yml
     with:
-      environment: develop
+      environment: staging
+      url: ${{ vars.STAGING_URL }}
       version: sha-${{ github.sha }}
-    secrets: inherit
-
-  # Giữ một PR "phát hành" luôn cập nhật CHANGELOG và số phiên bản. Merge PR đó thì sinh tag vX.Y.Z
-  release-please:
-    # Trước khi bật deploy thì bỏ qua: chưa cho Actions mở PR (docs/runbook.md) thì job này báo lỗi
-    if: github.event_name == 'push' && vars.DEPLOY_ENABLED == 'true'
-    needs: publish-image
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: write
-      issues: write
-      pull-requests: write
-    outputs:
-      release_created: ${{ steps.release.outputs.release_created }}
-      tag_name: ${{ steps.release.outputs.tag_name }}
-    steps:
-      - uses: googleapis/release-please-action@v5
-        id: release
-
-  # Nằm ở đây vì tag do GITHUB_TOKEN tạo ra không tự kích hoạt workflow khác
-  deploy-production:
-    if: needs.release-please.outputs.release_created == 'true'
-    needs: release-please
-    permissions:
-      contents: read
-      packages: write
-    uses: ./.github/workflows/deploy.yml
-    with:
-      environment: production
-      version: ${{ needs.release-please.outputs.tag_name }}
     secrets: inherit

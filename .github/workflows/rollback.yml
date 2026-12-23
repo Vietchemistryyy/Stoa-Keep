@@ -4,13 +4,8 @@ name: Rollback
 on:
   workflow_dispatch:
     inputs:
-      environment:
-        description: Môi trường cần quay lại bản cũ
-        required: true
-        type: choice
-        options: [develop, staging, production]
       version:
-        description: Bản cần chạy lại, ví dụ v0.2.0, v0.3.0-rc.1 hoặc sha-<commit đầy đủ>
+        description: Bản cần chạy lại trên staging, dạng sha-<commit đủ 40 ký tự>
         required: true
         type: string
 
@@ -24,6 +19,7 @@ jobs:
       packages: write
     uses: ./.github/workflows/deploy.yml
     with:
-      environment: ${{ inputs.environment }}
+      environment: staging
+      url: ${{ vars.STAGING_URL }}
       version: ${{ inputs.version }}
     secrets: inherit

@@ -1,9 +1,9 @@
-# Ba môi trường trên Render Free, chạy image từ GitHub Container Registry (ADR-0003).
+# Môi trường staging trên Render Free, chạy image từ GitHub Container Registry (ADR-0003, ADR-0013).
 # Cách dựng và ý nghĩa từng bước: docs/runbook.md. File này public nên không ghi bí mật ở đây:
 # `sync: false` là Render hỏi lúc tạo, `generateValue` là Render tự sinh và giữ.
 #
-# Mỗi service chạy tag trùng tên môi trường. Workflow deploy trỏ tag đó sang image cần chạy, nên khi
-# đổi biến môi trường trên Render, service khởi động lại với đúng image đang dùng.
+# Service chạy tag trùng tên môi trường. Workflow deploy trỏ tag đó sang image cần chạy, nên khi đổi
+# biến môi trường trên Render, service khởi động lại với đúng image đang dùng.
 
 envVarGroups:
   - name: stoa-keep-shared
@@ -23,26 +23,7 @@ envVarGroups:
 
 services:
   - type: web
-    name: stoa-keep-develop
-    runtime: image
-    image:
-      url: ghcr.io/vietchemistryyy/stoa-keep:develop
-    plan: free
-    region: singapore
-    healthCheckPath: /health
-    envVars:
-      - fromGroup: stoa-keep-shared
-      - key: STOA_ENV
-        value: develop
-      - key: STOA_ALLOWED_HOSTS
-        value: stoa-keep-develop.onrender.com
-      - key: STOA_SECRET_KEY
-        generateValue: true
-      - key: STOA_DATABASE_URL
-        sync: false
-
-  - type: web
-    name: stoa-keep-staging
+    name: stoa-keep-trial
     runtime: image
     image:
       url: ghcr.io/vietchemistryyy/stoa-keep:staging
@@ -54,26 +35,7 @@ services:
       - key: STOA_ENV
         value: staging
       - key: STOA_ALLOWED_HOSTS
-        value: stoa-keep-staging.onrender.com
-      - key: STOA_SECRET_KEY
-        generateValue: true
-      - key: STOA_DATABASE_URL
-        sync: false
-
-  - type: web
-    name: stoa-keep-production
-    runtime: image
-    image:
-      url: ghcr.io/vietchemistryyy/stoa-keep:production
-    plan: free
-    region: singapore
-    healthCheckPath: /health
-    envVars:
-      - fromGroup: stoa-keep-shared
-      - key: STOA_ENV
-        value: production
-      - key: STOA_ALLOWED_HOSTS
-        value: stoa-keep-production.onrender.com
+        value: stoa-keep-trial.onrender.com
       - key: STOA_SECRET_KEY
         generateValue: true
       - key: STOA_DATABASE_URL

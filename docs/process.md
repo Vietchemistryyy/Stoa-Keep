@@ -17,16 +17,15 @@ và diff trước khi merge.
    không chạy cho PR nháp, chỉ chạy khi bấm "Ready for review". Các thay đổi `chore`, `ci`, `docs`,
    `test` không bắt buộc tách thì gộp chung một PR để giảm số PR và số lượt chạy CI.
 7. **Code review**: chủ dự án xem diff trên GitHub; sửa theo comment cho tới khi được approve.
-8. **Merge**: squash merge, issue tự đóng, môi trường `develop` tự cập nhật.
-9. **Release**: cuối sprint gắn tag rc để lên `staging`; khi staging dùng ổn, gắn tag chính thức
-   để lên `production`. Mỗi bước cần approve trong GitHub Actions.
+8. **Merge**: squash merge, issue tự đóng, môi trường `staging` tự cập nhật (ADR-0013).
+9. **Release**: cách đưa bản đã thử trên `staging` lên `production` sẽ quyết định khi dựng `production`.
 
 ## Definition of Done
 
 - Tiêu chí trong issue đạt.
 - Có test, CI xanh.
 - Tài liệu cập nhật nếu đổi cách chạy hoặc cấu hình.
-- Đã chạy được trên `develop`.
+- Đã chạy được trên `staging`.
 
 ## Sprint
 
@@ -48,8 +47,8 @@ commit, PR, issue và tài liệu.
 | Tiêu đề issue | Động từ + đối tượng, tiếng Việt | `Thêm form ghi khoản chi` |
 | Biến, hàm, bảng, cột | Tiếng Anh, đủ nghĩa, không viết tắt trừ `id`, `url`, `db` | `expense_amount`, không phải `amt` hay `x1` |
 | File ADR | Số thứ tự 4 chữ số + chủ đề | `docs/adr/0001-tech-stack.md` |
-| Version, tag | Semantic Versioning | `v0.2.0`, `v0.3.0-rc.1` |
-| Môi trường | Đúng bốn tên, dùng giống nhau ở mọi nơi | `development` (local), `develop`, `staging`, `production` |
+| Version, tag | Semantic Versioning | `v0.2.0` |
+| Môi trường | Dùng giống nhau ở mọi nơi | `development` (local), `staging`, `production` (chưa dựng) |
 
 Loại commit thường dùng: `feat` (tính năng), `fix` (sửa lỗi), `docs` (tài liệu), `refactor` (sửa code
 không đổi hành vi), `test`, `ci`, `chore` (việc lặt vặt: cập nhật thư viện, cấu hình).
