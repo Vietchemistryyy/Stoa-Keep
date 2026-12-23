@@ -155,6 +155,18 @@ erDiagram
         text admin_email "email, không phải khóa ngoại, để còn lại khi tài khoản bị xóa"
         text action
         text target_email
+        text detail "chủ đề cảnh nền nào, đổi thành gì"
+    }
+    scene_theme_setting {
+        text theme_key PK "chỉ có dòng khi admin đã chỉnh chủ đề đó"
+        boolean is_enabled
+        int days_before "mùa thì để trống"
+        int days_after
+    }
+    scene_theme_choice {
+        int id PK "luôn là 1; không có dòng nào nghĩa là tự động theo lịch"
+        text theme_key
+        date shown_until "để trống là tới khi đổi lại"
     }
     user_session {
         bigint id PK
@@ -169,6 +181,9 @@ erDiagram
         text name "UNIQUE theo user"
         smallint sort_order
         boolean is_archived
+        boolean is_builtin "có sẵn, không đổi tên hay xóa được"
+        boolean is_fallback "danh mục Khác, một cho mỗi user"
+        text icon "khóa của hình, xem category_icons.py"
     }
     expense {
         bigint id PK
@@ -229,8 +244,14 @@ Các cột `created_at`, `updated_at` có ở mọi bảng nhưng không vẽ đ
 - `amount_minor` là số nguyên theo đơn vị nhỏ nhất của loại tiền (xem [ADR-0005](adr/0005-money-storage.md)).
 - `spent_on` là `date`, không phải `timestamptz`: người dùng nghĩ "tôi tiêu 50 nghìn hôm thứ Ba",
   không nghĩ "lúc 14:32:07 UTC".
-- `category_id` dùng `on delete restrict`: không xóa được danh mục còn khoản chi, chỉ ẩn (`is_archived`).
-  Như vậy thống kê tháng cũ không bị mất nhãn.
+- `category_id` dùng `on delete restrict`: database không cho xóa danh mục còn khoản chi. Giao diện gợi ý
+  ẩn (`is_archived`) để thống kê tháng cũ giữ nguyên tên; muốn xóa hẳn thì người dùng chọn danh mục khác
+  để nhận các khoản chi, service chuyển rồi xóa trong cùng một transaction.
+- Danh mục có sẵn (`is_builtin`) không đổi tên hay xóa được, chỉ ẩn được; service kiểm tra điều này. Mỗi
+  user có đúng một danh mục `is_fallback` tên "Khác" (unique index một phần): luôn ở cuối, không ẩn được,
+  nên luôn còn nơi để chuyển khoản chi tới.
+- `icon` chỉ là khóa; hình vẽ, tên gọi và màu nằm trong `modules/expenses/category_icons.py`, nên đổi nét vẽ
+  hay màu không cần migration.
 - Index `(user_id, spent_on)` phục vụ cả xem theo ngày, theo tháng (lọc khoảng ngày) và tổng kết ngày.
 
 **`reflection_entry`**
@@ -409,6 +430,10 @@ chọn. Khoản chi và việc cần làm ngắn, sửa nhanh, nên dùng "bản
 
 **Đề xuất: xóa hẳn, có hộp xác nhận** (câu hỏi Q5). Lỡ tay thì khôi phục từ backup (RPO 24 giờ). Danh
 mục chi tiêu là ngoại lệ: dùng `is_archived` vì nó còn được khoản chi cũ tham chiếu.
+
+Khoản chi được xóa ngay, kèm nút "Hoàn tác" thay cho hộp xác nhận. Dữ liệu vẫn bị xóa hẳn: trang giữ nội
+dung khoản vừa xóa và gửi lại qua `POST /expenses/restore`, nên khoản khôi phục có `id` mới.
+`created_at` thì giữ nguyên, nhờ đó máy chủ nhận ra yêu cầu gửi lặp và không tạo thêm bản nữa.
 
 ### 5.9. Kiểm tra dữ liệu ở đâu
 
@@ -594,9 +619,8 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 | core | `GET /export` | Xuất dữ liệu (CORE-04) |
 | web | `GET /review/{date}` | Trang tổng kết, mặc định ngày logic hôm nay |
 | expenses | `GET /expenses`, `POST /expenses` | Danh sách theo tháng, ghi khoản chi |
-| expenses | `GET /expenses/{id}/edit`, `PUT /expenses/{id}`, `DELETE /expenses/{id}` | Sửa, xóa |
-| expenses | `GET /expenses/categories`, `POST /expenses/categories`, `PUT /expenses/categories/{id}` | Quản lý danh mục |
-| expenses | `GET /expenses/stats?month=` | Thống kê (EXP-05) |
+| expenses | `GET /expenses/{id}/edit`, `PUT /expenses/{id}`, `DELETE /expenses/{id}`, `POST /expenses/restore` | Sửa, xóa, hoàn tác xóa |
+| expenses | `GET /expenses/categories`, `POST /expenses/categories`, `PUT /expenses/categories/{id}`, `GET`, `POST /expenses/categories/{id}/delete` | Quản lý danh mục |
 | expenses | `GET /expenses/partials/daily-summary?date=` | Mục trên trang tổng kết |
 | reflection | `GET /reflection/{date}`, `PUT /reflection/{date}` | Xem, lưu bài |
 | reflection | `GET /reflection/partials/editor?date=` | Mục trên trang tổng kết |
@@ -606,7 +630,8 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 | schedule | `GET /schedule/partials/daily-summary?date=`, `GET /schedule/partials/plan-tomorrow?date=` | Mục trên trang tổng kết |
 
 Dùng `PUT`, `DELETE` qua HTMX (`hx-put`, `hx-delete`) dù form HTML thuần chỉ có `GET`, `POST`: route
-đúng ngữ nghĩa HTTP, và API dùng lại được nếu sau này có app mobile.
+đúng ngữ nghĩa HTTP, và API dùng lại được nếu sau này có app mobile. Chưa có HTMX (#18) thì sửa và xóa là
+`POST` tới đường dẫn có động từ, xem mục "Sửa tại chỗ" trong [architecture.md](architecture.md).
 
 ## 8. Lộ trình và kiến thức theo từng sprint
 

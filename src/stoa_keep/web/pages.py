@@ -4,6 +4,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
 from stoa_keep.core.auth import DatabaseSession, OptionalUser
+from stoa_keep.core.home_cards import build_home_cards
 from stoa_keep.core.site_settings import is_signup_allowed
 from stoa_keep.core.users import logical_today_for
 from stoa_keep.web.quotes import OPENING_QUOTES
@@ -21,20 +22,8 @@ def home(request: Request, user: OptionalUser, session: DatabaseSession) -> HTML
             "landing.html",
             {"allows_signup": is_signup_allowed(session), "quotes": OPENING_QUOTES},
         )
-    today = logical_today_for(user)
     return templates.TemplateResponse(
         request,
         "index.html",
-        {
-            "today": today,
-            "weekday": (
-                "Thứ Hai",
-                "Thứ Ba",
-                "Thứ Tư",
-                "Thứ Năm",
-                "Thứ Sáu",
-                "Thứ Bảy",
-                "Chủ Nhật",
-            )[today.weekday()],
-        },
+        {"today": logical_today_for(user), "cards": build_home_cards(session, user)},
     )

@@ -10,10 +10,11 @@ from stoa_keep import __version__
 from stoa_keep.core import health
 from stoa_keep.core.auth import LoginRequiredError, PasswordChangeRequiredError
 from stoa_keep.core.config import get_settings
+from stoa_keep.core.home_cards import register_home_card
 from stoa_keep.core.users import register_user_created_hook
 from stoa_keep.modules.expenses import router as expenses_router
 from stoa_keep.modules.expenses import service as expenses_service
-from stoa_keep.web import admin, auth, pages
+from stoa_keep.web import admin, admin_scenes, auth, pages
 from stoa_keep.web.templating import WEB_DIR
 
 
@@ -23,6 +24,7 @@ def register_module_hooks() -> None:
     Gọi cả khi chạy web lẫn khi chạy lệnh dòng lệnh, để hai đường tạo user cho cùng kết quả.
     """
     register_user_created_hook(expenses_service.create_default_categories)
+    register_home_card(expenses_service.home_card)
 
 
 async def redirect_to_login(request: Request, error: LoginRequiredError) -> RedirectResponse:
@@ -54,6 +56,7 @@ def create_app() -> FastAPI:
     app.include_router(auth.router)
     app.include_router(pages.router)
     app.include_router(admin.router)
+    app.include_router(admin_scenes.router)
     # Router của các module nghiệp vụ (stoa_keep.modules.*) đăng ký tại đây.
     app.include_router(expenses_router.router)
     return app

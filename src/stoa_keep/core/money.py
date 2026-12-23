@@ -128,6 +128,25 @@ def format_money(money: Money) -> str:
     return f"{format_amount(money)} {CURRENCY_SYMBOLS[money.currency]}"
 
 
+def format_short_money(money: Money) -> str:
+    """Số tiền đồng rút gọn cho chỗ hẹp như nhãn biểu đồ: `607k`, `2,15 tr`, `1,2 tỷ`. Loại tiền
+    khác giữ nguyên. Chỉ dùng khi số đầy đủ cũng có trên trang."""
+    if money.currency != "VND" or money.amount_minor < 1_000:
+        return format_money(money)
+    # Làm tròn bằng số nguyên; 999.950 đồng thành "1 tr" chứ không phải "1000k"
+    thousands = (money.amount_minor + 500) // 1_000
+    if thousands < 1_000:
+        return f"{thousands}k"
+    unit, hundredths = "tr", (money.amount_minor + 5_000) // 10_000
+    if hundredths >= 100_000:
+        unit, hundredths = "tỷ", (money.amount_minor + 5_000_000) // 10_000_000
+    whole, fraction = divmod(hundredths, 100)
+    fraction_text = f"{fraction:02d}".rstrip("0")
+    whole_text = f"{whole:,}".replace(",", THOUSANDS_SEPARATOR)
+    separator = DECIMAL_SEPARATOR if fraction_text else ""
+    return f"{whole_text}{separator}{fraction_text} {unit}"
+
+
 _AMOUNT_PATTERN = re.compile(r"^(?P<number>[0-9][0-9.,]*)(?P<thousands_suffix>k?)$")
 
 

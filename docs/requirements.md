@@ -45,8 +45,8 @@ Mức ưu tiên dùng **MoSCoW**: *Must* (thiếu thì không ra mắt), *Should
 | Mã | Yêu cầu | Ưu tiên |
 |---|---|---|
 | EXP-01 | Ghi một khoản chi trong dưới 10 giây trên điện thoại: số tiền, danh mục, ghi chú (tùy chọn); ngày mặc định là "hôm nay" theo ngày logic (xem `CORE-03`) | Must |
-| EXP-02 | Sửa, xóa khoản chi; xóa phải xác nhận | Must |
-| EXP-03 | Danh mục do người dùng tự quản lý (thêm, đổi tên, ẩn); có sẵn bộ danh mục mặc định khi tạo user | Must |
+| EXP-02 | Sửa, xóa khoản chi ngay trên danh sách, không rời trang; xóa xong hoàn tác được trong 10 giây (không có JavaScript thì hỏi xác nhận trước) | Must |
+| EXP-03 | Có sẵn bộ danh mục khi tạo user: không đổi tên hay xóa được, chỉ ẩn được với riêng mình; "Khác" luôn ở cuối và không ẩn được. Mỗi danh mục có một hình và màu đi kèm. Người dùng thêm danh mục riêng, chọn hình, đổi tên, ẩn và xóa được danh mục mình thêm. Xóa danh mục còn khoản chi thì phải chọn danh mục nhận chúng; khoản chi không bao giờ bị xóa theo | Must |
 | EXP-04 | Danh sách khoản chi theo ngày và theo tháng, có tổng | Must |
 | EXP-05 | Thống kê tháng theo danh mục (tổng và tỷ lệ), so sánh với tháng trước | Should |
 | EXP-06 | Ngân sách tháng cho từng danh mục, cảnh báo khi vượt 80% và 100% | Could |
@@ -100,6 +100,7 @@ Mức ưu tiên dùng **MoSCoW**: *Must* (thiếu thì không ra mắt), *Should
 | CORE-07 | Khách tự tạo tài khoản tại `/signup`; bật tắt bằng `STOA_SIGNUP_ENABLED`, mặc định tắt ở production; admin đã chọn ở `/admin` thì theo lựa chọn đó | Must |
 | CORE-08 | Admin quản lý tài khoản tại `/admin`: đặt lại mật khẩu, khóa, mở khóa, xóa, bật tắt đăng ký, xem thống kê và nhật ký thao tác; người khác nhận 404. Chỉ nâng quyền được bằng lệnh `stoa-keep grant-admin`, không làm được trên web (ADR-0010) | Must |
 | CORE-09 | Người dùng tự đổi mật khẩu tại `/password`; đang dùng mật khẩu tạm thì phải đổi trước khi vào trang khác | Must |
+| CORE-10 | Cảnh nền tự đổi theo mùa và ngày lễ theo giờ Việt Nam, kể cả ngày âm lịch. Admin xem lịch cả năm, bật tắt, chỉnh số ngày, xem thử và chọn một chủ đề cho mọi người tại `/admin/scenes` (ADR-0011) | Should |
 | CORE-06 | Người dùng tự xóa tài khoản và toàn bộ dữ liệu của mình | Won't (khi có nhiều user) |
 
 ## 4. Yêu cầu phi chức năng
@@ -136,4 +137,4 @@ chọn khác thì sửa tài liệu trước khi tách issue.
 | Q2 | Có cần ghi thu nhập trong đợt đầu không? | Không (EXP-08 là Won't) |
 | Q3 | Session lưu phía server (thu hồi được) thay cho cookie ký sẵn như #17 đang ghi? | Có, xem mục 5.6 của system design |
 | Q4 | Đăng nhập bằng email hay tên đăng nhập (#17)? | Email |
-| Q5 | Xóa dữ liệu là xóa hẳn hay xóa mềm (vào thùng rác)? | Xóa hẳn, có xác nhận và backup |
+| Q5 | Xóa dữ liệu là xóa hẳn hay xóa mềm (vào thùng rác)? | Xóa hẳn, có xác nhận (khoản chi thì có "Hoàn tác") và backup |

@@ -10,6 +10,8 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    false,
+    text,
 )
 from sqlmodel import Field
 
@@ -17,8 +19,12 @@ from stoa_keep.core.db import BigIntegerId, TimestampedModel, id_field, user_id_
 
 
 class ExpenseCategory(TimestampedModel, table=True):
-    """Danh mục chi tiêu của một user. Không xóa được, chỉ ẩn (`is_archived`), để khoản chi cũ
-    không mất nhãn và thống kê tháng cũ vẫn đúng."""
+    """Danh mục chi tiêu của một user.
+
+    Danh mục có sẵn (`is_builtin`) không đổi tên hay xóa được, chỉ ẩn được. Riêng "Khác"
+    (`is_fallback`, mỗi user đúng một) luôn đứng cuối và không ẩn được, nên khi xóa một danh mục
+    luôn còn nơi để chuyển khoản chi của nó tới.
+    """
 
     __tablename__ = "expense_category"
     __table_args__ = (
@@ -26,6 +32,13 @@ class ExpenseCategory(TimestampedModel, table=True):
         # Cho phép bảng expense trỏ khóa ngoại tới cặp (id, user_id), xem Expense bên dưới
         UniqueConstraint("id", "user_id", name="expense_category_id_user_id_key"),
         Index("expense_category_user_id_sort_order_idx", "user_id", "sort_order"),
+        Index(
+            "expense_category_one_fallback_per_user_idx",
+            "user_id",
+            unique=True,
+            postgresql_where=text("is_fallback"),
+            sqlite_where=text("is_fallback"),
+        ),
     )
 
     id: int | None = id_field()
@@ -33,6 +46,18 @@ class ExpenseCategory(TimestampedModel, table=True):
     name: str = Field(max_length=50, nullable=False)
     sort_order: int = Field(default=0, nullable=False)
     is_archived: bool = Field(default=False, nullable=False)
+    is_builtin: bool = Field(
+        default=False, nullable=False, sa_column_kwargs={"server_default": false()}
+    )
+    is_fallback: bool = Field(
+        default=False, nullable=False, sa_column_kwargs={"server_default": false()}
+    )
+    icon: str = Field(  # `key` trong category_icons.py
+        default="tag",
+        max_length=20,
+        nullable=False,
+        sa_column_kwargs={"server_default": "tag"},
+    )
 
 
 class Expense(TimestampedModel, table=True):
@@ -40,7 +65,7 @@ class Expense(TimestampedModel, table=True):
 
     Khóa ngoại tới danh mục dùng cặp `(category_id, user_id)` chứ không chỉ `category_id`: nhờ vậy
     chính database không cho một khoản chi gắn vào danh mục của user khác, kể cả khi code có bug.
-    Danh mục còn khoản chi thì không xóa được (chỉ ẩn).
+    Danh mục còn khoản chi thì database không cho xóa; service chuyển khoản chi đi trước.
     """
 
     __tablename__ = "expense"

@@ -1,6 +1,6 @@
 {# Hỏi lại trước khi thao tác lên một tài khoản. Form tải lại trang như thường (không dùng
    data-inline-messages) vì đặt lại mật khẩu trả về một trang mới chứ không chuyển hướng. #}
-{% extends "base.html" %}
+{% extends "_app_layout.html" %}
 {% from "_field_message.html" import field_message, message_attributes %}
 {% set title, consequence, button = {
   "reset-password": (
@@ -25,9 +25,10 @@
   ),
 }[operation] %}
 {% block title %}{{ title }} - Stoa Keep{% endblock %}
-{% block content %}
+{% block hero %}<h1>{{ title }}</h1>{% endblock %}
+{% block page %}
 <section class="panel narrow">
-<h1>{{ title }}</h1>
+  {% include "_garland.html" %}
 <p class="account-label"><strong>{{ account.email }}</strong></p>
 <p>{{ consequence }}</p>
 <form method="post" action="/admin/accounts/{{ account.id }}/{{ operation }}" class="stacked-form" novalidate>

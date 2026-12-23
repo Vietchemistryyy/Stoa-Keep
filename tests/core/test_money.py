@@ -7,6 +7,7 @@ from stoa_keep.core.money import (
     UnsupportedCurrencyError,
     format_amount,
     format_money,
+    format_short_money,
     parse_amount_minor,
     sum_money,
 )
@@ -137,3 +138,25 @@ def test_money_parse_returns_money():
 )
 def test_format_amount_round_trips_through_parse(money):
     assert Money.parse(format_amount(money), money.currency) == money
+
+
+@pytest.mark.parametrize(
+    ("amount", "expected"),
+    [
+        (0, "0 ₫"),
+        (999, "999 ₫"),
+        (607_000, "607k"),
+        (999_499, "999k"),
+        (999_500, "1 tr"),
+        (2_150_000, "2,15 tr"),
+        (12_500_000, "12,5 tr"),
+        (999_996_000, "1 tỷ"),
+        (1_250_000_000_000, "1.250 tỷ"),
+    ],
+)
+def test_short_money_keeps_at_most_two_decimals(amount, expected):
+    assert format_short_money(Money(amount, "VND")) == expected
+
+
+def test_short_money_leaves_other_currencies_unchanged():
+    assert format_short_money(Money(123_450, "USD")) == format_money(Money(123_450, "USD"))

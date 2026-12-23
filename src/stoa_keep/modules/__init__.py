@@ -12,6 +12,7 @@ def import_all_models() -> None:
     importlib.import_module("stoa_keep.core.users")
     importlib.import_module("stoa_keep.core.sessions")
     importlib.import_module("stoa_keep.core.site_settings")
+    importlib.import_module("stoa_keep.core.scene_schedule")
     importlib.import_module("stoa_keep.core.administration")
     for module_info in pkgutil.iter_modules(__path__):
         if not module_info.ispkg:

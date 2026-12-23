@@ -1,20 +1,26 @@
 """Route của module chi tiêu: chỉ đọc input, gọi service, chọn template. Không có logic nghiệp vụ.
 
 Form HTML thường chỉ gửi được GET và POST, nên sửa và ẩn dùng POST tới đường dẫn có động từ
-(`/rename`, `/archive`). Khi có HTMX (#18) có thể đổi sang PUT, DELETE như system design mục 7.
+(`/edit`, `/archive`). Mọi thao tác đều chạy được khi không có JavaScript; `in-place.js` lấy chính
+các trang này để mở ngay tại chỗ.
 """
 
-from datetime import date
+from datetime import date, datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Form, HTTPException, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from pydantic import ValidationError
 
 from stoa_keep.core.auth import CurrentUser, DatabaseSession
+from stoa_keep.core.clock import as_utc
 from stoa_keep.core.money import Money, MoneyError, format_amount
 from stoa_keep.core.users import User, logical_today_for
+from stoa_keep.core.vietnamese_dates import format_date, parse_date
 from stoa_keep.modules.expenses import service
+from stoa_keep.modules.expenses.colonnade import build_colonnade
+from stoa_keep.modules.expenses.models import ExpenseCategory
+from stoa_keep.modules.expenses.pace_chart import build_pace_chart
 from stoa_keep.modules.expenses.schemas import NOTE_MAX_LENGTH, CategoryInput
 from stoa_keep.modules.expenses.templating import templates
 
@@ -29,18 +35,21 @@ def _categories_page(
     user_id: int,
     error: str | None = None,
     typed_name: str = "",
-    renamed_id: int | None = None,
+    chosen_icon: str | None = None,
+    edited_id: int | None = None,
     status: int = 200,
 ):
-    """`error` hiện dưới ô đổi tên của danh mục `renamed_id`, hoặc dưới ô thêm mới nếu là None."""
+    """`error` hiện dưới ô tên của danh mục `edited_id` đang sửa, hoặc của form thêm mới."""
     return templates.TemplateResponse(
         request,
         "expenses/categories.html",
         {
             "categories": service.list_categories(session, user_id, include_archived=True),
+            "expense_counts": service.count_expenses_by_category(session, user_id),
             "error": error,
             "typed_name": typed_name,
-            "renamed_id": renamed_id,
+            "chosen_icon": chosen_icon,
+            "edited_id": edited_id,
         },
         status_code=status,
     )
@@ -67,30 +76,34 @@ def create_category(
     user: CurrentUser,
     session: DatabaseSession,
     name: Annotated[str, Form()] = "",
+    icon: Annotated[str, Form()] = "tag",
 ):
     try:
-        service.create_category(session, user.id, _parse_category_name(name))
+        service.create_category(session, user.id, _parse_category_name(name), icon)
     except (ValidationError, service.ExpenseError) as error:
         message = _category_name_error(name, error)
-        return _categories_page(request, session, user.id, message, name, status=400)
+        return _categories_page(request, session, user.id, message, name, icon, status=400)
     return RedirectResponse("/expenses/categories", status_code=303)
 
 
-@router.post("/categories/{category_id}/rename")
-def rename_category(
+@router.post("/categories/{category_id}/edit")
+def edit_category(
     request: Request,
     category_id: int,
     user: CurrentUser,
     session: DatabaseSession,
     name: Annotated[str, Form()] = "",
+    icon: Annotated[str | None, Form()] = None,
 ):
     try:
-        service.rename_category(session, user.id, category_id, _parse_category_name(name))
+        service.update_category(session, user.id, category_id, _parse_category_name(name), icon)
     except service.CategoryNotFoundError as error:
         raise HTTPException(status_code=404) from error
     except (ValidationError, service.ExpenseError) as error:
         message = _category_name_error(name, error)
-        return _categories_page(request, session, user.id, message, name, category_id, status=400)
+        return _categories_page(
+            request, session, user.id, message, name, icon, category_id, status=400
+        )
     return RedirectResponse("/expenses/categories", status_code=303)
 
 
@@ -109,6 +122,67 @@ def _set_archived(session, user_id: int, category_id: int, archived: bool):
         service.set_category_archived(session, user_id, category_id, archived)
     except service.CategoryNotFoundError as error:
         raise HTTPException(status_code=404) from error
+    except service.FallbackCategoryError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    return RedirectResponse("/expenses/categories", status_code=303)
+
+
+def _delete_category_page(
+    request: Request,
+    session,
+    user_id: int,
+    category_id: int,
+    error: str | None = None,
+    status: int = 200,
+) -> HTMLResponse:
+    try:
+        category = service.get_editable_category(session, user_id, category_id)
+    except service.CategoryNotFoundError as not_found:
+        raise HTTPException(status_code=404) from not_found
+    except service.BuiltinCategoryError as builtin:
+        raise HTTPException(status_code=400, detail=str(builtin)) from builtin
+    counts = service.count_expenses_by_category(session, user_id)
+    return templates.TemplateResponse(
+        request,
+        "expenses/category_delete.html",
+        {
+            "category": category,
+            "expense_count": counts.get(category_id, 0),
+            "replacements": service.list_replacement_categories(session, user_id, category_id),
+            "error": error,
+        },
+        status_code=status,
+    )
+
+
+@router.get("/categories/{category_id}/delete", response_class=HTMLResponse)
+def delete_category_page(
+    request: Request, category_id: int, user: CurrentUser, session: DatabaseSession
+) -> HTMLResponse:
+    """Hỏi lại trước khi xóa. Danh mục còn khoản chi thì gợi ý ẩn đi, hoặc chọn nơi chuyển tới."""
+    return _delete_category_page(request, session, user.id, category_id)
+
+
+@router.post("/categories/{category_id}/delete")
+def delete_category(
+    request: Request,
+    category_id: int,
+    user: CurrentUser,
+    session: DatabaseSession,
+    replacement_id: Annotated[str, Form()] = "",
+) -> Response:
+    try:
+        service.delete_category(
+            session,
+            user.id,
+            category_id,
+            int(replacement_id) if replacement_id.isdigit() else None,
+        )
+    except service.ExpenseError as error:
+        # Danh mục không tồn tại hoặc là loại có sẵn thì hàm dựng trang tự trả mã lỗi
+        return _delete_category_page(
+            request, session, user.id, category_id, f"{error}.", status=400
+        )
     return RedirectResponse("/expenses/categories", status_code=303)
 
 
@@ -123,12 +197,12 @@ class ExpenseFormError(ValueError):
         self.errors = errors
 
 
-def _draft_from_form(user: User, form: dict[str, str]) -> service.ExpenseDraft:
+def _draft_from_form(currency: str, form: dict[str, str]) -> service.ExpenseDraft:
     """Đổi chữ trong form thành `ExpenseDraft`; gom lỗi của mọi ô để báo cùng lúc."""
     errors = {}
     money = day = None
     try:
-        money = Money.parse(form["amount"], user.default_currency)
+        money = Money.parse(form["amount"], currency)
     except MoneyError:
         errors["amount"] = (
             "Số tiền không hợp lệ. Ví dụ hợp lệ: 50000, 50.000 hoặc 50k."
@@ -140,9 +214,9 @@ def _draft_from_form(user: User, form: dict[str, str]) -> service.ExpenseDraft:
     if len(form["note"]) > NOTE_MAX_LENGTH:
         errors["note"] = f"Ghi chú tối đa {NOTE_MAX_LENGTH} ký tự."
     try:
-        day = date.fromisoformat(form["spent_on"]) if form["spent_on"] else None
+        day = parse_date(form["spent_on"]) if form["spent_on"] else None
     except ValueError:
-        errors["spent_on"] = "Ngày không hợp lệ."
+        errors["spent_on"] = "Ngày chưa đúng. Viết theo kiểu 22/12/2026."
     if errors:
         raise ExpenseFormError(errors)
     return service.ExpenseDraft(
@@ -155,9 +229,9 @@ def _expense_form_errors(error: ExpenseFormError | service.ExpenseError) -> dict
     return error.errors if isinstance(error, ExpenseFormError) else {"category": f"{error}."}
 
 
-def _category_names(session, user_id: int) -> dict[int, str]:
+def _categories_by_id(session, user_id: int) -> dict[int, ExpenseCategory]:
     categories = service.list_categories(session, user_id, include_archived=True)
-    return {category.id: category.name for category in categories}
+    return {category.id: category for category in categories}
 
 
 def _parse_month(month: str | None, today: date) -> date:
@@ -182,17 +256,36 @@ def _expenses_page(
 ):
     today = logical_today_for(user)
     month = month or today.replace(day=1)
+    summary = service.month_summary(session, user.id, month.year, month.month)
+    previous = service.month_summary(
+        session, user.id, summary.previous_month.year, summary.previous_month.month
+    )
+    categories = service.list_categories(session, user.id, include_archived=True)
+    statistics = service.month_statistics(
+        summary, previous, categories, user.default_currency, today
+    )
     return templates.TemplateResponse(
         request,
         "expenses/index.html",
         {
             "today": today,
-            "categories": service.list_categories(session, user.id),
-            "category_names": _category_names(session, user.id),
-            "summary": service.month_summary(session, user.id, month.year, month.month),
+            "categories": [category for category in categories if not category.is_archived],
+            "categories_by_id": {category.id: category for category in categories},
+            "summary": summary,
+            "previous": previous,
+            "statistics": statistics,
+            "chart": build_pace_chart(
+                statistics, day_count=(summary.next_month - summary.first_day).days
+            ),
+            "columns": build_colonnade(
+                statistics.shares, [item for item in categories if not item.is_archived]
+            ),
+            "today_totals": service.spending_between(
+                session, user, today, today + timedelta(days=1)
+            ),
             "zero": Money.zero(user.default_currency),
             "expense_money": service.expense_money,
-            "form": form or {},
+            "form": form or {"spent_on": format_date(today)},
             "errors": errors or {},
         },
         status_code=status,
@@ -214,8 +307,9 @@ def expenses_day_page(request: Request, day: date, user: CurrentUser, session: D
         "expenses/day.html",
         {
             "summary": service.day_summary(session, user.id, day),
+            "today": logical_today_for(user),
             "zero": Money.zero(user.default_currency),
-            "category_names": _category_names(session, user.id),
+            "categories_by_id": _categories_by_id(session, user.id),
             "expense_money": service.expense_money,
         },
     )
@@ -233,12 +327,33 @@ def create_expense(
 ):
     form = {"amount": amount, "category_id": category_id, "note": note, "spent_on": spent_on}
     try:
-        draft = _draft_from_form(user, form)
+        draft = _draft_from_form(user.default_currency, form)
         service.create_expense(session, user, draft)
     except (ExpenseFormError, service.ExpenseError) as error:
         errors = _expense_form_errors(error)
         return _expenses_page(request, session, user, form=form, errors=errors, status=400)
     # Post/Redirect/Get: tải lại trang không gửi lại form, không ghi trùng khoản chi
+    return RedirectResponse("/expenses", status_code=303)
+
+
+@router.post("/restore")
+def restore_expense(
+    user: CurrentUser,
+    session: DatabaseSession,
+    amount: Annotated[str, Form()],
+    currency: Annotated[str, Form()],
+    category_id: Annotated[str, Form()],
+    spent_on: Annotated[str, Form()],
+    created_at: Annotated[datetime, Form()],
+    note: Annotated[str, Form()] = "",
+):
+    """Hoàn tác việc xóa: trang gửi lại đúng những gì khoản chi vừa xóa đang có."""
+    form = {"amount": amount, "category_id": category_id, "note": note, "spent_on": spent_on}
+    try:
+        draft = _draft_from_form(currency, form)
+        service.restore_expense(session, user, draft, as_utc(created_at))
+    except (ExpenseFormError, service.ExpenseError) as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
     return RedirectResponse("/expenses", status_code=303)
 
 
@@ -261,13 +376,14 @@ def _edit_page(request, session, user, expense, form=None, errors=None, status=2
         "expenses/edit.html",
         {
             "expense": expense,
+            "today": logical_today_for(user),
             "categories": categories,
             "form": form
             or {
                 "amount": format_amount(money),
                 "category_id": str(expense.category_id),
                 "note": expense.note or "",
-                "spent_on": expense.spent_on.isoformat(),
+                "spent_on": format_date(expense.spent_on),
             },
             "money": money,
             "errors": errors or {},
@@ -302,7 +418,7 @@ def update_expense(
         errors = {"spent_on": "Bạn chưa chọn ngày."}
         return _edit_page(request, session, user, expense, form, errors, status=400)
     try:
-        draft = _draft_from_form(user, form)
+        draft = _draft_from_form(user.default_currency, form)
         service.update_expense(session, user.id, expense.id, draft)
     except (ExpenseFormError, service.ExpenseError) as error:
         errors = _expense_form_errors(error)
@@ -314,7 +430,7 @@ def update_expense(
 def delete_expense_page(
     request: Request, expense_id: int, user: CurrentUser, session: DatabaseSession
 ):
-    """Trang xác nhận trước khi xóa (EXP-02). Xóa là xóa hẳn."""
+    """Trang hỏi lại trước khi xóa, dùng khi trình duyệt không chạy JavaScript (EXP-02)."""
     expense = _get_expense_or_404(session, user.id, expense_id)
     return templates.TemplateResponse(
         request,
@@ -322,7 +438,7 @@ def delete_expense_page(
         {
             "expense": expense,
             "money": service.expense_money(expense),
-            "category_name": _category_names(session, user.id).get(expense.category_id, ""),
+            "category_name": _categories_by_id(session, user.id)[expense.category_id].name,
         },
     )
 

@@ -16,3 +16,6 @@ def test_home_page_after_login(logged_in_client):
     assert response.status_code == 200
     assert "Hôm nay của bạn thế nào?" in response.text
     assert "viet@example.com" in response.text
+    # Thẻ chi tiêu do module tự đăng ký
+    assert "Tháng này" in response.text
+    assert "0 ₫" in response.text

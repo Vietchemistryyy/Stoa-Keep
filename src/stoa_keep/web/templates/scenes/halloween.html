@@ -1,0 +1,22 @@
+{# Halloween: bí ngô thắp đèn, cây khẳng khiu và đàn dơi. #}
+{% import "scenes/_drawings.html" as draw %}
+{% macro ground() %}
+  {{ draw.cypress(24, 566, 0.9) }}
+  {{ draw.branch_tree(706, 580, 1.08, none, "#5d4a44") }}
+  {% macro pumpkin(x, scale) %}<g transform="translate({{ x }} 584) scale({{ scale }})"><path d="M-3-52q-2-12 8-16l4 6q-6 2-5 10z" fill="#6b7a45"/><ellipse cx="-20" cy="-26" rx="20" ry="25" fill="#c96f28"/><ellipse cx="20" cy="-26" rx="20" ry="25" fill="#c96f28"/><ellipse cy="-26" rx="21" ry="27" fill="#de8636"/><g class="lights-odd"><path d="M-17-30l8-10 7 10zM17-30l-8-10-7 10zM-20-20q20 10 40 0-6 14-20 14t-20-14z"/></g></g>{% endmacro %}
+  {{ pumpkin(596, 1.25) }}{{ pumpkin(540, 0.82) }}{{ pumpkin(660, 0.66) }}
+  {{ draw.branch_tree(1330, 566, 0.7, none, "#5d4a44") }}
+{% endmacro %}
+{% macro sky() %}
+  <g><circle cx="752" cy="206" r="62" fill="#f6e0b0"/><g fill="#e6c98f"><circle cx="734" cy="190" r="9"/><circle cx="770" cy="222" r="12"/></g>
+  <g fill="#54465a">{% for x, y, scale in [(690, 176, 1.1), (790, 250, 0.8), (664, 262, 0.7), (806, 160, 0.65)] %}<path {{ draw.place(x, y, scale) }} d="M0-6l4-5 1 6q10-10 26-8-8 4-8 12-6-4-11 0-6-2-12 8-6-10-12-8-5-4-11 0 0-8-8-12 16-2 26 8l1-6z"/>{% endfor %}</g></g>
+{% endmacro %}
+<svg class="scene-art" aria-hidden="true"><defs>
+  <g id="theme-ground">{{ ground() }}</g>
+  <g id="theme-sky">{{ sky() }}</g>
+  <symbol id="theme-hanging" viewBox="0 0 140 60">
+    {{ draw.bunting(["#d57c30", "#6b5877"]) }}
+  </symbol>
+  <g id="theme-particle-alt"><path d="M2 15Q3 4 17 3Q17 15 6 16L2 19z" fill="#c9713a"/></g>
+  <g id="theme-particle"><path d="M2 15Q3 4 17 3Q17 15 6 16L2 19z" fill="#7d6a88"/></g>
+</defs></svg>

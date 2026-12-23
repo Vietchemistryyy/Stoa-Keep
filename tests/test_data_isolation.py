@@ -88,7 +88,7 @@ def test_other_users_records_return_404(method, path, attacker_client, victim_da
         "amount": "1.000",
         "category_id": str(attacker_category.id),
         "note": "bi-sua",
-        "spent_on": "2026-12-01",
+        "spent_on": "01/12/2026",
     }
     response = attacker_client.request(
         method, url, data=form if method == "POST" else None, follow_redirects=False

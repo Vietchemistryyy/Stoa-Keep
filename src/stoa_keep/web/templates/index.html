@@ -1,23 +1,33 @@
-{% extends "base.html" %}
+{% extends "_app_layout.html" %}
+{% from "_module_drawings.html" import module_drawing %}
 {% block title %}Trang chủ - Stoa Keep{% endblock %}
-{% block content %}
-<section class="home-hero">
-  {% include "_stoa_scene.html" %}
-  <p class="date">{{ weekday }}, ngày {{ today.strftime("%d/%m/%Y") }}</p>
-  <h1>Hôm nay của bạn thế nào?</h1>
-  <a href="/expenses" class="button button-glow">Ghi khoản chi</a>
-</section>
-
+{% block hero_class %}is-tall{% endblock %}
+{% block hero %}
+<p class="hero-date">{{ today|weekday }}, {{ today|date }}</p>
+<h1>Hôm nay của bạn thế nào?</h1>
+<a href="/expenses" class="button button-glow">Ghi khoản chi</a>
+{% endblock %}
+{% block page %}
 <section class="modules" aria-label="Các phần của ứng dụng">
-  <a href="/expenses" class="card card-link">
-    <h2>Chi tiêu</h2>
-    <p>Tiêu gì ghi nấy, chỉ mất vài giây.</p>
+  {% for card in cards %}
+  <a href="{{ card.path }}" class="module-card">
+    {{ module_drawing(card.path|trim("/")) }}
+    <h2>{{ card.title }}</h2>
+    <p>{{ card.tagline }}</p>
+    <dl class="module-figures">
+      {% for label, value in card.figures %}
+      <div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
+      {% endfor %}
+    </dl>
   </a>
-  <article class="card card-upcoming">
+  {% endfor %}
+  <article class="module-card is-upcoming">
+    {{ module_drawing("reflections") }}
     <h2>Suy ngẫm <span class="badge">Sắp có</span></h2>
     <p>Ngày trôi nhanh mấy, vẫn còn ở đây.</p>
   </article>
-  <article class="card card-upcoming">
+  <article class="module-card is-upcoming">
+    {{ module_drawing("schedule") }}
     <h2>Lịch trình <span class="badge">Sắp có</span></h2>
     <p>Việc nhiều đến mấy, cũng đâu vào đấy.</p>
   </article>

@@ -9,22 +9,25 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 
-from sqlmodel import Session, func, select
+from sqlmodel import Session, func, select, update
 
-from stoa_keep.core.money import Money, sum_money
+from stoa_keep.core.clock import utc_now
+from stoa_keep.core.home_cards import HomeCard
+from stoa_keep.core.money import Money, format_money, sum_money
 from stoa_keep.core.users import User, logical_today_for
+from stoa_keep.modules.expenses.category_icons import CATEGORY_ICONS
 from stoa_keep.modules.expenses.models import Expense, ExpenseCategory
 
-DEFAULT_CATEGORY_NAMES = [
-    "Ăn uống",
-    "Đi lại",
-    "Nhà ở",
-    "Mua sắm",
-    "Sức khỏe",
-    "Giải trí",
-    "Học tập",
-    "Khác",
-]
+DEFAULT_CATEGORIES = {  # tên và hình
+    "Ăn uống": "food",
+    "Đi lại": "transport",
+    "Nhà ở": "home",
+    "Mua sắm": "shopping",
+    "Sức khỏe": "health",
+    "Giải trí": "entertainment",
+    "Học tập": "study",
+    "Khác": "other",
+}
 
 
 class ExpenseError(ValueError):
@@ -46,6 +49,26 @@ class CategoryArchivedError(ExpenseError):
         super().__init__("Danh mục này đã ẩn, hãy chọn danh mục khác hoặc hiện lại nó")
 
 
+class FallbackCategoryError(ExpenseError):
+    def __init__(self) -> None:
+        super().__init__("Danh mục Khác không ẩn được")
+
+
+class BuiltinCategoryError(ExpenseError):
+    def __init__(self) -> None:
+        super().__init__("Danh mục có sẵn không đổi tên hay xóa được")
+
+
+class UnknownCategoryIconError(ExpenseError):
+    def __init__(self) -> None:
+        super().__init__("Hãy chọn một hình trong danh sách")
+
+
+class ReplacementRequiredError(ExpenseError):
+    def __init__(self) -> None:
+        super().__init__("Hãy chọn danh mục sẽ nhận các khoản chi này")
+
+
 class ExpenseNotFoundError(ExpenseError):
     def __init__(self) -> None:
         super().__init__("Không tìm thấy khoản chi")
@@ -56,17 +79,29 @@ class ExpenseNotFoundError(ExpenseError):
 
 def create_default_categories(session: Session, user: User) -> None:
     """Hook chạy khi tạo user (đăng ký trong main.py). Không commit: `create_user` commit chung."""
-    for position, name in enumerate(DEFAULT_CATEGORY_NAMES):
-        session.add(ExpenseCategory(user_id=user.id, name=name, sort_order=position))
+    for position, (name, icon) in enumerate(DEFAULT_CATEGORIES.items()):
+        session.add(
+            ExpenseCategory(
+                user_id=user.id,
+                name=name,
+                sort_order=position,
+                icon=icon,
+                is_builtin=True,
+                is_fallback=name == "Khác",
+            )
+        )
 
 
 def list_categories(
     session: Session, user_id: int, *, include_archived: bool = False
 ) -> list[ExpenseCategory]:
+    """Theo thứ tự thêm vào, riêng "Khác" luôn ở cuối dù có thêm bao nhiêu danh mục."""
     query = select(ExpenseCategory).where(ExpenseCategory.user_id == user_id)
     if not include_archived:
         query = query.where(ExpenseCategory.is_archived == False)  # noqa: E712 (cú pháp SQLAlchemy)
-    query = query.order_by(ExpenseCategory.sort_order, ExpenseCategory.id)
+    query = query.order_by(
+        ExpenseCategory.is_fallback, ExpenseCategory.sort_order, ExpenseCategory.id
+    )
     return list(session.exec(query).all())
 
 
@@ -78,6 +113,14 @@ def get_category(session: Session, user_id: int, category_id: int) -> ExpenseCat
     ).first()
     if category is None:
         raise CategoryNotFoundError()
+    return category
+
+
+def get_editable_category(session: Session, user_id: int, category_id: int) -> ExpenseCategory:
+    """Danh mục do user tự thêm, được đổi tên và xóa; báo lỗi nếu là danh mục có sẵn."""
+    category = get_category(session, user_id, category_id)
+    if category.is_builtin:
+        raise BuiltinCategoryError()
     return category
 
 
@@ -97,25 +140,39 @@ def _ensure_name_is_free(
             raise DuplicateCategoryNameError(name)
 
 
-def create_category(session: Session, user_id: int, name: str) -> ExpenseCategory:
+def _ensure_icon_exists(icon: str) -> None:
+    if icon not in CATEGORY_ICONS:
+        raise UnknownCategoryIconError()
+
+
+def create_category(
+    session: Session, user_id: int, name: str, icon: str = "tag"
+) -> ExpenseCategory:
     name = name.strip()
+    _ensure_icon_exists(icon)
     _ensure_name_is_free(session, user_id, name)
     last_position = session.exec(
         select(func.max(ExpenseCategory.sort_order)).where(ExpenseCategory.user_id == user_id)
     ).one()
-    category = ExpenseCategory(user_id=user_id, name=name, sort_order=(last_position or 0) + 1)
+    category = ExpenseCategory(
+        user_id=user_id, name=name, icon=icon, sort_order=(last_position or 0) + 1
+    )
     session.add(category)
     session.commit()
     session.refresh(category)
     return category
 
 
-def rename_category(
-    session: Session, user_id: int, category_id: int, new_name: str
+def update_category(
+    session: Session, user_id: int, category_id: int, new_name: str, icon: str | None = None
 ) -> ExpenseCategory:
-    category = get_category(session, user_id, category_id)
+    """Đổi tên và hình của danh mục tự thêm. `icon` là None thì giữ hình đang có."""
+    category = get_editable_category(session, user_id, category_id)
     new_name = new_name.strip()
     _ensure_name_is_free(session, user_id, new_name, except_id=category.id)
+    if icon is not None:
+        _ensure_icon_exists(icon)
+        category.icon = icon
     category.name = new_name
     session.add(category)
     session.commit()
@@ -128,11 +185,53 @@ def set_category_archived(
 ) -> ExpenseCategory:
     """Ẩn hoặc hiện lại danh mục. Danh mục ẩn không hiện khi ghi khoản chi mới."""
     category = get_category(session, user_id, category_id)
+    if category.is_fallback:
+        raise FallbackCategoryError()
     category.is_archived = archived
     session.add(category)
     session.commit()
     session.refresh(category)
     return category
+
+
+def count_expenses_by_category(session: Session, user_id: int) -> dict[int, int]:
+    """Số khoản chi của từng danh mục; danh mục chưa có khoản nào thì không có trong kết quả."""
+    query = (
+        select(Expense.category_id, func.count())
+        .where(Expense.user_id == user_id)
+        .group_by(Expense.category_id)
+    )
+    return dict(session.exec(query).all())
+
+
+def list_replacement_categories(
+    session: Session, user_id: int, category_id: int
+) -> list[ExpenseCategory]:
+    """Nơi có thể chuyển khoản chi tới khi xóa danh mục `category_id`; "Khác" ở cuối."""
+    return [
+        category for category in list_categories(session, user_id) if category.id != category_id
+    ]
+
+
+def delete_category(
+    session: Session, user_id: int, category_id: int, replacement_id: int | None = None
+) -> None:
+    """Xóa danh mục, không bao giờ xóa khoản chi theo.
+
+    Còn khoản chi thì phải chỉ rõ `replacement_id` để chuyển chúng tới, trong cùng một transaction.
+    """
+    category = get_editable_category(session, user_id, category_id)
+    if count_expenses_by_category(session, user_id).get(category_id, 0) > 0:
+        replacements = list_replacement_categories(session, user_id, category_id)
+        if replacement_id not in [replacement.id for replacement in replacements]:
+            raise ReplacementRequiredError()
+        session.exec(
+            update(Expense)
+            .where(Expense.user_id == user_id, Expense.category_id == category_id)
+            .values(category_id=replacement_id)
+        )
+    session.delete(category)
+    session.commit()
 
 
 # ---------- Khoản chi ----------
@@ -172,6 +271,35 @@ def create_expense(
 ) -> Expense:
     """Ghi một khoản chi. Không chọn ngày thì lấy ngày logic hôm nay (0h30 sáng là hôm trước)."""
     category = _usable_category(session, user.id, draft.category_id)
+    return _add_expense(session, user, category, draft, now)
+
+
+def restore_expense(
+    session: Session, user: User, draft: ExpenseDraft, created_at: datetime
+) -> Expense:
+    """Ghi lại khoản chi vừa xóa khi người dùng bấm "Hoàn tác".
+
+    Khác với ghi mới: danh mục đã ẩn vẫn được, vì khoản chi cũ vốn thuộc danh mục đó. `created_at`
+    là lúc ghi khoản chi gốc: đã có khoản chi mang đúng thời điểm này nghĩa là đã hoàn tác rồi, nên
+    yêu cầu gửi lặp không tạo thêm bản nữa.
+    """
+    category = get_category(session, user.id, draft.category_id)
+    # Khóa dòng danh mục để hai yêu cầu gửi cùng lúc phải lần lượt kiểm tra
+    session.refresh(category, with_for_update=True)
+    restored = session.exec(
+        select(Expense).where(Expense.user_id == user.id, Expense.created_at == created_at)
+    ).first()
+    return restored or _add_expense(session, user, category, draft, created_at=created_at)
+
+
+def _add_expense(
+    session: Session,
+    user: User,
+    category: ExpenseCategory,
+    draft: ExpenseDraft,
+    now: datetime | None = None,
+    created_at: datetime | None = None,
+) -> Expense:
     expense = Expense(
         user_id=user.id,
         category_id=category.id,
@@ -179,6 +307,7 @@ def create_expense(
         currency=draft.amount.currency,
         spent_on=draft.spent_on or logical_today_for(user, now),
         note=_clean_note(draft.note),
+        created_at=created_at or utc_now(),
     )
     session.add(expense)
     session.commit()
@@ -214,7 +343,7 @@ def update_expense(session: Session, user_id: int, expense_id: int, draft: Expen
 
 
 def delete_expense(session: Session, user_id: int, expense_id: int) -> None:
-    """Xóa hẳn (system design 5.8). Hỏi xác nhận là việc của giao diện."""
+    """Xóa hẳn (system design 5.8). Hỏi lại hoặc cho hoàn tác là việc của giao diện."""
     session.delete(get_expense(session, user_id, expense_id))
     session.commit()
 
@@ -301,3 +430,138 @@ def month_summary(session: Session, user_id: int, year: int, month: int) -> Mont
         for day, items in expenses_by_day.items()
     ]
     return MonthSummary(first_day=first_day, days=days, totals=totals_by_currency(expenses))
+
+
+# ---------- Thống kê tháng (EXP-05) ----------
+
+
+@dataclass(frozen=True)
+class CategoryShare:
+    name: str
+    icon: str
+    total: Money
+    percent: int
+
+
+@dataclass(frozen=True)
+class DayPace:
+    day: date
+    spent: Money
+    running_total: Money  # tổng từ đầu tháng tới hết ngày này
+
+
+@dataclass(frozen=True)
+class MonthStatistics:
+    """`days` dừng ở hôm nay nếu tháng chưa hết. `difference` là phần chi nhiều hơn (âm là ít hơn)
+    so với tháng trước tính tới cùng ngày; None khi không có gì để so."""
+
+    shares: list[CategoryShare]
+    days: list[DayPace]
+    previous_days: list[DayPace]
+    difference: Money | None
+    is_whole_month: bool
+
+
+def _percent(part: Money, whole: Money) -> int:
+    """Phần trăm làm tròn bằng số nguyên; có tiêu thì ít nhất là 1 để không hiện thành 0%."""
+    if part.amount_minor == 0:
+        return 0
+    return max(1, (part.amount_minor * 200 + whole.amount_minor) // (whole.amount_minor * 2))
+
+
+def _category_shares(
+    expenses: list[Expense], categories: list[ExpenseCategory], currency: str
+) -> list[CategoryShare]:
+    """Xếp từ nhiều tới ít, riêng "Khác" luôn ở cuối."""
+    amounts_by_category: dict[int, list[Money]] = defaultdict(list)
+    for expense in expenses:
+        amounts_by_category[expense.category_id].append(expense_money(expense))
+    spending = [
+        (category, sum_money(amounts_by_category[category.id], currency))
+        for category in categories
+        if category.id in amounts_by_category
+    ]
+    spending.sort(key=lambda item: (item[0].is_fallback, -item[1].amount_minor))
+    month_total = sum_money((total for _, total in spending), currency)
+    return [
+        CategoryShare(category.name, category.icon, total, _percent(total, month_total))
+        for category, total in spending
+    ]
+
+
+def _running_totals(summary: MonthSummary, currency: str, last_day: date) -> list[DayPace]:
+    spent_by_day = {
+        item.day: total
+        for item in summary.days
+        for total in item.totals
+        if total.currency == currency
+    }
+    pace = []
+    running_total = Money.zero(currency)
+    day = summary.first_day
+    while day <= last_day:
+        spent = spent_by_day.get(day, Money.zero(currency))
+        running_total += spent
+        pace.append(DayPace(day, spent, running_total))
+        day += timedelta(days=1)
+    return pace
+
+
+def month_statistics(
+    summary: MonthSummary,
+    previous: MonthSummary,
+    categories: list[ExpenseCategory],
+    currency: str,
+    today: date,
+) -> MonthStatistics:
+    """Chi tiêu của một tháng theo danh mục và cộng dồn theo ngày, so với tháng trước.
+
+    Chỉ tính các khoản bằng `currency`, vì không cộng được các loại tiền khác nhau.
+    """
+    month_end = summary.next_month - timedelta(days=1)
+    # Khoản chi ghi cho ngày sắp tới vẫn nằm trong tổng tháng, nên đường cộng dồn phải đi tới đó
+    last_day = min(month_end, max([today, *(item.day for item in summary.days)]))
+    days = _running_totals(summary, currency, last_day)
+    previous_days = _running_totals(previous, currency, summary.first_day - timedelta(days=1))
+    is_whole_month = last_day == month_end
+    difference = None
+    if days and previous_days[-1].running_total > Money.zero(currency):
+        compared_index = -1 if is_whole_month else min(len(days), len(previous_days)) - 1
+        difference = days[-1].running_total - previous_days[compared_index].running_total
+    return MonthStatistics(
+        shares=_category_shares(
+            [item for day in summary.days for item in day.expenses if item.currency == currency],
+            categories,
+            currency,
+        ),
+        days=days,
+        previous_days=previous_days,
+        difference=difference,
+        is_whole_month=is_whole_month,
+    )
+
+
+def spending_between(session: Session, user: User, start: date, end_exclusive: date) -> list[Money]:
+    """Tổng chi trong khoảng ngày; chưa tiêu gì thì là 0 theo loại tiền của user."""
+    expenses = list_expenses_between(session, user.id, start, end_exclusive)
+    return totals_by_currency(expenses) or [Money.zero(user.default_currency)]
+
+
+def home_card(session: Session, user: User) -> HomeCard:
+    """Thẻ chi tiêu trên trang chủ, đăng ký trong main.py."""
+    today = logical_today_for(user)
+    first_day = today.replace(day=1)
+    next_month = (first_day + timedelta(days=31)).replace(day=1)
+    periods = [
+        ("Hôm nay", today, today + timedelta(days=1)),
+        ("Tháng này", first_day, next_month),
+    ]
+    return HomeCard(
+        title="Chi tiêu",
+        tagline="Tiêu gì ghi nấy, chỉ mất vài giây.",
+        path="/expenses",
+        figures=[
+            (label, " + ".join(map(format_money, spending_between(session, user, start, end))))
+            for label, start, end in periods
+        ],
+    )

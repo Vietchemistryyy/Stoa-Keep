@@ -1,40 +1,80 @@
-{% extends "base.html" %}
+{% extends "_app_layout.html" %}
 {% from "_field_message.html" import field_message, form_message, message_attributes %}
+{% from "expenses/_category_icon.html" import category_icon, icon_choices %}
 {% block title %}Danh mục chi tiêu - Stoa Keep{% endblock %}
-{% block content %}
+{% block hero %}
 <h1>Danh mục chi tiêu</h1>
-
-{% set new_name_error = error if not renamed_id else none %}
-<form method="post" action="/expenses/categories" class="inline-form" data-inline-messages>
-  <label>Thêm danh mục <input name="name" value="{{ typed_name if new_name_error else '' }}" maxlength="50" required {{ message_attributes("new-category", new_name_error) }}></label>
-  <button type="submit">Thêm</button>
-  {{ field_message("new-category", new_name_error) }}
-  {{ form_message(none) }}
-</form>
-
-<ul class="plain-list">
-  {% for category in categories %}
-  <li class="{{ 'archived' if category.is_archived }}">
+<p class="hero-lead">Mỗi khoản chi một chỗ, cuối tháng nhìn là hiểu.</p>
+{% endblock %}
+{# Mỗi danh mục là một hốc tường vòm, như hốc đặt tượng trong hiên cột #}
+{% macro category_item(category) %}
+{% set expense_count = expense_counts.get(category.id, 0) %}
+<li id="category-item-{{ category.id }}"{% if category.is_archived %} class="archived"{% endif %} style="--category: {{ category_icons[category.icon].color }}">
+  {{ category_icon(category.icon) }}
+  <span class="category-name">{{ category.name }}</span>
+  <span class="category-count">{{ "Đang ẩn, " if category.is_archived }}{{ expense_count ~ " khoản chi" if expense_count else "chưa dùng" if category.is_archived else "Chưa dùng" }}</span>
+  <div class="pill-actions">
+    {% if not category.is_builtin %}
     {% set field_id = "category-" ~ category.id %}
-    {% set rename_error = error if renamed_id == category.id else none %}
-    <form method="post" action="/expenses/categories/{{ category.id }}/rename" class="inline-form" data-inline-messages>
-      <input name="name" value="{{ typed_name if rename_error else category.name }}" maxlength="50" required
-             aria-label="Tên danh mục {{ category.name }}" {{ message_attributes(field_id, rename_error) }}>
-      <button type="submit">Đổi tên</button>
-      {{ field_message(field_id, rename_error) }}
+    {% set edit_error = error if edited_id == category.id else none %}
+    <details class="category-edit" name="category-edit"{% if edit_error %} open{% endif %}>
+      <summary><span class="when-closed">Sửa</span><span class="when-open">Thôi</span></summary>
+      <form method="post" action="/expenses/categories/{{ category.id }}/edit" class="category-form" data-inline-messages data-in-place data-saved-message="Đã lưu {{ category.name }}.">
+        <div class="field">
+          <label for="{{ field_id }}">Tên</label>
+          <input id="{{ field_id }}" name="name" value="{{ typed_name if edit_error else category.name }}" maxlength="50" autocomplete="off" required {{ message_attributes(field_id, edit_error) }}>
+          {{ field_message(field_id, edit_error) }}
+        </div>
+        {{ icon_choices(field_id, chosen_icon if edit_error and chosen_icon else category.icon) }}
+        <button type="submit">Lưu</button>
+        {{ form_message(none) }}
+      </form>
+    </details>
+    {% endif %}
+    {% if category.is_fallback %}
+    <span class="category-count">Luôn ở cuối</span>
+    {% else %}
+    <form method="post" action="/expenses/categories/{{ category.id }}/{{ 'unarchive' if category.is_archived else 'archive' }}" data-inline-messages data-in-place data-saved-message="{{ 'Đã hiện lại' if category.is_archived else 'Đã ẩn' }} {{ category.name }}.">
+      <button type="submit" class="pill">{{ "Hiện lại" if category.is_archived else "Ẩn" }}</button>
       {{ form_message(none) }}
     </form>
-    {% if category.is_archived %}
-    <form method="post" action="/expenses/categories/{{ category.id }}/unarchive">
-      <span class="muted">Đã ẩn</span> <button type="submit" class="link-button">Hiện lại</button>
-    </form>
-    {% else %}
-    <form method="post" action="/expenses/categories/{{ category.id }}/archive">
-      <button type="submit" class="link-button">Ẩn</button>
-    </form>
     {% endif %}
-  </li>
-  {% endfor %}
-</ul>
-<p class="muted">Danh mục đã ẩn sẽ không hiện khi ghi khoản chi mới. Các khoản chi cũ vẫn giữ nguyên danh mục.</p>
+    {% if not category.is_builtin %}
+    <a class="pill" href="/expenses/categories/{{ category.id }}/delete" data-opens-dialog>Xóa</a>
+    {% endif %}
+  </div>
+</li>
+{% endmacro %}
+{% block page %}
+{% set new_name_error = error if not edited_id else none %}
+<section aria-labelledby="own-categories">
+  <h2 id="own-categories">Bạn thêm</h2>
+  <p class="muted">Đổi tên, đổi hình, ẩn hay xóa tùy bạn.</p>
+  <div class="own-categories">
+    <form method="post" action="/expenses/categories" class="category-form panel" data-inline-messages data-in-place data-saved-message="Đã thêm danh mục.">
+      {% include "_garland.html" %}
+      <div class="field">
+        <label for="new-category">Thêm danh mục</label>
+        <div class="name-and-button">
+          <input id="new-category" name="name" value="{{ typed_name if new_name_error else '' }}" maxlength="50" autocomplete="off" required placeholder="Tên danh mục" {{ message_attributes("new-category", new_name_error) }}>
+          <button type="submit">Thêm</button>
+        </div>
+        {{ field_message("new-category", new_name_error) }}
+      </div>
+      {{ icon_choices("new-category", chosen_icon if new_name_error and chosen_icon else "tag") }}
+      {{ form_message(none) }}
+    </form>
+    <ul class="category-niches" id="own-category-list" data-live>
+      {% for category in categories if not category.is_builtin %}{{ category_item(category) }}{% endfor %}
+    </ul>
+  </div>
+</section>
+<section aria-labelledby="builtin-categories">
+  <h2 id="builtin-categories">Có sẵn</h2>
+  <p class="muted">Không đổi tên hay xóa được. Ẩn đi thì khoản chi cũ vẫn giữ nguyên.</p>
+  <ul class="category-niches" id="builtin-category-list" data-live>
+    {% for category in categories if category.is_builtin %}{{ category_item(category) }}{% endfor %}
+  </ul>
+</section>
+<script src="{{ url_for('static', path='category-edit.js') }}" defer></script>
 {% endblock %}

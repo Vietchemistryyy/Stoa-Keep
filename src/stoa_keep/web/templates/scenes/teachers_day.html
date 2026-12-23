@@ -1,0 +1,21 @@
+{# Nhà giáo Việt Nam 20/11: bảng xanh, chồng sách, bó hoa và máy bay giấy. #}
+{% import "scenes/_drawings.html" as draw %}
+{% macro ground() %}
+  {{ draw.cypress(24, 566, 0.9) }}
+  {{ draw.round_tree(748, 568, 0.82, "#7ba06a", "#98b981") }}
+  <g transform="translate(648 584)"><path d="M-46 0l12-110M46 0l-12-110" stroke="#a37a4c" stroke-width="6" stroke-linecap="round"/><path d="M-58-116H58v78H-58z" fill="#a37a4c"/><path d="M-52-110H52v66H-52z" fill="#3f6b59"/><path d="M-38-92q8-12 16 0t16 0 16 0M-38-74h50M-38-60h34" fill="none" stroke="#e9efe0" stroke-width="3" stroke-linecap="round"/>{{ draw.blossom(34, -64, 1.2, "#efd9a0", "#d9905a") }}</g>
+  <g transform="translate(556 584)"><path d="M-34-14H34V0h-68z" fill="#b5553f"/><path d="M-28-28H30v14h-58z" fill="#3f7a80"/><path d="M-32-42H24v14h-56z" fill="#d6a548"/><path d="M-34-11H28v8h-62zM-28-25H24v8h-52zM-32-39H18v8h-50z" fill="#f3ead4"/><g transform="translate(-4 -44)">{{ draw.tulip(-10, 0, 0.9, "#c9606a") }}{{ draw.tulip(0, 0, 1.1, "#e6b84c") }}{{ draw.tulip(10, 0, 0.9, "#c9606a") }}</g></g>
+  {{ draw.round_tree(1338, 566, 0.66, "#7ba06a", "#98b981") }}
+{% endmacro %}
+{% macro sky() %}
+  <g><path d="M654 262q30 20 50-6t44-38" fill="none" stroke="#8a9a8c" stroke-width="2" stroke-dasharray="5 7"/><path d="M748 218l70-34-34 56-12-16z" fill="#f6f1e2"/><path d="M748 218l70-34-46 40v20l12-4z" fill="#d9d2bb"/></g>
+{% endmacro %}
+<svg class="scene-art" aria-hidden="true"><defs>
+  <g id="theme-ground">{{ ground() }}</g>
+  <g id="theme-sky">{{ sky() }}</g>
+  <symbol id="theme-hanging" viewBox="0 0 140 60">
+    {{ draw.bunting(["#3f7a62", "#e6b84c", "#c9674a"]) }}
+  </symbol>
+  <g id="theme-particle"><path d="M4 12Q4 3 13 4Q17 12 9 16Q5 16 4 12z" fill="#e6c878"/></g>
+  <g id="theme-particle-alt"><path d="M4 12Q4 3 13 4Q17 12 9 16Q5 16 4 12z" fill="#d98f86"/></g>
+</defs></svg>
