@@ -52,6 +52,8 @@ def test_login_success_sets_secure_cookie_and_stores_only_hash(
     cookie_header = response.headers["set-cookie"].lower()
     assert "httponly" in cookie_header
     assert "samesite=lax" in cookie_header
+    # Cookie sống lâu hơn hạn phiên, để việc gia hạn ở server có tác dụng trên trình duyệt
+    assert f"max-age={400 * 24 * 3600}" in cookie_header
     token = response.cookies[SESSION_COOKIE_NAME]
     stored = db_session.exec(select(UserSession)).one()
     assert stored.token_hash == hash_token(token)

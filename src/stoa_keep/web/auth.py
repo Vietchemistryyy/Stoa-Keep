@@ -117,7 +117,9 @@ def _start_session(session: DatabaseSession, user: User, next_path: str) -> Redi
     response.set_cookie(
         SESSION_COOKIE_NAME,
         token,
-        max_age=settings.session_days * 24 * 3600,
+        # Hạn thật nằm ở database và được dời mỗi lần dùng app. Cookie chỉ cần sống lâu hơn hạn đó;
+        # 400 ngày là mức tối đa trình duyệt cho phép.
+        max_age=400 * 24 * 3600,
         httponly=True,  # JavaScript không đọc được cookie, giảm hại khi bị XSS
         secure=settings.env != "development",  # chỉ gửi qua HTTPS, trừ máy local
         samesite="lax",  # trang khác không gửi kèm cookie khi POST tới app, chặn phần lớn CSRF

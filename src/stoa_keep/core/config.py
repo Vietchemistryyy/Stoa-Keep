@@ -39,8 +39,8 @@ class Settings(BaseSettings):
     # này; tin nhầm thì người lạ tự khai được IP để né giới hạn đăng nhập sai.
     forwarded_allow_ips: str = "127.0.0.1"
 
-    # Số ngày giữ đăng nhập trước khi phải đăng nhập lại.
-    session_days: int = Field(default=30, ge=1, le=365)
+    # Bỏ không dùng quá số ngày này thì phải đăng nhập lại. Mỗi lần dùng app thì đếm lại từ đầu.
+    session_days: int = Field(default=14, ge=1, le=365)
 
     # Cho khách tự tạo tài khoản ở /signup. Không đặt thì bật ở mọi môi trường trừ production, để
     # bản chạy công khai không mở cho người lạ khi chưa chủ động chọn.

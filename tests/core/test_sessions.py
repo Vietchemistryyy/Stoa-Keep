@@ -13,15 +13,24 @@ from stoa_keep.core.sessions import (
 NOW = datetime(2026, 12, 21, 12, 0, tzinfo=UTC)
 
 
-def test_token_resolves_to_user_until_expiry(db_session, make_user):
+def test_session_expires_after_fourteen_days_without_use(db_session, make_user):
     user = make_user()
     token = create_session(db_session, user, now=NOW)
 
     assert get_user_for_token(db_session, token, now=NOW).id == user.id
-    assert get_user_for_token(db_session, token, now=NOW + timedelta(days=29)).id == user.id
-    assert get_user_for_token(db_session, token, now=NOW + timedelta(days=30)) is None
+    assert get_user_for_token(db_session, token, now=NOW + timedelta(days=14)) is None
     # Phiên hết hạn bị xóa luôn khỏi database
     assert db_session.exec(select(UserSession)).all() == []
+
+
+def test_using_the_app_restarts_the_fourteen_days(db_session, make_user):
+    user = make_user()
+    token = create_session(db_session, user, now=NOW)
+
+    # Cứ 13 ngày vào một lần thì vẫn đăng nhập, dù đã qua lâu hơn 14 ngày kể từ lúc đăng nhập
+    for days in (13, 26, 39, 52):
+        assert get_user_for_token(db_session, token, now=NOW + timedelta(days=days)).id == user.id
+    assert get_user_for_token(db_session, token, now=NOW + timedelta(days=66)) is None
 
 
 def test_each_login_gets_a_different_token(db_session, make_user):

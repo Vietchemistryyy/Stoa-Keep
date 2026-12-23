@@ -410,6 +410,12 @@ về khả năng thu hồi.
 database chỉ lưu SHA-256 của token để kẻ đọc được database không dùng được token. Nếu chủ dự án đồng ý,
 cập nhật tiêu chí của #17 trước khi làm.
 
+**Thời hạn.** Phiên hết hạn khi bỏ không dùng quá `STOA_SESSION_DAYS` ngày (mặc định 14). Mỗi lần dùng
+app, hạn trong `expires_at` được dời tiếp, ghi nhiều nhất 5 phút một lần. Không có mốc tối đa ở server,
+nên ai dùng đều thì không phải đăng nhập lại, trừ khi cookie hết hạn sau 400 ngày (mức tối đa trình duyệt
+cho phép). Đổi lại, phiên bị đánh cắp cũng sống tiếp chừng nào còn được dùng; muốn cắt thì đổi mật khẩu,
+vì đổi mật khẩu đăng xuất mọi thiết bị.
+
 > **Kiến thức: stateless và stateful session.** Stateless (A, C) đẩy trạng thái về phía client và đổi
 > lấy việc không kiểm soát được nó sau khi phát ra. Stateful (B) giữ quyền kiểm soát ở server và trả
 > giá bằng một lần tra cứu. Với app một server và dữ liệu nhạy cảm như nhật ký, kiểm soát quan trọng

@@ -5,7 +5,9 @@ Cách hoạt động:
 2. Database chỉ lưu SHA-256 của token. Kẻ đọc trộm được database cũng không dùng được token,
    vì không đảo ngược được hash về token gốc.
 3. Mỗi request: băm token trong cookie, tìm dòng có hash đó và còn hạn, ra được user.
-4. Đăng xuất: xóa dòng đó. Cookie cũ thành vô dụng ngay, kể cả khi ai đó đã sao chép nó.
+4. Mỗi lần dùng app, hạn của phiên được dời tiếp. Bỏ không dùng quá `session_days` ngày thì phiên
+   hết hạn.
+5. Đăng xuất: xóa dòng đó. Cookie cũ thành vô dụng ngay, kể cả khi ai đó đã sao chép nó.
 
 Khác với cookie ký sẵn (stateless): ở đây server luôn có quyền thu hồi một phiên bất kỳ.
 """
@@ -23,7 +25,8 @@ from stoa_keep.core.db import id_field, user_id_field
 from stoa_keep.core.passwords import hash_password, verify_password
 from stoa_keep.core.users import InvalidPasswordError, User, UserError, validate_password
 
-# Chỉ cập nhật last_seen_at khi lần cuối đã cũ hơn khoảng này, để không ghi database mỗi request.
+# Chỉ cập nhật last_seen_at và gia hạn phiên khi lần cuối đã cũ hơn khoảng này, để không ghi
+# database mỗi request.
 LAST_SEEN_UPDATE_INTERVAL = timedelta(minutes=5)
 
 
@@ -89,6 +92,7 @@ def get_user_for_token(session: Session, token: str, now: datetime | None = None
         return None
     if now - as_utc(user_session.last_seen_at) > LAST_SEEN_UPDATE_INTERVAL:
         user_session.last_seen_at = now
+        user_session.expires_at = now + timedelta(days=get_settings().session_days)
         user.last_active_at = now
         session.add_all([user_session, user])
         session.commit()
