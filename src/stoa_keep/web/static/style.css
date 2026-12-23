@@ -315,6 +315,8 @@ cite { font-style: italic; }
   .app-page .site-nav a:focus-visible { outline-offset: -2px; }
   .app-page .site-nav a:hover { background: none; color: var(--accent-strong); }
   .app-page .site-nav a[aria-current] { background: none; box-shadow: none; color: color-mix(in oklab, var(--accent-strong) 70%, var(--ink)); font-weight: 700; }
+  /* Hai chủ đề này có hình vươn tới sau menu nên mục đang mở cần chữ sẫm hơn */
+  :is([data-theme="spring"], [data-theme="halloween"]) .app-page .site-nav a[aria-current] { color: color-mix(in oklab, var(--accent-strong) 30%, var(--ink)); }
   .app-page .logout-form .pill:not(:hover) { background: none; }
   .page-scene::after { content: ""; position: absolute; inset: 0 0 auto; height: 13rem; background: linear-gradient(color-mix(in oklab, var(--surface) 60%, transparent), color-mix(in oklab, var(--surface) 46%, transparent) 35%, color-mix(in oklab, var(--surface) 16%, transparent) 70%, transparent); }
 }
