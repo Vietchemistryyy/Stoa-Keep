@@ -56,6 +56,8 @@ Thêm một module:
   thì trả 403. `tests/core/test_web_security.py` đỏ nếu có form nào quên ô này.
 - Content-Security-Policy chỉ cho chạy script và nạp CSS từ file của app: không viết `<script>` có nội
   dung, `<style>` hay `onclick="..."` trong template. Thuộc tính `style="--ten-bien: ..."` thì được.
+- Mỗi request chỉ được gửi lên tối đa 10 MB, vượt quá thì trả 413. File người dùng gửi phải được kiểm tra
+  theo nội dung và mã hóa lại trước khi lưu, như `core/avatars.py` (ADR-0012).
 - Ngoài `development`: bắt buộc đặt `STOA_ALLOWED_HOSTS`, `STOA_SECRET_KEY` và `STOA_DATABASE_URL`, log ra
   dạng JSON (`core/json_logging.py`), HTTP bị chuyển sang HTTPS, và app chỉ tin
   `X-Forwarded-*` từ IP trong `STOA_FORWARDED_ALLOW_IPS`. `/health` không bị chuyển hướng hay kiểm tra
@@ -109,6 +111,7 @@ Alpine là bản dành cho Content-Security-Policy: khai báo component bằng `
 
 Module muốn góp một mục vào `/review` thì khai báo một `DailyReviewSection` (`core/daily_review.py`), thêm
 route partial của mục đó, rồi đăng ký trong `register_module_hooks()` ở `main.py`. Không sửa trang tổng kết.
+`is_in_scene` đặt mục vào cảnh đầu trang (hiên đèn của việc trong ngày) thay vì một ô bên dưới.
 Mỗi mục tự tải bằng HTMX nên lỗi ở mục nào chỉ hiện ở mục đó (ADR-0009).
 
 ## Trang lỗi

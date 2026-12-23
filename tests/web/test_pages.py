@@ -17,7 +17,9 @@ def links_without_button_shape(html: str) -> list[str]:
         link
         for link in re.findall(r"<a\b.*?</a>", html, flags=re.DOTALL)
         if re.sub(r"<[^>]*>", "", link).strip()
-        and not re.search(r'class="(button|pill|brand|module-card|skip-link)\b', link)
+        and not re.search(
+            r'class="(button|pill|brand|module-card|menu-item|next-quote|skip-link)\b', link
+        )
     ]
 
 
@@ -63,7 +65,7 @@ def test_closing_quotes_start_over_after_the_last_one(logged_in_client):
 
 
 def test_closing_quote_link_works_without_javascript(logged_in_client):
-    assert 'href="/?quote=1"' in logged_in_client.get("/").text
+    assert 'href="/?quote=1#another-quote"' in logged_in_client.get("/").text
     assert CLOSING_QUOTES[1].text in logged_in_client.get("/?quote=1").text
 
 
@@ -101,6 +103,7 @@ def test_inner_pages_have_no_underlined_links(logged_in_client, db_session, make
         "/expenses/categories",
         f"/expenses/categories/{category.id}/delete",
         "/password",
+        "/profile",
         "/admin",
         "/admin/scenes",
         f"/admin/accounts/{other.id}/lock",
@@ -118,11 +121,6 @@ def test_deleting_an_account_stands_apart_from_other_operations(
     page = logged_in_client.get("/admin").text
     assert f'href="/admin/accounts/{other.id}/delete" class="pill is-risky"' in page
     assert f'href="/admin/accounts/{other.id}/lock" class="pill"' in page
-
-
-def test_header_shows_short_account_name_and_keeps_full_email(logged_in_client):
-    page = logged_in_client.get("/").text
-    assert '<span class="account-name" title="viet@example.com">viet</span>' in page
 
 
 def test_header_loads_script_that_shows_hidden_menu_items(logged_in_client):

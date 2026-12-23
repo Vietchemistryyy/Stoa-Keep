@@ -2,6 +2,10 @@
 {% from "expenses/_category_icon.html" import category_icon %}
 {% if summary.expenses %}
 <p class="review-total">{% with totals=summary.totals %}{% include "expenses/_totals.html" %}{% endwith %}</p>
+{# Mỗi khoản một đoạn dài theo số tiền. Nhiều loại tiền thì không so được với nhau nên không vẽ. #}
+{% if summary.totals|length == 1 %}
+<div class="spending-bar" aria-hidden="true">{% for expense in summary.expenses %}<span style="flex-grow: {{ expense.amount_minor }}; --category: {{ category_icons[categories_by_id[expense.category_id].icon].color }}"></span>{% endfor %}</div>
+{% endif %}
 <ul class="expense-list">
   {% for expense in summary.expenses %}
   {% set category = categories_by_id[expense.category_id] %}

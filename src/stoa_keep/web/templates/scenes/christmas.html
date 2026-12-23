@@ -1,4 +1,4 @@
-{# Giáng sinh: đồi tuyết, cây thông treo đèn, vòng lá trên hiên cột và tuyết rơi. #}
+{# Giáng sinh: đồi tuyết, cây thông treo đèn, vòng lá trên hiên cột, tuyết rơi và sao băng. #}
 {% macro fir(x, y, scale, is_decorated=false) %}
 <g transform="translate({{ x }} {{ y }}) scale({{ scale }})">
   <path d="M-6 -20h12V0h-12z" fill="#6b4f3a"/>
@@ -9,7 +9,7 @@
   <g fill="#b23a3f"><circle cx="-8" cy="-88" r="5"/><circle cx="22" cy="-58" r="5.5"/><circle cx="-24" cy="-40" r="5.5"/><circle cx="8" cy="-26" r="5.5"/></g>
   <g class="lights-odd"><circle cx="10" cy="-96" r="3.5"/><circle cx="-16" cy="-62" r="3.5"/><circle cx="30" cy="-28" r="3.5"/></g>
   <g class="lights-even"><circle cx="-12" cy="-100" r="3.5"/><circle cx="4" cy="-60" r="3.5"/><circle cx="-36" cy="-29" r="3.5"/><circle cx="24" cy="-44" r="3.5"/></g>
-  <path d="M0-184l5 13 14 1-11 9 4 14-12-8-12 8 4-14-11-9 14-1z" fill="#e9bf57"/>
+  <path class="lights-odd star-top" d="M0-184l5 13 14 1-11 9 4 14-12-8-12 8 4-14-11-9 14-1z" fill="#e9bf57"/>
   {% endif %}
 </g>
 {% endmacro %}
@@ -25,8 +25,10 @@
   <g><path d="M646 556h26v24h-26z" fill="#b23a3f"/><path d="M656 556h6v24h-6z" fill="#e9d3a0"/><path d="M676 563h20v17h-20z" fill="#d6a94f"/><path d="M684 563h4v17h-4z" fill="#8f2f35"/><path d="M659 556q-12-12-2-12 4 2 2 12 -2-10 4-12 9 0-4 12z" fill="#e9d3a0"/></g>
   {{ fir(812, 552, 0.5) }}{{ fir(1342, 562, 0.7) }}
 {% endmacro %}
+{% macro sky() %}
+  <path class="shooting-star" d="M760 150l64-26-60 34z" fill="#fff6dc"/>
+{% endmacro %}
 <svg class="scene-art" aria-hidden="true"><defs>
-  <g id="theme-ground">{{ ground() }}</g>
   <symbol id="theme-hanging" viewBox="0 0 140 60">
     <path d="M0 4Q70 66 140 4" fill="none" stroke="#33604b" stroke-width="9" stroke-linecap="round"/>
     <path d="M4 4Q70 70 136 4" fill="none" stroke="#5d8a6c" stroke-width="5" stroke-dasharray="2 6"/>

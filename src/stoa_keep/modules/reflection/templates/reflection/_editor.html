@@ -1,24 +1,23 @@
 {# Form viết suy ngẫm, tự lưu khi ngừng gõ 2 giây. Cần biến: content, user_id và các biến của
    _save_status.html. reflection-draft.js giữ bản nháp trong trình duyệt tới khi máy chủ báo đã lưu. #}
-{% from "reflection/_mood_icon.html" import mood_icon %}
 <form method="post" action="/reflection/{{ day }}" class="reflection-form" aria-label="Suy ngẫm"
       hx-put="/reflection/partials/editor?date={{ day }}{{ "&shows_week=true" if week }}" hx-trigger="submit, input delay:2s" hx-target="find .save-status"
       x-data="reflectionDraft" data-draft-key="stoa-reflection-{{ user_id }}-{{ day }}" x-on:input="noteChange"
       x-on:htmx:before-request="noteSending" x-on:htmx:after-request="noteAnswer">
-  <fieldset class="mood-choices panel">
-    <legend>Trong lòng bạn thế nào?</legend>
+  <fieldset class="flame-choices">
+    <legend>Ngọn đèn tối nay màu gì?</legend>
     <div>
       {% for value, mood in moods.items() %}
-      <label class="category-choice">
+      <label class="is-lit" style="--flame: {{ mood.color }}">
         <input type="radio" name="mood" value="{{ value }}"{% if content.mood == value %} checked{% endif %}>
-        {{ mood_icon(value) }}
-        <span class="choice-name">{{ mood.name }}</span>
+        <span class="lamp">{% include "_lamp.html" %}</span>
+        <span>{{ mood.name }}</span>
       </label>
       {% endfor %}
-      <label class="category-choice">
+      <label>
         <input type="radio" name="mood" value=""{% if not content.mood %} checked{% endif %}>
-        <span class="category-icon is-blank"></span>
-        <span class="choice-name">Không ghi</span>
+        <span class="lamp">{% include "_lamp.html" %}</span>
+        <span>Không ghi</span>
       </label>
     </div>
   </fieldset>
@@ -28,7 +27,7 @@
     ("do_differently", "Ngày mai mình làm khác đi thế nào?", "Một điều thôi, đủ nhỏ để làm được."),
     ("free_text", "Viết tự do", "Chuyện gì đang ở trong đầu bạn?"),
   ] %}
-  <div class="question panel question-{{ loop.index }}">
+  <div class="question">
     <label for="{{ name }}">{{ question }}</label>
     <textarea id="{{ name }}" name="{{ name }}" rows="6" maxlength="10000" placeholder="{{ hint }}">
 {{ content[name] }}</textarea>

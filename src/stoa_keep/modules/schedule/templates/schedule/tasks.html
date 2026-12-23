@@ -3,23 +3,48 @@
 {% from "_date_field.html" import date_field %}
 {% block title %}Việc cần làm - Stoa Keep{% endblock %}
 {% block head %}{{ super() }}
-  <script src="{{ url_for('static', path='tasks.js') }}" defer></script>{% endblock %}
+  <script src="{{ url_for('static', path='tasks.js') }}" defer></script>
+  <script src="{{ url_for('static', path='lamps.js') }}" defer></script>{% endblock %}
+{% block hero_class %}has-porch{% endblock %}
 {% block hero %}
 <h1>Việc cần làm</h1>
-<p class="hero-lead" id="task-summary">
-  {%- if not board.today %}Hôm nay chưa có việc nào.
-  {%- elif board.done_today_count == board.today|length %}Việc hôm nay xong hết rồi, nghỉ thôi.
-  {%- else %}Hôm nay xong {{ board.done_today_count }}/{{ board.today|length }} việc.{% endif -%}
-</p>
+<div id="task-summary">
+  {% if board.today %}<p class="lit-count"><strong>{{ board.done_today_count }}/{{ board.today|length }}</strong> đèn đã thắp</p>{% endif %}
+  <p class="hero-lead">
+    {%- if not board.today %}Hôm nay chưa có việc nào.
+    {%- elif board.done_today_count == board.today|length %}Cả hiên đã sáng, nghỉ thôi.
+    {%- else %}Xong một việc, chạm vào đèn để thắp.{% endif -%}
+  </p>
+</div>
+{% endblock %}
+{# HTMX gửi các form và mở các đường dẫn bên trong #today-porch và #tasks rồi chỉ thay hai phần đó cùng lời
+   dẫn. Không có JavaScript thì chúng chạy như form và đường dẫn thường. #}
+{% set swaps_tasks = 'hx-boost="true" hx-push-url="false" hx-target="#tasks" hx-select="#tasks" hx-select-oob="#task-summary,#today-porch" hx-swap="outerHTML show:none"'|safe %}
+{% block hero_columns %}
+<section class="porch" id="today-porch" aria-label="Việc hôm nay" {{ swaps_tasks }}>
+  <div class="porch-beam"></div>
+  {% with tasks = board.today, can_light = true, can_edit = true, empty_text = "Treo việc đầu tiên ở ngay bên dưới." %}
+  {% include "schedule/_task_porch.html" %}
+  {% endwith %}
+</section>
 {% endblock %}
 {% block page %}
-{# HTMX gửi các form và mở các đường dẫn bên trong rồi chỉ thay phần này. Không có JavaScript thì chúng
-   chạy như form và đường dẫn thường. #}
-<div class="task-page" id="tasks" hx-boost="true" hx-push-url="false" hx-target="#tasks" hx-select="#tasks" hx-select-oob="#task-summary" hx-swap="outerHTML show:none">
-  <section class="panel entry" aria-label="Thêm việc">
+{% set edited_today = board.today|selectattr("id", "equalto", edited_id)|first %}
+<div class="task-page" id="tasks" {{ swaps_tasks }}>
+  <div class="task-side">
+  {# Sửa một ngọn đèn trong hiên thì form mở ở đây, ngay dưới hiên, thay cho form thêm việc #}
+  {% if edited_today %}
+  <section class="panel" aria-labelledby="edit-today-title">
+    <h2 id="edit-today-title">Sửa việc hôm nay</h2>
+    {% with task = edited_today %}{% include "schedule/_task_edit.html" %}{% endwith %}
+  </section>
+  {% else %}
+  <section class="panel entry" aria-labelledby="new-task-title">
+    {% include "_garland.html" %}
+    <h2 id="new-task-title">Treo một việc mới</h2>
     {% set new_errors = errors if edited_id is none else {} %}
     <form method="post" action="/schedule/tasks" class="task-form" novalidate>
-      <div class="field task-form-title">
+      <div class="field">
         <label for="title">Việc cần làm</label>
         <input id="title" name="title" value="{{ form.title }}" maxlength="200" autocomplete="off" placeholder="Một việc, viết ngắn thôi" {{ message_attributes("title", new_errors.title) }}>
         {{ field_message("title", new_errors.title) }}
@@ -35,40 +60,43 @@
         <input id="note" name="note" value="{{ form.note }}" maxlength="500" autocomplete="off" placeholder="nếu cần" {{ message_attributes("note", new_errors.note) }}>
         {{ field_message("note", new_errors.note) }}
       </div>
-      {{ date_field("due_on", "Hạn chót, nếu có", form.due_on, today, new_errors.due_on) }}
+      {{ date_field("due_on", "Hạn chót", form.due_on, today, new_errors.due_on) }}
       <button type="submit" id="add-task">Thêm việc</button>
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     </form>
   </section>
+  {% endif %}
 
   {% if board.leftover %}
   <section class="panel leftover-tasks" aria-labelledby="leftover-title">
-    <h2 id="leftover-title">Còn dở từ hôm trước</h2>
+    <h2 id="leftover-title">Đèn hôm trước chưa thắp</h2>
     <p class="muted">Mỗi việc chọn một hướng: làm hôm nay, đổi ngày, hoặc bỏ.</p>
     <ul class="task-list">{% set place = "leftover" %}{% for task in board.leftover %}{% include "schedule/_task_row.html" %}{% endfor %}</ul>
   </section>
   {% endif %}
 
-  <div class="task-columns">
-    {% for place, title, tasks, empty_text, drawing in [
-      ("today", "Hôm nay", board.today, "Chưa có việc nào. Thêm một việc ở trên, nhỏ cũng được.", "M12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M19 5l-1.4 1.4M6.4 17.6L5 19"),
-      ("tomorrow", "Ngày mai", board.tomorrow, "Ngày mai còn trống. Chọn trước một việc, sáng dậy đỡ phải nghĩ.", "M3 18h18M6 18a6 6 0 0 1 12 0M12 3v6M9 6l3-3 3 3M3 13l1.5.5M21 13l-1.5.5"),
-      ("later", "Để sau", board.later, "Việc chưa biết làm hôm nào cứ để ở đây.", "M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"),
-    ] %}
-    <section class="panel task-column" aria-labelledby="{{ place }}-title">
-      <h2 id="{{ place }}-title"><span class="category-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ drawing }}"/></svg></span>{{ title }}
-        {%- if tasks %} <span class="badge">{{ board.done_today_count ~ "/" ~ tasks|length ~ " xong" if place == "today" else tasks|length ~ " việc" }}</span>{% endif %}</h2>
-      {% if tasks %}
-      <ul class="task-list">{% for task in tasks %}{% include "schedule/_task_row.html" %}{% endfor %}</ul>
-      {% else %}
-      <p class="empty-state">{{ empty_text }}</p>
-      {% endif %}
-    </section>
-    {% endfor %}
   </div>
 
+  <div class="task-shelves">
+    {% for place, title, tasks, empty_text in [
+      ("tomorrow", "Ngày mai", board.tomorrow, "Ngày mai còn trống. Chọn trước một việc, sáng dậy đỡ phải nghĩ."),
+      ("later", "Để sau", board.later, "Việc chưa biết làm hôm nào cứ để ở đây."),
+    ] %}
+    <section aria-labelledby="{{ place }}-title">
+      <h2 id="{{ place }}-title">{{ title }}</h2>
+      <ul class="shelf">
+        {% for task in tasks %}{% include "schedule/_task_row.html" %}{% else %}
+        <li class="task is-ghost" aria-hidden="true"><span class="lamp">{% include "_lamp.html" %}</span></li>
+        <li class="empty-state">{{ empty_text }}</li>
+        {% endfor %}
+        {# Kệ luôn chạy hết bề ngang, kể cả hàng chưa đủ ba ngọn đèn #}
+        {% for gap in range(-(tasks|length) % 3) if tasks %}<li class="shelf-end" aria-hidden="true"></li>{% endfor %}
+      </ul>
+    </section>
+    {% endfor %}
+
   {% if board.cancelled %}
-  <details class="panel cancelled-tasks" id="cancelled-tasks">
+  <details class="cancelled-tasks" id="cancelled-tasks">
     <summary><span class="pill">Việc đã bỏ ({{ board.cancelled|length }})</span></summary>
     <ul class="task-list">
       {% for task in board.cancelled %}
@@ -93,6 +121,7 @@
     </ul>
   </details>
   {% endif %}
+  </div>
 </div>
 <script src="{{ url_for('static', path='date-picker.js') }}" defer></script>
 {% endblock %}

@@ -15,9 +15,12 @@ router = APIRouter()
 
 def _closing_quote(number: int) -> dict[str, Quote | int]:
     """Biến cho `_closing_quote.html`; hết danh sách thì quay lại câu đầu."""
+    number %= len(CLOSING_QUOTES)
     return {
-        "quote": CLOSING_QUOTES[number % len(CLOSING_QUOTES)],
+        "quote": CLOSING_QUOTES[number],
+        "quote_number": number,
         "next_quote_number": (number + 1) % len(CLOSING_QUOTES),
+        "quote_count": len(CLOSING_QUOTES),
     }
 
 

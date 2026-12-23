@@ -1,7 +1,8 @@
 """Các chủ đề của cảnh nền và thời gian của chúng: bốn mùa, lễ Tết và ngày đặc biệt (ADR-0011).
 
-Ở đây chỉ có tên và ngày. Hình vẽ của chủ đề nằm ở `web/templates/scenes/<key>.html`, màu ở
-`web/static/scene-themes.css`. Thêm một dịp là thêm một mục vào `EVENT_THEMES` và hai phần đó.
+Ở đây chỉ có tên, lời chào và ngày. Hình vẽ của chủ đề nằm ở `web/templates/scenes/<key>.html`, màu
+và chuyển động ở `web/static/scene-themes.css`. Thêm một dịp là thêm một mục vào
+`EVENT_THEMES` và hai phần đó.
 """
 
 from collections.abc import Callable
@@ -23,6 +24,7 @@ class ThemeGroup(StrEnum):
 class SceneTheme:
     key: str
     name: str
+    greeting: str  # lời khắc trên đá trong cảnh; tối đa 24 ký tự để vừa thanh xà
     group: ThemeGroup
 
 
@@ -45,16 +47,17 @@ class EventTheme(SceneTheme):
 
 
 SEASON_THEMES = (
-    SeasonTheme("spring", "Mùa xuân", ThemeGroup.SEASON, (2, 3, 4)),
-    SeasonTheme("summer", "Mùa hạ", ThemeGroup.SEASON, (5, 6, 7)),
-    SeasonTheme("autumn", "Mùa thu", ThemeGroup.SEASON, (8, 9, 10)),
-    SeasonTheme("winter", "Mùa đông", ThemeGroup.SEASON, (11, 12, 1)),
+    SeasonTheme("spring", "Mùa xuân", "Chồi non, ngày mới", ThemeGroup.SEASON, (2, 3, 4)),
+    SeasonTheme("summer", "Mùa hạ", "Nắng lên, lòng rộng mở", ThemeGroup.SEASON, (5, 6, 7)),
+    SeasonTheme("autumn", "Mùa thu", "Lá rụng, lòng thảnh thơi", ThemeGroup.SEASON, (8, 9, 10)),
+    SeasonTheme("winter", "Mùa đông", "Trời lạnh, nhà ấm", ThemeGroup.SEASON, (11, 12, 1)),
 )
 
 EVENT_THEMES = (
     EventTheme(
         key="new_year",
         name="Tết Dương lịch",
+        greeting="Năm mới, khởi đầu mới",
         group=ThemeGroup.INTERNATIONAL,
         day_label="1/1",
         find_day=lambda year: date(year, 1, 1),
@@ -65,6 +68,7 @@ EVENT_THEMES = (
     EventTheme(
         key="lunar_new_year",
         name="Tết Nguyên Đán",
+        greeting="Cung chúc tân xuân",
         group=ThemeGroup.VIETNAMESE,
         day_label="Mùng 1 tháng Giêng âm lịch",
         find_day=lambda year: lunar_to_solar(year, 1, 1),
@@ -76,6 +80,7 @@ EVENT_THEMES = (
     EventTheme(
         key="valentine",
         name="Valentine",
+        greeting="Thương nhau từ điều nhỏ",
         group=ThemeGroup.INTERNATIONAL,
         day_label="14/2",
         find_day=lambda year: date(year, 2, 14),
@@ -86,6 +91,7 @@ EVENT_THEMES = (
     EventTheme(
         key="womens_day",
         name="Quốc tế Phụ nữ",
+        greeting="Chúc phụ nữ luôn rạng rỡ",
         group=ThemeGroup.INTERNATIONAL,
         day_label="8/3",
         find_day=lambda year: date(year, 3, 8),
@@ -96,6 +102,7 @@ EVENT_THEMES = (
     EventTheme(
         key="hung_kings",
         name="Giỗ Tổ Hùng Vương",
+        greeting="Uống nước nhớ nguồn",
         group=ThemeGroup.VIETNAMESE,
         day_label="10/3 âm lịch",
         find_day=lambda year: lunar_to_solar(year, 3, 10),
@@ -106,6 +113,7 @@ EVENT_THEMES = (
     EventTheme(
         key="reunification",
         name="Thống nhất đất nước và Quốc tế Lao động",
+        greeting="Non sông liền một dải",
         group=ThemeGroup.VIETNAMESE,
         day_label="30/4 và 1/5",
         find_day=lambda year: date(year, 4, 30),
@@ -116,6 +124,7 @@ EVENT_THEMES = (
     EventTheme(
         key="childrens_day",
         name="Quốc tế Thiếu nhi",
+        greeting="Mãi giữ nụ cười trẻ thơ",
         group=ThemeGroup.INTERNATIONAL,
         day_label="1/6",
         find_day=lambda year: date(year, 6, 1),
@@ -126,6 +135,7 @@ EVENT_THEMES = (
     EventTheme(
         key="vu_lan",
         name="Vu Lan",
+        greeting="Công cha, nghĩa mẹ",
         group=ThemeGroup.VIETNAMESE,
         day_label="Rằm tháng 7 âm lịch",
         find_day=lambda year: lunar_to_solar(year, 7, 15),
@@ -136,6 +146,7 @@ EVENT_THEMES = (
     EventTheme(
         key="national_day",
         name="Quốc khánh",
+        greeting="Mừng Tết Độc lập",
         group=ThemeGroup.VIETNAMESE,
         day_label="2/9",
         find_day=lambda year: date(year, 9, 2),
@@ -146,6 +157,7 @@ EVENT_THEMES = (
     EventTheme(
         key="mid_autumn",
         name="Tết Trung thu",
+        greeting="Trăng tròn, đoàn viên",
         group=ThemeGroup.VIETNAMESE,
         day_label="Rằm tháng 8 âm lịch",
         find_day=lambda year: lunar_to_solar(year, 8, 15),
@@ -156,6 +168,7 @@ EVENT_THEMES = (
     EventTheme(
         key="vietnamese_womens_day",
         name="Phụ nữ Việt Nam",
+        greeting="Cảm ơn bà, cảm ơn mẹ",
         group=ThemeGroup.VIETNAMESE,
         day_label="20/10",
         find_day=lambda year: date(year, 10, 20),
@@ -166,6 +179,7 @@ EVENT_THEMES = (
     EventTheme(
         key="halloween",
         name="Halloween",
+        greeting="Cho kẹo hay bị ghẹo?",
         group=ThemeGroup.INTERNATIONAL,
         day_label="31/10",
         find_day=lambda year: date(year, 10, 31),
@@ -176,6 +190,7 @@ EVENT_THEMES = (
     EventTheme(
         key="teachers_day",
         name="Nhà giáo Việt Nam",
+        greeting="Nhớ ơn thầy cô",
         group=ThemeGroup.VIETNAMESE,
         day_label="20/11",
         find_day=lambda year: date(year, 11, 20),
@@ -186,6 +201,7 @@ EVENT_THEMES = (
     EventTheme(
         key="christmas",
         name="Giáng sinh",
+        greeting="Giáng sinh an lành",
         group=ThemeGroup.INTERNATIONAL,
         day_label="25/12",
         find_day=lambda year: date(year, 12, 25),

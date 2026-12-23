@@ -1,0 +1,53 @@
+{% extends "_app_layout.html" %}
+{% from "_avatar.html" import avatar with context %}
+{% from "_field_message.html" import field_message, form_message, message_attributes %}
+{% block title %}Hồ sơ - Stoa Keep{% endblock %}
+{# blocking="render": script đổi ô chọn file thành nút trước khi trang hiện ra, để không bị nháy #}
+{% block head %}{{ super() }}
+  <script src="{{ url_for('static', path='avatar-crop.js') }}" defer blocking="render"></script>{% endblock %}
+{% block page %}
+<section class="panel focus-panel">
+  {% include "_garland.html" %}
+  <h1>Hồ sơ</h1>
+  <div class="avatar-editor">
+    <div data-current-avatar><div id="profile-avatar" data-live>{{ avatar(user) }}</div></div>
+    {# Các phần có `hidden` chỉ dùng được khi có JavaScript; không có thì máy chủ tự cắt phần giữa ảnh #}
+    <form method="post" action="/profile/avatar" enctype="multipart/form-data" data-avatar-form>
+      <canvas width="512" height="512" tabindex="0" role="img" aria-label="Phần ảnh sẽ dùng. Kéo hoặc bấm phím mũi tên để dịch ảnh" hidden></canvas>
+      <label class="zoom-field" hidden>Phóng to <input type="range" min="1" max="4" step="0.01" value="1" data-zoom></label>
+      <div class="avatar-buttons">
+        <button type="submit">Lưu ảnh</button>
+        <input type="file" id="avatar" name="avatar" accept="image/jpeg,image/png,image/webp" aria-label="Chọn ảnh đại diện" required aria-describedby="avatar-message avatar-hint">
+        <label for="avatar" class="button button-quiet" data-pick hidden>{{ "Đổi ảnh" if user.avatar_version else "Chọn ảnh" }}</label>
+        <button type="button" class="button-quiet" data-cancel hidden>Thôi</button>
+        {% if user.avatar_version %}<button type="submit" form="remove-avatar" class="button-quiet" data-remove>Bỏ ảnh</button>{% endif %}
+      </div>
+      {{ field_message("avatar", errors.avatar) }}
+      <p class="hint" id="avatar-hint">Ảnh JPEG, PNG hoặc WebP. Chỉ mình bạn thấy ảnh này.</p>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    </form>
+    <form method="post" action="/profile/avatar/delete" id="remove-avatar">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    </form>
+  </div>
+  <div id="profile-name" data-live>
+    <form method="post" action="/profile" class="stacked-form" data-inline-messages data-in-place data-saved-message="Đã lưu tên hiển thị.">
+      <div class="field">
+        <label for="display_name">Tên hiển thị</label>
+        <div class="name-and-button">
+          <input id="display_name" name="display_name" value="{{ display_name or '' }}" placeholder="{{ user.email.partition('@')[0] }}" maxlength="40" autocomplete="nickname" {{ message_attributes("display_name", errors.display_name, has_hint=true) }}>
+          <button type="submit">Lưu tên</button>
+        </div>
+        {{ field_message("display_name", errors.display_name) }}
+        <span id="display_name-hint" class="hint">Để trống thì dùng phần trước @ của email.</span>
+      </div>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      {{ form_message(errors.form) }}
+    </form>
+  </div>
+  <dl class="sign-in-email">
+    <dt>Email đăng nhập</dt>
+    <dd>{{ user.email }}</dd>
+  </dl>
+</section>
+{% endblock %}

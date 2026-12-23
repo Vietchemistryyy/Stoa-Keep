@@ -1,0 +1,11 @@
+{# Hình chính của chủ đề đứng riêng một chỗ, cho trang có thứ khác cần đứng trên bậc thềm (cột chi tiêu).
+   Hình co theo chỗ trống còn lại; chật quá thì scene-themes.css ẩn đi. #}
+{% if scene_theme %}
+{% import "scenes/" ~ scene_theme.key ~ ".html" as drawing %}
+<div class="scene-drawing" aria-hidden="true">
+  <svg viewBox="440 140 410 460" preserveAspectRatio="xMidYMax meet">
+    {% if drawing.sky %}<g transform="translate(-110 50)">{{ drawing.sky() }}</g>{% endif %}
+    {{ drawing.ground() }}
+  </svg>
+</div>
+{% endif %}

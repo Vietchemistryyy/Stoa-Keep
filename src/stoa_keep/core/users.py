@@ -55,6 +55,15 @@ class User(TimestampedModel, table=True):
     locked_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
     # Lưu ở đây chứ không suy từ `user_session`, vì đăng xuất là phiên bị xóa
     last_active_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
+    display_name: str | None = Field(default=None, max_length=40)
+    # Mã SHA-256 của ảnh đại diện, là một phần địa chỉ ảnh; None là chưa có ảnh. Nằm ở đây để đầu
+    # trang nào cũng dựng được mà không phải đọc bảng `user_avatar`
+    avatar_version: str | None = Field(default=None, max_length=64)
+
+    @property
+    def shown_name(self) -> str:
+        """Tên hiện trên giao diện: tên tự đặt, chưa đặt thì là phần trước @ của email."""
+        return self.display_name or self.email.partition("@")[0]
 
 
 class UserError(ValueError):
@@ -66,6 +75,10 @@ class InvalidEmailError(UserError):
 
 
 class InvalidPasswordError(UserError):
+    pass
+
+
+class InvalidDisplayNameError(UserError):
     pass
 
 
@@ -196,6 +209,17 @@ def get_user_by_email(session: Session, email: str) -> User | None:
 def list_users(session: Session) -> list[User]:
     """Mọi tài khoản, cũ nhất trước. Chỉ dùng cho trang quản trị, nơi đã kiểm tra quyền admin."""
     return list(session.exec(select(User).order_by(col(User.created_at), col(User.id))).all())
+
+
+def change_display_name(session: Session, user: User, display_name: str) -> None:
+    """Đổi tên hiển thị; để trống là quay về phần trước @ của email."""
+    name = " ".join(display_name.replace("\0", " ").split())
+    if len(name) > 40:
+        raise InvalidDisplayNameError(f"Tên dài {len(name)} ký tự, tối đa 40 ký tự")
+    user.display_name = name or None
+    session.add(user)
+    session.commit()
+    session.refresh(user)
 
 
 def grant_admin(session: Session, email: str) -> User:

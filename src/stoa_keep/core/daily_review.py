@@ -19,6 +19,7 @@ class DailyReviewSection:
     order: int
     partial_path: str
     scripts: tuple[str, ...] = ()
+    is_in_scene: bool = False  # nằm trong cảnh đầu trang, không phải trong một ô
     is_wide: bool = False  # chiếm cả bề ngang trang
     is_today_only: bool = False  # không có nghĩa khi xem lại ngày cũ
 

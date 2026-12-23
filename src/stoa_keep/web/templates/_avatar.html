@@ -1,0 +1,8 @@
+{# Ảnh đại diện, chưa có ảnh thì là chữ cái đầu của tên. Tên luôn được ghi ở bên cạnh hoặc trong
+   aria-label của nút chứa nó, nên ảnh không cần chữ thay thế. #}
+{% macro avatar(user) -%}
+<span class="avatar" aria-hidden="true">
+  {%- if user.avatar_version %}<img src="{{ url_for('avatar_image', version=user.avatar_version).path }}" alt="" width="384" height="384">
+  {%- else %}{{ user.shown_name[0]|upper }}{% endif -%}
+</span>
+{%- endmacro %}
