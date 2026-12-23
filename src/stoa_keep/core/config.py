@@ -17,10 +17,12 @@ class Settings(BaseSettings):
         env_file=".env",
         env_prefix="STOA_",
         extra="ignore",
+        # Lỗi cấu hình hiện trong log lúc khởi động, nên không kèm giá trị vì có thể là mật khẩu
+        hide_input_in_errors=True,
     )
 
     app_name: str = "Stoa Keep"
-    env: str = "development"  # development | production
+    env: Literal["development", "develop", "staging", "production"] = "development"
     debug: bool = False
     host: str = "127.0.0.1"
     port: int = 8000
@@ -43,8 +45,11 @@ class Settings(BaseSettings):
     # Admin đã bật hoặc tắt trên trang quản trị thì theo lựa chọn đó (core/site_settings.py).
     signup_enabled: bool | None = None
 
-    # Mặc định trỏ tới Postgres của `docker compose up db` trên máy local.
-    database_url: str = "postgresql+psycopg://stoa_keep:stoa_keep@localhost:5432/stoa_keep"
+    # Mặc định trỏ tới Postgres của `docker compose up db` trên máy local. Ngoài máy local thì bắt
+    # buộc đặt.
+    database_url: SecretStr = SecretStr(
+        "postgresql+psycopg://stoa_keep:stoa_keep@localhost:5432/stoa_keep"
+    )
 
     # Múi giờ mặc định (tên IANA) và giờ cắt ngày logic (ADR-0006). Khi đã có bảng user, mỗi user
     # có giá trị riêng; hai biến này là giá trị mặc định cho user mới và cho trang chưa đăng nhập.
@@ -57,11 +62,30 @@ class Settings(BaseSettings):
     ai_model: str | None = None
     ai_api_key: SecretStr | None = None
 
+    # Địa chỉ gửi lỗi về Sentry. App chưa gửi gì; có giá trị ở đây cũng chưa có tác dụng.
+    sentry_dsn: SecretStr | None = None
+
+    # Cờ tắt tính năng chưa ổn mà không cần deploy lại (ADR-0002) khai báo ở đây, tên bắt đầu bằng
+    # `feature_`: trường `feature_weekly_report: bool = True` đọc từ `STOA_FEATURE_WEEKLY_REPORT`.
+
     @field_validator("allowed_hosts", mode="before")
     @classmethod
     def split_allowed_hosts(cls, value: str | list[str]) -> list[str]:
         names = value.split(",") if isinstance(value, str) else value
         return [name.strip() for name in names if name.strip()]
+
+    @field_validator("database_url")
+    @classmethod
+    def use_installed_postgres_driver(cls, value: SecretStr) -> SecretStr:
+        """Neon đưa chuỗi `postgresql://...`, SQLAlchemy hiểu là psycopg2 mà app không cài.
+
+        Đổi ở đây để dán nguyên chuỗi của họ là chạy được.
+        """
+        url = value.get_secret_value().strip()
+        for scheme in ("postgresql://", "postgres://"):
+            if url.startswith(scheme):
+                url = f"postgresql+psycopg://{url.removeprefix(scheme)}"
+        return SecretStr(url)
 
     @field_validator("timezone")
     @classmethod
@@ -91,8 +115,13 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     settings = Settings()
-    if settings.is_production and settings.secret_key.get_secret_value() == "dev-only-change-me":
-        raise RuntimeError("STOA_SECRET_KEY phải được đặt khi chạy production.")
-    if not settings.is_local and (not settings.allowed_hosts or "*" in settings.allowed_hosts):
+    if settings.is_local:
+        return settings
+    # Giá trị rỗng, giá trị mặc định trong code và giá trị mẫu trong .env.example
+    if settings.secret_key.get_secret_value() in {"", "dev-only-change-me", "change-me"}:
+        raise RuntimeError("STOA_SECRET_KEY phải được đặt khi chạy trên server.")
+    if "database_url" not in settings.model_fields_set or not settings.database_url:
+        raise RuntimeError("STOA_DATABASE_URL phải được đặt khi chạy trên server.")
+    if not settings.allowed_hosts or "*" in settings.allowed_hosts:
         raise RuntimeError("STOA_ALLOWED_HOSTS phải là tên miền cụ thể khi chạy trên server.")
     return settings

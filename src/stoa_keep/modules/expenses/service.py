@@ -12,6 +12,7 @@ from datetime import date, datetime, timedelta
 from sqlmodel import Session, col, func, select, update
 
 from stoa_keep.core.clock import utc_now
+from stoa_keep.core.daily_review import DailyReviewSection
 from stoa_keep.core.home_cards import HomeCard
 from stoa_keep.core.money import Money, format_money, sum_money
 from stoa_keep.core.users import User, logical_today_for
@@ -28,6 +29,14 @@ DEFAULT_CATEGORIES = {  # tên và hình
     "Học tập": "study",
     "Khác": "other",
 }
+
+
+REVIEW_SECTION = DailyReviewSection(
+    key="expenses",
+    title="Chi tiêu",
+    order=10,
+    partial_path="/expenses/partials/daily-summary",
+)
 
 
 class ExpenseError(ValueError):

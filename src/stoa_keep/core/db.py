@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from sqlalchemy import BigInteger, Column, DateTime, Identity, Integer, event, func
-from sqlalchemy.engine import Engine
+from sqlalchemy.engine import Engine, ExceptionContext
 from sqlmodel import Field, Session, SQLModel, create_engine
 
 from stoa_keep.core.clock import utc_now
@@ -56,14 +56,26 @@ def _enable_sqlite_foreign_keys(dbapi_connection: Any, _connection_record: Any) 
     cursor.close()
 
 
+def _drop_row_values_from_error(context: ExceptionContext) -> None:
+    """Bỏ phần DETAIL của lỗi Postgres vì nó chép lại cả dòng dữ liệu, gồm ghi chú (NFR-05).
+
+    `hide_parameters` không che được phần này vì nó do Postgres viết ra.
+    """
+    for error in (context.original_exception, context.sqlalchemy_exception):
+        if error is not None and error.args:
+            error.args = (str(error.args[0]).partition("\nDETAIL:")[0], *error.args[1:])
+
+
 @lru_cache
 def get_engine() -> Engine:
-    url = get_settings().database_url
+    url = get_settings().database_url.get_secret_value()
     if url.startswith("sqlite:///"):
         # Tạo thư mục chứa file .db nếu chưa có
         Path(url.removeprefix("sqlite:///")).parent.mkdir(parents=True, exist_ok=True)
     connect_args = {"check_same_thread": False} if url.startswith("sqlite") else {}
-    engine = create_engine(url, connect_args=connect_args, pool_pre_ping=True)
+    # hide_parameters: lỗi database ghi vào log không kèm giá trị của câu lệnh, ví dụ ghi chú
+    engine = create_engine(url, connect_args=connect_args, pool_pre_ping=True, hide_parameters=True)
+    event.listen(engine, "handle_error", _drop_row_values_from_error)
     if url.startswith("sqlite"):
         event.listen(engine, "connect", _enable_sqlite_foreign_keys)
     return engine

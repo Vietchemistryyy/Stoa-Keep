@@ -1,0 +1,24 @@
+{# Trạng thái lưu, nằm trong form của _editor.html. Cần biến: day, version, saved_at, latest (bản đã lưu
+   ở nơi khác, chỉ có khi hai bản lệch nhau). HTMX thay riêng phần này sau mỗi lần tự lưu. #}
+{% from "reflection/_mood_icon.html" import mood_icon %}
+<input type="hidden" name="version" value="{{ version }}">
+{% if latest %}
+<section class="conflict" aria-label="Hai bản khác nhau">
+  <h2>Bài này vừa được sửa ở nơi khác</h2>
+  <p>Bản kia lưu lúc {{ saved_at|time_and_date }}. Phần bạn đang viết vẫn còn nguyên ở trên, chưa bản nào bị mất.</p>
+  <dl>
+    {% if latest.mood %}<div><dt>Tâm trạng</dt><dd>{{ moods[latest.mood].name }}</dd></div>{% endif %}
+    {% for title, text in [("Làm tốt", latest.did_well), ("Chưa tốt", latest.could_improve), ("Ngày mai làm khác", latest.do_differently), ("Viết tự do", latest.free_text)] if text %}
+    <div><dt>{{ title }}</dt><dd>{{ text }}</dd></div>
+    {% endfor %}
+  </dl>
+  <div class="actions">
+    <button type="submit" name="replaces_version" value="{{ latest.version }}">Giữ bản tôi đang viết</button>
+    <a href="/reflection/{{ day }}" class="button button-quiet" x-on:click.prevent="useOtherVersion">Lấy bản kia</a>
+  </div>
+</section>
+{% elif saved_at %}
+<p>Đã lưu {{ saved_at|time_and_date }}</p>
+{% else %}
+<p>Chưa viết gì cho ngày này</p>
+{% endif %}

@@ -1,7 +1,8 @@
 {# Khung cho mọi trang sau khi đăng nhập: phần đầu là cảnh hiên cột lúc nắng dịu,
    ba bậc thềm dẫn xuống nội dung. Nội dung nằm trên nền đứng yên để đọc và gõ không bị phân tâm. #}
 {% extends "base.html" %}
-{% block head %}<script src="{{ url_for('static', path='scene-clock.js') }}" defer blocking="render"></script>
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', path='evening.css') }}">
+  <script src="{{ url_for('static', path='scene-clock.js') }}" defer blocking="render"></script>
   <script src="{{ url_for('static', path='in-place.js') }}" defer></script>
   <script src="{{ url_for('static', path='site-nav.js') }}" defer></script>
   <script src="{{ url_for('static', path='select-list.js') }}" defer></script>{% endblock %}
@@ -16,6 +17,9 @@
       <a href="/" {% if path == "/" %}aria-current="page"{% endif %}>Trang chủ</a>
       <a href="/expenses" {% if path.startswith("/expenses") and not path.startswith("/expenses/categories") %}aria-current="page"{% endif %}>Chi tiêu</a>
       <a href="/expenses/categories" {% if path.startswith("/expenses/categories") %}aria-current="page"{% endif %}>Danh mục</a>
+      <a href="/reflection" {% if path.startswith("/reflection") %}aria-current="page"{% endif %}>Suy ngẫm</a>
+      <a href="/schedule/tasks" {% if path.startswith("/schedule") %}aria-current="page"{% endif %}>Việc cần làm</a>
+      <a href="/review" {% if path.startswith("/review") %}aria-current="page"{% endif %}>Tổng kết</a>
       {% if request.state.user.is_admin %}
       <a href="/admin" {% if path.startswith("/admin") %}aria-current="page"{% endif %}>Quản trị</a>
       {% endif %}
