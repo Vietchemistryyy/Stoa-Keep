@@ -90,8 +90,12 @@ Một năm: 4 KB x 365 = khoảng 1,5 MB. Nhân 2 đến 3 lần cho index và p
 4 MB/user/năm, đạt NFR-08. Neon Free có 1 GB, đủ cho khoảng 250 user-năm.
 
 **Lưu lượng**: một buổi tối khoảng 50 request. Kể cả 1.000 user: 50.000 request/ngày, trung bình 0,6
-request/giây; dồn vào 21h đến 23h thì đỉnh khoảng 6 request/giây. Một process FastAPI nhỏ chịu được
-hàng trăm request/giây.
+request/giây; dồn vào 21h đến 23h thì đỉnh khoảng 6 request/giây.
+
+**Đo tải** trên bản sao giới hạn CPU và bộ nhớ như Render, mỗi người bấm một lần mỗi 5 đến 15 giây: gói Free
+(0,1 CPU) còn nhanh với 40 người dùng cùng lúc và chậm dần từ khoảng 50; gói 0,5 CPU còn nhanh với 250 người.
+Bản sao không có độ trễ mạng tới Neon nên số thật có thể thấp hơn. App dùng tối đa 20 kết nối database, và
+kiểm tra mật khẩu lần lượt từng người để tiết kiệm bộ nhớ.
 
 **Kết luận**: thông lượng không phải vấn đề trong nhiều năm. Nút thắt thật là **khởi động lạnh** của
 Render Free và **giới hạn số kết nối** của Neon Free (nên dùng endpoint có *connection pooling* của

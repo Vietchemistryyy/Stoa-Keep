@@ -5,23 +5,31 @@ lấy được database muốn thử hàng tỷ mật khẩu sẽ tốn rất nh
 Mỗi lần băm có một "muối" (salt) ngẫu nhiên riêng, nên hai người cùng mật khẩu vẫn ra hai hash khác.
 """
 
+from threading import Lock
+
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
 
 _hasher = PasswordHasher()
+
+# Băm lần lượt để tiết kiệm bộ nhớ, vì Argon2 cố ý tốn bộ nhớ. Tổng thời gian không lâu hơn, vì máy
+# chủ có chưa tới một CPU.
+_hashing_lock = Lock()
 
 MIN_PASSWORD_LENGTH = 10
 MAX_PASSWORD_LENGTH = 128  # chặn mật khẩu khổng lồ làm tốn CPU khi băm
 
 
 def hash_password(password: str) -> str:
-    return _hasher.hash(password)
+    with _hashing_lock:
+        return _hasher.hash(password)
 
 
 def verify_password(password_hash: str, password: str) -> bool:
     """True nếu mật khẩu khớp. Không báo lỗi khi sai, để nơi gọi không phải bắt exception."""
     try:
-        return _hasher.verify(password_hash, password)
+        with _hashing_lock:
+            return _hasher.verify(password_hash, password)
     except (VerificationError, InvalidHashError):
         return False
 
