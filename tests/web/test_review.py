@@ -30,10 +30,10 @@ def test_review_requires_login(client):
 def test_today_has_every_section_in_order_and_each_one_loads(logged_in_client, today):
     paths = section_paths(logged_in_client.get("/review").text)
     assert paths == [
+        f"/schedule/partials/daily-summary?date={today}",  # nằm trong cảnh đầu trang
         f"/expenses/partials/daily-summary?date={today}",
-        f"/schedule/partials/daily-summary?date={today}",
-        f"/reflection/partials/editor?date={today}",
         f"/schedule/partials/plan-tomorrow?date={today}",
+        f"/reflection/partials/editor?date={today}",
     ]
     for path in paths:
         section = logged_in_client.get(path)
@@ -74,7 +74,7 @@ def test_new_section_appears_without_changing_the_page(logged_in_client, monkeyp
     )
     page = logged_in_client.get("/review").text
     assert "Giấc ngủ" in page
-    assert section_paths(page)[0].startswith("/sleep?date=")
+    assert section_paths(page)[1].startswith("/sleep?date=")
 
 
 def test_sections_never_show_other_users_data(logged_in_client, today, db_session, make_user):

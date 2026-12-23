@@ -2,22 +2,18 @@
 {% block title %}Suy ngẫm {{ day|date }} - Stoa Keep{% endblock %}
 {% block head %}{{ super() }}
   <script src="{{ url_for('static', path='reflection-draft.js') }}" defer></script>{% endblock %}
+{% block hero_class %}has-porch{% endblock %}
 {% block hero %}
 <nav class="month-nav day-nav" aria-label="Chọn ngày">
   <h1>{{ "Hôm nay" if day == today else day|weekday }}, {{ day|date }}</h1>
   <a href="/reflection/{{ previous_day }}" aria-label="Ngày trước"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg></a>
   {% if day < today %}<a href="/reflection/{{ next_day }}" aria-label="Ngày sau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6l6 6-6 6"/></svg></a>{% endif %}
 </nav>
-<p class="hero-lead">Ba câu hỏi để khép lại một ngày.</p>
+<p class="hero-lead">Viết vài dòng là đèn của đêm đó sáng. Bấm vào một ngọn đèn để đọc lại hoặc viết bù.</p>
 {% endblock %}
+{% block hero_columns %}{% include "reflection/_week.html" %}{% endblock %}
 {% block page %}
-<div class="reflection-page">
+<section class="writing-sheet reflection-page" aria-label="Suy ngẫm">
   {% include "reflection/_editor.html" %}
-  <section class="panel week-panel" aria-labelledby="week-title">
-    {% include "_garland.html" %}
-    <h2 id="week-title">Tuần này của bạn</h2>
-    {% include "reflection/_week.html" %}
-    <p class="muted">Bấm vào một ngày để đọc lại hoặc viết bù.</p>
-  </section>
-</div>
+</section>
 {% endblock %}

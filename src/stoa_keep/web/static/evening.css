@@ -1,42 +1,102 @@
-/* Các trang của buổi tối: suy ngẫm, việc cần làm, tổng kết. Màu và khối chung nằm ở style.css. */
+/* Các trang của buổi tối: suy ngẫm, việc cần làm, tổng kết. Ba trang chung một ý: hiên cột lúc lên đèn,
+   mỗi việc hay mỗi đêm là một ngọn đèn. Màu và khối chung nằm ở style.css. */
 
-/* Suy ngẫm. Form và dải bảy ngày chung một lưới: tâm trạng ở trên, ba câu hỏi đứng cạnh nhau như ba
-   phiến đá, bên dưới là phần viết tự do và tuần này. */
-.reflection-page, .reflection-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; }
-.reflection-page > .reflection-form { display: contents; }
-.reflection-page .mood-choices { position: relative; margin-top: -4rem; }
-.mood-choices { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 1rem 2.5rem; align-items: center; min-width: 0; margin: 0; border: 0; }
-.mood-choices legend { float: left; padding: 0; font-size: 1.15rem; font-weight: 600; }
-.mood-choices > div { flex: 1 1 26rem; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.5rem; }
-.mood-choices .category-icon { width: 3.2rem; height: 3.2rem; font-size: 1.15rem; }
-.mood-choices .choice-name { font-size: 0.9rem; }
-.category-icon.is-blank { border: 1.5px dashed var(--field-line); background: none; }
-.category-icon.is-written { --category: var(--accent); }
-.question { display: flex; flex-direction: column; gap: 0.75rem; }
-.question-2 { --tint: var(--scene-sun) !important; }
-.question-3 { --tint: color-mix(in oklab, var(--scene-hill-far) 55%, var(--surface)) !important; }
-.question-4 { grid-column: span 2; }
+/* Ngọn đèn (_lamp.html). Lửa luôn có sẵn, "is-lit" chỉ bật nó lên nên đèn sáng dần chứ không nhảy hình */
+.lamp { --flame: #f0b13f; position: relative; display: block; flex: none; width: 2.75rem; color: inherit; }
+.is-lit { --lamp-light: 1; }
+[style*="--flame"] .lamp { --flame: inherit; }
+button.lamp, button.lamp:hover { padding: 0; border: 0; border-radius: 12px; background: none; }
+.lamp svg { position: relative; display: block; width: 100%; overflow: visible; }
+.lamp-glass { fill: color-mix(in oklab, var(--scene-sun) 45%, #fff); transition: fill 0.5s; }
+.lamp-metal { fill: #3b302b; }
+.lamp-frame, .lamp-wick { fill: none; stroke: #3b302b; stroke-width: 2.8; stroke-linecap: round; }
+.lamp-flame { fill: var(--flame); opacity: var(--lamp-light, 0); transform: scale(calc(0.3 + 0.7 * var(--lamp-light, 0))); transform-origin: 40px 66px; transition: opacity 0.35s, transform 0.6s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.lamp-flame-heart { fill: #fffbe9; }
+.is-lit .lamp-glass { fill: color-mix(in oklab, var(--flame) 40%, #fff6dc); }
+button.lamp:hover .lamp-flame { opacity: max(0.55, var(--lamp-light, 0)); transform: none; }
+
+/* Hiên đèn đứng trong cảnh đầu trang, thay cho hàng cột thường. Mỗi gian (.bay) tự mang cây cột bên trái
+   và xà ngang phía trên, nên xếp thành nhiều tầng khi nhiều việc. */
+.page-hero.has-porch { grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr); gap: 1.25rem 2.5rem; }
+.has-porch .page-hero-text { align-self: start; margin-top: 2.25rem; padding: 0; }
+/* Hình của chủ đề lùi sang trái, đứng cạnh hiên thay vì khuất sau hiên */
+.has-porch .theme-ground { transform: translate(-40px, 222px) scale(0.62); }
+.lit-count { margin: 0.5rem 0 0; font-size: 1.15rem; font-weight: 600; }
+.lit-count strong { margin-right: 0.15em; font-size: 3.4rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.lit-count + .hero-lead { margin-top: 0.25rem; }
+.porch { --column-width: 34px; position: relative; view-transition-name: evening-porch; }
+.porch-beam { position: relative; z-index: 2; display: flex; gap: 0.35em; align-items: center; justify-content: center; min-height: 30px; margin: 0 -14px; padding: 0.15rem 1rem 0.3rem; border-top: 4px solid var(--step-edge); background: linear-gradient(var(--scene-stone) 82%, var(--scene-stone-shade) 82% 88%, var(--scene-stone) 88%); font-size: 0.95rem; line-height: 1.5; }
+.porch-bays { display: grid; grid-template-columns: repeat(var(--bays), minmax(0, 1fr)); margin: 0; padding: 0 var(--column-width) 0 0; background: linear-gradient(color-mix(in oklab, var(--accent) 14%, #54403c), #7d5b49 72%, #96704f); list-style: none; }
+.bay { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; min-width: 0; min-height: 20.5rem; padding: 1.75rem 0.35rem 0.75rem calc(var(--column-width) + 0.35rem); overflow: hidden; color: #fdf3df; text-align: center; }
+.has-floors .bay { min-height: 14rem; border-top: 10px solid var(--scene-stone); }
+.bay .column, .porch-end { position: absolute; z-index: 1; inset: 0 auto 0 0; box-shadow: 6px 0 14px rgb(30 20 15 / 28%); }
+.porch .column::before { display: none; }
+.porch-end { inset: 0 0 0 auto; box-shadow: none; }
+.bay-hanging { position: absolute; top: -4px; left: calc(var(--column-width) - 6px); width: calc(100% - var(--column-width) + 12px); }
+.bay .lamp { width: 5.5rem; margin-top: 1rem; }
+.bay form { margin: 0; }
+.bay:nth-child(4n + 2) .lamp { margin-top: 2.5rem; }
+.bay:nth-child(4n + 3) .lamp { margin-top: 1.5rem; }
+.bay:nth-child(4n) .lamp { margin-top: 3rem; }
+.bay .lamp-glass { fill: rgb(255 240 212 / 34%); }
+.bay.is-lit .lamp-glass { fill: color-mix(in oklab, var(--flame) 40%, #fff6dc); }
+/* Dây treo và quầng sáng trên tường */
+.bay .lamp::before { content: ""; position: absolute; bottom: calc(100% - 2px); left: 50%; width: 2px; height: 12rem; margin-left: -1px; background: #2b2220; }
+.bay .lamp::after { content: ""; position: absolute; z-index: -1; inset: -5.5rem; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--flame) 82%, transparent), color-mix(in srgb, var(--flame) 28%, transparent) 40%, transparent 70%); opacity: var(--lamp-light, 0); transition: opacity 0.7s; pointer-events: none; }
+.bay .lamp:focus-visible { outline-color: #fdf3df; }
+.bay-label { position: relative; display: grid; gap: 0.15rem; justify-items: center; width: 100%; margin-top: auto; padding-top: 1rem; font-size: 0.87rem; line-height: 1.35; text-shadow: 0 1px 4px rgb(30 20 15 / 80%); }
+.bay-title { display: -webkit-box; max-width: 100%; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; font-size: 0.98rem; font-weight: 600; overflow-wrap: anywhere; text-wrap: balance; }
+.bay-note { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.bay-label .pill { margin-top: 0.3rem; padding: 0.15rem 0.8rem; font-size: 0.85rem; text-shadow: none; }
+.bay.is-empty .lamp { opacity: 0.6; }
+.bay p { margin-bottom: 0; }
+.bay-hook { margin-top: 1.1rem; width: 14px; height: 14px; border: 2.5px solid #c9ac84; border-top: 0; border-radius: 0 0 9px 9px; }
+
+/* Suy ngẫm: tuần này là bảy gian, gian đang xem có đèn lớn hơn và tường sáng hơn */
+.week-porch { --column-width: 24px; }
+.week-porch .bay { padding-inline: calc(var(--column-width) + 0.1rem) 0.1rem; }
+.week-porch .bay > :is(a, .bay-label) { flex: 1; display: flex; flex-direction: column; align-items: center; width: 100%; color: inherit; text-decoration: none; }
+.week-porch .bay > .bay-label { flex: none; }
+.week-porch .bay:nth-child(n) .lamp { width: 3.9rem; margin-top: 1rem; }
+.week-porch .bay:nth-child(n) a[aria-current] .lamp { width: 4.9rem; margin-top: 1.75rem; }
+.week-porch .bay:has(a[aria-current]) { background: linear-gradient(rgb(255 226 170 / 5%), rgb(255 226 170 / 26%)); }
+.week-porch a[aria-current] .bay-title { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.3em; }
+.week-porch a:hover .lamp-flame { opacity: max(0.55, var(--lamp-light, 0)); transform: none; }
+.week-porch a:focus-visible { outline-color: #fdf3df; outline-offset: -4px; }
+
+/* Tờ giấy dưới ánh đèn: phần viết của trang suy ngẫm và của trang tổng kết */
+.writing-sheet { position: relative; container-type: inline-size; min-width: 0; padding: clamp(1.25rem, 2.5vw, 2.25rem); border-radius: var(--radius-small) var(--radius-small) var(--radius-soft) var(--radius-soft); background: radial-gradient(ellipse 60% 24rem at 50% 0, color-mix(in oklab, var(--scene-sun) 85%, transparent), transparent), var(--field); box-shadow: var(--shadow); }
+.reflection-page { margin-top: -4rem; }
+.reflection-form { flex: 1; display: grid; gap: 1.4rem 2.25rem; }
+.flame-choices { display: grid; gap: 0.75rem 1.5rem; align-items: center; min-width: 0; margin: 0; padding: 0; border: 0; }
+.flame-choices legend { float: left; padding: 0; font-size: 1.15rem; font-weight: 600; }
+.flame-choices > div { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.5rem; }
+.flame-choices label { position: relative; display: grid; gap: 0.4rem; justify-items: center; padding: 0.7rem 0.2rem 0.6rem; border-radius: 16px; font-size: 0.95rem; line-height: 1.25; text-align: center; cursor: pointer; }
+.flame-choices input { position: absolute; opacity: 0; }
+.flame-choices .lamp { width: 3.5rem; }
+.flame-choices label:hover { background: color-mix(in oklab, var(--accent-soft) 35%, transparent); }
+.flame-choices label:has(:checked) { background: color-mix(in oklab, var(--accent-soft) 60%, var(--field)); box-shadow: inset 0 0 0 2px var(--accent); font-weight: 600; }
+.flame-choices label:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+.question { display: flex; flex-direction: column; gap: 0.35rem; }
 .question label { font-size: 1.15rem; font-weight: 600; line-height: 1.35; }
-/* Ô viết là trang giấy có dòng kẻ, tự cao theo nội dung */
-textarea { --line-height: 1.9rem; flex: 1; width: 100%; min-height: calc(var(--line-height) * 6 + 1.2rem); padding: 0.6rem 0.9rem; border: 1px solid var(--field-line); border-radius: var(--radius); background: repeating-linear-gradient(transparent 0 calc(var(--line-height) - 1px), color-mix(in oklab, var(--line) 60%, transparent) calc(var(--line-height) - 1px) var(--line-height)) local 0 0.6rem, var(--field, var(--surface)); color: inherit; font: inherit; line-height: var(--line-height); resize: vertical; field-sizing: content; }
+/* Ô viết là những dòng kẻ trên tờ giấy, tự cao theo nội dung */
+textarea { --line-height: 1.9rem; flex: 1; width: 100%; min-height: calc(var(--line-height) * 4); padding: 0 0.35rem; border: 0; border-radius: var(--radius-small); background: repeating-linear-gradient(transparent 0 calc(var(--line-height) - 1px), color-mix(in oklab, var(--field-line) 55%, transparent) calc(var(--line-height) - 1px) var(--line-height)) local; color: inherit; font: inherit; line-height: var(--line-height); resize: vertical; field-sizing: content; }
 textarea::placeholder { color: var(--muted); opacity: 1; }
-.week-panel { --tint: var(--scene-sun); display: flex; flex-direction: column; }
-.page-body .week-panel h2 { font-family: inherit; font-size: 1.15rem; font-weight: 600; }
-.reflection-week { flex: 1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); align-items: center; margin: 0; padding: 0; list-style: none; }
-.reflection-week li > * { display: grid; gap: 0.35rem; justify-items: center; padding: 0.6rem 0; border-radius: 14px; color: var(--ink); text-decoration: none; }
-.reflection-week a:hover { background: var(--accent-soft); }
-.reflection-week a[aria-current] { background: var(--field); box-shadow: inset 0 0 0 2px var(--accent); }
-.reflection-week .category-icon { width: 2.2rem; height: 2.2rem; font-size: 0.85rem; }
-.week-day-name { font-weight: 600; }
-.week-day-date { color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
-.is-future { opacity: 0.55; }
-.save-bar { grid-column: 1 / -1; justify-self: center; display: flex; gap: 0.75rem 1.5rem; align-items: center; max-width: 100%; padding: 0.55rem 0.6rem 0.55rem 1.5rem; border-radius: 30px; background: var(--surface); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--accent) 32%, var(--surface)), var(--shadow); }
+textarea:hover { background-color: color-mix(in oklab, var(--accent-soft) 22%, transparent); }
+@container (min-width: 52rem) {
+  .reflection-form { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .flame-choices, .question:nth-last-of-type(2) { grid-column: 1 / -1; }
+  .flame-choices { grid-template-columns: max-content minmax(0, 1fr); }
+}
+@container (max-width: 30rem) {
+  .flame-choices > div { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.save-bar { grid-column: 1 / -1; place-self: center; display: flex; gap: 0.75rem 1.5rem; align-items: center; max-width: 100%; padding: 0.55rem 0.6rem 0.55rem 1.5rem; border-radius: 30px; background: var(--surface); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--accent) 32%, var(--surface)), var(--shadow); }
 .save-bar p { margin: 0; }
 /* Đang viết, hoặc có điều cần báo (chưa lưu được), thì trạng thái luôn ở trong tầm mắt; còn lại nằm yên
    cuối form để không che nội dung */
 .reflection-form:is(:focus-within, :has(.save-notice:not([style*="none"], [x-cloak]))) .save-bar { position: sticky; bottom: max(1rem, env(safe-area-inset-bottom)); z-index: 2; }
 .save-bar > button { flex: none; border-radius: 999px; }
-.reflection-page .save-bar { order: 1; }
 [x-cloak] { display: none !important; }
 .reflection-form .save-bar:has(.conflict) { position: static !important; justify-self: stretch; padding: 1.5rem; border-radius: var(--radius-soft); }
 .save-bar:has(.conflict) > button { display: none; }
@@ -46,17 +106,13 @@ textarea::placeholder { color: var(--muted); opacity: 1; }
 .conflict dt { color: var(--muted); font-size: 0.9rem; }
 .conflict dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 
-/* Việc cần làm: dải thêm việc ở trên, việc còn dở (nếu có), rồi ba cột bằng nhau */
-.task-page, .task-form { display: grid; gap: 1.5rem; }
-.task-form { grid-template-columns: minmax(0, 1fr) auto; gap: 1.1rem 1.5rem; align-items: start; }
-.task-form input:not([type="radio"]) { height: 3rem; }
-.task-form > button { height: 3rem; margin-top: 1.95rem; }
-.task-form > .field:not(.task-form-title) { min-width: 0; }
-@media (min-width: 861px) {
-  .task-form { grid-template-columns: minmax(0, 1fr) 12rem 11rem; }
-  .task-form-title { grid-column: 1; }
-  .day-choices { grid-column: 2 / -1; }
-}
+
+/* Việc cần làm: bên trái là treo đèn mới và đèn còn dở, bên phải là hai kệ đèn chờ */
+.task-page { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 2.5rem; align-items: start; }
+.task-side, .task-shelves { display: grid; gap: 1.5rem; min-width: 0; }
+.task-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1rem 0.9rem; align-items: start; }
+.task-form > :is(.field:first-child, .day-choices, .actions, button) { grid-column: 1 / -1; }
+.task-form + .task-actions { margin-top: 1.1rem; padding-top: 1.1rem; border-top: 1px solid var(--line); }
 .day-choices { display: flex; flex-wrap: wrap; gap: 0.35rem 0.5rem; min-width: 0; margin: 0; padding: 0; border: 0; }
 .day-choices legend { float: left; width: 100%; padding: 0 calc(0.85rem + 1px); font-weight: 600; }
 .day-choices label { position: relative; flex: 1 1 0; cursor: pointer; }
@@ -65,100 +121,118 @@ textarea::placeholder { color: var(--muted); opacity: 1; }
 .day-choices label:hover span { background: var(--accent-soft); }
 .day-choices input:checked + span { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 600; }
 .day-choices input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
-.task-columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; }
-.task-column { display: flex; flex-direction: column; min-height: 17rem; }
-.task-column:nth-child(2) { --tint: var(--scene-sun) !important; }
-.task-column:nth-child(3) { --tint: color-mix(in oklab, var(--scene-hill-far) 55%, var(--surface)) !important; }
-.page-body .task-page h2 { font-family: inherit; font-size: 1.15rem; font-weight: 600; }
-.page-body .task-column h2 { display: flex; gap: 0.75rem; align-items: center; margin-bottom: 0.75rem; }
-.task-column .badge { margin-left: auto; font-size: 0.85rem; }
-.task-column .category-icon { --category: var(--accent); width: 2.3rem; height: 2.3rem; font-size: 0.9rem; }
-.task-column .empty-state { max-width: 19rem; margin: auto; text-align: center; text-wrap: balance; }
 .app-page .leftover-tasks { --tint: color-mix(in oklab, var(--glow) 55%, var(--surface)); }
 .page-body .leftover-tasks h2 { margin-bottom: 0.15rem; }
-.leftover-tasks > .muted { margin: 0 0 0.75rem; }
-.leftover-tasks .task-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: 0 3rem; }
+.leftover-tasks > .muted { margin: 0 0 0.5rem; }
 .task-list { margin: 0; padding: 0; list-style: none; }
-.task { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 0.85rem; padding: 0.7rem 0; }
-.task-column .task + .task, .cancelled-tasks .task + .task { border-top: 1px solid var(--line); }
 .task form { margin: 0; }
-.task-check, .task-check:hover { display: grid; place-items: center; width: 2rem; height: 2rem; padding: 0; border: 2px solid var(--accent); border-radius: 50%; background: var(--field); color: transparent; }
-.task-check::before { content: ""; position: absolute; width: 2.75rem; height: 2.75rem; }
-.task-check svg { width: 1.2rem; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-.task-check:hover { color: var(--accent); }
-.is-done .task-check { background: var(--accent); color: var(--button-ink); }
-.task-label { padding-top: 0.2rem; overflow-wrap: anywhere; }
-.task-title { display: block; font-weight: 600; line-height: 1.4; }
-.is-done .task-title { color: var(--muted); font-weight: 400; text-decoration: line-through; text-decoration-color: color-mix(in oklab, var(--muted) 60%, transparent); }
-.task-note { display: block; color: var(--muted); font-size: 0.95rem; }
-.task-days { display: flex; flex-wrap: wrap; gap: 0 0.9rem; color: var(--muted); font-size: 0.9rem; }
+.task-title { font-weight: 600; line-height: 1.4; }
+.task-label { min-width: 0; overflow-wrap: anywhere; }
+.task-label > * { display: block; }
+.task-note { color: var(--muted); font-size: 0.95rem; }
+.task-days { color: var(--muted); font-size: 0.9rem; }
+.task-days > * { display: block; }
 .is-due { color: var(--danger); font-weight: 600; }
-.task-actions { grid-column: 2; display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; }
+.task-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .task-actions .pill, .task-actions form + .pill.is-risky { margin: 0; padding: 0.25rem 0.8rem; font-size: 0.875rem; }
-.task-actions > form:last-child { margin-left: 0.4rem; }
-.task-edit { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 0.9rem; padding: 1.1rem; border-radius: 18px; background: color-mix(in oklab, var(--page) 38%, var(--surface)); animation: row-open 0.25s ease-out; }
-.task-edit > :is(.field:first-child, .field:nth-of-type(4), .actions) { grid-column: 1 / -1; }
+.leftover-tasks .task { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.5rem 1rem; padding: 0.9rem 0; }
+.leftover-tasks .task + .task { border-top: 1px solid var(--line); }
+.leftover-tasks .task > form { grid-row: 1 / 3; }
+.leftover-tasks .task:last-child { padding-bottom: 0; }
+/* Kệ đá: mỗi đèn mang một đoạn kệ dưới chân, ghép liền nhau thành cả tấm */
+.task-shelves h2 { font-size: 1.6rem; }
+.shelf { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem 0; margin: 0.35rem 0 0; padding: 0; list-style: none; }
+.shelf > :is(.task, .shelf-end) { position: relative; padding-inline: 0.5rem; }
+.shelf .task { display: flex; flex-direction: column; gap: 0.6rem; align-items: center; text-align: center; }
+.shelf .lamp { width: 4.6rem; }
+.shelf .task-label { margin-top: 1.6rem; }
+.shelf .task-actions { justify-content: center; }
+.shelf > :is(.task, .shelf-end):not(.is-edited)::before { content: ""; position: absolute; z-index: -1; top: 5.6rem; right: 0; left: 0; height: 15px; border-top: 3px solid var(--step-edge); background: linear-gradient(var(--scene-stone) 60%, var(--scene-stone-shade) 60%); box-shadow: 0 8px 14px rgb(98 76 38 / 14%); }
+.shelf .is-ghost { min-height: 7.4rem; }
+.shelf .is-ghost .lamp { opacity: 0.45; }
+.page-body .shelf .is-ghost::before { right: -200%; }
+.shelf .empty-state { grid-column: span 2; align-self: start; padding-top: 1.75rem; text-wrap: balance; }
+.task.is-edited, .shelf .task.is-edited { display: block; grid-column: 1 / -1; padding: 1.1rem; border-radius: 18px; background: color-mix(in oklab, var(--page) 38%, var(--surface)); text-align: left; animation: row-open 0.25s ease-out; }
+.is-edited .task-actions { justify-content: flex-start; }
 .cancelled-tasks summary { width: max-content; list-style: none; cursor: pointer; }
 .cancelled-tasks summary::-webkit-details-marker { display: none; }
-.app-page .cancelled-tasks { padding: 1rem 1.5rem; background: color-mix(in oklab, var(--surface) 55%, transparent); box-shadow: none; }
 .cancelled-tasks .task-list { margin-top: 0.75rem; }
 .cancelled-tasks .task { display: flex; flex-wrap: wrap; justify-content: space-between; }
 .cancelled-tasks .task-actions { margin-top: 0; }
 .delete-task[open] summary { display: none; }
 .delete-task form { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; align-items: center; font-size: 0.9rem; }
 
-/* Tổng kết cuối ngày: hai mục nhìn lại đứng cạnh nhau, dưới là phần viết và việc cho ngày mai */
-.review-page { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; margin-top: -4rem; }
-.review-section { display: flex; flex-direction: column; }
-.review-section.is-wide { grid-column: 1 / -1; }
-.app-page .review-section:nth-child(2) { --tint: var(--scene-sun); }
-.app-page .review-section:nth-child(4) { --tint: color-mix(in oklab, var(--scene-hill-far) 55%, var(--surface)); }
+
+/* Tổng kết cuối ngày: đèn của ngày ở trong cảnh. Ngày nhiều khoản chi thì hai mục ngắn xếp chồng bên cạnh
+   tờ giấy; ngày ít thì chúng đứng cạnh nhau phía trên. Tờ giấy là phần giãn ra, vì dòng kẻ trống không
+   trông như ô bỏ không. */
+.review-page { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 1.5rem; margin-top: -4rem; }
+.review-section { display: flex; flex-direction: column; min-width: 0; }
+.review-section.is-wide, .review-page > .panel:nth-last-child(2):first-child { grid-column: 1 / -1; }
 .page-body .review-section > h2 { margin-bottom: 0.75rem; }
-.review-content, #day-tasks { flex: 1; display: flex; flex-direction: column; min-width: 0; }
-.review-section:not(.is-wide) .empty-state { margin: auto; padding: 1.5rem 0; }
+.app-page .review-section:nth-child(2) { --tint: var(--scene-sun); }
+.review-content { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.review-content[hidden] { display: none; }
+.review-section .empty-state { margin: auto; padding: 1.25rem 0; }
 .review-problem { display: grid; gap: 0.9rem; justify-items: center; margin: auto; padding: 1.5rem 0; text-align: center; }
+.review-problem[hidden] { display: none; }
 .review-problem p { margin: 0; }
-.review-total { margin: 0 0 0.5rem; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.has-porch .review-section { min-height: 22rem; justify-content: center; }
+.review-total { margin: 0 0 0.5rem; font-variant-numeric: tabular-nums; }
 .review-total strong { font-size: 1.9rem; line-height: 1.2; }
+.spending-bar { display: flex; gap: 3px; height: 14px; margin-bottom: 0.75rem; }
+.spending-bar span { flex: 0 1 0; min-width: 5px; border-radius: 4px; background: color-mix(in oklab, var(--category) 62%, #ecdcb9); }
 .review-content .expense-list { margin: 0; }
 .review-links { margin-top: auto; padding-top: 1.1rem; }
-.task-check.is-still, .task-check.is-still:hover { color: transparent; }
-.is-done .task-check.is-still { color: var(--button-ink); }
-/* Form suy ngẫm nằm trong một tấm chung nên các phần bên trong không cần khung riêng nữa */
-.app-page .review-section .reflection-form :is(.mood-choices, .question) { padding: 0; background: none; box-shadow: none; }
-.review-section .question-4 { grid-column: 1 / -1; }
-.review-section .question-4 textarea { min-height: calc(var(--line-height) * 4 + 1.2rem); }
-.plan-tomorrow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 3rem; }
-.plan-tomorrow h3 { margin-bottom: 0.5rem; font-size: 1.05rem; }
+@media (min-width: 1081px) {
+  .review-page:has(.plan-tomorrow):has(.expense-list > :nth-child(3)) { grid-template-rows: auto 1fr; }
+  .review-page:has(.plan-tomorrow):has(.expense-list > :nth-child(3)) .review-section:not(.is-wide) { grid-column: 1; }
+  .review-page:has(.plan-tomorrow):has(.expense-list > :nth-child(3)) .is-wide { grid-row: 1 / 3; grid-column: 2; }
+}
+.plan-tomorrow { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1.5rem 2.5rem; }
+.plan-tomorrow h3 { margin-bottom: 0.35rem; font-size: 1.05rem; }
 .plan-tomorrow .muted { margin: 0; }
-.plan-row { display: flex; gap: 1rem; align-items: center; justify-content: space-between; min-height: 3.4rem; padding: 0.4rem 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
-.plan-row form { flex: none; margin: 0; }
+.plan-row { display: flex; gap: 0.9rem; align-items: center; min-height: 3.4rem; padding: 0.45rem 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.plan-row .lamp { width: 2.1rem; }
+.plan-row form { flex: none; margin: 0 0 0 auto; }
 .plan-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.35rem 0.6rem; margin-top: 1rem; }
 .plan-form .field-message { grid-column: 1 / -1; padding-inline: calc(0.85rem + 1px); }
 .plan-tomorrow .task-list + .pill { margin-top: 0.9rem; }
 
 @media (max-width: 1080px) {
-  .task-columns { grid-template-columns: minmax(0, 1fr); }
-  .task-column { min-height: 0; }
-  .task-column .empty-state { padding: 0.75rem 0; }
-  .reflection-page, .reflection-form { grid-template-columns: minmax(0, 1fr); }
-  .question-4 { grid-column: auto; }
-  .question textarea { min-height: calc(var(--line-height) * 4 + 1.2rem); }
+  .page-hero.has-porch { grid-template-columns: minmax(0, 1fr); }
+  .has-porch .page-hero-text { margin-top: 0; }
+  .task-page, .review-page { grid-template-columns: minmax(0, 1fr); }
+  .bay { min-height: 17rem; }
 }
 @media (max-width: 860px) {
-  .review-page { grid-template-columns: minmax(0, 1fr); margin-top: -3rem; }
-  .plan-tomorrow { grid-template-columns: minmax(0, 1fr); }
-  .reflection-page .mood-choices { margin-top: -3rem; }
-  .task-form { grid-template-columns: minmax(0, 1fr); }
-  .task-form > button { margin-top: 0; }
+  .review-page, .reflection-page { margin-top: -3rem; }
   /* Nhiều mục hơn bề ngang điện thoại: hàng menu cuộn ngang */
   .app-page .site-nav { overflow-x: auto; justify-content: flex-start; scrollbar-width: none; }
 }
 @media (max-width: 620px) {
-  /* Tên ngày cần cả bề ngang, hàng cột nhường chỗ */
-  .page-hero:has(.day-nav) .stone-colonnade { display: none; }
-  .page-hero:has(.day-nav) { grid-template-columns: minmax(0, 1fr); }
   .save-bar { padding-left: 1.1rem; }
-  .task-actions > form:last-child { margin-left: 0; }
-  .mood-choices > div { flex-basis: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.9rem 0.5rem; }
+  .task-form { grid-template-columns: minmax(0, 1fr); }
+  /* Hai gian mỗi tầng; chỉ giữ gian trống vừa đủ cho tầng cuối, thiếu thì gian cuối rộng gấp đôi */
+  .porch { --column-width: 20px; }
+  .porch-beam { margin-inline: -8px; }
+  .porch:not(.week-porch) .porch-bays { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .porch:not(.week-porch) .bay { min-height: 13rem; border-top: 8px solid var(--scene-stone); }
+  .porch:not(.week-porch) .is-empty:nth-child(2n + 3), .porch:not(.week-porch) .is-empty:nth-child(2n + 3) ~ .is-empty { display: none; }
+  .porch:not(.week-porch) .bay:last-child:nth-child(odd) { grid-column: span 2; }
+  .bay:nth-child(n) .lamp { width: 4.4rem; margin-top: 0.5rem; }
+  .week-porch { --column-width: 9px; }
+  .week-porch .bay { min-height: 11.5rem; }
+  .week-porch .bay:nth-child(n) .lamp { width: 2.1rem; }
+  .week-porch .bay:nth-child(n) a[aria-current] .lamp { width: 2.4rem; margin-top: 1rem; }
+  .week-porch .bay-label { font-size: 0.75rem; }
+  .has-porch .review-section { min-height: 14rem; }
+  /* Kệ thành danh sách: đèn bên trái, chữ và nút bên phải */
+  .shelf { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .shelf .task:not(.is-edited, .is-ghost) { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.5rem 1rem; align-items: start; justify-items: start; padding: 0.9rem 0; border-bottom: 1px solid var(--line); text-align: left; }
+  .shelf .task > form { grid-row: 1 / 3; }
+  .shelf .lamp { width: 2.75rem; }
+  .shelf .task-label { margin-top: 0; }
+  .shelf .is-ghost, .shelf .shelf-end, .page-body .shelf > .task::before { display: none; }
+  .shelf .empty-state { grid-column: auto; padding-top: 0; }
 }

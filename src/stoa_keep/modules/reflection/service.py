@@ -20,7 +20,7 @@ from stoa_keep.modules.reflection.schemas import EntryContent
 REVIEW_SECTION = DailyReviewSection(
     key="reflection",
     title="Suy ngẫm",
-    order=30,
+    order=40,
     partial_path="/reflection/partials/editor",
     scripts=("reflection-draft.js",),
     is_wide=True,

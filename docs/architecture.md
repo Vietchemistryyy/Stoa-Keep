@@ -109,6 +109,7 @@ Alpine là bản dành cho Content-Security-Policy: khai báo component bằng `
 
 Module muốn góp một mục vào `/review` thì khai báo một `DailyReviewSection` (`core/daily_review.py`), thêm
 route partial của mục đó, rồi đăng ký trong `register_module_hooks()` ở `main.py`. Không sửa trang tổng kết.
+`is_in_scene` đặt mục vào cảnh đầu trang (hiên đèn của việc trong ngày) thay vì một ô bên dưới.
 Mỗi mục tự tải bằng HTMX nên lỗi ở mục nào chỉ hiện ở mục đó (ADR-0009).
 
 ## Trang lỗi

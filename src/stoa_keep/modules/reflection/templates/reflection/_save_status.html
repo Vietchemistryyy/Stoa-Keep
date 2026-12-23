@@ -1,6 +1,5 @@
 {# Trạng thái lưu, nằm trong form của _editor.html. Cần biến: day, version, saved_at, latest (bản đã lưu
    ở nơi khác, chỉ có khi hai bản lệch nhau). HTMX thay riêng phần này sau mỗi lần tự lưu. #}
-{% from "reflection/_mood_icon.html" import mood_icon %}
 <input type="hidden" name="version" value="{{ version }}">
 {% if latest %}
 <section class="conflict" aria-label="Hai bản khác nhau">

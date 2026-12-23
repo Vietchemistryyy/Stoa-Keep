@@ -23,14 +23,14 @@ REVIEW_SECTIONS = (
         order=20,
         partial_path="/schedule/partials/daily-summary",
         scripts=("tasks.js",),
+        is_in_scene=True,
     ),
     DailyReviewSection(
         key="tomorrow",
         title="Chọn việc cho ngày mai",
-        order=40,
+        order=30,
         partial_path="/schedule/partials/plan-tomorrow",
         scripts=("tasks.js",),
-        is_wide=True,
         is_today_only=True,
     ),
 )
