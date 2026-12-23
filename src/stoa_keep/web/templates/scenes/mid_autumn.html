@@ -1,16 +1,16 @@
-{# Tết Trung thu: trăng rằm, đèn ông sao, khóm tre và thỏ ngọc. #}
+{# Tết Trung thu: trăng rằm, đèn ông sao, khóm tre, thỏ ngọc và đèn trời. #}
 {% import "scenes/_drawings.html" as draw %}
 {% macro ground() %}
   {{ draw.cypress(24, 566, 0.9) }}
   <g fill="none" stroke-linecap="round"><path d="M742 580q-6-90 6-178M762 582q2-80 20-150M724 580q-10-70-22-126" stroke="#7d9a5f" stroke-width="7"/><path d="M738 540h10M738 500h11M740 460h11M763 540h9M767 500h9M718 530h9M712 496h9" stroke="#5f7d49" stroke-width="3"/></g>
   <g fill="#7d9a5f"><path d="M748 402q-26 2-40 24 28 0 40-24zM748 402q24 6 32 30-26-4-32-30zM782 432q22 0 36 18-24 6-36-18zM782 432q-20 8-22 30 20-6 22-30zM702 454q-24-2-38 16 24 6 38-16zM702 454q18 8 18 30-18-8-18-30zM744 460q-20 4-26 24 20-4 26-24zM772 480q20 2 28 20-20 0-28-20z"/></g>
   <g transform="translate(596 582)"><path d="M0 0L18-128" stroke="#a88556" stroke-width="4"/>{{ draw.star_lantern(20, -128, 1.35) }}</g>
-  <g fill="#f4efe2"><ellipse cx="544" cy="564" rx="20" ry="17"/><circle cx="556" cy="540" r="12"/><path d="M550 532q-10-24-3-28 8 4 9 26zM558 530q0-26 8-26 5 6-1 28z"/><circle cx="525" cy="570" r="6"/></g><circle cx="560" cy="539" r="1.8" fill="#5a4636"/>
+  <g class="hopping"><g fill="#f4efe2"><ellipse cx="544" cy="564" rx="20" ry="17"/><circle cx="556" cy="540" r="12"/><path d="M550 532q-10-24-3-28 8 4 9 26zM558 530q0-26 8-26 5 6-1 28z"/><circle cx="525" cy="570" r="6"/></g><circle cx="560" cy="539" r="1.8" fill="#5a4636"/></g>
   <g transform="translate(652 584)"><path d="M-26 0q0-18 26-18T26 0z" fill="#c98a41"/><path d="M-26-2q26 8 52 0M-14-14l6 12M14-14l-6 12M0-18V0" fill="none" stroke="#a66a2c" stroke-width="2"/></g>
   {{ draw.cypress(1342, 566, 0.9) }}
 {% endmacro %}
 {% macro sky() %}
-  <g><circle cx="742" cy="212" r="118" fill="#fbeab8" opacity=".35"/><circle cx="742" cy="212" r="82" fill="#f7e2a4"/><g fill="#ecd08a"><circle cx="716" cy="186" r="13"/><circle cx="768" cy="232" r="17"/><circle cx="728" cy="246" r="8"/><circle cx="774" cy="180" r="7"/></g></g>
+  <g><circle class="glowing" cx="742" cy="212" r="118" fill="#fbeab8" opacity=".35"/><circle cx="742" cy="212" r="82" fill="#f7e2a4"/><g fill="#ecd08a"><circle cx="716" cy="186" r="13"/><circle cx="768" cy="232" r="17"/><circle cx="728" cy="246" r="8"/><circle cx="774" cy="180" r="7"/></g></g>
 {% endmacro %}
 <svg class="scene-art" aria-hidden="true"><defs>
   <g id="theme-ground">{{ ground() }}</g>
@@ -20,5 +20,5 @@
     {{ draw.lantern(34, 9, 0.85, "#cf5b32") }}<g transform="translate(70 34)">{{ draw.star_lantern(0, 0, 0.78) }}</g><path d="M70 14v3" stroke="#a8772e" stroke-width="2"/>{{ draw.lantern(106, 9, 0.85, "#d99a35", "#b8552b") }}
   </symbol>
   <g id="theme-particle"><circle cx="10" cy="10" r="6.5" fill="#f8d27a" opacity=".25"/><circle cx="10" cy="10" r="2.5" fill="#f8d27a"/></g>
-  <g id="theme-particle-alt"><circle cx="10" cy="10" r="6.5" fill="#f8d27a" opacity=".25"/><circle cx="10" cy="10" r="2.5" fill="#f8d27a"/></g>
+  <g id="theme-particle-alt"><circle cx="10" cy="11" r="10" fill="#fbdc8c" opacity=".3"/><path d="M4 4Q10-1 16 4L14.5 16H5.5z" fill="#ef9f4a"/><path d="M7.5 5h5l-.8 10H8.3z" fill="#fbd98a"/><path d="M7 17.5h6" stroke="#a8622c" stroke-width="1.6"/></g>
 </defs></svg>

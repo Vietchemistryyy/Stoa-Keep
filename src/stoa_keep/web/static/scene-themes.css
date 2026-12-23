@@ -3,15 +3,80 @@
    - trong .app-page: các trang sau khi đăng nhập, luôn là nền sáng dịu với chữ sẫm. Thẻ có class
      .theme-colors và data-theme cũng nhận nhóm này, để một ô mang màu của chủ đề khác chủ đề đang hiện;
    - trong .stoa-scene: trang mở đầu và đăng nhập, luôn là cảnh trầm với chữ sáng;
-   - --particle-motion: kiểu bay của hoa tuyết, cánh hoa... (particle-fall hoặc particle-rise). */
+   - --particle-*, --alt-*: cỡ, nhịp và kiểu bay của hai loại hạt trong cảnh, xem các @keyframes particle-*. */
 .scene-art { position: absolute; width: 0; height: 0; }
 .particles { position: absolute; inset: 0; overflow: hidden; container-type: size; pointer-events: none; }
-.particle { position: absolute; top: 0; left: calc(var(--x) * 1%); width: calc(var(--particle-size, 14px) * var(--size)); height: calc(var(--particle-size, 14px) * var(--size)); overflow: visible; opacity: var(--particle-opacity, 0.85); transform: translateY(calc(var(--rest) * 1cqh)); animation: var(--particle-motion, particle-fall) calc(17s + var(--size) * 9s) linear calc(var(--delay) * -1s) infinite; }
+/* Mỗi cảnh có hai loại hạt xen kẽ; loại thứ hai (thẻ chẵn) chỉnh riêng bằng các biến --alt-* */
+.particle { --particle-opacity: var(--particle-strength, 0.85); --shown-size: calc(var(--particle-size, 14px) * var(--size)); position: absolute; top: 0; left: calc(var(--x) * 1%); width: var(--shown-size); height: var(--shown-size); overflow: visible; opacity: var(--particle-opacity); transform: translateY(calc(var(--rest) * 1cqh)); animation: var(--particle-motion, particle-fall) calc((17s + var(--size) * 9s) * var(--particle-pace, 1)) linear calc(var(--delay) * -1s) infinite; }
+.particle:nth-child(even) { --shown-size: calc(var(--alt-size, var(--particle-size, 14px)) * var(--size)); animation-name: var(--alt-motion, var(--particle-motion, particle-fall)); animation-duration: calc((17s + var(--size) * 9s) * var(--alt-pace, var(--particle-pace, 1))); }
+/* Trang bên trong có tiêu đề và con số ở bên trái, hạt bay phía sau thì nhạt đi */
+.page-scene .particle { --particle-opacity: min(var(--particle-strength, 0.85), max(0.3, var(--x) * 0.015)); }
+/* Hạt to (dơi, máy bay giấy, lì xì, đèn trời) chỉ có vài cái và bay ở nửa phải, tránh phần chữ */
+:is([data-theme="halloween"], [data-theme="teachers_day"], [data-theme="lunar_new_year"], [data-theme="mid_autumn"]) .particle:nth-child(even) { left: calc(45% + var(--x) * 0.52%); }
+:is([data-theme="halloween"], [data-theme="teachers_day"], [data-theme="lunar_new_year"], [data-theme="mid_autumn"]) .particle:nth-child(4n) { display: none; }
 @keyframes particle-fall { 0% { transform: translate(0, -30px); } 25% { transform: translate(18px, 25cqh) rotate(80deg); } 50% { transform: translate(-6px, 50cqh) rotate(170deg); } 75% { transform: translate(16px, 75cqh) rotate(260deg); } 100% { transform: translate(-10px, calc(100cqh + 30px)) rotate(350deg); } }
-@keyframes particle-rise { 0% { opacity: 0; transform: translate(0, 100cqh); } 12%, 80% { opacity: var(--particle-opacity, 0.85); } 50% { transform: translate(22px, 48cqh); } 100% { opacity: 0; transform: translate(-8px, -40px); } }
+@keyframes particle-rise { 0% { opacity: 0; transform: translate(0, 100cqh); } 12%, 80% { opacity: var(--particle-opacity); } 50% { transform: translate(22px, 48cqh); } 100% { opacity: 0; transform: translate(-8px, -40px); } }
+/* Cánh hoa lật mặt khi rơi */
+@keyframes particle-flutter { 0% { transform: translate(0, -30px) rotate(0) rotateX(0); } 30% { transform: translate(34px, 30cqh) rotate(70deg) rotateX(170deg); } 60% { transform: translate(-12px, 60cqh) rotate(20deg) rotateX(340deg); } 100% { transform: translate(40px, calc(100cqh + 30px)) rotate(120deg) rotateX(560deg); } }
+/* Lá đưa qua đưa lại như võng */
+@keyframes particle-swing { 0% { transform: translate(0, -30px) rotate(-40deg); } 20% { transform: translate(70px, 18cqh) rotate(35deg); } 40% { transform: translate(-10px, 40cqh) rotate(-45deg); } 60% { transform: translate(76px, 60cqh) rotate(40deg); } 80% { transform: translate(0, 82cqh) rotate(-40deg); } 100% { transform: translate(60px, calc(100cqh + 30px)) rotate(30deg); } }
+@keyframes particle-drizzle { from { transform: translate(5cqh, -30px); } to { transform: translate(-17cqh, calc(100cqh + 30px)); } }
+@keyframes particle-tumble { from { transform: translateY(-30px) rotate(0) rotateX(0); } to { transform: translate(30px, calc(100cqh + 30px)) rotate(540deg) rotateX(1080deg); } }
+/* Gió đưa ngang cảnh */
+@keyframes particle-breeze { 0% { opacity: 0; transform: translate(-22cqw, calc(var(--rest) * 1cqh)); } 15%, 80% { opacity: var(--particle-opacity); } 50% { transform: translate(8cqw, calc(var(--rest) * 1cqh - 40px)) rotate(200deg); } 100% { opacity: 0; transform: translate(36cqw, calc(var(--rest) * 1cqh + 30px)) rotate(420deg); } }
+@keyframes particle-bubble { 0% { opacity: 0; transform: translateY(100cqh) scale(0.5); } 10% { opacity: var(--particle-opacity); } 30% { transform: translate(24px, 72cqh) scale(0.9, 1); } 60% { transform: translate(-14px, 40cqh) scale(1, 0.92); } 93% { opacity: var(--particle-opacity); transform: translate(16px, 7cqh) scale(1); } 100% { opacity: 0; transform: translate(16px, 2cqh) scale(1.6); } }
+/* Đốm sáng hiện rồi tắt tại chỗ */
+@keyframes particle-glow { 0%, 100% { opacity: 0; transform: translateY(calc(var(--rest) * 1cqh + 14px)); } 50% { opacity: var(--particle-opacity); transform: translateY(calc(var(--rest) * 1cqh)); } }
+@keyframes particle-beat { 0% { opacity: 0; transform: translateY(100cqh); } 12%, 82% { opacity: var(--particle-opacity); } 25% { transform: translate(16px, 75cqh) rotate(-12deg) scale(1.2); } 38% { transform: translate(20px, 62cqh) rotate(0) scale(0.95); } 52% { transform: translate(6px, 48cqh) rotate(12deg) scale(1.2); } 66% { transform: translate(-4px, 34cqh) rotate(0) scale(0.95); } 100% { opacity: 0; transform: translate(12px, -40px) rotate(-10deg) scale(1.1); } }
+@keyframes particle-swoop { 0% { opacity: 0; transform: translate(14cqw, calc(var(--rest) * 0.7cqh)) scale(0.6); } 12%, 85% { opacity: 0.75; } 35% { transform: translate(2cqw, calc(var(--rest) * 0.7cqh + 50px)) rotate(-10deg); } 65% { transform: translate(-6cqw, calc(var(--rest) * 0.7cqh - 20px)) rotate(8deg); } 100% { opacity: 0; transform: translate(-16cqw, calc(var(--rest) * 0.7cqh - 50px)) scale(0.7); } }
+@keyframes particle-glide { 0% { opacity: 0; transform: translate(-14cqw, calc(var(--rest) * 0.8cqh + 60px)) rotate(8deg); } 12%, 85% { opacity: 0.95; } 40% { transform: translate(0, calc(var(--rest) * 0.8cqh + 10px)) rotate(-14deg); } 65% { transform: translate(9cqw, calc(var(--rest) * 0.8cqh + 24px)) rotate(12deg); } 100% { opacity: 0; transform: translate(20cqw, calc(var(--rest) * 0.8cqh - 30px)) rotate(-8deg); } }
+
+/* Hình trong cảnh cử động theo dịp. Các hình này nằm trong <use> nên chỉ chọn bằng class. */
+:is(.swaying, .waving, .hanging-free, .gliding, .flapping, .soaring, .beating, .hopping, .floating, .smoke, .ribbon, .glowing) { transform-box: fill-box; }
+.swaying { transform-origin: bottom; animation: sway 4.5s ease-in-out infinite alternate; }
+@keyframes sway { from { transform: rotate(-3deg); } to { transform: rotate(4deg); } }
+.waving { transform-origin: left; animation: wave 2.8s ease-in-out infinite alternate; }
+@keyframes wave { from { transform: skewY(-4deg); } to { transform: skewY(4deg) scaleX(0.95); } }
+.hanging-free { transform-origin: top; animation: sway 3.6s ease-in-out infinite alternate; }
+.gliding { animation: glide 13s ease-in-out infinite alternate; }
+@keyframes glide { from { transform: translate(-26px, 8px); } 45% { transform: translate(4px, -9px); } to { transform: translate(30px, 5px); } }
+.flapping { transform-origin: center; animation: flap 0.5s ease-in-out infinite alternate; }
+@keyframes flap { to { transform: scaleX(0.55); } }
+.soaring { transform-origin: bottom; animation: soar 7s ease-in-out infinite alternate; }
+@keyframes soar { from { transform: translate(-8px, 6px) rotate(-5deg); } to { transform: translate(10px, -8px) rotate(6deg); } }
+.beating { transform-origin: bottom; animation: beat 2.4s ease-in-out infinite; }
+@keyframes beat { 0%, 50%, 100% { transform: scale(1); } 15%, 36% { transform: scale(1.045); } }
+.hopping { transform-origin: bottom; animation: hop 5s ease-in-out infinite; }
+@keyframes hop { 0%, 70%, 100% { transform: none; } 76% { transform: scaleY(0.9); } 84% { transform: translateY(-15px); } 92% { transform: scaleY(0.94); } }
+.floating { animation: float-along 11s ease-in-out infinite alternate; }
+@keyframes float-along { from { transform: translate(-20px, 0) rotate(-2deg); } 50% { transform: translateY(-3px); } to { transform: translate(18px, 0) rotate(2deg); } }
+.drifting { animation: drift 16s ease-in-out infinite alternate; }
+@keyframes drift { from { transform: translateX(-34px); } to { transform: translateX(34px); } }
+.smoke { opacity: 0.4; transform-origin: bottom; animation: smoke-rise 7s ease-out infinite; }
+.smoke:nth-child(2) { animation-delay: -3.5s; }
+@keyframes smoke-rise { 0% { opacity: 0; transform: scaleY(0.3); } 35% { opacity: 0.6; } 100% { opacity: 0; transform: translateY(-16px) scale(1.7, 1.15); } }
+.turning { animation: pinwheel-turn 120s linear infinite; }
+.ribbon { transform-origin: top left; animation: sway 2.6s ease-in-out infinite alternate; }
+.glowing { transform-origin: center; animation: glow-breathe 6s ease-in-out infinite alternate; }
+@keyframes glow-breathe { to { opacity: 0.6; transform: scale(1.12); } }
+.star-top { --light: #e9bf57; }
+.shooting-star { opacity: 0; animation: star-shoot 14s ease-in infinite; }
+@keyframes star-shoot { 0%, 90% { opacity: 0; transform: translate(150px, -60px); } 93% { opacity: 1; } 100% { opacity: 0; transform: translate(-190px, 84px); } }
+/* Trang chủ đề của admin có mười tám bức tranh nhỏ, để đứng yên cho nhẹ */
+.theme-picture * { animation: none; }
+
+/* Lời chào khắc trên đá */
+.inscription { margin: 0; color: var(--inscription, #44351d); font-family: var(--display); font-weight: 600; letter-spacing: 0.03em; line-height: 1; text-align: center; text-shadow: 0 1px 0 rgb(255 252 240 / 70%); white-space: nowrap; }
+.stone-colonnade .inscription { position: absolute; inset: calc(var(--beam) * 0.36) 0 auto; z-index: 1; height: calc(var(--beam) * 0.64); font-size: calc(var(--beam) * 0.43); line-height: calc(var(--beam) * 0.62); }
+.hero-steps .inscription { display: none; position: absolute; inset: 3px var(--gutter) auto; font-size: 1.2rem; line-height: calc(var(--steps) * 0.39 - 3px); text-align: left; }
+.page-hero:not(:has(.stone-colonnade)) .hero-steps .inscription { display: block; }
+text.inscription { fill: #f6e8c6; font-size: 31px; font-weight: 600; text-shadow: 0 -1px 1px rgb(30 25 15 / 75%); }
+/* Mở trang chủ hay trang mở đầu thì chữ hiện dần như vừa được khắc */
+:is(.is-tall .stone-colonnade, .landing-hero) .inscription { animation: carve 1.6s ease-out 0.4s backwards; }
+@keyframes carve { from { opacity: 0; clip-path: inset(-10% 100% -10% 0); } to { opacity: 1; clip-path: inset(-10% 0 -10% 0); } }
+
 /* Dây trang trí mắc từ tim cột này sang tim cột kia, ngay dưới xà */
-.hangings { position: absolute; inset: 26px 18px auto; display: grid; grid-template-columns: repeat(3, 1fr); padding-inline: calc(var(--column-width) / 2); }
-.is-tall .hangings { top: 38px; }
+.hangings { position: absolute; inset: var(--beam) 18px auto; display: grid; grid-template-columns: repeat(3, 1fr); padding-inline: calc(var(--column-width) / 2); }
 .hangings svg { display: block; width: 100%; aspect-ratio: 140 / 60; overflow: visible; }
 .lights-odd, .lights-even { fill: var(--light, #f3cf7a); animation: light-twinkle 2.6s ease-in-out infinite alternate; }
 .lights-even { animation-delay: -2.6s; }
@@ -26,9 +91,13 @@
 .stoa-scene { --scene-tree: #3d4a38; }
 /* Phần đầu trang thấp thì không đủ trời cho diều, pháo hoa */
 .page-hero:not(.is-tall, .has-colonnade) .theme-sky { display: none; }
+@media (min-width: 621px) and (max-width: 1080px) { .page-hero.has-colonnade .hero-steps .inscription { visibility: hidden; } }
 @media (max-width: 620px) {
-  .hangings { inset: 18px 8px auto; }
-  .is-tall .hangings { top: 26px; }
+  .hangings { inset-inline: 8px; }
+  .page-hero:not(.is-tall) .hero-steps .inscription { display: block; font-size: 1rem; }
+  .page-hero:not(.is-tall) .stone-colonnade .inscription, .is-tall .hero-steps .inscription { display: none; }
+  text.inscription { transform: translateX(20px); }
+  .is-centered text.inscription { transform: none; }
   .page-hero:not(.is-tall) .hangings { grid-template-columns: 1fr; }
   .page-hero:not(.is-tall) .hangings svg:nth-child(n + 2) { display: none; }
   .particle:nth-child(n + 13) { display: none; }
@@ -42,7 +111,7 @@
 }
 
 /* Giáng sinh */
-[data-theme="christmas"] { --snow: #f4f5f1; --fir: #3c6a56; --light: #f6cf72; --particle-size: 15px; }
+[data-theme="christmas"] { --snow: #f4f5f1; --fir: #3c6a56; --light: #f6cf72; --particle-size: 15px; --particle-motion: particle-fall; }
 :is([data-theme="christmas"] .app-page, .theme-colors[data-theme="christmas"]) {
   --page: #e3d5bb; --surface: #f5eddd; --field: #fdf9ef; --muted: #59543f; --line: #cfc0a0;
   --accent: #2f5d4a; --accent-strong: #234a3a; --accent-soft: #c6d3c5; --notice: #8a2f33;
@@ -62,12 +131,13 @@
 [data-theme="christmas"] :is(.page-scene, .stoa-scene) .cypress { display: none; }
 /* Tuyết đọng trên đầu cột, trên xà và mép bậc thềm */
 [data-theme="christmas"] :is(.column, .stone-colonnade)::before, [data-theme="christmas"] .hero-steps { --drift: radial-gradient(ellipse at 50% 0, var(--snow) 66%, transparent 69%); }
+[data-theme="christmas"] .hero-steps .inscription { top: 7px; }
 [data-theme="christmas"] .column::before { content: ""; display: block; height: 13px; background: linear-gradient(var(--snow), var(--snow)) top / 100% 5px no-repeat, var(--drift) 0 3px / 25% 9px repeat-x; }
-[data-theme="christmas"] .stone-colonnade::before { border-color: var(--snow); background: var(--drift) 0 0 / 34px 9px repeat-x, linear-gradient(var(--scene-stone) 45%, var(--scene-stone-shade) 45% 52%, var(--scene-stone) 52%); }
+[data-theme="christmas"] .stone-colonnade::before { border-color: var(--snow); background: var(--drift) 0 0 / 34px 9px repeat-x, linear-gradient(var(--scene-stone) 28%, var(--scene-stone-shade) 28% 34%, var(--scene-stone) 34%); }
 [data-theme="christmas"] .hero-steps::before { content: ""; position: absolute; inset: 0 0 auto; height: 9px; background: var(--drift) 0 0 / 46px 9px repeat-x; }
 
 /* Mùa xuân */
-[data-theme="spring"] { --particle-size: 15px; }
+[data-theme="spring"] { --particle-size: 15px; --particle-motion: particle-flutter; }
 :is([data-theme="spring"] .app-page, .theme-colors[data-theme="spring"]) {
   --page: #e4d9ba; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #cfc49f;
   --accent: #4a6f45; --accent-strong: #375634; --accent-soft: #cfdcb8; --notice: #8f3a44;
@@ -83,7 +153,7 @@
 [data-theme="spring"] .landing-page { --earth: #2f3d2b; }
 
 /* Mùa hạ */
-[data-theme="summer"] { --particle-size: 14px; }
+[data-theme="summer"] { --particle-size: 14px; --particle-motion: particle-flutter; --alt-size: 20px; --alt-motion: particle-breeze; }
 :is([data-theme="summer"] .app-page, .theme-colors[data-theme="summer"]) {
   --page: #e6d6b0; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #d2c094;
   --accent: #2f6a62; --accent-strong: #224f49; --accent-soft: #bfd8c8; --notice: #953a26;
@@ -99,7 +169,7 @@
 [data-theme="summer"] .landing-page { --earth: #263d2c; }
 
 /* Mùa thu */
-[data-theme="autumn"] { --particle-size: 17px; }
+[data-theme="autumn"] { --particle-size: 17px; --particle-motion: particle-swing; }
 :is([data-theme="autumn"] .app-page, .theme-colors[data-theme="autumn"]) {
   --page: #e6d2ad; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #d2bb91;
   --accent: #81502a; --accent-strong: #643c1e; --accent-soft: #e6cfa4; --notice: #8f3524;
@@ -115,7 +185,7 @@
 [data-theme="autumn"] .landing-page { --earth: #3d3222; }
 
 /* Mùa đông */
-[data-theme="winter"] { --particle-size: 11px; --particle-opacity: 0.7; }
+[data-theme="winter"] { --particle-size: 17px; --particle-strength: 0.55; --particle-motion: particle-drizzle; --particle-pace: 0.16; }
 :is([data-theme="winter"] .app-page, .theme-colors[data-theme="winter"]) {
   --page: #dfd5c2; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #c8bda6;
   --accent: #44606a; --accent-strong: #324852; --accent-soft: #c7d3d3; --notice: #873a35;
@@ -131,7 +201,7 @@
 [data-theme="winter"] .landing-page { --earth: #2b3533; }
 
 /* Tết Dương lịch */
-[data-theme="new_year"] { --light: #f6d987; --particle-size: 13px; }
+[data-theme="new_year"] { --light: #f6d987; --particle-size: 13px; --particle-motion: particle-tumble; --particle-pace: 0.6; }
 :is([data-theme="new_year"] .app-page, .theme-colors[data-theme="new_year"]) {
   --page: #e3d5bd; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #cdbda3;
   --accent: #42508a; --accent-strong: #333e6d; --accent-soft: #ced1e2; --notice: #8d3541;
@@ -147,7 +217,7 @@
 [data-theme="new_year"] .landing-page { --earth: #262a41; }
 
 /* Tết Nguyên Đán */
-[data-theme="lunar_new_year"] { --particle-size: 15px; }
+[data-theme="lunar_new_year"] { --particle-size: 15px; --particle-motion: particle-flutter; --alt-size: 24px; --alt-motion: particle-swing; }
 :is([data-theme="lunar_new_year"] .app-page, .theme-colors[data-theme="lunar_new_year"]) {
   --page: #ead5b0; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #d8bf92;
   --accent: #9b2f26; --accent-strong: #7a231c; --accent-soft: #eecfae; --notice: #8d2a20;
@@ -163,7 +233,7 @@
 [data-theme="lunar_new_year"] .landing-page { --earth: #4a2320; }
 
 /* Valentine */
-[data-theme="valentine"] { --particle-size: 15px; --particle-motion: particle-rise; }
+[data-theme="valentine"] { --particle-size: 17px; --particle-motion: particle-beat; }
 :is([data-theme="valentine"] .app-page, .theme-colors[data-theme="valentine"]) {
   --page: #ead5c4; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #d8bcab;
   --accent: #9a3a52; --accent-strong: #792c40; --accent-soft: #efcfcb; --notice: #8d2f2c;
@@ -179,7 +249,7 @@
 [data-theme="valentine"] .landing-page { --earth: #43292f; }
 
 /* Quốc tế Phụ nữ */
-[data-theme="womens_day"] { --particle-size: 14px; }
+[data-theme="womens_day"] { --particle-size: 14px; --particle-motion: particle-breeze; }
 :is([data-theme="womens_day"] .app-page, .theme-colors[data-theme="womens_day"]) {
   --page: #e6d6bd; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #d0bda6;
   --accent: #74477f; --accent-strong: #5a3563; --accent-soft: #dccbdc; --notice: #923549;
@@ -195,7 +265,7 @@
 [data-theme="womens_day"] .landing-page { --earth: #37304a; }
 
 /* Giỗ Tổ Hùng Vương */
-[data-theme="hung_kings"] { --particle-size: 11px; --particle-motion: particle-rise; }
+[data-theme="hung_kings"] { --particle-size: 11px; --particle-motion: particle-rise; --particle-pace: 1.5; }
 :is([data-theme="hung_kings"] .app-page, .theme-colors[data-theme="hung_kings"]) {
   --page: #e5d3aa; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #ccb688;
   --accent: #7b4e21; --accent-strong: #5e3a17; --accent-soft: #e4cd9d; --notice: #8a3323;
@@ -211,7 +281,7 @@
 [data-theme="hung_kings"] .landing-page { --earth: #38311f; }
 
 /* 30/4 và 1/5 */
-[data-theme="reunification"] { --particle-size: 13px; }
+[data-theme="reunification"] { --particle-size: 13px; --particle-motion: particle-breeze; --alt-motion: particle-rise; }
 :is([data-theme="reunification"] .app-page, .theme-colors[data-theme="reunification"]) {
   --page: #e8d6b0; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #d3bf94;
   --accent: #9a3227; --accent-strong: #7a251d; --accent-soft: #ecd0ab; --notice: #8d2a20;
@@ -227,7 +297,7 @@
 [data-theme="reunification"] .landing-page { --earth: #403024; }
 
 /* Quốc tế Thiếu nhi */
-[data-theme="childrens_day"] { --particle-size: 22px; --particle-motion: particle-rise; }
+[data-theme="childrens_day"] { --particle-size: 24px; --particle-motion: particle-bubble; }
 :is([data-theme="childrens_day"] .app-page, .theme-colors[data-theme="childrens_day"]) {
   --page: #e7d8b2; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #d1c198;
   --accent: #2b6a7d; --accent-strong: #1f505f; --accent-soft: #c1dbdb; --notice: #9a3b28;
@@ -243,7 +313,7 @@
 [data-theme="childrens_day"] .landing-page { --earth: #27414a; }
 
 /* Vu Lan */
-[data-theme="vu_lan"] { --particle-size: 12px; --particle-motion: particle-rise; }
+[data-theme="vu_lan"] { --particle-size: 15px; --particle-motion: particle-glow; --particle-pace: 0.5; }
 :is([data-theme="vu_lan"] .app-page, .theme-colors[data-theme="vu_lan"]) {
   --page: #e4d6bf; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #cdbca4;
   --accent: #7d4a50; --accent-strong: #61383e; --accent-soft: #e3cfc7; --notice: #8b3135;
@@ -259,7 +329,7 @@
 [data-theme="vu_lan"] .landing-page { --earth: #333431; }
 
 /* Quốc khánh */
-[data-theme="national_day"] { --particle-size: 11px; --particle-motion: particle-rise; }
+[data-theme="national_day"] { --particle-size: 12px; --particle-motion: particle-rise; --alt-motion: particle-glow; --alt-pace: 0.35; }
 :is([data-theme="national_day"] .app-page, .theme-colors[data-theme="national_day"]) {
   --page: #e9d5ae; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #d5bf92;
   --accent: #99291f; --accent-strong: #781f18; --accent-soft: #eecfa9; --notice: #8d2a20;
@@ -275,7 +345,7 @@
 [data-theme="national_day"] .landing-page { --earth: #46251e; }
 
 /* Tết Trung thu */
-[data-theme="mid_autumn"] { --particle-size: 13px; --particle-motion: particle-rise; }
+[data-theme="mid_autumn"] { --particle-size: 13px; --particle-motion: particle-glow; --particle-pace: 0.4; --alt-size: 30px; --alt-motion: particle-rise; --alt-pace: 1.6; }
 :is([data-theme="mid_autumn"] .app-page, .theme-colors[data-theme="mid_autumn"]) {
   --page: #e5d4b1; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #cfbc94;
   --accent: #8a4a1f; --accent-strong: #6a3716; --accent-soft: #e9cfa0; --notice: #933220;
@@ -291,7 +361,7 @@
 [data-theme="mid_autumn"] .landing-page { --earth: #2b2f33; }
 
 /* Phụ nữ Việt Nam */
-[data-theme="vietnamese_womens_day"] { --particle-size: 15px; }
+[data-theme="vietnamese_womens_day"] { --particle-size: 15px; --particle-motion: particle-flutter; --alt-motion: particle-breeze; }
 :is([data-theme="vietnamese_womens_day"] .app-page, .theme-colors[data-theme="vietnamese_womens_day"]) {
   --page: #ead6be; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #d6bfa5;
   --accent: #97385a; --accent-strong: #762a45; --accent-soft: #edcfcb; --notice: #8f2f33;
@@ -307,7 +377,7 @@
 [data-theme="vietnamese_womens_day"] .landing-page { --earth: #40293a; }
 
 /* Halloween */
-[data-theme="halloween"] { --light: #f8d37a; --particle-size: 16px; }
+[data-theme="halloween"] { --light: #f8d37a; --particle-size: 16px; --particle-motion: particle-swing; --alt-size: 34px; --alt-motion: particle-swoop; --alt-pace: 0.6; }
 :is([data-theme="halloween"] .app-page, .theme-colors[data-theme="halloween"]) {
   --page: #e2d0b1; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #cab594;
   --accent: #7a4318; --accent-strong: #5d3211; --accent-soft: #e8cb9b; --notice: #8b2f1f;
@@ -323,7 +393,7 @@
 [data-theme="halloween"] .landing-page { --earth: #2c2530; }
 
 /* Nhà giáo Việt Nam */
-[data-theme="teachers_day"] { --particle-size: 15px; }
+[data-theme="teachers_day"] { --particle-size: 14px; --particle-motion: particle-flutter; --alt-size: 30px; --alt-motion: particle-glide; --alt-pace: 0.8; }
 :is([data-theme="teachers_day"] .app-page, .theme-colors[data-theme="teachers_day"]) {
   --page: #e6d7b6; --surface: #f6eedd; --field: #fdf9ef; --muted: #59533f; --line: #cfbf99;
   --accent: #2f6250; --accent-strong: #21493b; --accent-soft: #c5d8c4; --notice: #92382b;

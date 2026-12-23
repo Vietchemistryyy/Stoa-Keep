@@ -365,11 +365,10 @@ cite { font-style: italic; }
   linear-gradient(90deg, rgb(255 255 255 / 22%), transparent 45%, rgb(40 30 10 / 16%)) center / 70% 100% no-repeat,
   repeating-linear-gradient(90deg, transparent 0 9%, rgb(255 255 255 / 34%) 9% 13%, transparent 13% 17.5%) center / 70% 100% no-repeat,
   linear-gradient(var(--stone), var(--stone)) center / 70% 100% no-repeat; }
-.stone-colonnade { position: relative; display: flex; gap: clamp(0.75rem, 2.4vw, 2.25rem); height: 215px; padding: 26px 18px 0; }
-.stone-colonnade::before { content: ""; position: absolute; inset: 0 0 auto; height: 26px; border-top: 3px solid var(--step-edge); background: linear-gradient(var(--scene-stone) 45%, var(--scene-stone-shade) 45% 52%, var(--scene-stone) 52%); }
+.stone-colonnade { --beam: 38px; position: relative; display: flex; gap: clamp(0.75rem, 2.4vw, 2.25rem); height: 225px; padding: var(--beam) 18px 0; }
+.stone-colonnade::before { content: ""; position: absolute; inset: 0 0 auto; height: var(--beam); border-top: 3px solid var(--step-edge); background: linear-gradient(var(--scene-stone) 28%, var(--scene-stone-shade) 28% 34%, var(--scene-stone) 34%); }
 .stone-colonnade .column { height: 100%; }
-.is-tall .stone-colonnade { --column-width: 76px; height: min(46vh, 380px); padding-top: 38px; }
-.is-tall .stone-colonnade::before { height: 38px; }
+.is-tall .stone-colonnade { --column-width: 76px; --beam: 58px; height: min(47vh, 390px); }
 
 .page-body { display: grid; gap: 1.5rem; padding: 2.25rem var(--gutter) 5rem; }
 .page-body > * { min-width: 0; }
@@ -734,7 +733,7 @@ dialog p:last-child { margin-bottom: 0; }
   .scene-list, .scene-list.is-seasons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 860px) {
-  .landing-hero::after { background: linear-gradient(rgb(24 34 33 / 76%), rgb(24 34 33 / 68%)); }
+  .landing-hero::after { background: linear-gradient(rgb(24 34 33 / 76%), rgb(24 34 33 / 68%) calc(100% - 7rem), rgb(24 34 33 / 18%) calc(100% - 4rem)); }
   .expense-page, .expense-page:has(.month-insights > *) { grid-template: "entry" "insights" "ledger" / minmax(0, 1fr); }
   .entry .expense-form { grid-template: "amount amount" auto "category category" auto "note date" auto "buttons buttons" auto / minmax(0, 1fr) 9.75rem; gap: 1.1rem 0.75rem; }
   .entry .category-choices { display: grid; }
@@ -764,12 +763,10 @@ dialog p:last-child { margin-bottom: 0; }
   .is-single-day { grid-template-columns: minmax(0, 1fr); }
   .is-single-day > .button { order: 3; }
   .own-categories li:only-child { flex-basis: 100%; }
-  .stone-colonnade { gap: 0.5rem; height: 130px; padding: 18px 8px 0; }
-  .stone-colonnade::before { height: 18px; }
+  .stone-colonnade { --beam: 18px; gap: 0.5rem; height: 130px; padding-inline: 8px; }
   .page-hero:not(.is-tall) .stone-colonnade .column:nth-child(n + 3) { display: none; }
   .is-tall { grid-template-columns: minmax(0, 1fr); }
-  .is-tall .stone-colonnade { --column-width: 44px; justify-self: end; height: 190px; padding-top: 26px; }
-  .is-tall .stone-colonnade::before { height: 26px; }
+  .is-tall .stone-colonnade { --column-width: 44px; --beam: 34px; justify-self: end; height: 195px; }
   .site-nav { gap: 0; justify-content: space-between; }
   .site-nav a { padding: 0.4rem; font-size: 0.95rem; }
   .month-nav { flex-wrap: nowrap; }
