@@ -46,6 +46,16 @@ jobs:
           commit=$(.github/scripts/find-image.sh "$VERSION")
           echo "COMMIT=$commit" >> "$GITHUB_ENV"
           echo "Deploy $VERSION lên $ENVIRONMENT, image \`sha-$commit\`" >> "$GITHUB_STEP_SUMMARY"
+      # Image mới tự chạy migration khi khởi động, nên phải sao lưu trước. Sao lưu lỗi thì không deploy
+      - name: Sao lưu database production
+        if: inputs.environment == 'production'
+        env:
+          DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+          BACKUP_BUCKET: ${{ vars.BACKUP_BUCKET }}
+          BACKUP_ENDPOINT: ${{ vars.BACKUP_ENDPOINT }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_SECRET_ACCESS_KEY }}
+        run: .github/scripts/backup-database.sh before-deploy
       - name: Báo Render chạy image đó
         env:
           DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}

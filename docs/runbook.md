@@ -44,7 +44,28 @@ trong `render.yaml` theo địa chỉ thật.
 5. Mở [Settings > Variables](https://github.com/vietchemistryyy/stoa-keep/settings/variables/actions), thêm biến
    `DEPLOY_ENABLED` có giá trị `true`. Chưa có biến này thì mọi bước deploy bị bỏ qua.
 
-### 4. Tài khoản đầu tiên
+### 4. Nơi lưu bản sao lưu
+
+Dùng Backblaze B2: 10 GB miễn phí. Nơi khác tương thích S3 cũng được, chỉ đổi các giá trị ở bước 3.
+
+1. Đăng ký ở [backblaze.com](https://www.backblaze.com/sign-up/cloud-storage-v2), tạo bucket ở chế độ **Private** và
+   bật mã hóa mặc định. Ghi lại **Endpoint** hiện cạnh tên bucket.
+2. Ở **Application Keys** tạo một khóa chỉ dùng cho bucket đó. Khóa chỉ hiện một lần.
+3. Trong repo, mở [Settings > Secrets and variables > Actions](https://github.com/vietchemistryyy/stoa-keep/settings/secrets/actions)
+   và thêm:
+
+| Loại | Tên | Giá trị |
+|---|---|---|
+| Secret | `PRODUCTION_DATABASE_URL` | Chuỗi kết nối Neon của `stoa-keep-production` |
+| Secret | `BACKUP_ACCESS_KEY_ID` | `keyID` của khóa B2 |
+| Secret | `BACKUP_SECRET_ACCESS_KEY` | `applicationKey` của khóa B2 |
+| Variable | `BACKUP_BUCKET` | Tên bucket |
+| Variable | `BACKUP_ENDPOINT` | `https://` cộng với Endpoint của bucket |
+
+4. Mở [workflow Backup](https://github.com/vietchemistryyy/stoa-keep/actions/workflows/backup.yml), bấm
+   **Run workflow**. Phải xanh và trong bucket có file ở thư mục `daily/`.
+
+### 5. Tài khoản đầu tiên
 
 Đăng ký tự do đang tắt, nên tạo tài khoản từ máy mình, trong thư mục repo. Lệnh đầu hỏi chuỗi kết nối của môi
 trường cần tạo và không hiện khi dán:
@@ -59,7 +80,7 @@ unset STOA_DATABASE_URL
 Đặt mật khẩu mới và mạnh. Không chép database trên máy mình lên server: trong đó có tài khoản thử với mật khẩu
 yếu. Nếu có lúc phải chép thì xóa tài khoản đó trước, rồi mới xuất dữ liệu.
 
-### 5. Kiểm tra IP
+### 6. Kiểm tra IP
 
 App khóa đăng nhập theo IP, nên phải thấy đúng IP của khách. Render không công bố dải IP nội bộ của họ;
 dải trong `render.yaml` dựa trên cách các app khác quan sát được, nên phải thử lại trên server thật:
@@ -109,6 +130,34 @@ unset STOA_DATABASE_URL
 ```
 
 Làm rollback code trước rồi mới lùi migration: bản mới mà khởi động lại thì nó chạy lại migration đó.
+
+## Sao lưu và khôi phục
+
+Database `production` được sao lưu lúc khoảng 3 giờ sáng mỗi ngày (thư mục `daily/`) và ngay trước mỗi lần deploy
+`production` (thư mục `before-deploy/`). Sao lưu lỗi thì không deploy. Bản cũ không tự xóa; nếu gần đầy 10 GB thì
+đặt Lifecycle cho bucket.
+
+GitHub tự tắt workflow chạy theo lịch khi repo public không có hoạt động nào trong 60 ngày, nên nếu nghỉ lâu thì
+kiểm tra tab Actions.
+
+Khôi phục, thử trên `staging` mỗi sprint một lần:
+
+1. Nếu khôi phục lên `production`: chạy workflow Backup trước để giữ lại trạng thái hiện tại, rồi bấm **Suspend**
+   service trên Render để không ai ghi thêm.
+2. Tải file `.dump` cần dùng từ trang web của B2.
+3. Chạy lệnh dưới, với chuỗi kết nối của môi trường **nhận** dữ liệu. Lệnh **xóa sạch** database đó rồi mới nạp:
+
+```bash
+read -rsp "Chuỗi kết nối: " RESTORE_URL && export RESTORE_URL
+docker run --rm --interactive --env RESTORE_URL postgres:17 sh -c '
+  psql "$RESTORE_URL" --quiet --command "DROP SCHEMA public CASCADE; CREATE SCHEMA public" &&
+  pg_restore --no-owner --no-acl --exit-on-error --dbname="$RESTORE_URL"' < ten-file.dump
+unset RESTORE_URL
+```
+
+4. Khởi động lại service trên Render (**Resume**, hoặc **Manual Deploy**) để app chạy các migration còn thiếu, rồi
+   đăng nhập và xem khoản chi gần nhất.
+5. Xóa file `.dump` khỏi máy. Thử trên `staging` thì đó là dữ liệu thật, nên xong thì nạp lại dữ liệu thử.
 
 ## Giới hạn của gói miễn phí
 
