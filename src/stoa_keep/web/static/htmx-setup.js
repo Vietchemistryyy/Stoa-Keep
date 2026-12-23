@@ -11,3 +11,8 @@ document.addEventListener("htmx:beforeSwap", (event) => {
   event.detail.shouldSwap = false;
   location.assign(`/login?next=${encodeURIComponent(location.pathname + location.search)}`);
 });
+
+// Nội dung HTMX vừa đặt vào trang cũng cần nút mở lịch như lúc mở trang
+document.addEventListener("htmx:load", (event) => {
+  if (event.target !== document.body) event.target.dispatchEvent(new CustomEvent("content-added", { bubbles: true }));
+});

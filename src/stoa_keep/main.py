@@ -17,6 +17,8 @@ from stoa_keep.modules.expenses import router as expenses_router
 from stoa_keep.modules.expenses import service as expenses_service
 from stoa_keep.modules.reflection import router as reflection_router
 from stoa_keep.modules.reflection import service as reflection_service
+from stoa_keep.modules.schedule import router as schedule_router
+from stoa_keep.modules.schedule import service as schedule_service
 from stoa_keep.web import admin, admin_scenes, auth, error_pages, pages
 from stoa_keep.web.templating import WEB_DIR
 
@@ -29,6 +31,7 @@ def register_module_hooks() -> None:
     register_user_created_hook(expenses_service.create_default_categories)
     register_home_card(expenses_service.home_card)
     register_home_card(reflection_service.home_card)
+    register_home_card(schedule_service.home_card)
 
 
 async def redirect_to_login(request: Request, error: LoginRequiredError) -> RedirectResponse:
@@ -65,6 +68,7 @@ def create_app() -> FastAPI:
     # Router của các module nghiệp vụ (stoa_keep.modules.*) đăng ký tại đây.
     app.include_router(expenses_router.router)
     app.include_router(reflection_router.router)
+    app.include_router(schedule_router.router)
     error_pages.register_error_pages(app)
     return app
 

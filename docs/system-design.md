@@ -265,6 +265,7 @@ Các cột `created_at`, `updated_at` có ở mọi bảng nhưng không vẽ đ
 **`schedule_task`**
 - Tách `due_on` (phải xong trước ngày nào) và `planned_for` (định làm ngày nào). Đây là hai khái niệm
   khác nhau mà app to-do đơn giản hay gộp làm một; SCH-02 và SCH-03 cần cả hai.
+- Việc bỏ đi giữ `status = 'cancelled'` nên hoàn tác được; người dùng xóa hẳn từ danh sách việc đã bỏ.
 - Index `(user_id, planned_for)` và một *partial index* `(user_id, due_on) WHERE status = 'todo'`.
 
 **`schedule_event`**
@@ -625,7 +626,8 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 | expenses | `GET /expenses/partials/daily-summary?date=` | Mục trên trang tổng kết |
 | reflection | `GET /reflection`, `GET /reflection/{date}`, `POST /reflection/{date}` | Xem, lưu bài khi không có JavaScript |
 | reflection | `PUT /reflection/partials/editor?date=` | Tự lưu khi đang gõ |
-| schedule | `GET /schedule/tasks`, `POST /schedule/tasks`, `PUT /schedule/tasks/{id}` | Việc cần làm |
+| schedule | `GET /schedule/tasks`, `POST /schedule/tasks`, `POST /schedule/tasks/{id}/edit` | Xem, thêm, sửa việc; `?edit={id}` mở form sửa tại dòng |
+| schedule | `POST /schedule/tasks/{id}/status`, `POST /schedule/tasks/{id}/delete` | Xong, bỏ, làm lại, xóa hẳn |
 | schedule | `POST /schedule/tasks/{id}/plan` | Chọn ngày làm (SCH-02, SCH-03) |
 | schedule | `GET /schedule/week?start=`, `POST /schedule/events`, `PUT /schedule/events/{id}` | Lịch và sự kiện |
 | schedule | `GET /schedule/partials/daily-summary?date=`, `GET /schedule/partials/plan-tomorrow?date=` | Mục trên trang tổng kết |

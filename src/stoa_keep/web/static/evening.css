@@ -44,13 +44,79 @@ textarea::placeholder { color: var(--muted); opacity: 1; }
 .conflict dt { color: var(--muted); font-size: 0.9rem; }
 .conflict dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 
+/* Việc cần làm: dải thêm việc ở trên, việc còn dở (nếu có), rồi ba cột bằng nhau */
+.task-page, .task-form { display: grid; gap: 1.5rem; }
+.task-form { grid-template-columns: minmax(0, 1fr) auto; gap: 1.1rem 1.5rem; align-items: start; }
+.task-form input:not([type="radio"]) { height: 3rem; }
+.task-form > button { height: 3rem; margin-top: 1.95rem; }
+.task-form > .field:not(.task-form-title) { min-width: 0; }
+@media (min-width: 861px) {
+  .task-form { grid-template-columns: minmax(0, 1fr) 12rem 11rem; }
+  .task-form-title { grid-column: 1; }
+  .day-choices { grid-column: 2 / -1; }
+}
+.day-choices { display: flex; flex-wrap: wrap; gap: 0.35rem 0.5rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.day-choices legend { float: left; width: 100%; padding: 0 calc(0.85rem + 1px); font-weight: 600; }
+.day-choices label { position: relative; flex: 1 1 0; cursor: pointer; }
+.day-choices input { position: absolute; opacity: 0; }
+.day-choices span { display: grid; place-items: center; height: 3rem; padding: 0 0.25rem; border: 1px solid var(--field-line); border-radius: var(--radius-small); background: var(--field); white-space: nowrap; }
+.day-choices label:hover span { background: var(--accent-soft); }
+.day-choices input:checked + span { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 600; }
+.day-choices input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+.task-columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; }
+.task-column { display: flex; flex-direction: column; min-height: 17rem; }
+.task-column:nth-child(2) { --tint: var(--scene-sun) !important; }
+.task-column:nth-child(3) { --tint: color-mix(in oklab, var(--scene-hill-far) 55%, var(--surface)) !important; }
+.page-body .task-page h2 { font-family: inherit; font-size: 1.15rem; font-weight: 600; }
+.page-body .task-column h2 { display: flex; gap: 0.75rem; align-items: center; margin-bottom: 0.75rem; }
+.task-column .badge { margin-left: auto; font-size: 0.85rem; }
+.task-column .category-icon { --category: var(--accent); width: 2.3rem; height: 2.3rem; font-size: 0.9rem; }
+.task-column .empty-state { max-width: 19rem; margin: auto; text-align: center; text-wrap: balance; }
+.app-page .leftover-tasks { --tint: color-mix(in oklab, var(--glow) 55%, var(--surface)); }
+.page-body .leftover-tasks h2 { margin-bottom: 0.15rem; }
+.leftover-tasks > .muted { margin: 0 0 0.75rem; }
+.leftover-tasks .task-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: 0 3rem; }
+.task-list { margin: 0; padding: 0; list-style: none; }
+.task { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 0.85rem; padding: 0.7rem 0; }
+.task-column .task + .task, .cancelled-tasks .task + .task { border-top: 1px solid var(--line); }
+.task form { margin: 0; }
+.task-check, .task-check:hover { display: grid; place-items: center; width: 2rem; height: 2rem; padding: 0; border: 2px solid var(--accent); border-radius: 50%; background: var(--field); color: transparent; }
+.task-check::before { content: ""; position: absolute; width: 2.75rem; height: 2.75rem; }
+.task-check svg { width: 1.2rem; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.task-check:hover { color: var(--accent); }
+.is-done .task-check { background: var(--accent); color: var(--button-ink); }
+.task-label { padding-top: 0.2rem; overflow-wrap: anywhere; }
+.task-title { display: block; font-weight: 600; line-height: 1.4; }
+.is-done .task-title { color: var(--muted); font-weight: 400; text-decoration: line-through; text-decoration-color: color-mix(in oklab, var(--muted) 60%, transparent); }
+.task-note { display: block; color: var(--muted); font-size: 0.95rem; }
+.task-days { display: flex; flex-wrap: wrap; gap: 0 0.9rem; color: var(--muted); font-size: 0.9rem; }
+.is-due { color: var(--danger); font-weight: 600; }
+.task-actions { grid-column: 2; display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; }
+.task-actions .pill, .task-actions form + .pill.is-risky { margin: 0; padding: 0.25rem 0.8rem; font-size: 0.875rem; }
+.task-actions > form:last-child { margin-left: 0.4rem; }
+.task-edit { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 0.9rem; padding: 1.1rem; border-radius: 18px; background: color-mix(in oklab, var(--page) 38%, var(--surface)); animation: row-open 0.25s ease-out; }
+.task-edit > :is(.field:first-child, .field:nth-of-type(4), .actions) { grid-column: 1 / -1; }
+.cancelled-tasks summary { width: max-content; list-style: none; cursor: pointer; }
+.cancelled-tasks summary::-webkit-details-marker { display: none; }
+.app-page .cancelled-tasks { padding: 1rem 1.5rem; background: color-mix(in oklab, var(--surface) 55%, transparent); box-shadow: none; }
+.cancelled-tasks .task-list { margin-top: 0.75rem; }
+.cancelled-tasks .task { display: flex; flex-wrap: wrap; justify-content: space-between; }
+.cancelled-tasks .task-actions { margin-top: 0; }
+.delete-task[open] summary { display: none; }
+.delete-task form { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; align-items: center; font-size: 0.9rem; }
+
 @media (max-width: 1080px) {
+  .task-columns { grid-template-columns: minmax(0, 1fr); }
+  .task-column { min-height: 0; }
+  .task-column .empty-state { padding: 0.75rem 0; }
   .reflection-page, .reflection-form { grid-template-columns: minmax(0, 1fr); }
   .question-4 { grid-column: auto; }
   .question textarea { min-height: calc(var(--line-height) * 4 + 1.2rem); }
 }
 @media (max-width: 860px) {
   .reflection-page .mood-choices { margin-top: -3rem; }
+  .task-form { grid-template-columns: minmax(0, 1fr); }
+  .task-form > button { margin-top: 0; }
   /* Nhiều mục hơn bề ngang điện thoại: hàng menu cuộn ngang */
   .app-page .site-nav { overflow-x: auto; justify-content: flex-start; scrollbar-width: none; }
 }
@@ -59,5 +125,6 @@ textarea::placeholder { color: var(--muted); opacity: 1; }
   .page-hero:has(.day-nav) .stone-colonnade { display: none; }
   .page-hero:has(.day-nav) { grid-template-columns: minmax(0, 1fr); }
   .save-bar { padding-left: 1.1rem; }
+  .task-actions > form:last-child { margin-left: 0; }
   .mood-choices > div { flex-basis: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.9rem 0.5rem; }
 }
