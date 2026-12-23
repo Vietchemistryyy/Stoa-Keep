@@ -26,7 +26,7 @@ button.lamp:hover .lamp-flame { opacity: max(0.55, var(--lamp-light, 0)); transf
 .lit-count + .hero-lead { margin-top: 0.25rem; }
 .porch { --column-width: 34px; position: relative; view-transition-name: evening-porch; }
 .porch-beam { position: relative; z-index: 2; display: flex; gap: 0.35em; align-items: center; justify-content: center; min-height: 30px; margin: 0 -14px; padding: 0.15rem 1rem 0.3rem; border-top: 4px solid var(--step-edge); background: linear-gradient(var(--scene-stone) 82%, var(--scene-stone-shade) 82% 88%, var(--scene-stone) 88%); font-size: 0.95rem; line-height: 1.5; }
-.porch-bays { display: grid; grid-template-columns: repeat(var(--bays), minmax(0, 1fr)); margin: 0; padding: 0 var(--column-width) 0 0; background: linear-gradient(color-mix(in oklab, var(--accent) 14%, #54403c), #7d5b49 72%, #96704f); list-style: none; }
+.porch-bays { display: grid; grid-template-columns: repeat(var(--bays), minmax(0, 1fr)); margin: 0; padding: 0 var(--column-width) 0 0; background: linear-gradient(color-mix(in oklab, var(--accent) 14%, #54403c), #6f4f41 72%, #75543f); list-style: none; }
 .bay { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; min-width: 0; min-height: 20.5rem; padding: 1.75rem 0.35rem 0.75rem calc(var(--column-width) + 0.35rem); overflow: hidden; color: #fdf3df; text-align: center; }
 .has-floors .bay { min-height: 14rem; border-top: 10px solid var(--scene-stone); }
 .bay .column, .porch-end { position: absolute; z-index: 1; inset: 0 auto 0 0; box-shadow: 6px 0 14px rgb(30 20 15 / 28%); }
@@ -40,9 +40,13 @@ button.lamp:hover .lamp-flame { opacity: max(0.55, var(--lamp-light, 0)); transf
 .bay:nth-child(4n) .lamp { margin-top: 3rem; }
 .bay .lamp-glass { fill: rgb(255 240 212 / 34%); }
 .bay.is-lit .lamp-glass { fill: color-mix(in oklab, var(--flame) 40%, #fff6dc); }
+/* Tết và Trung thu treo lồng đèn trên xà: đèn của việc hạ thấp xuống dưới lồng đèn. Lồng đèn cao theo bề ngang gian */
+:is([data-theme="lunar_new_year"], [data-theme="mid_autumn"]) .bay { container-type: inline-size; }
+:is([data-theme="lunar_new_year"], [data-theme="mid_autumn"]) .bay::before { content: ""; flex: none; height: max(0px, 43cqw - 1.5rem); }
 /* Dây treo và quầng sáng trên tường */
 .bay .lamp::before { content: ""; position: absolute; bottom: calc(100% - 2px); left: 50%; width: 2px; height: 12rem; margin-left: -1px; background: #2b2220; }
 .bay .lamp::after { content: ""; position: absolute; z-index: -1; inset: -5.5rem; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--flame) 82%, transparent), color-mix(in srgb, var(--flame) 28%, transparent) 40%, transparent 70%); opacity: var(--lamp-light, 0); transition: opacity 0.7s; pointer-events: none; }
+.has-floors .bay .lamp::after { inset: -4.5rem; }
 .bay .lamp:focus-visible { outline-color: #fdf3df; }
 .bay-label { position: relative; display: grid; gap: 0.15rem; justify-items: center; width: 100%; margin-top: auto; padding-top: 1rem; font-size: 0.87rem; line-height: 1.35; text-shadow: 0 1px 4px rgb(30 20 15 / 80%); }
 .bay-title { display: -webkit-box; max-width: 100%; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; font-size: 0.98rem; font-weight: 600; overflow-wrap: anywhere; text-wrap: balance; }
@@ -59,7 +63,7 @@ button.lamp:hover .lamp-flame { opacity: max(0.55, var(--lamp-light, 0)); transf
 .week-porch .bay > .bay-label { flex: none; }
 .week-porch .bay:nth-child(n) .lamp { width: 3.9rem; margin-top: 1rem; }
 .week-porch .bay:nth-child(n) a[aria-current] .lamp { width: 4.9rem; margin-top: 1.75rem; }
-.week-porch .bay:has(a[aria-current]) { background: linear-gradient(rgb(255 226 170 / 5%), rgb(255 226 170 / 26%)); }
+.week-porch .bay:has(a[aria-current]) { background: linear-gradient(rgb(255 226 170 / 6%), rgb(255 226 170 / 24%) 45%, transparent 78%); }
 .week-porch a[aria-current] .bay-title { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.3em; }
 .week-porch a:hover .lamp-flame { opacity: max(0.55, var(--lamp-light, 0)); transform: none; }
 .week-porch a:focus-visible { outline-color: #fdf3df; outline-offset: -4px; }
@@ -221,7 +225,10 @@ textarea:hover { background-color: color-mix(in oklab, var(--accent-soft) 22%, t
   .porch:not(.week-porch) .is-empty:nth-child(2n + 3), .porch:not(.week-porch) .is-empty:nth-child(2n + 3) ~ .is-empty { display: none; }
   .porch:not(.week-porch) .bay:last-child:nth-child(odd) { grid-column: span 2; }
   .bay:nth-child(n) .lamp { width: 4.4rem; margin-top: 0.5rem; }
+  /* Gian thấp nên quầng sáng nhỏ lại, không lan tới chữ bên dưới */
+  .porch-bays .bay .lamp::after { inset: -4rem; }
   .week-porch { --column-width: 9px; }
+  .week-porch .porch-bays .bay .lamp::after { inset: -3.5rem; }
   .week-porch .bay { min-height: 11.5rem; }
   .week-porch .bay:nth-child(n) .lamp { width: 2.1rem; }
   .week-porch .bay:nth-child(n) a[aria-current] .lamp { width: 2.4rem; margin-top: 1rem; }
