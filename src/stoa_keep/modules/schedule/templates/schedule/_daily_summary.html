@@ -1,0 +1,28 @@
+{# Mục việc cần làm trên trang tổng kết. Cần biến: day_tasks, day, today.
+   Mục này và _plan_tomorrow.html cùng tải lại khi có việc thay đổi (sự kiện tasks-changed từ tasks.js). #}
+<div id="day-tasks" hx-get="/schedule/partials/daily-summary?date={{ day }}" hx-trigger="tasks-changed from:body" hx-target="#day-tasks" hx-swap="outerHTML">
+  {% set total = day_tasks.open|length + day_tasks.done|length %}
+  {% if total %}
+  <p class="review-total">Xong <strong>{{ day_tasks.done|length }}/{{ total }}</strong> việc</p>
+  <ul class="task-list" id="day-task-forms" hx-boost="true" hx-push-url="false" hx-swap="none" data-refreshes-tasks>
+    {% for task in day_tasks.done + day_tasks.open %}
+    {% set is_done = task.status == "done" %}
+    <li class="task{{ ' is-done' if is_done }}">
+      {% if day == today %}
+      <form method="post" action="/schedule/tasks/{{ task.id }}/status">
+        <button type="submit" name="status" value="{{ 'todo' if is_done else 'done' }}" class="task-check" id="day-task-{{ task.id }}" title="{{ 'Chưa xong' if is_done else 'Xong' }}" aria-label="{{ 'Đánh dấu chưa xong' if is_done else 'Đánh dấu xong' }}: {{ task.title }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9"/></svg></button>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      </form>
+      {% else %}
+      <span class="task-check is-still" role="img" aria-label="{{ 'Đã xong' if is_done else 'Chưa xong' }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9"/></svg></span>
+      {% endif %}
+      <div class="task-label"><span class="task-title">{{ task.title }}</span>
+        {% if task.note %}<span class="task-note">{{ task.note }}</span>{% endif %}</div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty-state">{{ "Hôm nay chưa xếp việc nào." if day == today else "Ngày này không có việc nào." }}</p>
+  {% endif %}
+  <div class="actions review-links"><a href="/schedule/tasks" class="pill">Mở Việc cần làm</a></div>
+</div>

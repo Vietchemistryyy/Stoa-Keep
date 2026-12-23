@@ -1,0 +1,22 @@
+{# Mục chi tiêu trên trang tổng kết. Cần biến: summary, zero, categories_by_id, expense_money, today. #}
+{% from "expenses/_category_icon.html" import category_icon %}
+{% if summary.expenses %}
+<p class="review-total">{% with totals=summary.totals %}{% include "expenses/_totals.html" %}{% endwith %}</p>
+<ul class="expense-list">
+  {% for expense in summary.expenses %}
+  {% set category = categories_by_id[expense.category_id] %}
+  <li>
+    {{ category_icon(category.icon) }}
+    <span class="expense-label"><span class="expense-title">{{ expense.note or category.name }}</span>
+      {% if expense.note %}<span class="expense-category">{{ category.name }}</span>{% endif %}</span>
+    <span class="expense-amount">{{ expense_money(expense)|money }}</span>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="empty-state">{{ "Hôm nay chưa ghi khoản chi nào." if summary.day == today else "Ngày này không ghi khoản chi nào." }}</p>
+{% endif %}
+<div class="actions review-links">
+  {% if summary.day == today %}<a href="/expenses" class="pill">Ghi khoản chi</a>{% endif %}
+  {% if summary.expenses %}<a href="/expenses/day/{{ summary.day }}" class="pill">Sửa các khoản này</a>{% endif %}
+</div>

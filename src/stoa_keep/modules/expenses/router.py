@@ -16,7 +16,7 @@ from sqlmodel import Session
 from stoa_keep.core.auth import CurrentUser, DatabaseSession
 from stoa_keep.core.clock import as_utc
 from stoa_keep.core.money import Money, MoneyError, format_amount
-from stoa_keep.core.users import User, logical_today_for
+from stoa_keep.core.users import User, has_day_started, logical_today_for
 from stoa_keep.core.vietnamese_dates import format_date, parse_date
 from stoa_keep.modules.expenses import service
 from stoa_keep.modules.expenses.colonnade import build_colonnade
@@ -308,13 +308,12 @@ def expenses_page(
     return _expenses_page(request, session, user, _parse_month(month, logical_today_for(user)))
 
 
-@router.get("/day/{day}", response_class=HTMLResponse)
-def expenses_day_page(
-    request: Request, day: date, user: CurrentUser, session: DatabaseSession
+def _day_expenses(
+    request: Request, session: Session, user: User, day: date, template_name: str
 ) -> HTMLResponse:
     return templates.TemplateResponse(
         request,
-        "expenses/day.html",
+        template_name,
         {
             "summary": service.day_summary(session, user.id, day),
             "today": logical_today_for(user),
@@ -323,6 +322,23 @@ def expenses_day_page(
             "expense_money": service.expense_money,
         },
     )
+
+
+@router.get("/day/{day}", response_class=HTMLResponse)
+def expenses_day_page(
+    request: Request, day: date, user: CurrentUser, session: DatabaseSession
+) -> HTMLResponse:
+    return _day_expenses(request, session, user, day, "expenses/day.html")
+
+
+@router.get("/partials/daily-summary", response_class=HTMLResponse)
+def daily_summary(
+    request: Request, date: date, user: CurrentUser, session: DatabaseSession
+) -> HTMLResponse:
+    """Mục chi tiêu trên trang tổng kết cuối ngày."""
+    if not has_day_started(user, date):
+        raise HTTPException(status_code=404)
+    return _day_expenses(request, session, user, date, "expenses/_daily_summary.html")
 
 
 @router.post("")

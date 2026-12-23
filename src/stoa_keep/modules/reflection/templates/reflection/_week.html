@@ -1,0 +1,16 @@
+{# Bảy ngày của tuần đang xem. Cần biến: week, day, today. `is_update` khi gửi kèm trả lời tự lưu. #}
+{% from "reflection/_mood_icon.html" import mood_icon %}
+<ol class="reflection-week" id="reflection-week"{% if is_update %} hx-swap-oob="true"{% endif %}>
+  {% for item in week %}
+  {% set is_written = item.entry is not none %}
+  <li{% if item.day > today %} class="is-future"{% endif %}>
+    {% if item.day <= today %}<a href="/reflection/{{ item.day }}"{% if item.day == day %} aria-current="date"{% endif %}>{% else %}<span>{% endif %}
+      <span class="week-day-name">{{ "CN" if item.day.weekday() == 6 else "T" ~ (item.day.weekday() + 2) }}</span>
+      {% if is_written and item.entry.mood %}{{ mood_icon(item.entry.mood) }}
+      {% else %}<span class="category-icon {{ 'is-written' if is_written else 'is-blank' }}">{% if is_written %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1-4L16 5l3 3L9 18zM14 7l3 3"/></svg>{% endif %}</span>{% endif %}
+      <span class="week-day-date">{{ item.day.strftime("%d/%m") }}</span>
+      <span class="visually-hidden">{{ "chưa tới" if item.day > today else "đã viết" if is_written else "chưa viết" }}</span>
+    {% if item.day <= today %}</a>{% else %}</span>{% endif %}
+  </li>
+  {% endfor %}
+</ol>

@@ -11,8 +11,8 @@ không được làm hỏng các mục khác.
 
 ## Quyết định
 
-- `core/daily_review.py` định nghĩa `DailyReviewSection` (khóa, tiêu đề, thứ tự, đường dẫn partial,
-  hàm tóm tắt cho AI tùy chọn) cùng `register_section()` và `sections()`.
+- `core/daily_review.py` định nghĩa `DailyReviewSection` (khóa, tiêu đề, thứ tự, đường dẫn partial, script
+  mục đó cần, và hàm tóm tắt cho AI tùy chọn, thêm khi làm REF-07) cùng `register_section()` và `sections()`.
 - Mỗi module tự cung cấp mục của mình; `main.py` đăng ký lúc khởi động (nơi duy nhất được import mọi thứ).
 - `web/review.py` dựng khung trang từ `sections()`. Mỗi mục là một phần tử HTMX tự tải partial của
   module (`hx-trigger="load"`), nên các mục tải song song và lỗi ở mục nào chỉ hiện ở mục đó.
