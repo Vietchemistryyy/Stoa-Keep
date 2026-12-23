@@ -29,6 +29,7 @@
     {{ field_message("password_confirmation", errors.password_confirmation) }}
   </div>
   <button type="submit">Tạo tài khoản</button>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
   {{ form_message(errors.form) }}
 </form>
 <p class="auth-switch">Đã có tài khoản? <a href="/login" class="pill">Đăng nhập</a></p>

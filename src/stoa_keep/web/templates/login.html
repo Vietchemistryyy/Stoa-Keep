@@ -20,6 +20,7 @@
     {{ field_message("password", errors.password) }}
   </div>
   <button type="submit">Đăng nhập</button>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
   {{ form_message(errors.form) }}
 </form>
 {% if allows_signup %}<p class="auth-switch">Chưa có tài khoản? <a href="/signup" class="pill">Tạo tài khoản</a></p>{% endif %}

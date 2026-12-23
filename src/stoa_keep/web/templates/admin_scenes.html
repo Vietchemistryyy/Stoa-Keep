@@ -12,6 +12,7 @@
 <form method="post" action="/admin/scenes/preview">
   <input type="hidden" name="theme_key" value="{{ theme.key }}">
   <button type="submit" class="pill">Xem thử<span class="visually-hidden"> {{ theme.name }}</span></button>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 </form>
 {% endmacro %}
 {# `period`: chỉ gắn nhãn cho đúng lần của năm đang xem, vì năm nào cũng có dịp này #}
@@ -37,7 +38,10 @@
     {% endif %}
   </div>
   {% if forced %}
-  <form method="post" action="/admin/scenes/follow-calendar"><button type="submit">Về tự động</button></form>
+  <form method="post" action="/admin/scenes/follow-calendar">
+    <button type="submit">Về tự động</button>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  </form>
   {% endif %}
 </section>
 
@@ -59,6 +63,7 @@
       {{ field_message("shown-until", errors.choice) }}
     </div>
     <button type="submit">Hiện cho mọi người</button>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     {{ form_message(none) }}
   </form>
 </section>
@@ -93,6 +98,7 @@
             <label>Sau <input type="number" name="days_after" min="0" max="60" value="{{ (period.last_day - period.main_day).days }}"> ngày</label>
             <button type="submit">Lưu</button>
             {{ field_message(theme.key ~ "-days", error) }}
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             {{ form_message(none) }}
           </form>
         </details>
@@ -118,6 +124,7 @@
         <form method="post" action="/admin/scenes/themes/{{ theme.key }}" data-inline-messages data-reloads-page>
           {% if not schedule.is_enabled(theme) %}<input type="hidden" name="is_enabled" value="true">{% endif %}
           <button type="submit" class="pill">{{ "Tắt" if schedule.is_enabled(theme) else "Bật" }}<span class="visually-hidden"> {{ theme.name }}</span></button>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
           {{ form_message(none) }}
         </form>
       </div>

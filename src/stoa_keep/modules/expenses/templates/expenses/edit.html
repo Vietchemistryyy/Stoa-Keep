@@ -12,6 +12,7 @@
     <a href="/expenses" class="button button-quiet" data-closes>Thôi</a>
     {{ form_message(errors.form) }}
   </div>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 </form>
 </div>
 <script src="{{ url_for('static', path='date-picker.js') }}" defer></script>

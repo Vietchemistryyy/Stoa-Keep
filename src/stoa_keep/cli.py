@@ -23,6 +23,8 @@ def run_server() -> None:
         host=settings.host,
         port=settings.port,
         reload=settings.debug,
+        proxy_headers=True,
+        forwarded_allow_ips=settings.forwarded_allow_ips,
     )
 
 

@@ -8,6 +8,7 @@
 <form method="post" action="/expenses/{{ expense.id }}/delete" class="actions">
   <button type="submit" class="danger">Xóa</button>
   <a href="/expenses" class="button button-quiet">Giữ lại</a>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 </form>
 </section>
 {% endblock %}

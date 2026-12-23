@@ -95,7 +95,11 @@ def client(migrated_database):
     login_throttle.clear()
     signup_throttle.clear()
     password_check_throttle.clear()
-    with TestClient(create_app()) as test_client:
+    # Mọi request POST cần token CSRF: cookie và header khớp nhau như trình duyệt thật gửi
+    token = "csrf-token-for-tests"
+    with TestClient(
+        create_app(), cookies={"stoa_csrf": token}, headers={"X-CSRF-Token": token}
+    ) as test_client:
         yield test_client
     login_throttle.clear()
     signup_throttle.clear()

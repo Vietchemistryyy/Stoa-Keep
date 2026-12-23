@@ -27,6 +27,7 @@
         </div>
         {{ icon_choices(field_id, chosen_icon if edit_error and chosen_icon else category.icon) }}
         <button type="submit">Lưu</button>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         {{ form_message(none) }}
       </form>
     </details>
@@ -36,6 +37,7 @@
     {% else %}
     <form method="post" action="/expenses/categories/{{ category.id }}/{{ 'unarchive' if category.is_archived else 'archive' }}" data-inline-messages data-in-place data-saved-message="{{ 'Đã hiện lại' if category.is_archived else 'Đã ẩn' }} {{ category.name }}.">
       <button type="submit" class="pill">{{ "Hiện lại" if category.is_archived else "Ẩn" }}</button>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       {{ form_message(none) }}
     </form>
     {% endif %}
@@ -62,6 +64,7 @@
         {{ field_message("new-category", new_name_error) }}
       </div>
       {{ icon_choices("new-category", chosen_icon if new_name_error and chosen_icon else "tag") }}
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       {{ form_message(none) }}
     </form>
     <ul class="category-niches" id="own-category-list" data-live>
