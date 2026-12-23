@@ -17,9 +17,10 @@ function focusFirstProblem(form) {
 }
 
 async function submitInPlace(form) {
+  const fields = new FormData(form);
   const response = await fetch(form.action, {
     method: "POST",
-    body: new URLSearchParams(new FormData(form)),
+    body: form.enctype === "multipart/form-data" ? fields : new URLSearchParams(fields), // có file thì phải là multipart
   });
   if (response.redirected) {
     // Trang có phần [data-live] thì ở lại, in-place.js cập nhật số liệu. Hết phiên thì đi đăng nhập.
