@@ -118,3 +118,13 @@ def test_deleting_an_account_stands_apart_from_other_operations(
     page = logged_in_client.get("/admin").text
     assert f'href="/admin/accounts/{other.id}/delete" class="pill is-risky"' in page
     assert f'href="/admin/accounts/{other.id}/lock" class="pill"' in page
+
+
+def test_header_shows_short_account_name_and_keeps_full_email(logged_in_client):
+    page = logged_in_client.get("/").text
+    assert '<span class="account-name" title="viet@example.com">viet</span>' in page
+
+
+def test_header_loads_script_that_shows_hidden_menu_items(logged_in_client):
+    assert "/static/site-nav.js" in logged_in_client.get("/").text
+    assert logged_in_client.get("/static/site-nav.js").status_code == 200
