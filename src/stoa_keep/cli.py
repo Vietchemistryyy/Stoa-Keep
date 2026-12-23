@@ -67,17 +67,30 @@ def grant_admin_command() -> int:
     return 0
 
 
+def migrate_command() -> int:
+    from alembic.config import Config
+
+    from stoa_keep.core.schema_upgrade import upgrade_schema
+
+    if not upgrade_schema(Config("alembic.ini")):
+        print("Database mới hơn bản app này, giữ nguyên và chạy tiếp.")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="stoa-keep", description="Stoa Keep")
     subcommands = parser.add_subparsers(dest="command")
     subcommands.add_parser("serve", help="chạy web server (mặc định)")
     subcommands.add_parser("create-user", help="tạo tài khoản, hỏi email và mật khẩu")
     subcommands.add_parser("grant-admin", help="nâng một tài khoản có sẵn thành admin, hỏi email")
+    subcommands.add_parser("migrate", help="chạy migration, bỏ qua khi database mới hơn app")
     args = parser.parse_args(argv)
 
     if args.command == "create-user":
         return create_user_command()
     if args.command == "grant-admin":
         return grant_admin_command()
+    if args.command == "migrate":
+        return migrate_command()
     run_server()
     return 0

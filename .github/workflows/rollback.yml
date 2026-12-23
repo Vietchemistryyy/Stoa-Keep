@@ -1,0 +1,29 @@
+# Chạy lại image của một bản cũ, không build. Bấm tay ở tab Actions, xem docs/runbook.md
+name: Rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Môi trường cần quay lại bản cũ
+        required: true
+        type: choice
+        options: [develop, staging, production]
+      version:
+        description: Bản cần chạy lại, ví dụ v0.2.0, v0.3.0-rc.1 hoặc sha-<commit đầy đủ>
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  rollback:
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: ${{ inputs.environment }}
+      version: ${{ inputs.version }}
+    secrets: inherit

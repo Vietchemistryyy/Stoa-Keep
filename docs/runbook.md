@@ -31,7 +31,20 @@ Cần có sẵn image mang tag `develop`, `staging`, `production` trong
 Nếu tên đã có người dùng, Render thêm đuôi vào địa chỉ và app trả lỗi 400. Khi đó sửa `STOA_ALLOWED_HOSTS`
 trong `render.yaml` theo địa chỉ thật.
 
-### 3. Tài khoản đầu tiên
+### 3. Nối GitHub với Render
+
+1. Trong repo, mở [Settings > Environments](https://github.com/vietchemistryyy/stoa-keep/settings/environments),
+   tạo ba environment `develop`, `staging`, `production`.
+2. Ở mỗi environment thêm secret `RENDER_DEPLOY_HOOK_URL`. Giá trị lấy ở Render: service cùng tên >
+   **Settings** > **Deploy Hook**. Ai có địa chỉ này thì deploy được, nên coi nó như mật khẩu.
+3. Ở `staging` và `production` bật **Required reviewers** và chọn chính mình. Bỏ trống
+   **Prevent self-review**, nếu không thì không ai approve được.
+4. Mở [Settings > Actions > General](https://github.com/vietchemistryyy/stoa-keep/settings/actions), bật
+   **Allow GitHub Actions to create and approve pull requests** để release-please mở được PR phát hành.
+5. Mở [Settings > Variables](https://github.com/vietchemistryyy/stoa-keep/settings/variables/actions), thêm biến
+   `DEPLOY_ENABLED` có giá trị `true`. Chưa có biến này thì mọi bước deploy bị bỏ qua.
+
+### 4. Tài khoản đầu tiên
 
 Đăng ký tự do đang tắt, nên tạo tài khoản từ máy mình, trong thư mục repo. Lệnh đầu hỏi chuỗi kết nối của môi
 trường cần tạo và không hiện khi dán:
@@ -46,7 +59,7 @@ unset STOA_DATABASE_URL
 Đặt mật khẩu mới và mạnh. Không chép database trên máy mình lên server: trong đó có tài khoản thử với mật khẩu
 yếu. Nếu có lúc phải chép thì xóa tài khoản đó trước, rồi mới xuất dữ liệu.
 
-### 4. Kiểm tra IP
+### 5. Kiểm tra IP
 
 App khóa đăng nhập theo IP, nên phải thấy đúng IP của khách. Render không công bố dải IP nội bộ của họ;
 dải trong `render.yaml` dựa trên cách các app khác quan sát được, nên phải thử lại trên server thật:
@@ -55,6 +68,47 @@ dải trong `render.yaml` dựa trên cách các app khác quan sát được, n
 2. Mở **Logs** của service trên Render, tìm dòng có `"logger": "uvicorn.access"` của lần mở đó.
 3. IP đầu dòng phải là IP của điện thoại. Nếu là IP `10.x`, `172.64.x` hay một IP lạ thì chưa đúng: thêm dải
    chứa IP đó vào `STOA_FORWARDED_ALLOW_IPS`, chỉ khi nó thuộc Render hoặc Cloudflare. Không dùng `*`.
+
+## Đưa bản mới lên
+
+| Muốn | Làm | Kết quả |
+|---|---|---|
+| Lên `develop` | Merge PR vào `main` | Tự chạy khi CI xanh |
+| Lên `staging` | Gắn tag rc (lệnh bên dưới) | Chờ bạn approve ở tab Actions |
+| Lên `production` | Merge PR phát hành do release-please mở | Chờ bạn approve, rồi chạy đúng image của bản rc mới nhất |
+| Vá gấp `production` | PR `fix/...` như thường, rồi merge PR phát hành | Bản `vX.Y.1` không cần rc |
+
+Số phiên bản tiếp theo nằm ở tiêu đề PR phát hành. Ví dụ PR ghi `0.2.0` thì:
+
+```bash
+git fetch origin && git tag v0.2.0-rc.1 origin/main && git push origin v0.2.0-rc.1
+```
+
+Merge thêm code sau khi gắn rc thì gắn rc mới (`-rc.2`) và thử lại trên `staging` trước khi merge PR phát hành. Nếu
+lỡ merge trước, bước deploy `production` dừng và báo có code chưa thử: gắn rc mới, rồi bấm **Re-run failed jobs**.
+
+Workflow chỉ xanh khi `/health` trả đúng commit vừa deploy. Nếu đỏ thì GitHub gửi email, Render vẫn giữ bản cũ đang
+chạy; lý do nằm ở **Logs** của service trên Render.
+
+## Quay lại bản cũ
+
+1. Mở [workflow Rollback](https://github.com/vietchemistryyy/stoa-keep/actions/workflows/rollback.yml), bấm
+   **Run workflow**, chọn môi trường và nhập bản muốn quay lại, ví dụ `v0.2.0`. Các bản đã chạy ổn có tag trong
+   [kho image](https://github.com/vietchemistryyy/stoa-keep/pkgs/container/stoa-keep); với `develop` thì nhập
+   `sha-<commit>`.
+2. Approve nếu là `staging` hoặc `production`.
+
+Rollback chỉ đổi code, không đụng dữ liệu. Image cũ gặp database mới hơn thì bỏ qua bước migration và chạy tiếp, vì
+migration viết theo kiểu expand/contract. Nếu chính migration gây lỗi thì lùi nó từ máy mình, bằng code của bản
+**mới** (bản cũ không có file migration đó):
+
+```bash
+read -rsp "Chuỗi kết nối: " STOA_DATABASE_URL && export STOA_DATABASE_URL
+uv run alembic downgrade -1
+unset STOA_DATABASE_URL
+```
+
+Làm rollback code trước rồi mới lùi migration: bản mới mà khởi động lại thì nó chạy lại migration đó.
 
 ## Giới hạn của gói miễn phí
 

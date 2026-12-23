@@ -1,0 +1,21 @@
+# Gắn tag vX.Y.Z-rc.N thì đưa bản đó lên staging, sau khi chủ dự án approve (ADR-0002)
+name: Release candidate
+
+on:
+  push:
+    tags: ["v*-rc.*"]
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-staging:
+    if: vars.DEPLOY_ENABLED == 'true'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: staging
+      version: ${{ github.ref_name }}
+    secrets: inherit
