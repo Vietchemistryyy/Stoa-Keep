@@ -3,12 +3,11 @@
 {% macro ground() %}
   {{ draw.cypress(24, 566, 0.9) }}
   {{ draw.round_tree(728, 570, 0.86, "#d78d9b", "#ebb7bb", "#f8e1dc") }}
-  <g transform="translate(560 584)"><path d="M0-62L56 0Q0 14-56 0z" fill="#ecd9a8"/><path d="M0-62Q8-24 4 6M0-62Q-8-24-4 6M-37-19Q0-8 37-19M-20-40Q0-32 20-40" fill="none" stroke="#c4a868" stroke-width="2"/><path d="M-30-3Q-20 26 6 22" fill="none" stroke="#c0506c" stroke-width="5" stroke-linecap="round" transform="translate(6 -4)"/></g>
+  <g transform="translate(560 584)"><path d="M0-62L56 0Q0 14-56 0z" fill="#ecd9a8"/><path d="M0-62Q8-24 4 6M0-62Q-8-24-4 6M-37-19Q0-8 37-19M-20-40Q0-32 20-40" fill="none" stroke="#c4a868" stroke-width="2"/><path class="ribbon" d="M-30-3Q-20 26 6 22" fill="none" stroke="#c0506c" stroke-width="5" stroke-linecap="round" transform="translate(6 -4)"/></g>
   <g transform="translate(652 584)">{% for x, y, color in [(-26, -44, "#c0506c"), (-8, -56, "#e6a3ab"), (12, -54, "#c0506c"), (28, -42, "#e6a3ab"), (2, -40, "#f3ded4")] %}<g transform="translate({{ x }} {{ y }})"><circle r="12" fill="{{ color }}"/><path d="M-6-1q6-8 12 0-1 7-6 7t-4-5 5-2" fill="none" stroke="#8a4454" stroke-width="1.4" opacity=".5"/></g>{% endfor %}<path d="M-38-34q-8 0-12-10 12 0 12 10zM38-34q8 0 12-10-12 0-12 10z" fill="#7c9c68"/><path d="M-36-32h72L26 0h-52z" fill="#b98a58"/><path d="M-32-20h64M-29-9h58" stroke="#96693c" stroke-width="3"/></g>
   {{ draw.round_tree(1338, 566, 0.66, "#d78d9b", "#ebb7bb") }}
 {% endmacro %}
 <svg class="scene-art" aria-hidden="true"><defs>
-  <g id="theme-ground">{{ ground() }}</g>
   <symbol id="theme-hanging" viewBox="0 0 140 60">
     {{ draw.vine("#7c9c68", ["#c0506c", "#f0c3c2"], "#f6e3b8") }}
   </symbol>

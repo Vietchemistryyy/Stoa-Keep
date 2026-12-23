@@ -9,14 +9,12 @@
 {% endmacro %}
 {% macro sky() %}
   <g><circle cx="752" cy="206" r="62" fill="#f6e0b0"/><g fill="#e6c98f"><circle cx="734" cy="190" r="9"/><circle cx="770" cy="222" r="12"/></g>
-  <g fill="#54465a">{% for x, y, scale in [(690, 176, 1.1), (790, 250, 0.8), (664, 262, 0.7), (806, 160, 0.65)] %}<path {{ draw.place(x, y, scale) }} d="M0-6l4-5 1 6q10-10 26-8-8 4-8 12-6-4-11 0-6-2-12 8-6-10-12-8-5-4-11 0 0-8-8-12 16-2 26 8l1-6z"/>{% endfor %}</g></g>
+  <g class="gliding" fill="#54465a">{% for x, y, scale in [(690, 176, 1.1), (790, 250, 0.8), (664, 262, 0.7), (806, 160, 0.65)] %}<path {{ draw.place(x, y, scale) }} d="M0-6l4-5 1 6q10-10 26-8-8 4-8 12-6-4-11 0-6-2-12 8-6-10-12-8-5-4-11 0 0-8-8-12 16-2 26 8l1-6z"/>{% endfor %}</g></g>
 {% endmacro %}
 <svg class="scene-art" aria-hidden="true"><defs>
-  <g id="theme-ground">{{ ground() }}</g>
-  <g id="theme-sky">{{ sky() }}</g>
   <symbol id="theme-hanging" viewBox="0 0 140 60">
     {{ draw.bunting(["#d57c30", "#6b5877"]) }}
   </symbol>
-  <g id="theme-particle-alt"><path d="M2 15Q3 4 17 3Q17 15 6 16L2 19z" fill="#c9713a"/></g>
+  <g id="theme-particle-alt"><path class="flapping" d="M10 7l1.5-2 .5 2.2Q15.5 3 20 4q-2.8 2-2.6 5-2.4-1.4-4 .4-2-.6-3.4 3.6-1.4-4.2-3.4-3.6-1.6-1.8-4-.4Q2.8 6 0 4q4.5-1 8 3.2L8.5 5z" fill="#75647f"/></g>
   <g id="theme-particle"><path d="M2 15Q3 4 17 3Q17 15 6 16L2 19z" fill="#7d6a88"/></g>
 </defs></svg>

@@ -1,18 +1,17 @@
-{# Mùa xuân: cây hoa hồng nhạt, tulip và chim én. #}
+{# Mùa xuân: cây hoa hồng nhạt, tulip, bướm và chim én. #}
 {% import "scenes/_drawings.html" as draw %}
 {% macro ground() %}
   {{ draw.cypress(24, 566, 0.9) }}
   {{ draw.round_tree(716, 568, 0.8, "#93ad72", "#abc288") }}
   {{ draw.round_tree(622, 576, 1.1, "#dba3a8", "#ecc3c1", "#f6dcd6") }}
   {% for x, color in [(532, "#c9606a"), (548, "#e0a64a"), (564, "#d98a92"), (676, "#c9606a"), (692, "#e0a64a"), (708, "#d98a92")] %}{{ draw.tulip(x, 582, 0.8, color) }}{% endfor %}
+  {% for x, y, color in [(560, 500, "#e0a64a"), (690, 470, "#c9606a")] %}<g transform="translate({{ x }} {{ y }})"><g class="gliding"><g class="flapping"><path d="M0 0Q-16-18-18-4-18 6 0 3-12 12-8 14 0 14 0 3zM0 0Q16-18 18-4 18 6 0 3 12 12 8 14 0 14 0 3z" fill="{{ color }}"/></g><path d="M0-3V9" stroke="#5a4636" stroke-width="2.4" stroke-linecap="round"/></g></g>{% endfor %}
   {{ draw.round_tree(1338, 566, 0.7, "#dba3a8", "#ecc3c1") }}
 {% endmacro %}
 {% macro sky() %}
-  <g fill="none" stroke="#4d5a58" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M700 176q14-14 24 2 14-14 28-6M770 226q10-10 18 2 10-10 20-4M664 236q10-10 18 2 10-10 20-4"/></g>
+  <g class="gliding" fill="none" stroke="#4d5a58" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M700 176q14-14 24 2 14-14 28-6M770 226q10-10 18 2 10-10 20-4M664 236q10-10 18 2 10-10 20-4"/></g>
 {% endmacro %}
 <svg class="scene-art" aria-hidden="true"><defs>
-  <g id="theme-ground">{{ ground() }}</g>
-  <g id="theme-sky">{{ sky() }}</g>
   <symbol id="theme-hanging" viewBox="0 0 140 60">
     {{ draw.vine("#7f9c62", ["#eab9bb", "#f6e3da"]) }}
   </symbol>

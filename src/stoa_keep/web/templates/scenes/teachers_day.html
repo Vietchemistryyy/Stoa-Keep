@@ -8,14 +8,12 @@
   {{ draw.round_tree(1338, 566, 0.66, "#7ba06a", "#98b981") }}
 {% endmacro %}
 {% macro sky() %}
-  <g><path d="M654 262q30 20 50-6t44-38" fill="none" stroke="#8a9a8c" stroke-width="2" stroke-dasharray="5 7"/><path d="M748 218l70-34-34 56-12-16z" fill="#f6f1e2"/><path d="M748 218l70-34-46 40v20l12-4z" fill="#d9d2bb"/></g>
+  <g><path d="M654 262q30 20 50-6t44-38" fill="none" stroke="#8a9a8c" stroke-width="2" stroke-dasharray="5 7"/><g class="gliding"><path d="M748 218l70-34-34 56-12-16z" fill="#f6f1e2"/><path d="M748 218l70-34-46 40v20l12-4z" fill="#d9d2bb"/></g></g>
 {% endmacro %}
 <svg class="scene-art" aria-hidden="true"><defs>
-  <g id="theme-ground">{{ ground() }}</g>
-  <g id="theme-sky">{{ sky() }}</g>
   <symbol id="theme-hanging" viewBox="0 0 140 60">
     {{ draw.bunting(["#3f7a62", "#e6b84c", "#c9674a"]) }}
   </symbol>
   <g id="theme-particle"><path d="M4 12Q4 3 13 4Q17 12 9 16Q5 16 4 12z" fill="#e6c878"/></g>
-  <g id="theme-particle-alt"><path d="M4 12Q4 3 13 4Q17 12 9 16Q5 16 4 12z" fill="#d98f86"/></g>
+  <g id="theme-particle-alt"><path d="M0 9L20 2 10 17 7 12z" fill="#fbf7ea"/><path d="M20 2L7 12v6l3-3z" fill="#cfc8b2"/></g>
 </defs></svg>
