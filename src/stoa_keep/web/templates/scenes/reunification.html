@@ -1,7 +1,7 @@
 {# 30/4 và 1/5: cờ đỏ sao vàng, chim bồ câu và hoa phượng đầu mùa. #}
 {% import "scenes/_drawings.html" as draw %}
 {% macro ground() %}
-  {{ draw.round_tree(24, 566, 0.5, "#6f9560", "#8bad75") }}
+  {{ draw.round_tree(-8, 566, 0.5, "#6f9560", "#8bad75") }}
   {{ draw.round_tree(730, 572, 0.92, "#6f9560", "#8bad75", "#d8533c") }}
   {{ draw.flag(556, 580, 128) }}{{ draw.flag(628, 584, 164) }}
   {% for x, color in [(520, "#d8533c"), (536, "#eab63f"), (586, "#eab63f"), (602, "#d8533c"), (662, "#eab63f"), (678, "#d8533c")] %}{{ draw.tulip(x, 584, 0.72, color) }}{% endfor %}

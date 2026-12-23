@@ -1,8 +1,9 @@
 {% extends "_app_layout.html" %}
 {% from "_field_message.html" import form_message %}
 {% block title %}Sửa khoản chi - Stoa Keep{% endblock %}
-{% block hero %}<h1>Sửa khoản chi</h1>{% endblock %}
 {% block page %}
+<div class="panel focus-panel">
+<h1>Sửa khoản chi</h1>
 {# in-place.js lấy form này đặt vào đúng dòng đang sửa #}
 <form method="post" action="/expenses/{{ expense.id }}/edit" class="expense-form is-editing" data-fragment data-inline-messages data-in-place data-saves-expense data-saved-message="Đã lưu thay đổi.">
   {% with field_prefix="edit-", date_required=true %}{% include "expenses/_expense_fields.html" %}{% endwith %}
@@ -12,5 +13,6 @@
     {{ form_message(errors.form) }}
   </div>
 </form>
+</div>
 <script src="{{ url_for('static', path='date-picker.js') }}" defer></script>
 {% endblock %}

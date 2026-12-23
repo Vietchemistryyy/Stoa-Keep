@@ -2,10 +2,11 @@
 {% from "_field_message.html" import field_message, form_message, message_attributes %}
 {% from "expenses/_category_icon.html" import category_icon %}
 {% block title %}Xóa danh mục - Stoa Keep{% endblock %}
-{% block hero %}<h1>Xóa danh mục này?</h1>{% endblock %}
 {% block page %}
+<div class="panel focus-panel">
+<h1 class="visually-hidden">Xóa danh mục</h1>
 {# in-place.js lấy phần này đặt vào hộp thoại trên trang danh mục #}
-<section class="narrow" data-fragment>
+<section data-fragment>
 <h2>Xóa {{ category.name }}?</h2>
 {% if not expense_count %}
 <p>Danh mục này chưa có khoản chi nào. Đã xóa thì không khôi phục được.</p>
@@ -40,7 +41,8 @@
   <button type="submit" class="danger">Chuyển và xóa</button>
   {{ form_message(none) }}
 </form>
-<p><a href="/expenses/categories" data-closes>Quay lại</a></p>
+<a href="/expenses/categories" class="button button-quiet" data-closes>Quay lại</a>
 {% endif %}
 </section>
+</div>
 {% endblock %}

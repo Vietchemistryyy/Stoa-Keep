@@ -18,7 +18,7 @@
     {% set field_id = "category-" ~ category.id %}
     {% set edit_error = error if edited_id == category.id else none %}
     <details class="category-edit" name="category-edit"{% if edit_error %} open{% endif %}>
-      <summary><span class="when-closed">Sửa</span><span class="when-open">Thôi</span></summary>
+      <summary class="pill"><span class="when-closed">Sửa</span><span class="when-open">Thôi</span></summary>
       <form method="post" action="/expenses/categories/{{ category.id }}/edit" class="category-form" data-inline-messages data-in-place data-saved-message="Đã lưu {{ category.name }}.">
         <div class="field">
           <label for="{{ field_id }}">Tên</label>
@@ -40,7 +40,7 @@
     </form>
     {% endif %}
     {% if not category.is_builtin %}
-    <a class="pill" href="/expenses/categories/{{ category.id }}/delete" data-opens-dialog>Xóa</a>
+    <a class="pill is-risky" href="/expenses/categories/{{ category.id }}/delete" data-opens-dialog>Xóa</a>
     {% endif %}
   </div>
 </li>

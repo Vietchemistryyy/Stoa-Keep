@@ -22,5 +22,5 @@
   <button type="submit">Đăng nhập</button>
   {{ form_message(errors.form) }}
 </form>
-{% if allows_signup %}<p class="auth-switch">Chưa có tài khoản? <a href="/signup">Tạo tài khoản</a></p>{% endif %}
+{% if allows_signup %}<p class="auth-switch">Chưa có tài khoản? <a href="/signup" class="pill">Tạo tài khoản</a></p>{% endif %}
 {% endblock %}
