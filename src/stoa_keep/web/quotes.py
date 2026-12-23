@@ -1,4 +1,4 @@
-"""Câu trích dẫn khắc kỷ trên trang mở đầu.
+"""Câu trích dẫn khắc kỷ trên trang mở đầu và cuối trang chủ.
 
 Chỉ thêm câu có trong tác phẩm gốc và ghi vị trí vào `reference`, vì rất nhiều câu "khắc kỷ" trên
 mạng bị gán sai tác giả. Bản tiếng Việt do dự án tự dịch, không chép từ sách đã
@@ -16,6 +16,8 @@ class Quote:
     author: str
     work: str
     reference: str
+    # Phần đứng trước tên sách, khi câu này do một tác giả khác kể lại
+    introduction: str = ""
 
 
 OPENING_QUOTES = [
@@ -49,4 +51,16 @@ OPENING_QUOTES = [
         work="Cẩm nang",
         reference="Enchiridion 5",
     ),
+]
+
+# Cuối trang chủ luôn mở đầu bằng câu hỏi cho buổi tối, bấm "Câu khác" mới sang các câu còn lại
+CLOSING_QUOTES = [
+    Quote(
+        text="Hôm nay mình khá hơn ở điểm nào?",
+        author="Sextius",
+        work="Bàn về cơn giận",
+        reference="De Ira 3.36.1",
+        introduction="Câu Sextius tự hỏi mỗi tối, Seneca kể lại trong",
+    ),
+    *OPENING_QUOTES,
 ]

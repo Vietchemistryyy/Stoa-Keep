@@ -16,8 +16,11 @@ repos:
       - id: check-merge-conflict
       - id: check-toml
       - id: check-yaml
+      # Thư viện tải về phải giữ nguyên từng byte để so được với bản gốc
       - id: end-of-file-fixer
+        exclude: static/vendor/.*\.js$
       - id: trailing-whitespace
+        exclude: static/vendor/.*\.js$
 
   # Chặn commit nhầm file .env (phòng khi .gitignore bị sửa)
   - repo: local

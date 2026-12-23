@@ -54,7 +54,31 @@ lại chính các trang đó, máy chủ không cần route hay template riêng:
   mới và giữ nguyên vị trí cuộn. Lỗi từng ô do `form-messages.js` hiện.
 - `data-undo` trên đường dẫn xóa: xóa ngay rồi hiện nút "Hoàn tác".
 
-Khi thêm HTMX (#18), các thuộc tính này đổi sang `hx-get`, `hx-select`, `hx-swap` mà không phải sửa máy chủ.
+Trang chi tiêu, danh mục và quản trị tiếp tục dùng cách này. Tính năng mới dùng HTMX theo mục dưới.
+
+## HTMX và Alpine.js
+
+`base.html` nạp cả hai từ `web/static/vendor/` (phiên bản và cách cập nhật ở `README.md` trong đó).
+
+| Cần gì | Dùng |
+|---|---|
+| Nội dung mới từ máy chủ: tải một mục, lưu form, tự lưu nháp | HTMX: `hx-get`, `hx-post`, `hx-trigger`, `hx-target` |
+| Trạng thái chỉ có trên trình duyệt: mở/đóng, đếm chữ, giữ nháp trong `localStorage` | Alpine: `x-data`, `x-show`, `x-on` |
+| Chỉ đổi cách hiển thị, CSS làm được | CSS, `<details>`, `<dialog>` |
+
+Quy ước template partial:
+
+- Tên file bắt đầu bằng `_`, ví dụ `_closing_quote.html`, và ghi các biến cần có ở comment đầu file. Trang
+  đầy đủ `include` chính file đó, nên lần mở đầu và lần HTMX tải lại luôn giống nhau.
+- Route trả partial nằm dưới `/partials/` (`/partials/closing-quote`, trong module là
+  `/<module>/partials/<tên>`), chỉ trả mảnh HTML đó và kiểm tra quyền như mọi route khác.
+- Phần tử có `hx-get` vẫn có `href` hoặc nằm trong form thường khi thao tác đó cần chạy được lúc không có
+  JavaScript. Đặt `id` cho nút được thay để con trỏ bàn phím không bị mất sau khi thay.
+- `htmx-setup.js` tự gửi token CSRF theo mọi request.
+
+Alpine là bản dành cho Content-Security-Policy: khai báo component bằng `Alpine.data(...)` trong một file ở
+`web/static/`, lắng nghe sự kiện `alpine:init`, và nạp file trong `{% block head %}`. HTMX đã tắt
+`allowEval`, nên không dùng `hx-on` hay bộ lọc trong `hx-trigger`.
 
 ## Module AI
 

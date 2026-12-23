@@ -1,0 +1,7 @@
+{# Câu cuối trang chủ. Cần biến: quote, next_quote_number. Trang chủ include lúc mở trang; bấm "Câu khác"
+   thì HTMX lấy riêng phần này từ /partials/closing-quote. Không có JavaScript thì đường dẫn thường mở
+   lại trang chủ với câu kế tiếp. #}
+<blockquote>{{ quote.text }}</blockquote>
+<figcaption>{{ quote.introduction or quote.author ~ ", trong cuốn" }} <cite>{{ quote.work }}</cite></figcaption>
+<a href="/?quote={{ next_quote_number }}" class="pill" id="another-quote"
+   hx-get="/partials/closing-quote?quote={{ next_quote_number }}" hx-target="closest .closing-quote">Câu khác</a>
