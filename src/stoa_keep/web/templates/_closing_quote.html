@@ -1,7 +1,10 @@
-{# Câu cuối trang chủ. Cần biến: quote, next_quote_number. Trang chủ include lúc mở trang; bấm "Câu khác"
-   thì HTMX lấy riêng phần này từ /partials/closing-quote. Không có JavaScript thì đường dẫn thường mở
-   lại trang chủ với câu kế tiếp. #}
-<blockquote>{{ quote.text }}</blockquote>
-<figcaption>{{ quote.introduction or quote.author ~ ", trong cuốn" }} <cite>{{ quote.work }}</cite></figcaption>
-<a href="/?quote={{ next_quote_number }}" class="pill" id="another-quote"
-   hx-get="/partials/closing-quote?quote={{ next_quote_number }}" hx-target="closest .closing-quote">Câu khác</a>
+{# Câu cuối trang chủ. Cần biến: quote, quote_number, next_quote_number, quote_count. Cả câu là một liên
+   kết: nhấn vào thì HTMX đổi sang câu kế tiếp ngay tại chỗ, lấy từ /partials/closing-quote. Không có
+   JavaScript thì liên kết mở lại trang chủ với câu kế tiếp. #}
+<a href="/?quote={{ next_quote_number }}#another-quote" class="next-quote" id="another-quote"
+   hx-get="/partials/closing-quote?quote={{ next_quote_number }}" hx-target="closest .closing-quote" hx-swap="innerHTML swap:220ms">
+  <q>{{ quote.text }}</q>
+  <span class="quote-source">{{ quote.introduction or quote.author ~ ", trong cuốn" }} <cite>{{ quote.work }}</cite></span>
+  <span class="quote-marks" aria-hidden="true">{% for number in range(quote_count) %}<i{% if number == quote_number %} class="is-current"{% endif %}></i>{% endfor %}</span>
+  <span class="quote-hint">Nhấn để đọc câu khác</span>
+</a>

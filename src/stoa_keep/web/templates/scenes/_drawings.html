@@ -5,7 +5,7 @@
 
 {% macro blossom(x, y, scale, color, center="#f3d27a") %}<g {{ place(x, y, scale) }}><g fill="{{ color }}"><circle cy="-5" r="4.2"/><circle cx="4.8" cy="-1.5" r="4.2"/><circle cx="3" cy="4" r="4.2"/><circle cx="-3" cy="4" r="4.2"/><circle cx="-4.8" cy="-1.5" r="4.2"/></g><circle r="2.4" fill="{{ center }}"/></g>{% endmacro %}
 
-{% macro cypress(x, y, scale=1) %}<path class="cypress scene-tree" {{ place(x, y, scale) }} d="M0 0q-16-44 0-92 16 48 0 92z"/>{% endmacro %}
+{% macro cypress(x, y, scale=1) %}<g {{ place(x, y, scale) }}><path class="cypress scene-tree" d="M0 0q-16-44 0-92 16 48 0 92z"/></g>{% endmacro %}
 
 {# Cây tán tròn; `flowers` là màu hoa điểm trên tán #}
 {% macro round_tree(x, y, scale, shade, light, flowers=none, trunk="#7a5b41") %}
@@ -26,23 +26,23 @@
 </g>
 {% endmacro %}
 
-{% macro tulip(x, y, scale, color) %}<g {{ place(x, y, scale) }}><path d="M0 0v-30M0-6q-10-4-12-18M0-4q10-4 12-16" fill="none" stroke="#6d8f56" stroke-width="3" stroke-linecap="round"/><path d="M-8-44l4 5 4-8 4 8 4-5q3 18-8 18T-8-44z" fill="{{ color }}"/></g>{% endmacro %}
+{% macro tulip(x, y, scale, color) %}<g {{ place(x, y, scale) }}><g class="swaying"><path d="M0 0v-30M0-6q-10-4-12-18M0-4q10-4 12-16" fill="none" stroke="#6d8f56" stroke-width="3" stroke-linecap="round"/><path d="M-8-44l4 5 4-8 4 8 4-5q3 18-8 18T-8-44z" fill="{{ color }}"/></g></g>{% endmacro %}
 
 {% macro lotus(x, y, scale, color="#e3a3ac", light="#f3cfcf") %}<g {{ place(x, y, scale) }}><path d="M-34-8Q-22-26-10-6zM34-8Q22-26 10-6z" fill="{{ color }}"/><path d="M-24-4Q-24-32-4-8zM24-4Q24-32 4-8z" fill="{{ light }}"/><path d="M0-40Q18-20 0 0Q-18-20 0-40z" fill="{{ color }}"/><path d="M-14-28Q2-16-2 0Q-22-6-14-28zM14-28Q-2-16 2 0Q22-6 14-28z" fill="{{ light }}"/><path d="M-36-2Q0 12 36-2Q0 4-36-2z" fill="#6f9470"/></g>{% endmacro %}
 
-{% macro dove(x, y, scale, color="#f6f2e6") %}<path {{ place(x, y, scale) }} d="M-22 4q10 2 16-2Q-12-16-2-24q2 12 12 18 6-6 12-3l6 2-6 3q0 12-14 14-8 1-14-3-8 4-16 2z" fill="{{ color }}"/>{% endmacro %}
+{% macro dove(x, y, scale, color="#f6f2e6") %}<g class="gliding"><path {{ place(x, y, scale) }} d="M-22 4q10 2 16-2Q-12-16-2-24q2 12 12 18 6-6 12-3l6 2-6 3q0 12-14 14-8 1-14-3-8 4-16 2z" fill="{{ color }}"/></g>{% endmacro %}
 
 {# Cờ đỏ sao vàng tỉ lệ 2:3, luôn vẽ đủ và không bị hình khác che #}
-{% macro flag(x, y, height) %}<g transform="translate({{ x }} {{ y }})"><path d="M-2 0v-{{ height }}h4V0z" fill="#8d7a55"/><circle cy="-{{ height + 2 }}" r="4" fill="#d9b04c"/><g transform="translate(2 {{ 6 - height }})"><rect width="57" height="38" fill="#c8352c"/>{{ star(28.5, 19, 1.15, "#f4cf45") }}</g></g>{% endmacro %}
+{% macro flag(x, y, height) %}<g transform="translate({{ x }} {{ y }})"><path d="M-2 0v-{{ height }}h4V0z" fill="#8d7a55"/><circle cy="-{{ height + 2 }}" r="4" fill="#d9b04c"/><g transform="translate(2 {{ 6 - height }})"><g class="waving"><rect width="57" height="38" fill="#c8352c"/>{{ star(28.5, 19, 1.15, "#f4cf45") }}</g></g></g>{% endmacro %}
 
-{% macro lantern(x, y, scale, color="#c23b2e", trim="#e2b354") %}<g {{ place(x, y, scale) }}><path d="M0 0v8" stroke="{{ trim }}" stroke-width="2"/><path d="M-9 8h18v5H-9zM-9 41h18v5H-9z" fill="{{ trim }}"/><ellipse cy="27" rx="20" ry="15" fill="{{ color }}"/><path d="M-9 13.5q-7 13 0 27M9 13.5q7 13 0 27M0 12v30" fill="none" stroke="{{ trim }}" stroke-width="1.3" opacity=".7"/><path d="M-4 46v12M0 46v15M4 46v12" stroke="{{ trim }}" stroke-width="1.8"/></g>{% endmacro %}
+{% macro lantern(x, y, scale, color="#c23b2e", trim="#e2b354") %}<g {{ place(x, y, scale) }}><g class="hanging-free"><path d="M0 0v8" stroke="{{ trim }}" stroke-width="2"/><path d="M-9 8h18v5H-9zM-9 41h18v5H-9z" fill="{{ trim }}"/><ellipse cy="27" rx="20" ry="15" fill="{{ color }}"/><path d="M-9 13.5q-7 13 0 27M9 13.5q7 13 0 27M0 12v30" fill="none" stroke="{{ trim }}" stroke-width="1.3" opacity=".7"/><path d="M-4 46v12M0 46v15M4 46v12" stroke="{{ trim }}" stroke-width="1.8"/></g></g>{% endmacro %}
 
 {# Đèn ông sao #}
-{% macro star_lantern(x, y, scale) %}<g {{ place(x, y, scale) }}><circle r="24" fill="none" stroke="#d99a3d" stroke-width="3"/>{{ star(0, 0, 2.5, "#cf3f31") }}{{ star(0, 0, 1.1, "#f5d160") }}<path d="M-6 24l-4 14M0 24v17M6 24l4 14" stroke="#e2b354" stroke-width="2"/></g>{% endmacro %}
+{% macro star_lantern(x, y, scale) %}<g {{ place(x, y, scale) }}><g class="hanging-free"><circle r="24" fill="none" stroke="#d99a3d" stroke-width="3"/>{{ star(0, 0, 2.5, "#cf3f31") }}{{ star(0, 0, 1.1, "#f5d160") }}<path d="M-6 24l-4 14M0 24v17M6 24l4 14" stroke="#e2b354" stroke-width="2"/></g></g>{% endmacro %}
 
-{% macro balloon(x, y, scale, color) %}<g {{ place(x, y, scale) }}><path d="M0 22q-8 22 2 46" fill="none" stroke="#8a8266" stroke-width="1.5"/><ellipse rx="17" ry="21" fill="{{ color }}"/><path d="M-4 25h8L0 19z" fill="{{ color }}"/><ellipse cx="-6" cy="-8" rx="4" ry="6" fill="#fff" opacity=".35"/></g>{% endmacro %}
+{% macro balloon(x, y, scale, color) %}<g {{ place(x, y, scale) }}><g class="swaying"><path d="M0 22q-8 22 2 46" fill="none" stroke="#8a8266" stroke-width="1.5"/><ellipse rx="17" ry="21" fill="{{ color }}"/><path d="M-4 25h8L0 19z" fill="{{ color }}"/><ellipse cx="-6" cy="-8" rx="4" ry="6" fill="#fff" opacity=".35"/></g></g>{% endmacro %}
 
-{% macro kite(x, y, scale, color, light) %}<g {{ place(x, y, scale) }}><path d="M0 36q16 18 2 34t4 40" fill="none" stroke="{{ color }}" stroke-width="2"/><path d="M0-34L24 0 0 36-24 0z" fill="{{ color }}"/><path d="M0-34L24 0H0zM0 36L-24 0H0z" fill="{{ light }}"/></g>{% endmacro %}
+{% macro kite(x, y, scale, color, light) %}<g {{ place(x, y, scale) }}><g class="soaring"><path d="M0 36q16 18 2 34t4 40" fill="none" stroke="{{ color }}" stroke-width="2"/><path d="M0-34L24 0 0 36-24 0z" fill="{{ color }}"/><path d="M0-34L24 0H0zM0 36L-24 0H0z" fill="{{ light }}"/></g></g>{% endmacro %}
 
 {% macro heart(x, y, scale, color) %}<path {{ place(x, y, scale) }} d="M0 8C-14-2-10-12-4-12-1-12 0-9 0-8 0-9 1-12 4-12 10-12 14-2 0 8z" fill="{{ color }}"/>{% endmacro %}
 

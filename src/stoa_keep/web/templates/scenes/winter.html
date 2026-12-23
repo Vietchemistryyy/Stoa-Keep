@@ -1,17 +1,16 @@
-{# Mùa đông: cây trụi lá, sương mỏng và đống lửa nhỏ. #}
+{# Mùa đông: cây trụi lá, sương trôi, mưa phùn và đống lửa nhỏ. #}
 {% import "scenes/_drawings.html" as draw %}
 {% macro ground() %}
   {{ draw.cypress(24, 566, 0.9) }}{{ draw.cypress(744, 566, 1.05) }}{{ draw.cypress(768, 568, 0.8) }}
   {{ draw.branch_tree(640, 576, 1.05, none, "#75695c") }}
   <g transform="translate(556 580)"><path d="M-22 0l40-10M22 0l-40-10" stroke="#6f5642" stroke-width="7" stroke-linecap="round"/><path class="flame" d="M0-46Q20-24 12-8 0 2-12-8-20-22 0-46z" fill="#d9853f"/><path class="flame" d="M1-28Q10-16 6-8 0-3-6-8-9-14 1-28z" fill="#f3cd76"/></g>
-  <path d="M400 548q120-16 240-2t260-6 320 2q40 4 0 8-150 12-330 2-140 10-260 4-140 6-230-2-30-4 0-6z" fill="#f1efe8" opacity=".5"/>
+  <path class="drifting" d="M400 548q120-16 240-2t260-6 320 2q40 4 0 8-150 12-330 2-140 10-260 4-140 6-230-2-30-4 0-6z" fill="#f1efe8" opacity=".5"/>
   {{ draw.branch_tree(1330, 566, 0.7, none, "#75695c") }}
 {% endmacro %}
 <svg class="scene-art" aria-hidden="true"><defs>
-  <g id="theme-ground">{{ ground() }}</g>
   <symbol id="theme-hanging" viewBox="0 0 140 60">
     {{ draw.drape("#8d9ba0", "#a9b4b6") }}
   </symbol>
-  <g id="theme-particle"><circle cx="10" cy="10" r="6" fill="#f3f1ea" opacity=".25"/><circle cx="10" cy="10" r="2" fill="#f3f1ea"/></g>
-  <g id="theme-particle-alt"><circle cx="10" cy="10" r="6" fill="#f3f1ea" opacity=".25"/><circle cx="10" cy="10" r="2" fill="#f3f1ea"/></g>
+  <g id="theme-particle"><path d="M12 1L8 19" stroke="#f6f4ec" stroke-width="1.6" stroke-linecap="round"/></g>
+  <g id="theme-particle-alt"><path d="M12 1L8 19" stroke="#f6f4ec" stroke-width="1.6" stroke-linecap="round"/></g>
 </defs></svg>

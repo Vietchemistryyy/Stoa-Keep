@@ -125,6 +125,7 @@ Neon). Vì vậy thiết kế ưu tiên sự đơn giản và đúng đắn củ
 ```mermaid
 erDiagram
     user ||--o{ user_session : "đăng nhập"
+    user ||--o| user_avatar : "ảnh đại diện"
     user ||--o{ expense_category : "sở hữu"
     user ||--o{ expense : "sở hữu"
     expense_category ||--o{ expense : "phân loại"
@@ -144,6 +145,12 @@ erDiagram
         boolean must_change_password "đang dùng mật khẩu tạm"
         timestamptz locked_at "có giá trị là đang bị khóa"
         timestamptz last_active_at
+        text display_name "trống thì dùng phần trước @ của email"
+        text avatar_version "SHA-256 của ảnh, trống là chưa có ảnh"
+    }
+    user_avatar {
+        bigint user_id PK, FK
+        bytea image "WebP vuông 384 điểm, đã mã hóa lại (ADR-0012)"
     }
     site_settings {
         int id PK "luôn là 1"
@@ -530,6 +537,7 @@ class DailyReviewSection:
     order: int  # vị trí trên trang
     partial_path: str  # "/expenses/partials/daily-summary"
     scripts: tuple[str, ...] = ()  # file trong web/static/ mà mục cần
+    is_in_scene: bool = False  # nằm trong cảnh đầu trang, như hiên đèn của việc trong ngày
     is_wide: bool = False
     is_today_only: bool = False  # "Chọn việc cho ngày mai" ẩn khi xem ngày cũ
 
@@ -550,7 +558,7 @@ sequenceDiagram
     Note over Reg: main.py đăng ký mục của từng module lúc khởi động
     B->>W: GET /review/2026-12-16
     W->>Reg: sections()
-    Reg-->>W: [chi tiêu, việc trong ngày, suy ngẫm, kế hoạch ngày mai]
+    Reg-->>W: [chi tiêu, việc trong ngày, kế hoạch ngày mai, suy ngẫm]
     W-->>B: khung trang, mỗi mục là một thẻ hx-get, hx-trigger="load"
     par Các mục tải song song
         B->>E: GET /expenses/partials/daily-summary?date=2026-12-16
@@ -619,6 +627,8 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 | core | `GET /login`, `POST /login`, `POST /logout` | Đăng nhập (#17) |
 | core | `GET /signup`, `POST /signup` | Tự tạo tài khoản (CORE-07) |
 | core | `GET /password`, `POST /password` | Đổi mật khẩu (CORE-09) |
+| web | `GET /profile`, `POST /profile` | Hồ sơ, đổi tên hiển thị (CORE-11) |
+| web | `POST /profile/avatar`, `POST /profile/avatar/delete`, `GET /profile/avatar/{version}` | Đổi, bỏ, xem ảnh đại diện của chính mình (CORE-11) |
 | web | `GET /admin`, `POST /admin/signup` | Trang quản trị, bật tắt đăng ký, chỉ admin (CORE-08) |
 | web | `GET`, `POST /admin/accounts/{user_id}/{operation}` | Đặt lại mật khẩu, khóa, mở khóa, xóa tài khoản (CORE-08) |
 | core | `GET /export` | Xuất dữ liệu (CORE-04) |

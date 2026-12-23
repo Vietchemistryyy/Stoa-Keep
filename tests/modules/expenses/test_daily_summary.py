@@ -18,6 +18,7 @@ def test_daily_summary_shows_only_that_day(logged_in_client, db_session):
     assert "Phở" in section
     assert "<strong>45.000 ₫</strong>" in section
     assert "Bún" not in section
+    assert section.count("flex-grow: ") == 1
 
 
 def test_daily_summary_of_an_empty_day(logged_in_client):

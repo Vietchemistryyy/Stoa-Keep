@@ -1,4 +1,4 @@
-{# Giỗ Tổ Hùng Vương: đền trên núi, chim Lạc bay quanh mặt trời trống đồng. #}
+{# Giỗ Tổ Hùng Vương: đền trên núi, lư hương tỏa khói, chim Lạc bay quanh mặt trời trống đồng. #}
 {% import "scenes/_drawings.html" as draw %}
 {% macro ground() %}
   {{ draw.round_tree(-8, 566, 0.5, "#71835a", "#87986b") }}
@@ -6,15 +6,14 @@
   <path d="M604 580l14-92h32l14 92z" fill="#d6c394"/><path d="M616 500h36M613 516h42M611 532h46M608 548h52M606 564h56" stroke="#b39c68" stroke-width="3"/>
   <g transform="translate(634 490)"><path d="M-48 0v-32h96V0z" fill="#e4d2a2"/><path d="M-12 0v-24h24V0z" fill="#6d4a2b"/><path d="M-36-32v32M-24-32v32M24-32v32M36-32v32" stroke="#8d5a34" stroke-width="5"/><path d="M-66-28Q-52-34-44-52H44Q52-34 66-28 34-34 0-34T-66-28z" fill="#9a5a38"/><path d="M-40-56Q-32-60-26-74H26Q32-60 40-56 20-60 0-60T-40-56z" fill="#9a5a38"/><path d="M-26-56h52v-6h-52z" fill="#e4d2a2"/></g>
   {% for x, scale in [(556, 0.72), (726, 0.72), (772, 0.6)] %}{{ draw.round_tree(x, 582, scale, "#5f7550", "#768b61") }}{% endfor %}
+  <g transform="translate(634 586)"><g fill="none" stroke="#f7efd9" stroke-width="5" stroke-linecap="round"><path class="smoke" d="M-5-28q-10-16 0-32t0-34"/><path class="smoke" d="M5-28q10-18 0-34t2-30"/></g><path d="M-6-24v-10M0-24v-13M6-24v-10" stroke="#a5482e" stroke-width="2"/><path d="M-20-24h40q0 18-13 20l3 6H-10l3-6Q-20-6-20-24z" fill="#94703a"/><path d="M-23-27h46v5h-46z" fill="#b58d4c"/></g>
   {{ draw.round_tree(1340, 566, 0.6, "#71835a", "#87986b") }}
 {% endmacro %}
 {% macro sky() %}
-  <g transform="translate(736 214)"><g fill="none" stroke="#a87b3a" stroke-width="2.5"><circle r="58"/><circle r="50" stroke-dasharray="3 5"/><circle r="40"/></g><path d="M0-34L5-12 20-28 12-8 33-10 14 2 31 14 11 11 17 31 3 15-6 34-8 13-25 24-14 7-34 5-15-3-29-19-10-10-14-31-3-13z" fill="#b98a42"/></g>
-  <g fill="#8d6630">{% for x, y, scale in [(640, 178, 1), (832, 176, 0.9), (650, 268, 0.75)] %}<path {{ draw.place(x, y, scale) }} d="M-40 2L-14-3Q-6-22 12-26 6-12 8-4L30-2 26 3 6 5Q2 18-14 24-8 12-12 5z"/>{% endfor %}</g>
+  <g transform="translate(736 214)"><g class="turning"><g fill="none" stroke="#a87b3a" stroke-width="2.5"><circle r="58"/><circle r="50" stroke-dasharray="3 5"/><circle r="40"/></g><path d="M0-34L5-12 20-28 12-8 33-10 14 2 31 14 11 11 17 31 3 15-6 34-8 13-25 24-14 7-34 5-15-3-29-19-10-10-14-31-3-13z" fill="#b98a42"/></g></g>
+  <g class="gliding" fill="#8d6630">{% for x, y, scale in [(640, 178, 1), (832, 176, 0.9), (650, 268, 0.75)] %}<path {{ draw.place(x, y, scale) }} d="M-40 2L-14-3Q-6-22 12-26 6-12 8-4L30-2 26 3 6 5Q2 18-14 24-8 12-12 5z"/>{% endfor %}</g>
 {% endmacro %}
 <svg class="scene-art" aria-hidden="true"><defs>
-  <g id="theme-ground">{{ ground() }}</g>
-  <g id="theme-sky">{{ sky() }}</g>
   <symbol id="theme-hanging" viewBox="0 0 140 60">
     {{ draw.drape("#a8763a", "#c79a55") }}
   </symbol>

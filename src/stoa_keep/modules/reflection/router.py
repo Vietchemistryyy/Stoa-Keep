@@ -135,7 +135,7 @@ def autosave_entry(
 ) -> HTMLResponse:
     """Tự lưu khi đang gõ. Chỉ trả phần trạng thái, không đụng vào các ô đang viết.
 
-    `shows_week`: trang đang mở có dải bảy ngày nên cần kèm bản mới của nó.
+    `shows_week`: trang đang mở có hiên bảy ngọn đèn nên cần kèm bản mới của nó.
     """
     try:
         entry = _save(session, user, date, form)

@@ -11,10 +11,14 @@ chủ đề, chỉnh số ngày và chọn một chủ đề cho mọi người.
 
 ## Quyết định
 
-- Chỉ có một cảnh dùng chung. Mỗi chủ đề là một lớp phủ gồm ba phần: tên và ngày trong
-  `core/scene_themes.py`, hình trong `web/templates/scenes/<key>.html`, màu trong
+- Chỉ có một cảnh dùng chung. Mỗi chủ đề là một lớp phủ gồm ba phần: tên, lời chào và ngày
+  trong `core/scene_themes.py`, hình trong `web/templates/scenes/<key>.html`, màu và chuyển động trong
   `web/static/scene-themes.css`. Test kiểm tra chủ đề nào cũng có đủ ba phần. Tranh nhỏ trên trang
   quản trị và dây trang trí ở các ô nội dung dùng lại chính những hình đó, nên không phải vẽ riêng.
+- Lời chào là chữ khắc trên đá của cảnh: trên xà ở trang có hàng cột, trên bậc thềm ở các trang còn lại,
+  nên không che tiêu đề hay cột chi tiêu. Tối đa 24 ký tự để vừa thanh xà trên điện thoại.
+- Chuyển động chỉ dùng CSS với `transform` và `opacity`, nằm sau chữ, và tắt khi người dùng chọn giảm
+  chuyển động.
 - Danh sách chủ đề và lịch mặc định nằm trong code. Database chỉ lưu những gì admin đã đổi
   (`scene_theme_setting`) và chủ đề admin đang chọn cho mọi người (`scene_theme_choice`).
 - Hai dịp trùng ngày thì dịp có `importance` lớn hơn được hiện, ví dụ Tết trước Valentine. Không có dịp

@@ -5,6 +5,7 @@ import pytest
 
 from stoa_keep.core.users import logical_today_for
 from stoa_keep.modules.reflection import service
+from stoa_keep.modules.reflection.moods import MOODS
 from stoa_keep.modules.reflection.schemas import EntryContent
 
 
@@ -49,6 +50,16 @@ def test_autosave_also_updates_the_week_on_the_reflection_page(logged_in_client,
     assert escape(autosave_url) in logged_in_client.get("/reflection").text
     response = logged_in_client.put(autosave_url, data={"mood": "5"})
     assert 'id="reflection-week" hx-swap-oob="true"' in response.text
+
+
+def test_written_night_is_lit_in_the_color_of_its_mood(logged_in_client, today):
+    night = f'id="night-{today}"'
+    assert f'<li class="bay" {night}>' in logged_in_client.get("/reflection").text
+    autosave(logged_in_client, today, did_well="Đi bộ")
+    assert f'<li class="bay is-lit" {night}>' in logged_in_client.get("/reflection").text
+    autosave(logged_in_client, today, did_well="Đi bộ", mood="5", version="1")
+    page = logged_in_client.get("/reflection").text
+    assert f'<li class="bay is-lit" {night} style="--flame: {MOODS[5].color}">' in page
 
 
 def test_conflict_shows_the_other_version_and_overwrites_only_when_asked(logged_in_client, today):

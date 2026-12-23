@@ -10,6 +10,7 @@ def import_all_models() -> None:
     Alembic (migrations/env.py) và test so sánh model với migration cần hàm này.
     """
     importlib.import_module("stoa_keep.core.users")
+    importlib.import_module("stoa_keep.core.avatars")
     importlib.import_module("stoa_keep.core.sessions")
     importlib.import_module("stoa_keep.core.site_settings")
     importlib.import_module("stoa_keep.core.scene_schedule")

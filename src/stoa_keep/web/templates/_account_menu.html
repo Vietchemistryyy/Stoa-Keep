@@ -1,0 +1,25 @@
+{# Menu tài khoản ở đầu trang: bấm vào ảnh đại diện thì xổ xuống. Dùng <details> nên không có JavaScript
+   vẫn mở được; account-menu.js chỉ lo việc đóng lại. Trang hồ sơ thay phần này sau khi lưu tên. #}
+{% from "_avatar.html" import avatar with context %}
+{% set user = request.state.user %}
+<details class="account-menu" id="account-menu"{% if request.url.path == "/profile" %} data-live{% endif %}>
+  <summary aria-label="Tài khoản của {{ user.shown_name }}">
+    {{ avatar(user) }}
+    <span class="account-name">{{ user.shown_name }}</span>
+    <svg class="account-arrow" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5"/></svg>
+  </summary>
+  <div class="account-panel">
+    <p class="account-owner"><strong>{{ user.shown_name }}</strong><span>{{ user.email }}</span></p>
+    {% if not user.must_change_password %}
+    <a href="/profile" class="menu-item"{% if request.url.path == "/profile" %} aria-current="page"{% endif %}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1-4 4-6 7.5-6s6.5 2 7.5 6"/></svg>Hồ sơ</a>
+    {% endif %}
+    <a href="/password" class="menu-item"{% if request.url.path == "/password" %} aria-current="page"{% endif %}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.5v2.5"/></svg>Đổi mật khẩu</a>
+    <form method="post" action="/logout">
+      <button type="submit" class="menu-item">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H6.5A2.5 2.5 0 0 0 4 6.5v11A2.5 2.5 0 0 0 6.5 20H10M15 8l4 4-4 4M19 12H9.5"/></svg>Đăng xuất</button>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    </form>
+  </div>
+</details>

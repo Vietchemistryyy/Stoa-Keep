@@ -53,7 +53,7 @@ OPENING_QUOTES = [
     ),
 ]
 
-# Cuối trang chủ luôn mở đầu bằng câu hỏi cho buổi tối, bấm "Câu khác" mới sang các câu còn lại
+# Cuối trang chủ luôn mở đầu bằng câu hỏi cho buổi tối, nhấn vào câu mới sang các câu còn lại
 CLOSING_QUOTES = [
     Quote(
         text="Hôm nay mình khá hơn ở điểm nào?",

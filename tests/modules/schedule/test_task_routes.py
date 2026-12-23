@@ -30,10 +30,11 @@ def test_tasks_require_login(client):
     assert client.get("/schedule/tasks", follow_redirects=False).status_code == 303
 
 
-def test_empty_page_says_what_each_column_is_for(logged_in_client):
+def test_empty_page_says_what_each_place_is_for(logged_in_client):
     page = logged_in_client.get("/schedule/tasks").text
-    assert page.count('class="empty-state"') == 3
-    assert "Còn dở từ hôm trước" not in page
+    assert "Treo việc đầu tiên" in page
+    assert page.count('class="empty-state"') == 2
+    assert "Đèn hôm trước chưa thắp" not in page
     assert "Việc đã bỏ" not in page
 
 
@@ -44,7 +45,7 @@ def test_add_task_for_today(logged_in_client, today, board):
     page = logged_in_client.get("/schedule/tasks").text
     assert "Gọi cho mẹ" in page
     assert "Hạn 31/12/2099" in page
-    assert "Hôm nay xong 0/1 việc." in page
+    assert "<strong>0/1</strong> đèn đã thắp" in page
 
 
 def test_invalid_form_keeps_what_was_typed_and_explains_each_field(logged_in_client, board):
@@ -74,12 +75,40 @@ def test_edit_opens_in_the_row_and_saves(logged_in_client, board):
     assert (changed.title, changed.planned_for.year) == ("Gọi cho bố", 2099)
 
 
+def test_todays_task_is_a_lamp_that_lights_when_done(logged_in_client, today, board):
+    add_task(logged_in_client, "một", planned_for=format_date(today))
+    add_task(logged_in_client, "hai", planned_for=format_date(today))
+    first = board().today[0]
+    assert "is-lit" not in logged_in_client.get("/schedule/tasks").text
+    logged_in_client.post(f"/schedule/tasks/{first.id}/status", data={"status": "done"})
+    page = logged_in_client.get("/schedule/tasks").text
+    lamps = re.findall(r'<li class="bay( is-lit)?" id="lamp-(\d+)"', page)
+    assert lamps[0] == (" is-lit", str(first.id)), "Đèn vừa thắp phải ở nguyên chỗ cũ"
+    assert lamps[1][0] == ""
+
+
+@pytest.mark.parametrize(("task_count", "bay_count"), [(0, 4), (1, 4), (5, 5), (7, 8), (9, 12)])
+def test_porch_always_has_full_floors(logged_in_client, today, task_count, bay_count):
+    for number in range(task_count):
+        add_task(logged_in_client, f"việc {number}", planned_for=format_date(today))
+    page = logged_in_client.get("/schedule/tasks").text
+    assert len(re.findall(r'<li class="bay\b', page)) == bay_count
+
+
+def test_editing_a_lamp_opens_the_form_right_below_the_porch(logged_in_client, today, board):
+    add_task(logged_in_client, planned_for=format_date(today))
+    page = logged_in_client.get(f"/schedule/tasks?edit={board().today[0].id}").text
+    assert "Sửa việc hôm nay" in page
+    assert page.count('id="edit-title"') == 1
+    assert "Treo một việc mới" not in page
+
+
 def test_leftover_task_can_move_to_today_or_be_dropped(logged_in_client, today, board):
     yesterday = format_date(today - timedelta(days=1))
     add_task(logged_in_client, "một", planned_for=yesterday)
     add_task(logged_in_client, "hai", planned_for=yesterday)
     page = logged_in_client.get("/schedule/tasks").text
-    assert "Còn dở từ hôm trước" in page
+    assert "Đèn hôm trước chưa thắp" in page
     assert "Đổi ngày" in page
 
     first, second = board().leftover
