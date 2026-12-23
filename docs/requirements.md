@@ -102,6 +102,7 @@ Mức ưu tiên dùng **MoSCoW**: *Must* (thiếu thì không ra mắt), *Should
 | CORE-09 | Người dùng tự đổi mật khẩu tại `/password`; đang dùng mật khẩu tạm thì phải đổi trước khi vào trang khác | Must |
 | CORE-10 | Cảnh nền tự đổi theo mùa và ngày lễ theo giờ Việt Nam, kể cả ngày âm lịch. Admin xem lịch cả năm, bật tắt, chỉnh số ngày, xem thử và chọn một chủ đề cho mọi người tại `/admin/scenes` (ADR-0011) | Should |
 | CORE-11 | Người dùng đổi tên hiển thị và ảnh đại diện tại `/profile`; ảnh cắt được trước khi lưu, chỉ chủ tài khoản xem được. Bấm vào ảnh ở đầu trang để mở menu tài khoản (ADR-0012) | Should |
+| CORE-12 | Giới hạn thử mật khẩu ở trang đăng nhập trong 15 phút: 5 lần mỗi IP; 10 lần mỗi email từ thiết bị lạ; thiết bị từng đăng nhập đúng tài khoản đó có 5 lần riêng (ADR-0014) | Must |
 | CORE-06 | Người dùng tự xóa tài khoản và toàn bộ dữ liệu của mình | Won't (khi có nhiều user) |
 
 ## 4. Yêu cầu phi chức năng

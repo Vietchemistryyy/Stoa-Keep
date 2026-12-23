@@ -16,7 +16,13 @@ from stoa_keep.core.auth import (
     safe_next_path,
 )
 from stoa_keep.core.config import get_settings
-from stoa_keep.core.login_throttle import login_throttle, password_check_throttle, signup_throttle
+from stoa_keep.core.login_attempts import (
+    TooManyLoginAttemptsError,
+    create_device_token,
+    forget_login_attempts,
+    register_login_attempt,
+)
+from stoa_keep.core.login_throttle import password_check_throttle, signup_throttle
 from stoa_keep.core.passwords import MIN_PASSWORD_LENGTH
 from stoa_keep.core.sessions import (
     WrongPasswordError,
@@ -42,7 +48,9 @@ router = APIRouter(tags=["auth"])
 
 # Cùng một câu cho sai email và sai mật khẩu, để không lộ email nào có tài khoản
 LOGIN_FAILED_MESSAGE = "Email hoặc mật khẩu không đúng."
-LOCKED_MESSAGE = "Đăng nhập sai quá nhiều lần. Hãy thử lại sau 15 phút."
+
+# Cookie nhận ra thiết bị từng đăng nhập đúng, đặt lúc đăng nhập và đọc ở lần đăng nhập sau
+DEVICE_COOKIE_NAME = "stoa_known_device"
 
 
 def _client_key(request: Request) -> str:
@@ -114,6 +122,16 @@ def _start_session(session: DatabaseSession, user: User, next_path: str) -> Redi
         secure=settings.env != "development",  # chỉ gửi qua HTTPS, trừ máy local
         samesite="lax",  # trang khác không gửi kèm cookie khi POST tới app, chặn phần lớn CSRF
     )
+    # Không xóa khi đăng xuất. Cookie này không đăng nhập được, chỉ cho thiết bị quen lượt thử riêng
+    response.set_cookie(
+        DEVICE_COOKIE_NAME,
+        create_device_token(user.email),
+        max_age=365 * 24 * 3600,
+        path="/login",
+        httponly=True,
+        secure=settings.env != "development",
+        samesite="lax",
+    )
     return response
 
 
@@ -137,10 +155,6 @@ def login(
     next: Annotated[str, Form()] = "/",
 ) -> Response:
     next_path = safe_next_path(next)
-    client_key = _client_key(request)
-    if login_throttle.is_locked(client_key):
-        return _login_page(request, session, next_path, {"form": LOCKED_MESSAGE}, email, status=429)
-
     errors: dict[str, str] = {}
     if not email.strip():
         errors |= {"email": "Bạn chưa nhập email."}
@@ -149,17 +163,23 @@ def login(
     if errors:
         return _login_page(request, session, next_path, errors, email, status=400)
 
+    client_key = _client_key(request)
+    device_token = request.cookies.get(DEVICE_COOKIE_NAME)
     try:
+        register_login_attempt(session, client_key, email, device_token)
         user = authenticate(session, email, password)
+    except TooManyLoginAttemptsError as error:
+        return _login_page(request, session, next_path, {"form": f"{error}."}, email, status=429)
     except AccountLockedError as error:
+        # Chỉ người gõ đúng mật khẩu mới tới đây, nên không tính là một lần dò
+        forget_login_attempts(session, client_key, email, device_token)
         return _login_page(request, session, next_path, {"form": f"{error}."}, email, status=403)
     if user is None:
-        login_throttle.record_failure(client_key)
         # Đặt dưới ô mật khẩu cho dễ thấy, nhưng câu chữ vẫn không nói sai ở ô nào
         errors = {"password": LOGIN_FAILED_MESSAGE}
         return _login_page(request, session, next_path, errors, email, status=400)
 
-    login_throttle.reset(client_key)
+    forget_login_attempts(session, client_key, email, device_token)
     return _start_session(session, user, next_path)
 
 

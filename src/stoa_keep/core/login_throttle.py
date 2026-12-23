@@ -1,4 +1,5 @@
-"""Chặn dò mật khẩu: sai quá `MAX_FAILURES` lần trong `WINDOW` từ cùng một IP thì tạm khóa.
+"""Chặn thử liên tục ở trang đăng ký và ở các form hỏi lại mật khẩu: quá `MAX_FAILURES` lần trong
+`WINDOW` thì tạm khóa. Trang đăng nhập có bộ đếm riêng trong database, xem `core/login_attempts.py`.
 
 Lưu trong bộ nhớ của process. Đủ cho app một process (system design mục 2.2); khởi động lại thì bộ
 đếm về 0, chấp nhận được. Khi chạy nhiều process thì phải chuyển bộ đếm vào database hoặc Redis.
@@ -38,7 +39,7 @@ class LoginThrottle:
             self._forget_old_failures(client_key, now).append(now)
 
     def reset(self, client_key: str) -> None:
-        """Đăng nhập đúng thì xóa bộ đếm của IP đó."""
+        """Gõ đúng thì xóa bộ đếm."""
         with self._lock:
             self._failures.pop(client_key, None)
 
@@ -47,8 +48,6 @@ class LoginThrottle:
         with self._lock:
             self._failures.clear()
 
-
-login_throttle = LoginThrottle()
 
 # Đếm mọi lần gửi form đăng ký, kể cả thành công: chặn tạo tài khoản hàng loạt và dò email đã có.
 signup_throttle = LoginThrottle(max_failures=10)

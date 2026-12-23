@@ -20,3 +20,4 @@ Tên file: số thứ tự 4 chữ số (để xếp theo thời gian) + chủ �
 | [0011](0011-scene-themes.md) | Cảnh nền theo mùa và ngày lễ, tự tính âm lịch | Đề xuất |
 | [0012](0012-avatar-storage.md) | Lưu ảnh đại diện trong database, mã hóa lại khi nhận | Đề xuất |
 | [0013](0013-staging-auto-deploy.md) | Merge vào `main` tự lên staging, production tách riêng | Đề xuất |
+| [0014](0014-login-attempt-limits.md) | Giới hạn đăng nhập theo IP và theo tài khoản, nhận ra thiết bị quen | Đề xuất |

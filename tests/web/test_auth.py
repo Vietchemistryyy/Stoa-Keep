@@ -1,8 +1,10 @@
 import re
 
+from fastapi.testclient import TestClient
 from sqlmodel import select
 
 from stoa_keep.core.auth import SESSION_COOKIE_NAME
+from stoa_keep.core.clock import utc_now
 from stoa_keep.core.config import get_settings
 from stoa_keep.core.sessions import (
     UserSession,
@@ -11,10 +13,7 @@ from stoa_keep.core.sessions import (
     hash_token,
 )
 from stoa_keep.core.users import User, get_user_by_email
-from stoa_keep.web.auth import (
-    LOCKED_MESSAGE,
-    LOGIN_FAILED_MESSAGE,
-)
+from stoa_keep.web.auth import DEVICE_COOKIE_NAME, LOGIN_FAILED_MESSAGE
 
 
 def post_login(client, email, password, next_path="/"):
@@ -85,7 +84,62 @@ def test_lockout_after_five_failures(client, make_user, password):
     # Lần thứ sáu bị khóa, kể cả khi mật khẩu đúng
     locked = post_login(client, "viet@example.com", password)
     assert locked.status_code == 429
-    assert LOCKED_MESSAGE in locked.text
+    assert "Đăng nhập sai quá nhiều lần" in locked.text
+
+
+def post_login_from(client, ip, email, password, device_token=None):
+    """Đăng nhập từ một IP khác, không mang theo cookie nào của `client` ngoài token CSRF."""
+    visitor = TestClient(client.app, client=(ip, 50000), headers=client.headers)
+    visitor.cookies.set("stoa_csrf", client.headers["X-CSRF-Token"])
+    if device_token:
+        visitor.cookies.set(DEVICE_COOKIE_NAME, device_token)
+    return post_login(visitor, email, password)
+
+
+def test_changing_ip_does_not_give_more_guesses_and_unknown_email_looks_the_same(
+    client, make_user, password
+):
+    make_user("viet@example.com")
+    blocked_pages = []
+    for email in ("viet@example.com", "nobody@example.com"):
+        for number in range(10):
+            response = post_login_from(client, f"203.0.113.{number}", email, "wrong-password")
+            assert response.status_code == 400
+        blocked = post_login_from(client, "198.51.100.1", email, password)
+        assert blocked.status_code == 429
+        blocked_pages.append(blocked.text.replace(email, ""))
+    assert blocked_pages[0] == blocked_pages[1]
+
+
+def test_owner_still_logs_in_on_known_device_while_strangers_are_blocked(
+    client, make_user, password
+):
+    make_user("viet@example.com")
+    device_token = post_login(client, "viet@example.com", password).cookies[DEVICE_COOKIE_NAME]
+    for number in range(11):
+        post_login_from(client, f"203.0.113.{number}", "viet@example.com", "wrong-password")
+
+    owner = post_login_from(client, "198.51.100.1", "viet@example.com", password, device_token)
+    assert owner.status_code == 303
+    # Chủ tài khoản vào được không có nghĩa là người lạ được thêm lượt
+    stranger = post_login_from(client, "198.51.100.2", "viet@example.com", password)
+    assert stranger.status_code == 429
+
+
+def test_logging_out_keeps_the_device_known(logged_in_client):
+    logged_in_client.post("/logout", follow_redirects=False)
+    assert DEVICE_COOKIE_NAME in logged_in_client.cookies
+
+
+def test_correct_password_of_locked_account_is_not_counted_as_guess(
+    client, make_user, password, db_session
+):
+    user = make_user("viet@example.com")
+    user.locked_at = utc_now()
+    db_session.add(user)
+    db_session.commit()
+    for _ in range(6):
+        assert post_login(client, "viet@example.com", password).status_code == 403
 
 
 def test_redirect_back_to_requested_page_after_login(client, make_user, password):

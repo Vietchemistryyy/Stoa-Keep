@@ -85,14 +85,9 @@ def make_user(db_session, password):
 
 @pytest.fixture
 def client(migrated_database):
-    from stoa_keep.core.login_throttle import (
-        login_throttle,
-        password_check_throttle,
-        signup_throttle,
-    )
+    from stoa_keep.core.login_throttle import password_check_throttle, signup_throttle
     from stoa_keep.main import create_app
 
-    login_throttle.clear()
     signup_throttle.clear()
     password_check_throttle.clear()
     # Mọi request POST cần token CSRF: cookie và header khớp nhau như trình duyệt thật gửi
@@ -101,7 +96,6 @@ def client(migrated_database):
         create_app(), cookies={"stoa_csrf": token}, headers={"X-CSRF-Token": token}
     ) as test_client:
         yield test_client
-    login_throttle.clear()
     signup_throttle.clear()
     password_check_throttle.clear()
 
