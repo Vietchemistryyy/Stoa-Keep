@@ -13,6 +13,7 @@ File này nói cách làm việc và cách viết code. Những gì tài liệu 
 | Yêu cầu và thiết kế hệ thống | `docs/requirements.md`, `docs/system-design.md` |
 | Cài đặt lần đầu và cách chạy app | `README.md` |
 | Cách viết migration | `migrations/README.md` |
+| Dựng server, deploy, xử lý sự cố | `docs/runbook.md` |
 | Nguồn, phiên bản và giấy phép của các skill | `.claude/skills/README.md` |
 
 ## 1. Giao tiếp

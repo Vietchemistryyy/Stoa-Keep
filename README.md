@@ -118,6 +118,7 @@ Stoa-Keep/
 ├── docker/entrypoint.sh    # Chạy migration rồi khởi động app trong container
 ├── Dockerfile              # Đóng gói app thành image, chạy bằng user thường
 ├── compose.yaml            # Chạy app + PostgreSQL trên máy local
+├── render.yaml             # Ba môi trường trên Render, cách dựng ở docs/runbook.md
 ├── alembic.ini             # Cấu hình Alembic (URL database lấy từ .env)
 ├── docs/                   # Requirements, system design, kiến trúc, ADR, quy trình làm việc
 ├── .github/
