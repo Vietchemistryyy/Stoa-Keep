@@ -2,6 +2,7 @@
    ba bậc thềm dẫn xuống nội dung. Nội dung nằm trên nền đứng yên để đọc và gõ không bị phân tâm. #}
 {% extends "base.html" %}
 {% block head %}<script src="{{ url_for('static', path='scene-clock.js') }}" defer blocking="render"></script>
+  <script src="{{ url_for('static', path='site-nav.js') }}" defer></script>
   <script src="{{ url_for('static', path='in-place.js') }}" defer></script>
   <script src="{{ url_for('static', path='select-list.js') }}" defer></script>{% endblock %}
 {% block body_class %}app-page{% endblock %}
@@ -22,10 +23,7 @@
     {% endif %}
     <form method="post" action="/logout" class="logout-form">
       {% set email = request.state.user.email %}
-      <span class="account" title="{{ email }}">
-        <span class="account-initial" aria-hidden="true">{{ email[0] | upper }}</span>
-        <span class="account-name">{{ email.split("@")[0] }}</span>
-      </span>
+      <span class="account-name" title="{{ email }}">{{ email.split("@")[0] }}</span>
       <button type="submit" class="pill">Đăng xuất</button>
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     </form>

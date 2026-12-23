@@ -122,5 +122,9 @@ def test_deleting_an_account_stands_apart_from_other_operations(
 
 def test_header_shows_short_account_name_and_keeps_full_email(logged_in_client):
     page = logged_in_client.get("/").text
-    assert '<span class="account" title="viet@example.com">' in page
-    assert '<span class="account-name">viet</span>' in page
+    assert '<span class="account-name" title="viet@example.com">viet</span>' in page
+
+
+def test_header_loads_script_that_shows_hidden_menu_items(logged_in_client):
+    assert "/static/site-nav.js" in logged_in_client.get("/").text
+    assert logged_in_client.get("/static/site-nav.js").status_code == 200
