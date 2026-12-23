@@ -1,0 +1,42 @@
+{% extends "_app_layout.html" %}
+{% from "_field_message.html" import form_message %}
+{% block title %}Góp ý của người dùng - Stoa Keep{% endblock %}
+{% block hero %}
+<h1>Góp ý của người dùng</h1>
+<p class="hero-lead" id="waiting-count" data-live>{% include "feedback/_waiting_count.html" %}</p>
+{% endblock %}
+{% macro feedback_list(id, title, items, empty_text, button, is_handled) %}
+<section class="panel" id="{{ id }}" data-live aria-labelledby="{{ id }}-title">
+  {% include "_garland.html" %}
+  <h2 id="{{ id }}-title">{{ title }}</h2>
+  {% if items %}
+  <ul class="plain-list">
+    {% for message, sender in items %}
+    <li id="feedback-{{ message.id }}">
+      <div class="account-label">
+        <span class="badge">{{ feedback_kinds[message.kind] }}</span>
+        <p class="feedback-content">{{ message.content }}</p>
+        <span class="hint">{{ sender.shown_name }} ({{ sender.email }}), {{ local_time(message.created_at)|time_and_date }}</span>
+      </div>
+      <form method="post" action="/admin/feedback/{{ message.id }}/handled" data-inline-messages data-in-place data-saved-message="{{ 'Đã mở lại góp ý.' if is_handled else 'Đã chuyển sang phần đã xử lý.' }}">
+        <button type="submit" class="pill">{{ button }}</button>
+        <input type="hidden" name="is_handled" value="{{ 'false' if is_handled else 'true' }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        {{ form_message(none) }}
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% if items|length == 50 %}<p class="muted">Chỉ hiện 50 góp ý gần nhất.</p>{% endif %}
+  {% else %}
+  <p class="empty-state">{{ empty_text }}</p>
+  {% endif %}
+</section>
+{% endmacro %}
+{% block page %}
+<div class="page-pair">
+  {{ feedback_list("waiting-feedback", "Đang chờ", waiting, "Bạn đã xử lý hết góp ý.", "Xử lý xong", false) }}
+  {{ feedback_list("handled-feedback", "Đã xử lý", handled, "Chưa có góp ý nào được xử lý.", "Mở lại", true) }}
+</div>
+<p><a href="/admin" class="button button-quiet">Về trang quản trị</a></p>
+{% endblock %}

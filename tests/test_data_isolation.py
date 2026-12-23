@@ -16,12 +16,15 @@ import pytest
 from stoa_keep.core.money import Money
 from stoa_keep.main import create_app
 from stoa_keep.modules.expenses import service as expenses
+from stoa_keep.modules.feedback import service as feedback
+from stoa_keep.modules.feedback.schemas import FeedbackDraft
 from stoa_keep.modules.schedule import service as schedule
 from stoa_keep.modules.schedule.schemas import TaskDraft
 
 SECRET_NOTE = "ghi-chu-bi-mat-cua-B"
 SECRET_CATEGORY = "danh-muc-bi-mat-cua-B"
 SECRET_TASK = "viec-bi-mat-cua-B"
+SECRET_FEEDBACK = "gop-y-bi-mat-cua-B"
 
 # tên tham số trong đường dẫn -> hàm lấy id tương ứng từ dữ liệu của B
 ID_PROVIDERS = {
@@ -29,6 +32,7 @@ ID_PROVIDERS = {
     "category_id": lambda victim_data: victim_data["category"].id,
     "user_id": lambda victim_data: victim_data["user"].id,
     "task_id": lambda victim_data: victim_data["task"].id,
+    "feedback_id": lambda victim_data: victim_data["feedback"].id,
 }
 
 ID_PARAMETER = re.compile(r"{(\w+_id)}")
@@ -61,7 +65,16 @@ def victim_data(db_session, make_user):
         ),
     )
     task = schedule.create_task(db_session, victim.id, TaskDraft(title=SECRET_TASK))
-    return {"user": victim, "category": category, "expense": expense, "task": task}
+    message = feedback.send_feedback(
+        db_session, victim.id, FeedbackDraft(kind="idea", content=SECRET_FEEDBACK)
+    )
+    return {
+        "user": victim,
+        "category": category,
+        "expense": expense,
+        "task": task,
+        "feedback": message,
+    }
 
 
 @pytest.fixture
@@ -96,6 +109,7 @@ def test_other_users_records_return_404(method, path, attacker_client, victim_da
         "spent_on": "01/12/2026",
         "title": "bi-doi-ten",
         "status": "cancelled",
+        "is_handled": "true",
         "planned_for": "2026-12-01" if path.endswith("/plan") else "01/12/2026",
     }
     response = attacker_client.request(
@@ -111,6 +125,7 @@ def test_other_users_records_return_404(method, path, attacker_client, victim_da
     assert (category.name, category.is_archived) == (SECRET_CATEGORY, False)
     task = schedule.get_task(db_session, victim_id, victim_data["task"].id)
     assert (task.title, task.status, task.planned_for) == (SECRET_TASK, "todo", None)
+    assert feedback.list_sent_feedback(db_session, victim_id)[0].handled_at is None
 
 
 @pytest.mark.parametrize(
@@ -121,6 +136,7 @@ def test_other_users_records_return_404(method, path, attacker_client, victim_da
         "/expenses/day/2026-12-16",
         "/expenses/categories",
         "/schedule/tasks",
+        "/feedback",
     ],
 )
 def test_list_pages_do_not_show_other_users_data(path, attacker_client, victim_data):
@@ -130,6 +146,7 @@ def test_list_pages_do_not_show_other_users_data(path, attacker_client, victim_d
     assert SECRET_CATEGORY not in page.text
     assert "123.000" not in page.text
     assert SECRET_TASK not in page.text
+    assert SECRET_FEEDBACK not in page.text
 
 
 def test_cannot_record_expense_into_other_users_category(attacker_client, victim_data, db_session):
