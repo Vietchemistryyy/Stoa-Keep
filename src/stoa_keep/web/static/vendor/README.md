@@ -23,5 +23,5 @@ curl --fail https://registry.npmjs.org/@alpinejs/csp/-/csp-3.17.6.tgz \
   | tar --extract --gzip --to-stdout package/dist/cdn.min.js > alpine-csp.min.js
 ```
 
-Sau đó sửa bảng ở trên, chạy test, và mở trang chủ bấm "Câu khác" để chắc HTMX còn chạy.
+Sau đó sửa bảng ở trên, chạy test, và mở trang chủ nhấn vào câu trích dẫn cuối trang để chắc HTMX còn chạy.
 HTMX 4 đổi nhiều hành vi mặc định so với bản 2, nên việc lên bản 4 cần một issue riêng.

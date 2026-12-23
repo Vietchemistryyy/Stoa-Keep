@@ -85,6 +85,7 @@
       {{ theme_picture(theme.key) }}
       <div class="scene-label">
         <h3>{{ theme.name }} {{ theme_badges(theme, period) }}</h3>
+        <p>{{ theme.greeting }}</p>
         <p><strong>{{ period.main_day|weekday }}, {{ period.main_day|date }}</strong>{% if "âm lịch" in theme.day_label %} <span class="muted">({{ theme.day_label }})</span>{% endif %}</p>
         <p class="muted">{% if period.first_day == period.last_day %}Hiện trong ngày{% else %}Hiện từ {{ period.first_day|date }} đến hết {{ period.last_day|date }}{% endif %}</p>
       </div>
@@ -117,6 +118,7 @@
       {{ theme_picture(theme.key) }}
       <div class="scene-label">
         <h3>{{ theme.name }} {{ theme_badges(theme) }}</h3>
+        <p>{{ theme.greeting }}</p>
         <p class="muted">Tháng {{ theme.months|join(", ") }}</p>
       </div>
       <div class="scene-actions">
