@@ -42,7 +42,8 @@ trong `render.yaml` theo địa chỉ thật.
 4. Mở [Settings > Actions > General](https://github.com/vietchemistryyy/stoa-keep/settings/actions), bật
    **Allow GitHub Actions to create and approve pull requests** để release-please mở được PR phát hành.
 5. Mở [Settings > Variables](https://github.com/vietchemistryyy/stoa-keep/settings/variables/actions), thêm biến
-   `DEPLOY_ENABLED` có giá trị `true`. Chưa có biến này thì mọi bước deploy bị bỏ qua.
+   `DEPLOY_ENABLED` có giá trị `true`. Chưa có biến này thì mọi bước deploy và phát hành
+   bị bỏ qua, nên làm bước này sau cùng.
 
 ### 4. Nơi lưu bản sao lưu
 
@@ -129,6 +130,7 @@ uv run alembic downgrade -1
 unset STOA_DATABASE_URL
 ```
 
+Lùi migration thì xóa luôn dữ liệu của bảng, cột mà nó thêm (ví dụ `0013` xóa hết ảnh đại diện), nên sao lưu trước.
 Làm rollback code trước rồi mới lùi migration: bản mới mà khởi động lại thì nó chạy lại migration đó.
 
 ## Sao lưu và khôi phục
@@ -163,4 +165,6 @@ unset RESTORE_URL
 
 - App ngủ sau 15 phút không ai dùng; lần mở sau đó mất khoảng 1 phút.
 - Ba service dùng chung 750 giờ chạy mỗi tháng. Hết giờ thì cả ba dừng tới đầu tháng sau.
-- Neon cho mỗi project 1 GB dữ liệu và 100 giờ tính toán mỗi tháng.
+- Neon cho mỗi project 1 GB dữ liệu, 5 GB truyền ra và 100 CU-giờ mỗi tháng, tức khoảng 400 giờ chạy ở mức nhỏ
+  nhất (0,25 CU). Database tự ngủ sau 5 phút. Hết giờ hoặc hết lượng truyền ra thì database dừng tới tháng sau;
+  đầy 1 GB thì không ghi thêm được. Cả ba trường hợp đều không mất dữ liệu.
