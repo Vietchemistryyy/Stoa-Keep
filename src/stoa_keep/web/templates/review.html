@@ -1,0 +1,32 @@
+{% extends "_app_layout.html" %}
+{% block title %}Tổng kết {{ day|date }} - Stoa Keep{% endblock %}
+{% block head %}{{ super() }}
+  <script src="{{ url_for('static', path='review.js') }}" defer></script>
+  {% for name in scripts %}<script src="{{ url_for('static', path=name) }}" defer></script>
+  {% endfor %}{% endblock %}
+{% block hero %}
+<nav class="month-nav day-nav" aria-label="Chọn ngày">
+  <h1>{{ "Hôm nay" if day == today else day|weekday }}, {{ day|date }}</h1>
+  <a href="/review/{{ previous_day }}" aria-label="Ngày trước"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg></a>
+  {% if day < today %}<a href="/review/{{ next_day }}" aria-label="Ngày sau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6l6 6-6 6"/></svg></a>{% endif %}
+</nav>
+<p class="hero-lead">{{ "Nhìn lại, viết vài dòng, rồi nghỉ." if day == today else "Nhìn lại một ngày đã qua." }}</p>
+{% endblock %}
+{% block page %}
+<noscript><p class="panel">Trang này cần JavaScript. Bạn vẫn mở được từng phần từ menu ở trên.</p></noscript>
+<div class="review-page">
+  {# Mỗi mục tự tải nên lỗi ở mục nào chỉ hiện ở mục đó; review.js bật khối báo lỗi và nút thử lại #}
+  {% for section in sections %}
+  <section class="panel review-section{{ ' is-wide' if section.is_wide }}" aria-labelledby="{{ section.key }}-section-title">
+    <h2 id="{{ section.key }}-section-title">{{ section.title }}</h2>
+    <div class="review-content" hx-get="{{ section.partial_path }}?date={{ day }}" hx-trigger="load, retry" hx-request='{"timeout": 20000}'>
+      <p class="empty-state">Đang mở</p>
+    </div>
+    <div class="review-problem" role="alert" hidden>
+      <p>Phần này chưa mở được. Các phần khác vẫn dùng bình thường.</p>
+      <button type="button" class="pill">Thử lại</button>
+    </div>
+  </section>
+  {% endfor %}
+</div>
+{% endblock %}

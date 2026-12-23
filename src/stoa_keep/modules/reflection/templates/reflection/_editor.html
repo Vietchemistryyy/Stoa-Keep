@@ -2,11 +2,11 @@
    _save_status.html. reflection-draft.js giữ bản nháp trong trình duyệt tới khi máy chủ báo đã lưu. #}
 {% from "reflection/_mood_icon.html" import mood_icon %}
 <form method="post" action="/reflection/{{ day }}" class="reflection-form" aria-label="Suy ngẫm"
-      hx-put="/reflection/partials/editor?date={{ day }}" hx-trigger="submit, input delay:2s" hx-target="find .save-status"
+      hx-put="/reflection/partials/editor?date={{ day }}{{ "&shows_week=true" if week }}" hx-trigger="submit, input delay:2s" hx-target="find .save-status"
       x-data="reflectionDraft" data-draft-key="stoa-reflection-{{ user_id }}-{{ day }}" x-on:input="noteChange"
       x-on:htmx:before-request="noteSending" x-on:htmx:after-request="noteAnswer">
   <fieldset class="mood-choices panel">
-    <legend>Trong lòng bạn hôm nay thế nào?</legend>
+    <legend>Trong lòng bạn thế nào?</legend>
     <div>
       {% for value, mood in moods.items() %}
       <label class="category-choice">

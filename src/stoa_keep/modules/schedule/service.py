@@ -10,10 +10,30 @@ from datetime import date, datetime, timedelta
 from sqlmodel import Session, col, select
 
 from stoa_keep.core.clock import logical_day_bounds, utc_now
+from stoa_keep.core.daily_review import DailyReviewSection
 from stoa_keep.core.home_cards import HomeCard
 from stoa_keep.core.users import User, logical_today_for
 from stoa_keep.modules.schedule.models import ScheduleTask
 from stoa_keep.modules.schedule.schemas import TaskDraft, TaskStatus
+
+REVIEW_SECTIONS = (
+    DailyReviewSection(
+        key="tasks",
+        title="Việc trong ngày",
+        order=20,
+        partial_path="/schedule/partials/daily-summary",
+        scripts=("tasks.js",),
+    ),
+    DailyReviewSection(
+        key="tomorrow",
+        title="Chọn việc cho ngày mai",
+        order=40,
+        partial_path="/schedule/partials/plan-tomorrow",
+        scripts=("tasks.js",),
+        is_wide=True,
+        is_today_only=True,
+    ),
+)
 
 
 class ScheduleError(ValueError):
@@ -156,6 +176,37 @@ def task_board(session: Session, user: User, now: datetime | None = None) -> Tas
         later=[task for day, task in planned if day > tomorrow],
         cancelled=_list_cancelled_tasks(session, user.id),
     )
+
+
+@dataclass(frozen=True)
+class DayTasks:
+    open: list[ScheduleTask]
+    done: list[ScheduleTask]
+
+
+def day_tasks(session: Session, user: User, day: date) -> DayTasks:
+    """Việc của một ngày để tổng kết: đã xong trong ngày đó, hoặc định làm ngày đó."""
+    planned = session.exec(
+        select(ScheduleTask)
+        .where(
+            ScheduleTask.user_id == user.id,
+            ScheduleTask.planned_for == day,
+            ScheduleTask.status != "cancelled",
+        )
+        .order_by(col(ScheduleTask.id))
+    ).all()
+    done = list_done_tasks(session, user, day)
+    done += [task for task in planned if task.status == "done" and task not in done]
+    return DayTasks(open=[task for task in planned if task.status == "todo"], done=done)
+
+
+def tomorrow_candidates(board: TaskBoard) -> list[ScheduleTask]:
+    """Việc có thể chuyển sang ngày mai: hôm nay chưa xong, còn dở từ trước, rồi việc chưa xếp ngày.
+
+    Việc đã xếp vào một ngày xa hơn thì người dùng đã quyết định rồi, không gợi ý lại.
+    """
+    unfinished = [task for task in board.today if task.status == "todo"]
+    return unfinished + board.leftover + [task for task in board.later if not task.planned_for]
 
 
 def home_card(session: Session, user: User) -> HomeCard:

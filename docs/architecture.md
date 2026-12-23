@@ -102,6 +102,12 @@ Alpine là bản dành cho Content-Security-Policy: khai báo component bằng `
 `web/static/`, lắng nghe sự kiện `alpine:init`, và nạp file trong `{% block head %}`. HTMX đã tắt
 `allowEval`, nên không dùng `hx-on` hay bộ lọc trong `hx-trigger`.
 
+## Mục trên trang tổng kết cuối ngày
+
+Module muốn góp một mục vào `/review` thì khai báo một `DailyReviewSection` (`core/daily_review.py`), thêm
+route partial của mục đó, rồi đăng ký trong `register_module_hooks()` ở `main.py`. Không sửa trang tổng kết.
+Mỗi mục tự tải bằng HTMX nên lỗi ở mục nào chỉ hiện ở mục đó (ADR-0009).
+
 ## Trang lỗi
 
 `web/error_pages.py` đổi lỗi thành trang HTML khi trình duyệt mở trang (`Accept: text/html`), còn client

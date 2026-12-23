@@ -13,7 +13,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlmodel import Session
 
 from stoa_keep.core.auth import CurrentUser, DatabaseSession
-from stoa_keep.core.users import User, logical_today_for
+from stoa_keep.core.users import User, has_day_started, logical_today_for
 from stoa_keep.core.vietnamese_dates import format_date, parse_date
 from stoa_keep.modules.schedule import service
 from stoa_keep.modules.schedule.models import ScheduleTask
@@ -188,3 +188,66 @@ def delete_task(task_id: int, user: CurrentUser, session: DatabaseSession) -> Re
     task = _get_task_or_404(session, user.id, task_id)
     service.delete_task(session, user.id, task.id)
     return _back_to_tasks()
+
+
+# ---------- Các mục trên trang tổng kết cuối ngày ----------
+
+
+@router.get("/partials/daily-summary", response_class=HTMLResponse)
+def daily_summary(
+    request: Request, date: date, user: CurrentUser, session: DatabaseSession
+) -> HTMLResponse:
+    """Việc đã xong và chưa xong của một ngày. Chỉ hôm nay mới đánh dấu xong được."""
+    if not has_day_started(user, date):
+        raise HTTPException(status_code=404)
+    return templates.TemplateResponse(
+        request,
+        "schedule/_daily_summary.html",
+        {
+            "day": date,
+            "today": logical_today_for(user),
+            "day_tasks": service.day_tasks(session, user, date),
+        },
+    )
+
+
+def _plan_tomorrow(
+    request: Request, session: Session, user: User, title: str = "", error: str | None = None
+) -> HTMLResponse:
+    today = logical_today_for(user)
+    board = service.task_board(session, user)
+    return templates.TemplateResponse(
+        request,
+        "schedule/_plan_tomorrow.html",
+        {
+            "today": today,
+            "tomorrow": today + timedelta(days=1),
+            "chosen": board.tomorrow,
+            "candidates": service.tomorrow_candidates(board),
+            "title": title,
+            "error": error,
+        },
+        status_code=400 if error else 200,
+    )
+
+
+@router.get("/partials/plan-tomorrow", response_class=HTMLResponse)
+def plan_tomorrow(request: Request, user: CurrentUser, session: DatabaseSession) -> HTMLResponse:
+    """Việc đã chọn cho ngày mai và những việc còn có thể chọn."""
+    return _plan_tomorrow(request, session, user)
+
+
+@router.post("/partials/plan-tomorrow", response_class=HTMLResponse)
+def add_task_for_tomorrow(
+    request: Request,
+    user: CurrentUser,
+    session: DatabaseSession,
+    title: Annotated[str, Form()] = "",
+) -> HTMLResponse:
+    tomorrow = logical_today_for(user) + timedelta(days=1)
+    form = TaskForm(title=title, planned_for=format_date(tomorrow))
+    try:
+        service.create_task(session, user.id, _draft_from_form(form))
+    except TaskFormError as error:
+        return _plan_tomorrow(request, session, user, title, error.errors["title"])
+    return _plan_tomorrow(request, session, user)
