@@ -1,0 +1,21 @@
+{# Thêm người vào nhóm. Không có JavaScript thì bấm nút sẽ hiện trang này kèm gợi ý. Cần biến: group_id,
+   person_error và các biến của _people_choices.html. #}
+{% from "_field_message.html" import field_message, form_message, message_attributes %}
+<form method="post" action="/groups/{{ group_id }}/members" class="stacked-form add-members" data-inline-messages novalidate>
+  <div class="field">
+    <label for="person">Thêm người</label>
+    <input id="person" name="person" value="{{ person }}" maxlength="254" autocomplete="off" {{ message_attributes("person", person_error, has_hint=true) }} hx-get="/groups/{{ group_id }}/partials/people" hx-trigger="input changed delay:250ms" hx-include="#people-choices" hx-target="#people-choices" hx-sync="this:replace">
+    {{ field_message("person", person_error) }}
+    <span id="person-hint" class="hint">Gõ tên để tìm, hoặc cả email.</span>
+  </div>
+  <div class="people-choices" id="people-choices" role="group" aria-label="Người tìm thấy">{% include "groups/_people_choices.html" %}</div>
+  <fieldset class="history-choices">
+    <legend>Người mới đọc được tin cũ từ đâu</legend>
+    <label><input type="radio" name="history" value="none" checked> <span>Không chia sẻ tin cũ</span></label>
+    <label><input type="radio" name="history" value="recent"> <span>Chia sẻ <input type="number" name="days" value="7" min="1" max="365" aria-label="Số ngày"> ngày gần đây</span></label>
+    <label><input type="radio" name="history" value="all"> <span>Chia sẻ toàn bộ</span></label>
+  </fieldset>
+  <button type="submit" class="button-quiet">Thêm vào nhóm</button>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  {{ form_message(None) }}
+</form>

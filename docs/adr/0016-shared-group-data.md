@@ -19,7 +19,7 @@ Quyền truy cập:
 - Trưởng nhóm là người vào sớm nhất trong số đang ở lại, không lưu thành cột riêng. Nhờ vậy trưởng nhóm rời
   đi hay bị xóa tài khoản thì nhóm vẫn luôn có người quản lý.
 - `group_message.user_id` là người gửi. Xóa tài khoản thì tin của họ mất theo, đúng như ADR-0007. Rời nhóm
-  thì tin ở lại. Người mới vào đọc được cả tin cũ.
+  thì tin ở lại. Người mới vào đọc được tin cũ tới đâu là do trưởng nhóm chọn (ADR-0021).
 - Trong nhóm, mọi người thấy tên hiển thị của nhau, chưa đặt tên thì là phần trước @ của email. Ảnh đại diện
   vẫn chỉ chủ tài khoản xem được (ADR-0012).
 

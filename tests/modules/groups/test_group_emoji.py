@@ -31,7 +31,7 @@ def group_id(db_session, lead) -> int:
 @pytest.fixture
 def friend(db_session, lead, group_id, make_user):
     friend = make_user("ban@example.com")
-    service.add_member(db_session, lead.id, group_id, friend.email)
+    service.add_members(db_session, lead.id, group_id, [friend.id], None)
     return friend
 
 

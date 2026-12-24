@@ -15,7 +15,7 @@ def sender(make_user):
 @pytest.fixture
 def group_id(db_session, logged_in_client, sender) -> int:
     group_id = groups.create_group(db_session, sender.id, "Nhà mình").id
-    groups.add_member(db_session, sender.id, group_id, logged_in_client.user.email)
+    groups.add_members(db_session, sender.id, group_id, [logged_in_client.user.id], None)
     return group_id
 
 

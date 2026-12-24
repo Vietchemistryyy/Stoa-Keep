@@ -4,15 +4,16 @@ Mọi route đều kiểm tra người gọi có trong nhóm không, qua service
 """
 
 from collections.abc import Iterator
-from typing import Annotated
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlmodel import Session
 
 from stoa_keep.core.auth import CurrentUser, DatabaseSession
 from stoa_keep.core.clock import to_local, utc_now
 from stoa_keep.core.login_throttle import LoginThrottle
+from stoa_keep.core.people import list_people
 from stoa_keep.core.users import User
 from stoa_keep.modules.groups import expense_router, expense_service, service
 from stoa_keep.modules.groups.templating import templates
@@ -84,6 +85,18 @@ def _conversation_context(
     }
 
 
+def _people_context(
+    session: Session, user: User, group_id: int, person: str, chosen: list[int]
+) -> dict[str, object]:
+    """Biến mà `_people_choices.html` cần: người đã chọn, rồi tới gợi ý cho chữ đang gõ."""
+    suggestions = service.suggest_members(session, user.id, group_id, person)
+    return {
+        "person": person,
+        "chosen_people": list_people(session, chosen),
+        "suggestions": [found for found in suggestions if found.id not in chosen],
+    }
+
+
 def _group_page(
     request: Request,
     session: Session,
@@ -93,10 +106,12 @@ def _group_page(
     before: int | None = None,
     message: str = "",
     message_error: str | None = None,
-    email: str = "",
-    email_error: str | None = None,
+    person: str = "",
+    chosen: list[int] | None = None,
+    person_error: str | None = None,
 ) -> HTMLResponse:
     members = service.list_members(session, user.id, group_id)
+    is_lead = members[0].user_id == user.id
     return templates.TemplateResponse(
         request,
         "groups/group.html",
@@ -104,13 +119,13 @@ def _group_page(
             **_conversation_context(session, user, group_id, before),
             "members": members,
             "viewer_id": user.id,
-            "is_lead": members[0].user_id == user.id,
+            "is_lead": is_lead,
+            **(_people_context(session, user, group_id, person, chosen or []) if is_lead else {}),
             "message": message,
             "message_error": message_error,
-            "email": email,
-            "email_error": email_error,
+            "person_error": person_error,
         },
-        status_code=400 if message_error or email_error else 200,
+        status_code=400 if message_error or person_error else 200,
     )
 
 
@@ -189,23 +204,42 @@ def group_page(
 
 
 @router.post("/{group_id}/members")
-def add_member(
+def add_members(
     request: Request,
     group_id: int,
     user: CurrentUser,
     session: DatabaseSession,
-    email: Annotated[str, Form()] = "",
+    person: Annotated[str, Form()] = "",
+    chosen: Annotated[list[int] | None, Form()] = None,
+    history: Annotated[Literal["none", "recent", "all"], Form()] = "none",
+    days: Annotated[int, Form()] = 7,
 ) -> Response:
+    """`chosen` là những người được chọn trong gợi ý. Chưa chọn ai thì `person` phải là cả email."""
+    chosen = chosen or []
+
+    def page_with_problem(problem: str) -> HTMLResponse:
+        return _group_page(
+            request, session, user, group_id, person=person, chosen=chosen, person_error=problem
+        )
+
+    if not chosen and "@" not in person:
+        found = service.suggest_members(session, user.id, group_id, person)
+        return page_with_problem(
+            "Hãy chọn người trong danh sách gợi ý" if found else "Không tìm thấy ai có tên này"
+        )
     throttle_key = str(user.id)
-    if member_lookup_throttle.is_locked(throttle_key):
-        problem = "Bạn đã nhập sai quá nhiều email. Hãy thử lại sau 15 phút"
-        return _group_page(request, session, user, group_id, email=email, email_error=problem)
     try:
-        service.add_member(session, user.id, group_id, email)
+        if not chosen:
+            if member_lookup_throttle.is_locked(throttle_key):
+                return page_with_problem("Bạn đã nhập sai quá nhiều email. Hãy thử lại sau 15 phút")
+            chosen = [service.find_new_member_by_email(session, user.id, group_id, person)]
+        shared_days = {"none": 0, "recent": days, "all": None}[history]
+        service.add_members(session, user.id, group_id, chosen, shared_days)
+    except service.UnknownEmailError as error:
+        member_lookup_throttle.record_failure(throttle_key)
+        return page_with_problem(str(error))
     except service.MemberNotAddedError as error:
-        if isinstance(error, service.UnknownEmailError):
-            member_lookup_throttle.record_failure(throttle_key)
-        return _group_page(request, session, user, group_id, email=email, email_error=str(error))
+        return page_with_problem(str(error))
     return RedirectResponse(f"/groups/{group_id}", status_code=303)
 
 
@@ -338,6 +372,23 @@ def chat_window_conversation(
         request,
         "groups/_window_conversation.html",
         _conversation_context(session, user, group_id),
+    )
+
+
+@router.get("/{group_id}/partials/people", response_class=HTMLResponse)
+def people_choices(
+    request: Request,
+    group_id: int,
+    user: CurrentUser,
+    session: DatabaseSession,
+    person: str = "",
+    chosen: Annotated[list[int] | None, Query()] = None,
+) -> HTMLResponse:
+    """Gợi ý khi đang gõ tên để thêm vào nhóm; giữ lại những người đã chọn."""
+    return templates.TemplateResponse(
+        request,
+        "groups/_people_choices.html",
+        _people_context(session, user, group_id, person, chosen or []),
     )
 
 

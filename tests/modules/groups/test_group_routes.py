@@ -16,7 +16,7 @@ def group_id(db_session, logged_in_client) -> int:
 def friend(db_session, logged_in_client, group_id, make_user):
     """Một thành viên khác của nhóm, không đăng nhập trong test."""
     friend = make_user("ban@example.com")
-    service.add_member(db_session, logged_in_client.user.id, group_id, friend.email)
+    service.add_members(db_session, logged_in_client.user.id, group_id, [friend.id], None)
     return friend
 
 
@@ -24,14 +24,14 @@ def test_create_group_and_add_member_without_javascript(logged_in_client, make_u
     make_user("ban@example.com")
     page = logged_in_client.post("/groups", data={"name": "Nhà mình"})
     assert "Nhà mình" in page.text and "1 người" in page.text
-    page = logged_in_client.post(f"{page.url.path}/members", data={"email": "ban@example.com"})
+    page = logged_in_client.post(f"{page.url.path}/members", data={"person": "ban@example.com"})
     assert page.status_code == 200 and "2 người" in page.text
 
 
 def test_form_problems_are_shown_next_to_the_field(logged_in_client, group_id):
     page = logged_in_client.post("/groups", data={"name": " "})
     assert page.status_code == 400 and "Bạn chưa đặt tên nhóm" in page.text
-    page = logged_in_client.post(f"/groups/{group_id}/members", data={"email": "la@example.com"})
+    page = logged_in_client.post(f"/groups/{group_id}/members", data={"person": "la@example.com"})
     assert page.status_code == 400 and "Chưa có tài khoản nào dùng email này" in page.text
     page = logged_in_client.post(f"/groups/{group_id}/messages", data={"message": "a" * 2001})
     assert page.status_code == 400 and "tối đa 2.000 ký tự" in page.text
@@ -41,8 +41,8 @@ def test_guessing_emails_is_limited(logged_in_client, group_id, friend):
     member_lookup_throttle.clear()
     url = f"/groups/{group_id}/members"
     for number in range(20):
-        logged_in_client.post(url, data={"email": f"doan-{number}@example.com"})
-    page = logged_in_client.post(url, data={"email": friend.email})
+        logged_in_client.post(url, data={"person": f"doan-{number}@example.com"})
+    page = logged_in_client.post(url, data={"person": friend.email})
     member_lookup_throttle.clear()
     assert page.status_code == 400 and "sai quá nhiều email" in page.text
 
@@ -95,9 +95,9 @@ def test_member_who_is_not_lead_cannot_manage_members(
         friend_client.cookies.set("stoa_csrf", "csrf-token-for-tests")
         log_in(friend_client, friend.email, password)
         page = friend_client.get(f"/groups/{group_id}")
-        assert "Thêm người bằng email" not in page.text and "Mời ra" not in page.text
+        assert "Thêm người" not in page.text and "Mời ra" not in page.text
         base = f"/groups/{group_id}/members"
-        assert friend_client.post(base, data={"email": "a@example.com"}).status_code == 403
+        assert friend_client.post(base, data={"person": "a@example.com"}).status_code == 403
         lead_id = logged_in_client.user.id
         assert friend_client.post(f"{base}/{lead_id}/remove").status_code == 403
         left = friend_client.post(f"{base}/{friend.id}/remove")

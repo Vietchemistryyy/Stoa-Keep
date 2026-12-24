@@ -24,14 +24,14 @@ def group_id(db_session, lead) -> int:
 @pytest.fixture
 def lan(db_session, lead, group_id, make_user):
     lan = make_user("lan@example.com")
-    service.add_member(db_session, lead.id, group_id, lan.email)
+    service.add_members(db_session, lead.id, group_id, [lan.id], None)
     return lan
 
 
 @pytest.fixture
 def minh(db_session, lead, group_id, lan, make_user):
     minh = make_user("minh@example.com")
-    service.add_member(db_session, lead.id, group_id, minh.email)
+    service.add_members(db_session, lead.id, group_id, [minh.id], None)
     return minh
 
 

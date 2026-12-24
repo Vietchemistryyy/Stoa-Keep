@@ -97,6 +97,19 @@
 .participant-choices label { display: flex; gap: 0.6rem; align-items: center; min-height: 2.5rem; padding-left: 0.85rem; overflow-wrap: anywhere; cursor: pointer; }
 .participant-choices input { flex: none; width: 1.2rem; height: 1.2rem; accent-color: var(--button); }
 .participant-choices p { grid-column: 1 / -1; margin: 0; padding-inline: calc(0.85rem + 1px); }
+.people-choices { display: grid; gap: 0.15rem; }
+.people-choices:not(:has(label, p)) { display: none; }
+.people-choices label { display: flex; gap: 0.65rem; align-items: center; padding: 0.4rem 0.6rem; border-radius: 12px; cursor: pointer; }
+.people-choices label:hover, .people-choices label:has(:checked) { background: var(--accent-soft); }
+.people-choices .avatar { width: 2.1rem; height: 2.1rem; font-size: 0.95rem; }
+.people-choices p { margin: 0; }
+.person-label { display: grid; min-width: 0; line-height: 1.35; overflow-wrap: anywhere; }
+.person-label span { color: var(--muted); font-size: 0.875rem; }
+.history-choices { display: grid; min-width: 0; margin: 0; padding: 0; border: 0; }
+.history-choices legend { padding: 0 0 0.2rem; font-weight: 600; }
+.history-choices label { display: flex; gap: 0.6rem; align-items: center; min-height: 2.6rem; cursor: pointer; }
+:is(.people-choices, .history-choices) :is([type="checkbox"], [type="radio"]) { flex: none; width: 1.2rem; height: 1.2rem; accent-color: var(--button); }
+.history-choices [type="number"] { width: 4.2rem; min-height: 0; padding: 0.2rem 0.4rem; text-align: center; }
 .group-emoji-link { margin: 0; }
 .group-emoji-link a { color: var(--ink); }
 .image-preview { grid-column: 1 / -1; display: flex; gap: 0.9rem; align-items: center; }

@@ -22,7 +22,7 @@ def member(make_user):
 @pytest.fixture
 def group_id(db_session, lead, member) -> int:
     group_id = service.create_group(db_session, lead.id, "  Nhà   mình ").id
-    service.add_member(db_session, lead.id, group_id, " Thanh-Vien@example.com ")
+    service.add_members(db_session, lead.id, group_id, [member.id], None)
     return group_id
 
 
@@ -53,13 +53,13 @@ def test_user_cannot_be_in_more_than_20_groups(db_session, lead, member, group_i
         service.create_group(db_session, member.id, "Nhóm thừa")
     other_group = service.create_group(db_session, lead.id, "Nhóm khác").id
     with pytest.raises(service.MemberNotAddedError):
-        service.add_member(db_session, lead.id, other_group, member.email)
+        service.add_members(db_session, lead.id, other_group, [member.id], None)
 
 
 def test_only_the_lead_can_add_or_remove_others(db_session, lead, member, group_id, make_user):
     newcomer = make_user("nguoi-moi@example.com")
     with pytest.raises(service.GroupLeadRequiredError):
-        service.add_member(db_session, member.id, group_id, newcomer.email)
+        service.add_members(db_session, member.id, group_id, [newcomer.id], None)
     with pytest.raises(service.GroupLeadRequiredError):
         service.remove_member(db_session, member.id, group_id, lead.id)
     assert len(service.list_members(db_session, lead.id, group_id)) == 2
@@ -67,20 +67,22 @@ def test_only_the_lead_can_add_or_remove_others(db_session, lead, member, group_
 
 def test_adding_unknown_or_existing_member_is_refused(db_session, lead, member, group_id):
     with pytest.raises(service.UnknownEmailError):
-        service.add_member(db_session, lead.id, group_id, "khong-co@example.com")
+        service.find_new_member_by_email(db_session, lead.id, group_id, "khong-co@example.com")
     with pytest.raises(service.MemberNotAddedError):
-        service.add_member(db_session, lead.id, group_id, member.email)
+        service.add_members(db_session, lead.id, group_id, [999], None)
+    with pytest.raises(service.MemberNotAddedError):
+        service.add_members(db_session, lead.id, group_id, [member.id], None)
 
 
 def test_group_cannot_have_more_than_30_members(db_session, lead, group_id, make_user, monkeypatch):
     # Băm mật khẩu thật cho 30 tài khoản rất chậm mà test này không cần
     monkeypatch.setattr("stoa_keep.core.users.hash_password", lambda password: "hash")
     for number in range(28):
-        email = make_user(f"nguoi-{number}@example.com").email
-        service.add_member(db_session, lead.id, group_id, email)
+        newcomer = make_user(f"nguoi-{number}@example.com")
+        service.add_members(db_session, lead.id, group_id, [newcomer.id], None)
     extra = make_user("nguoi-thua@example.com")
     with pytest.raises(service.MemberNotAddedError):
-        service.add_member(db_session, lead.id, group_id, extra.email)
+        service.add_members(db_session, lead.id, group_id, [extra.id], None)
 
 
 def test_removed_member_loses_access_but_their_messages_stay(db_session, lead, member, group_id):

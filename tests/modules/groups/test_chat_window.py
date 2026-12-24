@@ -12,7 +12,7 @@ def friend(make_user):
 def group_id(db_session, logged_in_client, friend) -> int:
     """Nhóm có một tin mà người đang đăng nhập chưa đọc."""
     group_id = service.create_group(db_session, friend.id, "Nhà mình").id
-    service.add_member(db_session, friend.id, group_id, logged_in_client.user.email)
+    service.add_members(db_session, friend.id, group_id, [logged_in_client.user.id], None)
     service.send_message(db_session, friend.id, group_id, "Tối nay ăn gì?")
     return group_id
 

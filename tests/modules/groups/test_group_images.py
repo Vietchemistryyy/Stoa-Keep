@@ -121,7 +121,7 @@ def test_image_storage_is_limited_per_user_and_for_the_whole_app(
     service.send_message(db_session, user.id, group_id, "Tin chữ vẫn gửi được")
 
     friend = make_user("ban@example.com")
-    service.add_member(db_session, user.id, group_id, friend.email)
+    service.add_members(db_session, user.id, group_id, [friend.id], None)
     service.send_message(db_session, friend.id, group_id, "", b"x")
     make_images_take(300)
     with pytest.raises(service.MessageNotSentError, match="Kho ảnh chung"):

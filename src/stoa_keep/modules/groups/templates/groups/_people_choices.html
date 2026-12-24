@@ -1,0 +1,10 @@
+{# Người đã chọn và gợi ý cho chữ đang gõ. Đã chọn thì gõ tên khác vẫn còn. Cần biến: person,
+   chosen_people, suggestions. #}
+{% macro choice(someone, is_chosen) %}
+<label><input type="checkbox" name="chosen" value="{{ someone.id }}"{% if is_chosen %} checked{% endif %}>
+  <span class="avatar" aria-hidden="true">{{ someone.name[0]|upper }}</span>
+  <span class="person-label"><strong>{{ someone.name }}</strong><span>{{ someone.masked_email }}</span></span></label>
+{% endmacro %}
+{% for someone in chosen_people %}{{ choice(someone, true) }}{% endfor %}
+{% for someone in suggestions %}{{ choice(someone, false) }}{% endfor %}
+{% if person|trim|length > 1 and "@" not in person and not suggestions %}<p class="hint">Không có ai khác tên giống vậy.</p>{% endif %}
