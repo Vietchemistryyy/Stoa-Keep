@@ -33,5 +33,6 @@
   {{ form_message(errors.form) }}
 </form>
 {% if allows_google_sign_in %}{% include "_google_button.html" %}{% endif %}
+<p class="auth-switch">Tạo tài khoản là bạn đồng ý với <a href="/terms" class="pill">Điều khoản</a> <a href="/privacy" class="pill">Quyền riêng tư</a></p>
 <p class="auth-switch">Đã có tài khoản? <a href="/login" class="pill">Đăng nhập</a></p>
 {% endblock %}
