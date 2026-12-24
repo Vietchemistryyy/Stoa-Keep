@@ -43,7 +43,7 @@
     {% include "_garland.html" %}
     <h2 id="new-task-title">Treo một việc mới</h2>
     {% set new_errors = errors if edited_id is none else {} %}
-    <form method="post" action="/schedule/tasks" class="task-form" novalidate>
+    <form method="post" action="/schedule/tasks" class="task-form" data-saved-message="Đã thêm việc." novalidate>
       <div class="field">
         <label for="title">Việc cần làm</label>
         <input id="title" name="title" value="{{ form.title }}" maxlength="200" autocomplete="off" placeholder="Một việc, viết ngắn thôi" {{ message_attributes("title", new_errors.title) }}>
@@ -103,13 +103,13 @@
       <li class="task">
         <div class="task-label"><span class="task-title">{{ task.title }}</span></div>
         <div class="task-actions">
-          <form method="post" action="/schedule/tasks/{{ task.id }}/status">
+          <form method="post" action="/schedule/tasks/{{ task.id }}/status" data-saved-message="Đã đưa trở lại: {{ task.title }}">
             <button type="submit" name="status" value="todo" class="pill" aria-label="Làm lại: {{ task.title }}">Làm lại</button>
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
           </form>
           <details class="delete-task">
             <summary class="pill is-risky" aria-label="Xóa hẳn: {{ task.title }}">Xóa hẳn</summary>
-            <form method="post" action="/schedule/tasks/{{ task.id }}/delete">
+            <form method="post" action="/schedule/tasks/{{ task.id }}/delete" data-saved-message="Đã xóa hẳn: {{ task.title }}">
               <span>Xóa rồi không lấy lại được.</span>
               <button type="submit" class="pill is-risky">Xóa</button>
               <input type="hidden" name="csrf_token" value="{{ csrf_token }}">

@@ -6,7 +6,7 @@ const postHeaders = { "X-CSRF-Token": document.querySelector('meta[name="csrf-to
 async function fetchPage(url, options) {
   const response = await fetch(url, options);
   if (response.redirected && new URL(response.url).pathname === "/login") {
-    location.assign(response.url); // đã hết phiên đăng nhập
+    goToLogin(response.url);
   }
   if (!response.ok) throw new Error(`Máy chủ trả về mã ${response.status}`);
   return new DOMParser().parseFromString(await response.text(), "text/html");
@@ -32,29 +32,6 @@ async function refreshLiveRegions() {
 
 function highlight(rows) {
   for (const row of rows) row.classList.add("is-new");
-}
-
-let noticeTimer;
-function showNotice(text, undo) {
-  const notice = document.querySelector("[data-notice]");
-  const hideLater = () => {
-    clearTimeout(noticeTimer);
-    noticeTimer = setTimeout(() => notice.replaceChildren(), undo ? 10000 : 4000);
-  };
-  const message = document.createElement("span");
-  message.textContent = text;
-  notice.replaceChildren(message);
-  if (undo) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = "Hoàn tác";
-    button.addEventListener("click", undo);
-    notice.append(button);
-  }
-  // Đang đưa chuột hoặc con trỏ vào thông báo thì chưa ẩn, để kịp bấm "Hoàn tác"
-  notice.onpointerenter = notice.onfocusin = () => clearTimeout(noticeTimer);
-  notice.onpointerleave = notice.onfocusout = hideLater;
-  hideLater();
 }
 
 function closeRow() {
@@ -106,10 +83,10 @@ async function deleteWithUndo(link) {
       showNotice("Đã khôi phục khoản chi.");
     } catch (error) {
       console.error("Không hoàn tác được", error);
-      showNotice("Chưa khôi phục được. Hãy thử lại.", undo);
+      showNotice("Chưa khôi phục được. Hãy thử lại.", { undo });
     }
   };
-  showNotice(message, undo);
+  showNotice(message, { undo });
   document.querySelector("[data-notice] button").focus(); // dòng vừa xóa đã mất, đưa con trỏ tới "Hoàn tác"
 }
 
@@ -159,6 +136,7 @@ document.addEventListener("form-saved", async (event) => {
     showNotice(savesExpense !== undefined && !row ? `${savedMessage} Khoản này nằm ở tháng khác.` : savedMessage);
   } catch (error) {
     console.error("Đã lưu nhưng không lấy được số liệu mới, tải lại trang", error);
+    keepNotice(savedMessage);
     location.reload();
   }
 });
@@ -167,13 +145,6 @@ document.addEventListener("form-saved", async (event) => {
 if (matchMedia("(hover: hover) and (min-width: 861px)").matches && !document.querySelector("[aria-invalid]")) {
   document.querySelector(".entry input")?.focus({ preventScroll: true });
 }
-
-// Thao tác qua HTMX mà không thành thì trang giữ nguyên, nên phải nói cho người dùng biết
-document.addEventListener("htmx:afterRequest", (event) => {
-  const { successful, xhr } = event.detail;
-  if (successful || [400, 409].includes(xhr.status)) return;
-  showNotice(xhr.status ? "Chưa làm được. Hãy tải lại trang rồi thử lại." : "Mất kết nối. Hãy thử lại.");
-});
 
 // Trên điện thoại hàng menu cuộn ngang: đưa mục đang xem vào tầm mắt
 document.querySelector(".site-nav [aria-current]")?.scrollIntoView({ block: "nearest", inline: "center" });

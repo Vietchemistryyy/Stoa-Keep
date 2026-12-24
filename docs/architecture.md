@@ -87,6 +87,23 @@ lại chính các trang đó, máy chủ không cần route hay template riêng:
 
 Trang chi tiêu, danh mục và quản trị tiếp tục dùng cách này. Tính năng mới dùng HTMX theo mục dưới.
 
+## Báo kết quả sau mỗi thao tác
+
+Người dùng bấm gì cũng phải biết đã xong hay chưa. `notice.js` lo phần này cho mọi trang, trong khung
+`data-notice` và `data-connection-notice` của `base.html`:
+
+| Tình huống | Cách làm |
+|---|---|
+| Đã xong | `data-saved-message="Đã lưu."` trên form. Form thường cần thêm `data-inline-messages`, form gửi bằng HTMX thì không. Chuyển sang trang khác thì câu báo hiện ở trang đó. |
+| Xong mới tới trang này, không thì tới trang khác | Thêm `data-saved-path="/trang-khi-xong"` để không báo nhầm |
+| Một ô chưa hợp lệ | Câu ngay dưới ô, bằng `field_message` trong `_field_message.html` |
+| Máy chủ lỗi hoặc chậm, mất mạng, hết phiên, mục đã bị xóa, đủ `maxlength` | Tự báo. Câu chữ ở `explainProblem` |
+| Hoàn tác được | `showNotice("Đã xóa.", { undo })` |
+| Báo từ script khác | `showNotice("...")`, chưa làm được thì thêm `{ isProblem: true }`; sắp chuyển trang thì `keepNotice("...")` |
+
+Câu báo xong tự ẩn sau 5 giây, có nút hoàn tác thì 10 giây. Câu báo lỗi ở lại tới khi người dùng đóng.
+`tests/web/test_action_notices.py` đỏ khi có form gửi `POST` mà chưa khai báo câu báo.
+
 ## HTMX và Alpine.js
 
 `base.html` nạp cả hai từ `web/static/vendor/` (phiên bản và cách cập nhật ở `README.md` trong đó).
