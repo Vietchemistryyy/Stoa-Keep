@@ -13,7 +13,7 @@
     <div class="quotes">
       {% for quote in quotes %}
       <figure class="quote{% if loop.first %} is-current{% endif %}">
-        <blockquote>{{ quote.text }}</blockquote>
+        <blockquote class="quote-text">{{ quote.text }}</blockquote>
         <figcaption>
           <span class="quote-author">{{ quote.author }}</span>
           <span class="quote-work">trong cuốn <cite>{{ quote.work }}</cite></span>
