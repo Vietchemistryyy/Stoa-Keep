@@ -104,10 +104,6 @@
       button.disabled = false;
     }
   });
-  document.addEventListener("htmx:afterRequest", (event) => {
-    const form = event.detail.requestConfig.elt;
-    if (event.detail.successful && form.matches(".notification-choices")) showNotice("Đã lưu cài đặt thông báo.");
-  });
 
   showState();
   if (!isSupported) return;

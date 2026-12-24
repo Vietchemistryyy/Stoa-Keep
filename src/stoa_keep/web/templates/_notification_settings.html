@@ -26,7 +26,7 @@
   </div>
   <p class="hint" data-push-state="unsupported">Trình duyệt này không nhận được thông báo ngoài trang. Bạn vẫn thấy số trên chuông và trên tiêu đề thẻ.</p>
 
-  <form method="post" action="/notifications/choices" class="notification-choices" hx-post="/notifications/choices" hx-trigger="change" hx-swap="none">
+  <form method="post" action="/notifications/choices" class="notification-choices" data-saved-message="Đã lưu cài đặt thông báo." hx-post="/notifications/choices" hx-trigger="change" hx-swap="none">
     <label><input type="checkbox" name="plays_sound" value="true"{% if user.plays_notification_sound %} checked{% endif %}> Kêu khi có thông báo</label>
     <label><input type="checkbox" name="shows_preview" value="true"{% if user.shows_message_preview %} checked{% endif %}> Hiện nội dung tin trong thông báo</label>
     <p class="hint">Hay chia sẻ màn hình thì nên bỏ ô này: thông báo chỉ còn tên nhóm hoặc tên người nhắn.</p>
@@ -34,7 +34,7 @@
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
   </form>
 
-  <form method="post" action="/notifications/pause" class="notification-pause" id="notification-pause" hx-boost="true" hx-target="this" hx-select="#notification-pause" hx-swap="outerHTML" hx-push-url="false">
+  <form method="post" action="/notifications/pause" class="notification-pause" data-saved-message="{{ 'Đã bật lại thông báo.' if notifications_paused_until(user) else 'Đã tạm im thông báo trên mọi máy.' }}" id="notification-pause" hx-boost="true" hx-target="this" hx-select="#notification-pause" hx-swap="outerHTML" hx-push-url="false">
     {% set paused_until = notifications_paused_until(user) %}
     <p role="status">{% if paused_until %}<strong>Đang tạm im tới {{ paused_until|time_and_date }}.</strong> Tin vẫn được đếm trên chuông.{% else %}Cần tập trung? Tạm im trên mọi máy của bạn:{% endif %}</p>
     <div class="form-buttons">
