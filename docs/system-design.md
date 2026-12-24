@@ -165,6 +165,10 @@ erDiagram
         text display_name "trống thì dùng phần trước @ của email"
         text avatar_version "SHA-256 của ảnh, trống là chưa có ảnh"
         timestamptz email_verified_at "trống là chưa xác minh, vẫn đăng nhập được (ADR-0019)"
+        text color_mode "light, dark hoặc system, mặc định light (ADR-0025)"
+        text scene_theme_key "chủ đề tự chọn, trống là theo lịch chung"
+        boolean has_large_text
+        boolean has_still_scene
     }
     pending_signup {
         bigint id PK
@@ -693,6 +697,7 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 | core | `GET`, `POST /signup/verify`, `POST /signup/resend` | Nhập mã xác minh email, gửi lại mã (CORE-15) |
 | core | `GET /password`, `POST /password` | Đổi mật khẩu (CORE-09) |
 | web | `GET /profile`, `POST /profile` | Hồ sơ, lưu tên hiển thị và ảnh đại diện trong một lần, kể cả bỏ ảnh (CORE-11) |
+| web | `POST /profile/appearance` | Lưu giao diện sáng tối, chủ đề riêng, chữ lớn, cảnh đứng yên (CORE-16) |
 | web | `GET /profile/avatar/{version}` | Xem ảnh đại diện của chính mình (CORE-11) |
 | web | `GET /admin`, `POST /admin/signup` | Trang quản trị, bật tắt đăng ký, chỉ admin (CORE-08) |
 | web | `GET`, `POST /admin/accounts/{user_id}/{operation}` | Đặt lại mật khẩu, khóa, mở khóa, xóa tài khoản (CORE-08) |

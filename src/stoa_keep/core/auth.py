@@ -9,6 +9,7 @@ from typing import Annotated
 from fastapi import Depends, HTTPException, Request
 from sqlmodel import Session
 
+from stoa_keep.core.appearance import appearance_of
 from stoa_keep.core.db import get_session
 from stoa_keep.core.sessions import get_user_for_token
 from stoa_keep.core.users import User
@@ -35,6 +36,7 @@ def get_authenticated_user(
         raise LoginRequiredError(next_path=request.url.path + query)
     # Để template (base.html) biết đang đăng nhập mà không phải truyền tay vào mọi trang
     request.state.user = user
+    request.state.appearance = appearance_of(user)
     return user
 
 
