@@ -47,6 +47,11 @@ def _account_rows(_session: Session, user: User) -> Iterator[ExportRow]:
         user.default_currency,
         user.created_at,
         "anh/dai-dien.webp" if user.avatar_version else None,
+        user.color_mode,
+        user.scene_theme_key,
+        user.has_large_text,
+        user.has_still_scene,
+        user.own_inscription,
     )
 
 
@@ -67,6 +72,11 @@ _ACCOUNT = ExportTable(
         "default_currency": "Loại tiền",
         "created_at": "Tạo tài khoản lúc",
         "avatar_file": "File ảnh đại diện",
+        "color_mode": "Sáng hay tối",
+        "scene_theme": "Chủ đề cảnh nền",
+        "has_large_text": "Chữ lớn",
+        "has_still_scene": "Cảnh đứng yên",
+        "own_inscription": "Câu khắc trên đá",
     },
     rows=_account_rows,
     files=_avatar_file,

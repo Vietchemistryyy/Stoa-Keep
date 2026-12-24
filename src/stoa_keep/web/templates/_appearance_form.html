@@ -1,0 +1,39 @@
+{# Mục "Giao diện" của trang hồ sơ. appearance.js tự lưu mỗi khi chọn; `data-media` là giá trị cho thẻ
+   link của dark.css. Chủ đề đã chọn mà đang bị admin tắt thì hiện là theo lịch chung, đúng như cảnh nền. #}
+{% set own_theme_key = appearance.scene_theme_key if appearance.scene_theme_key in themes|map(attribute="key") else none %}
+{% macro mode_choice(mode, name, media) %}
+<label><input type="radio" name="color_mode" value="{{ mode }}" data-media="{{ media }}"{% if appearance.color_mode == mode %} checked{% endif %}>
+  <span class="mode-picture is-{{ mode }}" aria-hidden="true"></span>{{ name }}</label>
+{% endmacro %}
+{% macro theme_choice(key, picture_key, name) %}
+<label><input type="radio" name="scene_theme" value="{{ key or '' }}"{% if key == own_theme_key %} checked{% endif %}>
+  {{ theme_picture(picture_key) }}<span class="theme-name">{{ name }}</span></label>
+{% endmacro %}
+<section class="panel appearance" id="appearance" aria-labelledby="appearance-title">
+  {% include "_garland.html" %}
+  <h2 id="appearance-title">Giao diện</h2>
+  <p class="muted">Chọn là đổi ngay. Chỉ mình bạn thấy, và có trên mọi thiết bị bạn đăng nhập.</p>
+  <form method="post" action="/profile/appearance" class="appearance-form" data-saved-message="Đã lưu giao diện." data-appearance-form autocomplete="off">
+    <fieldset class="mode-choices">
+      <legend>Sáng hay tối</legend>
+      {{ mode_choice("light", "Sáng", "not all") }}
+      {{ mode_choice("dark", "Tối", "all") }}
+      {{ mode_choice("system", "Theo máy", "(prefers-color-scheme: dark)") }}
+    </fieldset>
+    <div class="appearance-switches">
+      <label><input type="checkbox" name="has_large_text" value="true"{% if appearance.has_large_text %} checked{% endif %}>
+        <span><strong>Chữ lớn</strong><span class="hint">Mọi chữ và nút to hơn một chút.</span></span></label>
+      <label><input type="checkbox" name="has_still_scene" value="true"{% if appearance.has_still_scene %} checked{% endif %}>
+        <span><strong>Cảnh đứng yên</strong><span class="hint">Tắt tuyết rơi, lá bay và các chuyển động khác.</span></span></label>
+    </div>
+    <fieldset class="theme-choices">
+      <legend>Cảnh nền</legend>
+      {% if is_scene_preview %}<p class="hint">Bạn đang xem thử một chủ đề nên cảnh nền chưa đổi theo lựa chọn ở đây.</p>{% endif %}
+      {{ theme_choice(none, shared_theme.key if shared_theme else none, "Theo lịch chung") }}
+      {% for theme in themes %}{{ theme_choice(theme.key, theme.key, theme.name) }}{% endfor %}
+    </fieldset>
+    <noscript><button type="submit">Lưu giao diện</button></noscript>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {{ form_message(errors.appearance) }}
+  </form>
+</section>

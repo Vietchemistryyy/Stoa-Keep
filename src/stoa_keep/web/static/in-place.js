@@ -133,7 +133,10 @@ document.addEventListener("form-saved", async (event) => {
     if (row) highlight([row]);
     if (editedRow) row?.querySelector("a, summary, button")?.focus({ preventScroll: true });
     else form.querySelector("input")?.focus({ preventScroll: true });
-    showNotice(savesExpense !== undefined && !row ? `${savedMessage} Khoản này nằm ở tháng khác.` : savedMessage);
+    // Ghi xong thì nhắc luôn hôm nay đã chi bao nhiêu, đọc từ phần số liệu vừa cập nhật
+    const todayTotal = document.querySelector("[data-saved-detail]")?.dataset.savedDetail ?? "";
+    const detail = row ? todayTotal : "Khoản này nằm ở tháng khác.";
+    showNotice(savesExpense === undefined ? savedMessage : `${savedMessage} ${detail}`.trim());
   } catch (error) {
     console.error("Đã lưu nhưng không lấy được số liệu mới, tải lại trang", error);
     keepNotice(savedMessage);

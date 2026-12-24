@@ -1,0 +1,51 @@
+{# Mục "Thông báo" trên trang hồ sơ. push-notifications.js đặt trạng thái của trình duyệt này lên thẻ <html>,
+   CSS chỉ hiện phần có data-push-state khớp. #}
+{% set user = request.state.user %}
+<section class="notification-settings" id="notifications" aria-labelledby="notification-settings-title">
+  <h2 id="notification-settings-title">Thông báo</h2>
+  <p class="muted">Tin nhắn mới, khoản chi chung và góp ý đã xử lý sẽ bật ra ngay trên màn hình, kể cả khi bạn đang ở thẻ khác hoặc đã đóng trang này, miễn là trình duyệt còn chạy.</p>
+  <div data-push-state="off">
+    <button type="button" data-push-enable>Bật trên máy này</button>
+    <p class="hint">Trình duyệt sẽ hỏi quyền, bạn chọn "Cho phép".</p>
+  </div>
+  <div data-push-state="on">
+    <p><strong>Đang bật trên máy này.</strong></p>
+    <div class="form-buttons">
+      <button type="button" class="button-quiet" data-push-test>Gửi thử</button>
+      <button type="button" class="button-quiet" data-push-disable>Tắt trên máy này</button>
+    </div>
+    <p class="hint">Gửi thử mà không thấy gì thì xem chế độ Không làm phiền, hoặc quyền thông báo của trình duyệt trong cài đặt máy.</p>
+  </div>
+  <div data-push-state="denied">
+    <p><strong>Trình duyệt đang chặn thông báo của trang này.</strong></p>
+    <p class="hint">Bấm biểu tượng bên trái địa chỉ trang, tìm mục Thông báo, chọn Cho phép rồi tải lại trang.</p>
+  </div>
+  <div data-push-state="needs-install">
+    <p><strong>Trên iPhone và iPad cần thêm một bước.</strong></p>
+    <p class="hint">Mở trang này bằng Safari, bấm nút Chia sẻ, chọn "Thêm vào MH chính", rồi mở Stoa Keep từ màn hình chính và quay lại đây.</p>
+  </div>
+  <p class="hint" data-push-state="unsupported">Trình duyệt này không nhận được thông báo ngoài trang. Bạn vẫn thấy số trên chuông và trên tiêu đề thẻ.</p>
+
+  <form method="post" action="/notifications/choices" class="notification-choices" data-saved-message="Đã lưu cài đặt thông báo." hx-post="/notifications/choices" hx-trigger="change" hx-swap="none">
+    <label><input type="checkbox" name="plays_sound" value="true"{% if user.plays_notification_sound %} checked{% endif %}> Kêu khi có thông báo</label>
+    <label><input type="checkbox" name="shows_preview" value="true"{% if user.shows_message_preview %} checked{% endif %}> Hiện nội dung tin trong thông báo</label>
+    <p class="hint">Hay chia sẻ màn hình thì nên bỏ ô này: thông báo chỉ còn tên nhóm hoặc tên người nhắn.</p>
+    <noscript><button type="submit" class="button-quiet">Lưu</button></noscript>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  </form>
+
+  <form method="post" action="/notifications/pause" class="notification-pause" data-saved-message="{{ 'Đã bật lại thông báo.' if notifications_paused_until(user) else 'Đã tạm im thông báo trên mọi máy.' }}" id="notification-pause" hx-boost="true" hx-target="this" hx-select="#notification-pause" hx-swap="outerHTML" hx-push-url="false">
+    {% set paused_until = notifications_paused_until(user) %}
+    <p role="status">{% if paused_until %}<strong>Đang tạm im tới {{ paused_until|time_and_date }}.</strong> Tin vẫn được đếm trên chuông.{% else %}Cần tập trung? Tạm im trên mọi máy của bạn:{% endif %}</p>
+    <div class="form-buttons">
+      {% if paused_until %}
+      <button type="submit" name="duration" value="none" class="button-quiet">Bật lại ngay</button>
+      {% else %}
+      <button type="submit" name="duration" value="hour" class="button-quiet">Trong 1 giờ</button>
+      <button type="submit" name="duration" value="morning" class="button-quiet">Tới 8 giờ sáng</button>
+      {% endif %}
+    </div>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  </form>
+  <p class="hint">Muốn tắt riêng một cuộc trò chuyện thì bấm hình chuông ở đầu cuộc trò chuyện đó.</p>
+</section>

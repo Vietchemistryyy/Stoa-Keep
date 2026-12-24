@@ -98,7 +98,7 @@ Người dùng bấm gì cũng phải biết đã xong hay chưa. `notice.js` lo
 | Xong mới tới trang này, không thì tới trang khác | Thêm `data-saved-path="/trang-khi-xong"` để không báo nhầm |
 | Một ô chưa hợp lệ | Câu ngay dưới ô, bằng `field_message` trong `_field_message.html` |
 | Máy chủ lỗi hoặc chậm, mất mạng, hết phiên, mục đã bị xóa, đủ `maxlength` | Tự báo. Câu chữ ở `explainProblem` |
-| Hoàn tác được | `showNotice("Đã xóa.", { undo })` |
+| Hoàn tác được | `showNotice("Đã xóa.", { undo })`, bấm Ctrl+Z cũng được |
 | Báo từ script khác | `showNotice("...")`, chưa làm được thì thêm `{ isProblem: true }`; sắp chuyển trang thì `keepNotice("...")` |
 
 Câu báo xong tự ẩn sau 5 giây, có nút hoàn tác thì 10 giây. Câu báo lỗi ở lại tới khi người dùng đóng.
@@ -157,6 +157,12 @@ kiểm tra người nhận (ví dụ `user.is_admin`). Thông báo hết khi d�
 
 Script của trang vừa làm số thay đổi thì phát `notifications-stale` trên `document` để chuông hỏi lại ngay;
 muốn biết khi nào có số mới thì nghe `notifications-updated`.
+
+Việc đáng báo cả khi người nhận không mở trang thì gửi thêm Web Push (ADR-0027): route gọi
+`background.add_task(send_push, user_ids, PushMessage(...))` sau khi lưu xong. `key` phải trùng `key` của
+`Notification` trên chuông, vì thông báo tự đóng khi mục đó không còn trên chuông. Việc không có trên chuông thì đặt
+`is_on_bell=False`, thông báo đóng khi người dùng mở `path`. Nội dung riêng tư thì kèm `discreet_body`. Tạm im và ẩn nội
+dung do `send_push` lo; module chỉ chọn người nhận, bỏ người vừa làm việc đó ra.
 
 ## Khung chat nhỏ
 

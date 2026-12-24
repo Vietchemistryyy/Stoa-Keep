@@ -4,7 +4,7 @@ Tin đang có giữ `activity` trống, tức là tin thường. Lùi migration 
 cũ sẽ hiện chúng như tin nhắn.
 
 Revision ID: 0027
-Revises: 0024
+Revises: 0029
 Create Date: 2026-12-24 15:00:00
 
 """
@@ -15,7 +15,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "0027"
-down_revision: str | Sequence[str] | None = "0024"
+down_revision: str | Sequence[str] | None = "0029"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
