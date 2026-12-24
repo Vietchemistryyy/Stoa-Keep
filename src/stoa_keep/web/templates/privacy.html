@@ -1,0 +1,53 @@
+{# Sửa cách app lưu hay gửi dữ liệu thì sửa cả trang này và ngày cập nhật. #}
+{% extends "_document_layout.html" %}
+{% block title %}Quyền riêng tư - Stoa Keep{% endblock %}
+{% block document %}
+<h1>Quyền riêng tư</h1>
+<p class="muted">Cập nhật ngày 24/12/2026</p>
+<p>Stoa Keep là một dự án cá nhân, giúp bạn ghi chi tiêu, suy ngẫm cuối ngày, việc cần làm, lịch và trò chuyện theo nhóm. App không có quảng cáo, không bán dữ liệu và không dùng công cụ theo dõi.</p>
+
+<h2>App lưu gì</h2>
+<ul>
+  <li><strong>Tài khoản:</strong> email, mật khẩu đã băm (không ai đọc ngược lại được), tên hiển thị, ảnh đại diện, giao diện bạn chọn, lần dùng app gần nhất.</li>
+  <li><strong>Những gì bạn ghi:</strong> khoản chi và danh mục, bài suy ngẫm, việc cần làm, lịch, góp ý.</li>
+  <li><strong>Trong nhóm và chat riêng:</strong> tin nhắn, ảnh, emoji, cảm xúc và khoản chi chung.</li>
+  <li><strong>Thông báo:</strong> nếu bạn bật, app lưu địa chỉ nhận thông báo của trình duyệt đó.</li>
+  <li><strong>Vận hành:</strong> nhật ký máy chủ có địa chỉ IP, thời điểm và trang được mở, để tìm lỗi và chặn dò mật khẩu.</li>
+</ul>
+
+<h2>Khi bạn đăng nhập bằng Google</h2>
+<p>App chỉ nhận từ Google địa chỉ email, việc email đó đã xác minh hay chưa và mã tài khoản Google của bạn. App lưu email và mã tài khoản, chỉ để nhận ra bạn khi đăng nhập và để gửi thư về tài khoản. App không xem được Gmail, danh bạ, lịch hay ảnh, và không giữ quyền truy cập nào vào tài khoản Google của bạn.</p>
+<p>Dữ liệu nhận từ Google không được bán, không dùng cho quảng cáo, và chỉ được giao cho các dịch vụ vận hành app nêu bên dưới.</p>
+
+<h2>Ai xem được</h2>
+<ul>
+  <li>Chi tiêu, suy ngẫm, việc cần làm, lịch và ảnh đại diện: chỉ bạn thấy trong app.</li>
+  <li>Tin nhắn, ảnh và khoản chi chung: những người trong cùng nhóm hoặc cùng cuộc trò chuyện.</li>
+  <li>Người dùng khác tìm được bạn theo tên để mời vào nhóm hoặc nhắn tin. Họ thấy tên của bạn (chưa đặt tên thì là phần trước @ của email) và email đã che bớt, như mi***@gmail.com.</li>
+  <li>Người quản trị: email, tình trạng tài khoản và góp ý bạn gửi. Trang quản trị không cho xem dữ liệu riêng của bạn. Tuy vậy, người vận hành máy chủ về kỹ thuật vẫn đọc được dữ liệu đã lưu, vì app không mã hóa đầu cuối.</li>
+</ul>
+
+<h2>Dịch vụ app dùng</h2>
+<ul>
+  <li><strong>Render</strong> chạy máy chủ và giữ nhật ký máy chủ.</li>
+  <li><strong>Neon</strong> lưu database.</li>
+  <li><strong>Brevo</strong> gửi thư, nên nhận email của bạn và nội dung thư. Thư không chứa chi tiêu hay bài suy ngẫm.</li>
+  <li><strong>Google</strong> xác nhận bạn là ai, chỉ khi bạn chọn đăng nhập bằng Google.</li>
+  <li><strong>Dịch vụ thông báo của trình duyệt</strong> (Google, Mozilla, Apple, Microsoft) chuyển thông báo, chỉ khi bạn bật. Nội dung được mã hóa nên họ không đọc được.</li>
+</ul>
+<p>Máy chủ và database đặt tại Singapore. Các dịch vụ trên có thể xử lý dữ liệu ở nước khác.</p>
+
+<h2>Cookie</h2>
+<p>App chỉ dùng cookie cần để chạy: giữ đăng nhập, chống giả mạo form, nhận ra thiết bị quen và giữ bước đăng ký hoặc đăng nhập đang dở. Trình duyệt cũng giữ bản nháp bài suy ngẫm ngay trên máy bạn.</p>
+
+<h2>Giữ bao lâu, xóa thế nào</h2>
+<ul>
+  <li>Dữ liệu được giữ tới khi bạn xóa từng mục, hoặc tới khi tài khoản bị xóa.</li>
+  <li>Muốn xóa tài khoản, hãy gửi yêu cầu ở mục Góp ý trong app. Khi đó mọi dữ liệu của bạn bị xóa, gồm cả tin nhắn đã gửi trong nhóm. App chỉ giữ lại email trong nhật ký quản trị, để biết tài khoản nào đã bị xóa. Lịch sử khôi phục của database giữ dữ liệu cũ thêm khoảng 6 giờ.</li>
+  <li>Bạn tải được dữ liệu của mình về máy ở trang Hồ sơ.</li>
+  <li>Bạn gỡ được Stoa Keep khỏi tài khoản Google bất cứ lúc nào trong phần cài đặt của Google.</li>
+</ul>
+
+<h2>Liên hệ</h2>
+<p>Hỏi về dữ liệu của bạn ở mục Góp ý trong app, hoặc qua email hỗ trợ hiện trên màn hình đăng nhập của Google. Trang này thay đổi thì ngày cập nhật ở đầu trang đổi theo.</p>
+{% endblock %}

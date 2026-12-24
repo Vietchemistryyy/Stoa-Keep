@@ -1,0 +1,12 @@
+{# Khung cho trang chữ dài mở cho mọi người: quyền riêng tư, điều khoản. #}
+{% extends "base.html" %}
+{% block body_class %}document-page{% endblock %}
+{% block header %}
+<header class="document-header">{% include "_brand.html" %}</header>
+{% endblock %}
+{% block content %}
+<article class="panel document">
+  {% block document %}{% endblock %}
+</article>
+<p class="document-links"><a href="/" class="pill">Trang mở đầu</a> <a href="/privacy" class="pill">Quyền riêng tư</a> <a href="/terms" class="pill">Điều khoản</a></p>
+{% endblock %}
