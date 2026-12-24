@@ -50,6 +50,7 @@
 .message-form .image-preview { grid-row: 1; }
 .message-form :is(.image-picker, [type=submit]) { grid-row: 2; }
 .message-form [type=submit] { grid-column: 3; }
+.message-form :is(.field-message, .hint) { grid-row: 3; }
 .message-form .emoji-button { justify-self: end; margin: 0.5rem; }
 .has-emoji-picker .message-form textarea { padding-right: 2.9rem; }
 .emoji-picker { position: fixed; inset: auto; width: 19rem; max-width: calc(100vw - 1rem); margin: 0; padding: 0.7rem; border: 1px solid var(--field-line); border-radius: 18px; background: var(--field); box-shadow: 0 18px 44px rgb(60 46 22 / 32%); color: var(--ink); }
