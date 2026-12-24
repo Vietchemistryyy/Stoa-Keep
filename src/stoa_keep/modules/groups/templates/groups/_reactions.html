@@ -1,0 +1,9 @@
+{# Cảm xúc của một tin: bấm vào để thả cùng hoặc bỏ. Form luôn có mặt để group-emoji.js gửi emoji mới qua nó.
+   Cần biến: message (MessageView), group_id; is_changed khi gửi kèm trong _message_changes.html. #}
+{% from "groups/_emoji_image.html" import emoji_image %}
+<form method="post" action="/groups/{{ group_id }}/messages/{{ message.id }}/reactions" id="reactions-{{ message.id }}" class="reactions" hx-post="/groups/{{ group_id }}/partials/messages/{{ message.id }}/reactions" hx-swap="outerHTML"{% if is_changed %} hx-swap-oob="true"{% endif %}>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  {% for reaction in message.reactions %}
+  <button name="emoji" value="{{ reaction.emoji.name }}" id="reaction-{{ message.id }}-{{ loop.index }}" aria-pressed="{{ 'true' if reaction.is_mine else 'false' }}" title="{{ reaction.people|join(', ') }}">{{ emoji_image(reaction.emoji, group_id) }}<span aria-hidden="true">{{ reaction.people|length }}</span><span class="visually-hidden">{{ reaction.people|join(", ") }}</span></button>
+  {% endfor %}
+</form>

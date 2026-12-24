@@ -4,7 +4,8 @@
 {% block head %}{{ super() }}
   <link rel="stylesheet" href="{{ url_for('static', path='groups.css') }}">
   <script src="{{ url_for('static', path='group-chat.js') }}" defer></script>
-  <script src="{{ url_for('static', path='group-images.js') }}" defer></script>{% endblock %}
+  <script src="{{ url_for('static', path='group-images.js') }}" defer></script>
+  <script src="{{ url_for('static', path='group-emoji.js') }}" defer></script>{% endblock %}
 {% block hero %}
 <h1>{{ group_name }}</h1>
 <p class="group-breadcrumb"><a href="/groups">Mọi nhóm</a> <span class="badge">Thử nghiệm</span></p>
@@ -35,13 +36,15 @@
         <label for="image" title="Gửi ảnh (tối đa 8 MB) hoặc GIF (tối đa 1 MB)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.5" cy="10" r="1.7"/><path d="M4 17.5l5-4.5 3.5 3 3.5-4 4.5 4.5"/></svg></label>
       </div>
       <label for="message" class="visually-hidden">Tin nhắn</label>
-      <textarea id="message" name="message" rows="1" maxlength="2000" placeholder="Viết cho cả nhóm" {{ message_attributes("message", message_error) }}>{{ message }}</textarea>
+      <textarea id="message" name="message" rows="1" maxlength="2000" placeholder="Nhắn tin" {{ message_attributes("message", message_error) }}>{{ message }}</textarea>
+      <button type="button" class="emoji-button" data-writes-to="message" aria-label="Chèn emoji"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9 10v.5M15 10v.5M8.5 14.2c1.8 2.4 5.2 2.4 7 0"/></svg></button>
       <button type="submit">Gửi</button>
       {{ field_message("message", message_error) }}
       <input type="hidden" id="message-cursor" name="after" autocomplete="off" value="{{ revision }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     </form>
     {% endif %}
+    {% include "groups/_emoji_picker.html" %}
   </section>
 
   <section class="panel group-members" aria-labelledby="members-title">
@@ -78,6 +81,7 @@
       {{ form_message(None) }}
     </form>
     {% endif %}
+    <p class="group-emoji-link"><a href="/groups/{{ group_id }}/emoji">Emoji của nhóm</a></p>
     <details class="delete-task leave-group">
       <summary class="pill is-risky">Rời nhóm</summary>
       <form method="post" action="/groups/{{ group_id }}/members/{{ viewer_id }}/remove">

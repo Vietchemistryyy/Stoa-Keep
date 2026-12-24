@@ -141,6 +141,9 @@ erDiagram
     user_group ||--o{ group_message : "chứa"
     user ||--o{ group_message : "gửi"
     group_message ||--o| group_image : "kèm ảnh"
+    group_message ||--o{ message_reaction : "nhận"
+    user ||--o{ message_reaction : "thả"
+    user_group ||--o{ group_emoji : "tự thêm"
     user ||--o{ feedback_message : "gửi"
     schedule_event ||--o{ schedule_event_exception : "ngoại lệ của lần lặp"
 
@@ -304,10 +307,13 @@ Các cột `created_at`, `updated_at` có ở mọi bảng nhưng không vẽ đ
 
 **`user_group`, `group_membership`, `group_message`** (thử nghiệm, [ADR-0016](adr/0016-shared-group-data.md))
 - Dữ liệu dùng chung: quyền đọc theo `group_membership`, không theo `user_id` của dòng.
-- `last_revision` của nhóm tăng theo mỗi lần gửi hoặc xóa tin; mỗi tin giữ số lúc tạo và số lúc đổi gần
-  nhất, để trình duyệt hỏi đúng phần thay đổi sau lần trước.
+- `last_revision` của nhóm tăng theo mỗi lần gửi, xóa tin hoặc đổi cảm xúc; mỗi tin giữ số lúc tạo và số
+  lúc đổi gần nhất, để trình duyệt hỏi đúng phần thay đổi sau lần trước.
 - `group_image` tách riêng để đọc danh sách tin không kéo theo nội dung ảnh; `byte_size` để tính mức trần
   ([ADR-0017](adr/0017-group-image-storage.md)).
+- `message_reaction` lưu tên emoji, không lưu id: emoji có sẵn là file trong `web/static/emoji/`, không nằm
+  trong database, và tên là duy nhất trong một nhóm nên cũng dùng cho cách viết `:tên:` trong tin.
+- `group_emoji.byte_size` tính chung mức trần với `group_image`.
 
 > **Kiến thức: partial index.** Index chỉ chứa những dòng thỏa điều kiện `WHERE`. Việc đã xong chiếm
 > phần lớn bảng theo thời gian nhưng hiếm khi được truy vấn theo hạn chót, nên bỏ chúng khỏi index
@@ -687,6 +693,8 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 | groups | `POST /groups/{group_id}/messages`, `POST /groups/{group_id}/messages/{message_id}/delete` | Gửi khi không có JavaScript, xóa tin (GRP-02) |
 | groups | `GET`, `POST /groups/{group_id}/partials/changes`, `GET /groups/{group_id}/partials/older-messages?before=` | Tin mới sau số thứ tự `after`, gửi tại chỗ, tin cũ hơn |
 | groups | `GET /groups/{group_id}/images/{image_id}` | Ảnh của một tin (GRP-03) |
+| groups | `POST /groups/{group_id}/messages/{message_id}/reactions`, `POST /groups/{group_id}/partials/messages/{message_id}/reactions` | Thả hoặc bỏ cảm xúc (GRP-04), không và có JavaScript |
+| groups | `GET`, `POST /groups/{group_id}/emoji`, `GET /groups/{group_id}/emoji/{emoji_id}`, `POST /groups/{group_id}/emoji/{emoji_id}/delete` | Danh sách, thêm, hình và xóa emoji của nhóm |
 
 Dùng `PUT`, `DELETE` qua HTMX (`hx-put`, `hx-delete`) dù form HTML thuần chỉ có `GET`, `POST`: route
 đúng ngữ nghĩa HTTP, và API dùng lại được nếu sau này có app mobile. Chưa có HTMX (#18) thì sửa và xóa là

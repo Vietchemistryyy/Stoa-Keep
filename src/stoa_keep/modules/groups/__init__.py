@@ -1,1 +1,1 @@
-"""Nhóm thử nghiệm: tạo nhóm, thêm thành viên và nhắn tin chung (ADR-0016)."""
+"""Nhóm thử nghiệm: tạo nhóm, thêm thành viên, nhắn tin và thả cảm xúc (ADR-0016)."""

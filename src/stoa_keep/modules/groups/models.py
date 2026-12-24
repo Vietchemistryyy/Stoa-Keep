@@ -88,3 +88,47 @@ class GroupImage(TimestampedModel, table=True):
     byte_size: int = Field(nullable=False)
     width: int = Field(nullable=False)
     height: int = Field(nullable=False)
+
+
+class GroupEmoji(TimestampedModel, table=True):
+    """Emoji do nhóm tự thêm; `user_id` là người thêm. `name` viết thường, không có dấu hai chấm."""
+
+    __tablename__ = "group_emoji"
+    __table_args__ = (
+        UniqueConstraint("group_id", "name", name="group_emoji_group_id_name_key"),
+        Index("group_emoji_user_id_idx", "user_id"),
+    )
+
+    id: int = id_field()
+    user_id: int = user_id_field()
+    group_id: int = Field(
+        foreign_key="user_group.id", ondelete="CASCADE", nullable=False, sa_type=BigIntegerId
+    )
+    name: str = Field(max_length=30, nullable=False)
+    content: bytes = Field(sa_type=LargeBinary, nullable=False)
+    content_type: str = Field(sa_type=String(20), nullable=False)
+    byte_size: int = Field(nullable=False)
+
+
+class MessageReaction(TimestampedModel, table=True):
+    """Một người thả một emoji vào một tin.
+
+    Lưu tên thay vì id, vì emoji có sẵn không nằm trong database; tên là duy nhất trong một nhóm.
+    """
+
+    __tablename__ = "message_reaction"
+    __table_args__ = (
+        UniqueConstraint(
+            "message_id",
+            "user_id",
+            "emoji_name",
+            name="message_reaction_message_id_user_id_emoji_name_key",
+        ),
+    )
+
+    id: int = id_field()
+    user_id: int = user_id_field()
+    message_id: int = Field(
+        foreign_key="group_message.id", ondelete="CASCADE", nullable=False, sa_type=BigIntegerId
+    )
+    emoji_name: str = Field(max_length=30, nullable=False)

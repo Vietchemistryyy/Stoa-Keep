@@ -4,6 +4,9 @@ Dữ liệu ở đây dùng chung, nên mọi hàm nhận `user_id` của ngư�
 nhóm không (ADR-0016). Người ngoài nhận `GroupNotFoundError`, như thể nhóm không tồn tại.
 """
 
+import re
+import unicodedata
+from collections import defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -18,8 +21,15 @@ from stoa_keep.core.clock import as_utc, utc_now
 from stoa_keep.core.home_cards import HomeCard
 from stoa_keep.core.pictures import InvalidPictureError
 from stoa_keep.core.users import User, get_user_by_email
-from stoa_keep.modules.groups.images import prepare_group_image
-from stoa_keep.modules.groups.models import GroupImage, GroupMembership, GroupMessage, UserGroup
+from stoa_keep.modules.groups.images import prepare_emoji, prepare_group_image
+from stoa_keep.modules.groups.models import (
+    GroupEmoji,
+    GroupImage,
+    GroupMembership,
+    GroupMessage,
+    MessageReaction,
+    UserGroup,
+)
 
 
 class GroupError(ValueError):
@@ -34,6 +44,11 @@ class GroupNotFoundError(GroupError):
 class MessageNotFoundError(GroupError):
     def __init__(self) -> None:
         super().__init__("Không tìm thấy tin nhắn này")
+
+
+class EmojiNotFoundError(GroupError):
+    def __init__(self) -> None:
+        super().__init__("Không tìm thấy emoji này")
 
 
 class MemberNotFoundError(GroupError):
@@ -59,6 +74,10 @@ class UnknownEmailError(MemberNotAddedError):
 
 
 class MessageNotSentError(GroupError):
+    pass
+
+
+class EmojiNotAddedError(GroupError):
     pass
 
 
@@ -203,6 +222,137 @@ def remove_member(session: Session, user_id: int, group_id: int, member_user_id:
     session.commit()
 
 
+# ---------- Dung lượng ảnh ----------
+
+
+def _image_storage_problem(session: Session, user_id: int, added_bytes: int) -> str | None:
+    """Lý do không lưu thêm được ảnh hay emoji; None là còn chỗ.
+
+    Database miễn phí chỉ có 1 GB cho cả app, nên ảnh có mức trần riêng (ADR-0017).
+    """
+    image_total = func.coalesce(func.sum(col(GroupImage.byte_size)), 0)
+    emoji_total = func.coalesce(func.sum(col(GroupEmoji.byte_size)), 0)
+    own_bytes = (
+        session.exec(select(image_total).where(GroupImage.user_id == user_id)).one()
+        + session.exec(select(emoji_total).where(GroupEmoji.user_id == user_id)).one()
+    )
+    if own_bytes + added_bytes > 30 * 1024 * 1024:
+        return "Bạn đã gửi đủ 30 MB ảnh, là mức tối đa. Hãy xóa bớt tin có ảnh cũ của bạn"
+    all_bytes = session.exec(select(image_total)).one() + session.exec(select(emoji_total)).one()
+    if all_bytes + added_bytes > 300 * 1024 * 1024:
+        return "Kho ảnh chung của app đã đầy. Hãy báo người quản trị"
+    return None
+
+
+# ---------- Emoji ----------
+
+
+@dataclass(frozen=True)
+class Emoji:
+    """Viết trong tin là `:name:`. Emoji có sẵn có `drawing`, emoji của nhóm có `id`."""
+
+    name: str
+    drawing: str | None = None  # tên file trong web/static/emoji/
+    id: int | None = None
+    added_by: int | None = None
+
+
+BUILTIN_EMOJI = (
+    Emoji("thích", drawing="like"),
+    Emoji("yêu", drawing="love"),
+    Emoji("haha", drawing="laugh"),
+    Emoji("wow", drawing="surprised"),
+    Emoji("buồn", drawing="sad"),
+    Emoji("giận", drawing="angry"),
+    Emoji("hoan-hô", drawing="celebrate"),
+    Emoji("cảm-ơn", drawing="thanks"),
+)
+
+
+def list_emoji(session: Session, user_id: int, group_id: int) -> list[Emoji]:
+    """Emoji dùng được trong nhóm: có sẵn trước, rồi tới emoji nhóm tự thêm theo thứ tự thêm."""
+    get_group(session, user_id, group_id)
+    rows = session.exec(
+        select(GroupEmoji.name, GroupEmoji.id, GroupEmoji.user_id)
+        .where(GroupEmoji.group_id == group_id)
+        .order_by(col(GroupEmoji.id))
+    ).all()
+    return [
+        *BUILTIN_EMOJI,
+        *(Emoji(name, id=emoji_id, added_by=added_by) for name, emoji_id, added_by in rows),
+    ]
+
+
+def add_emoji(session: Session, user_id: int, group_id: int, name: str, image_file: bytes) -> None:
+    """Thành viên nào cũng thêm được. Tên bỏ dấu hai chấm ở hai đầu, khoảng trắng thành gạch nối."""
+    get_group(session, user_id, group_id)
+    name = "-".join(unicodedata.normalize("NFC", name).lower().strip(": ").split())
+    if not re.fullmatch(r"[\w-]{2,30}", name):
+        raise EmojiNotAddedError("Tên emoji dài 2 tới 30 ký tự, chỉ gồm chữ, số, gạch nối")
+    # Xử lý ảnh trước khi khóa nhóm, như lúc gửi tin
+    try:
+        image = prepare_emoji(image_file)
+    except InvalidPictureError as error:
+        raise EmojiNotAddedError(str(error)) from error
+
+    get_group(session, user_id, group_id, for_update=True)
+    existing = list_emoji(session, user_id, group_id)
+    if any(emoji.name == name for emoji in existing):
+        raise EmojiNotAddedError(f"Nhóm đã có emoji tên {name}")
+    if len(existing) - len(BUILTIN_EMOJI) >= 50:
+        raise EmojiNotAddedError("Nhóm đã có 50 emoji, là mức tối đa")
+    if problem := _image_storage_problem(session, user_id, len(image.content)):
+        raise EmojiNotAddedError(problem)
+    session.add(
+        GroupEmoji(
+            user_id=user_id,
+            group_id=group_id,
+            name=name,
+            content=image.content,
+            content_type=image.content_type,
+            byte_size=len(image.content),
+        )
+    )
+    session.commit()
+
+
+def get_emoji(session: Session, user_id: int, group_id: int, emoji_id: int) -> GroupEmoji:
+    get_group(session, user_id, group_id)
+    emoji = session.exec(
+        select(GroupEmoji).where(GroupEmoji.id == emoji_id, GroupEmoji.group_id == group_id)
+    ).first()
+    if emoji is None:
+        raise EmojiNotFoundError
+    return emoji
+
+
+def delete_emoji(session: Session, user_id: int, group_id: int, emoji_id: int) -> None:
+    """Người thêm hoặc trưởng nhóm xóa được. Cảm xúc dùng emoji này mất theo.
+
+    Trang đang mở của người khác chỉ thấy thay đổi khi tải lại.
+    """
+    get_group(session, user_id, group_id, for_update=True)
+    emoji = get_emoji(session, user_id, group_id, emoji_id)
+    if user_id not in (emoji.user_id, list_members(session, user_id, group_id)[0].user_id):
+        raise GroupLeadRequiredError
+    session.exec(
+        delete(MessageReaction).where(
+            col(MessageReaction.emoji_name) == emoji.name,
+            col(MessageReaction.message_id).in_(
+                select(GroupMessage.id).where(GroupMessage.group_id == group_id)
+            ),
+        )
+    )
+    session.delete(emoji)
+    session.commit()
+
+
+def _split_emoji(body: str, emoji_by_code: dict[str, Emoji]) -> list[str | Emoji]:
+    """Tách `tối nay :yêu: nhé` thành chữ và emoji. Tên không có trong nhóm thì giữ là chữ."""
+    parts = re.split("(" + "|".join(map(re.escape, emoji_by_code)) + ")", body)
+    return [emoji_by_code.get(part, part) for part in parts if part]
+
+
 # ---------- Tin nhắn ----------
 
 
@@ -214,13 +364,22 @@ class MessageImage:
 
 
 @dataclass(frozen=True)
+class ReactionView:
+    emoji: Emoji
+    people: list[str]  # tên người đã thả, thả trước đứng trước
+    is_mine: bool
+
+
+@dataclass(frozen=True)
 class MessageView:
     id: int
     body: str
+    body_parts: list[str | Emoji]
     author_name: str
     is_mine: bool
     sent_at: datetime
     image: MessageImage | None
+    reactions: list[ReactionView]
 
 
 @dataclass(frozen=True)
@@ -234,6 +393,7 @@ class MessageChanges:
     """Những gì đã đổi sau số thứ tự mà trình duyệt đang có; `revision` là số để hỏi lần sau."""
 
     new_messages: list[MessageView]
+    changed_messages: list[MessageView]  # tin đã có trên trang, vừa được thả hoặc bỏ cảm xúc
     deleted_ids: list[int]
     revision: int
 
@@ -252,15 +412,54 @@ def _select_messages(group_id: int) -> Select[GroupMessage, User, GroupImage]:
     )
 
 
-def _message_views(rows: Sequence[MessageRow], user_id: int) -> list[MessageView]:
+def _list_reactions(
+    session: Session, user_id: int, message_ids: list[int], emoji_by_name: dict[str, Emoji]
+) -> dict[int, list[ReactionView]]:
+    """Cảm xúc của từng tin, emoji được thả sớm nhất đứng trước."""
+    rows = session.exec(
+        select(MessageReaction, User)
+        .join(User, col(User.id) == col(MessageReaction.user_id))
+        .where(col(MessageReaction.message_id).in_(message_ids))
+        .order_by(col(MessageReaction.id))
+    ).all()
+    people: defaultdict[tuple[int, str], list[User]] = defaultdict(list)
+    for reaction, person in rows:
+        people[reaction.message_id, reaction.emoji_name].append(person)
+    reactions: defaultdict[int, list[ReactionView]] = defaultdict(list)
+    for (message_id, emoji_name), group_of_people in people.items():
+        # Emoji có thể vừa bị người khác thêm hoặc xóa giữa hai truy vấn
+        if emoji_name not in emoji_by_name:
+            continue
+        reactions[message_id].append(
+            ReactionView(
+                emoji=emoji_by_name[emoji_name],
+                people=[person.shown_name for person in group_of_people],
+                is_mine=any(person.id == user_id for person in group_of_people),
+            )
+        )
+    return reactions
+
+
+def _message_views(
+    session: Session, user_id: int, group_id: int, rows: Sequence[MessageRow]
+) -> list[MessageView]:
+    if not rows:
+        return []
+    emoji = list_emoji(session, user_id, group_id)
+    emoji_by_code = {f":{item.name}:": item for item in emoji}
+    reactions = _list_reactions(
+        session, user_id, [message.id for message, *_ in rows], {item.name: item for item in emoji}
+    )
     return [
         MessageView(
             id=message.id,
             body=message.body,
+            body_parts=_split_emoji(message.body, emoji_by_code),
             author_name=author.shown_name,
             is_mine=author.id == user_id,
             sent_at=as_utc(message.created_at),
             image=MessageImage(image.id, image.width, image.height) if image else None,
+            reactions=reactions.get(message.id, []),
         )
         for message, author, image in rows
     ]
@@ -289,7 +488,9 @@ def _message_page(
         .order_by(col(GroupMessage.id).desc())
         .limit(51)
     ).all()
-    return MessagePage(_message_views(rows[:50][::-1], user_id), has_older=len(rows) > 50)
+    return MessagePage(
+        _message_views(session, user_id, group_id, rows[:50][::-1]), has_older=len(rows) > 50
+    )
 
 
 def read_latest_messages(session: Session, user_id: int, group_id: int, up_to: int) -> MessagePage:
@@ -310,7 +511,7 @@ def read_older_messages(
 def list_changes(
     session: Session, user_id: int, group_id: int, after: int
 ) -> MessageChanges | None:
-    """Tin mới và tin bị xóa sau số thứ tự `after`; None là không có gì mới.
+    """Tin mới, tin bị xóa và tin có cảm xúc vừa đổi sau số thứ tự `after`; None là không có gì mới.
 
     Trình duyệt gọi hàm này vài giây một lần, nên khi không có gì mới chỉ đọc đúng một dòng.
     """
@@ -330,11 +531,13 @@ def list_changes(
         latest_revision = (
             last_row_revision if len(rows) == 200 else max(latest_revision, last_row_revision)
         )
+    views = _message_views(
+        session, user_id, group_id, [row for row in rows if row[0].deleted_at is None]
+    )
+    new_ids = {message.id for message, *_ in rows if message.created_revision > after}
     changes = MessageChanges(
-        new_messages=_message_views(
-            [row for row in rows if row[0].deleted_at is None and row[0].created_revision > after],
-            user_id,
-        ),
+        new_messages=[view for view in views if view.id in new_ids],
+        changed_messages=[view for view in views if view.id not in new_ids],
         deleted_ids=[
             message.id
             for message, *_ in rows
@@ -355,18 +558,6 @@ def _check_sending_speed(session: Session, user_id: int, now: datetime) -> None:
     ).one()
     if sent_last_minute >= 20:
         raise MessageNotSentError("Bạn gửi hơi nhanh. Hãy chờ một phút rồi gửi tiếp")
-
-
-def _check_image_storage(session: Session, user_id: int, added_bytes: int) -> None:
-    """Database miễn phí chỉ có 1 GB cho cả app, nên ảnh có mức trần riêng (ADR-0017)."""
-    total = func.coalesce(func.sum(col(GroupImage.byte_size)), 0)
-    own_bytes = session.exec(select(total).where(GroupImage.user_id == user_id)).one()
-    if own_bytes + added_bytes > 30 * 1024 * 1024:
-        raise MessageNotSentError(
-            "Bạn đã gửi đủ 30 MB ảnh, là mức tối đa. Hãy xóa bớt tin có ảnh cũ của bạn"
-        )
-    if session.exec(select(total)).one() + added_bytes > 300 * 1024 * 1024:
-        raise MessageNotSentError("Kho ảnh chung của app đã đầy. Hãy báo người quản trị")
 
 
 def send_message(
@@ -394,8 +585,8 @@ def send_message(
         raise MessageNotSentError(str(error)) from error
 
     group = get_group(session, user_id, group_id, for_update=True)
-    if image is not None:
-        _check_image_storage(session, user_id, len(image.content))
+    if image and (problem := _image_storage_problem(session, user_id, len(image.content))):
+        raise MessageNotSentError(problem)
     group.last_revision += 1
     message = GroupMessage(
         user_id=user_id,
@@ -436,6 +627,41 @@ def get_image(session: Session, user_id: int, group_id: int, image_id: int) -> G
     return image
 
 
+def toggle_reaction(
+    session: Session, user_id: int, group_id: int, message_id: int, emoji_name: str
+) -> MessageView:
+    """Thả một emoji vào tin, hoặc bỏ nếu mình đã thả emoji đó. Trả tin sau khi đổi."""
+    group = get_group(session, user_id, group_id, for_update=True)
+    message = session.exec(
+        select(GroupMessage).where(
+            GroupMessage.id == message_id,
+            GroupMessage.group_id == group_id,
+            col(GroupMessage.deleted_at).is_(None),
+        )
+    ).first()
+    if message is None:
+        raise MessageNotFoundError
+    if all(emoji.name != emoji_name for emoji in list_emoji(session, user_id, group_id)):
+        raise EmojiNotFoundError
+    own_reaction = session.exec(
+        select(MessageReaction).where(
+            MessageReaction.message_id == message_id,
+            MessageReaction.user_id == user_id,
+            MessageReaction.emoji_name == emoji_name,
+        )
+    ).first()
+    if own_reaction:
+        session.delete(own_reaction)
+    else:
+        session.add(MessageReaction(user_id=user_id, message_id=message_id, emoji_name=emoji_name))
+    group.last_revision += 1
+    message.changed_revision = group.last_revision
+    session.add_all([group, message])
+    session.commit()
+    rows = session.exec(_select_messages(group_id).where(GroupMessage.id == message_id)).all()
+    return _message_views(session, user_id, group_id, rows)[0]
+
+
 def delete_message(
     session: Session, user_id: int, group_id: int, message_id: int, now: datetime | None = None
 ) -> None:
@@ -457,6 +683,7 @@ def delete_message(
     message.changed_revision = group.last_revision
     session.add_all([group, message])
     session.exec(delete(GroupImage).where(col(GroupImage.message_id) == message.id))
+    session.exec(delete(MessageReaction).where(col(MessageReaction.message_id) == message.id))
     session.commit()
 
 

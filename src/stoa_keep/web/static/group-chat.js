@@ -57,6 +57,8 @@
     followsLatest = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 80;
   });
   document.addEventListener("htmx:afterSwap", (event) => {
+    // Cảm xúc hiện thêm một dòng dưới tin cuối cũng không được khuất
+    if (event.detail.target.matches(".reactions") && followsLatest) scrollToLatest();
     if (event.detail.target.id !== "message-list") return;
     if (event.detail.requestConfig.elt === checker) lastActivity = Date.now();
     if (followsLatest || event.detail.requestConfig.elt === form) scrollToLatest();
