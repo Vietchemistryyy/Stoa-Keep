@@ -1,0 +1,33 @@
+{# Góc riêng trong hồ sơ: chặng đường đã đi, câu tự khắc và giờ bắt đầu ngày. own-corner.js cho thấy câu
+   đang gõ ngay trên xà đá. #}
+<section class="panel own-corner" id="own-corner" aria-labelledby="own-corner-title">
+  {% include "_garland.html" %}
+  <h2 id="own-corner-title">Góc của bạn</h2>
+  <dl class="journey">
+    {% for figure in journey %}<div><dt>{{ figure.label }}</dt><dd>{{ figure.value }}</dd></div>{% endfor %}
+  </dl>
+  <div id="own-corner-editor" data-live>
+    <form method="post" action="/profile/corner" class="own-corner-form" data-inline-messages data-in-place data-saved-message="Đã lưu góc của bạn." data-own-corner-form>
+      <div class="field">
+        <label for="inscription">Khắc một câu lên đá</label>
+        <input id="inscription" name="inscription" value="{{ corner.inscription or '' }}" placeholder="{{ scene_theme.greeting if scene_theme else 'Hôm nay là đủ' }}" maxlength="24" autocomplete="off" {{ message_attributes("inscription", errors.inscription, has_hint=true) }}>
+        {{ field_message("inscription", errors.inscription) }}
+        <span id="inscription-hint" class="hint">Hiện ở đầu mọi trang, chỉ mình bạn thấy. Để trống thì dùng lời chào của chủ đề.</span>
+        <div class="inscription-ideas" hidden>
+          {% for idea in ["Hôm nay là đủ", "Chậm mà vững", "Lòng yên, việc sáng", "Đi rồi sẽ tới"] %}<button type="button" class="pill" data-inscription-idea>{{ idea }}</button>{% endfor %}
+        </div>
+      </div>
+      <div class="field">
+        <label for="day_start_hour">Ngày mới bắt đầu lúc</label>
+        <select id="day_start_hour" name="day_start_hour" {{ message_attributes("day_start_hour", errors.day_start_hour, has_hint=true) }}>
+          {% for hour in day_start_hours %}<option value="{{ hour }}"{% if hour == corner.day_start_hour %} selected{% endif %}>{{ "0 giờ, đúng nửa đêm" if hour == 0 else hour ~ " giờ sáng" if hour < 11 else hour ~ " giờ" }}</option>{% endfor %}
+        </select>
+        {{ field_message("day_start_hour", errors.day_start_hour) }}
+        <span id="day_start_hour-hint" class="hint">Trước giờ này vẫn tính là hôm qua, nên thức khuya vẫn viết kịp cho ngày vừa rồi.</span>
+      </div>
+      <button type="submit">Lưu góc của bạn</button>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      {{ form_message(none) }}
+    </form>
+  </div>
+</section>

@@ -1,7 +1,6 @@
 // Ngọn đèn của ba trang cuối ngày: bấm là đèn nảy lên và đổi trạng thái ngay, không chờ máy chủ. Lưu không
 // được thì đèn trở về như cũ. Không có JavaScript thì đèn vẫn là nút gửi form bình thường.
 // Trạng thái máy chủ đã nhận nằm ở `value` của nút: "todo" là đèn đang sáng, bấm vào sẽ thành chưa xong.
-const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const lampMotions = new Map(); // id của gian hoặc dòng chứa đèn -> chuyển động đang chạy
 const wantedLamps = new Map(); // id của nút đèn -> người dùng muốn sáng hay tắt, tới khi lưu xong
 const requestTimes = new WeakMap();
@@ -90,7 +89,7 @@ function stopSwaying(lamp) {
 }
 
 function moveLamp(lamp, movement) {
-  if (reducedMotion.matches) return;
+  if (wantsCalm()) return;
   const host = lampHost(lamp);
   const running = lampMotions.get(host.id || host);
   // Bấm liên tiếp thì đi tiếp từ chỗ đèn đang đứng, không giật về điểm đầu
@@ -131,7 +130,7 @@ function flyTo(lamp, from, flame, land) {
   for (const flying of document.querySelectorAll(".flying-lamp")) {
     if (flying.dataset.destination === lampHost(lamp).id) flying.remove();
   }
-  if (reducedMotion.matches) {
+  if (wantsCalm()) {
     land();
     return;
   }
@@ -294,7 +293,7 @@ function welcomeNewLamps() {
       moveLamp(lamp, isLit ? lightUp : settleDown);
       continue;
     }
-    const waiting = reducedMotion.matches ? null : lamp.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 5000 });
+    const waiting = wantsCalm() ? null : lamp.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 5000 });
     flyTo(lamp, before.place, isLit ? "#f0b13f" : "", () => {
       waiting?.cancel();
       moveLamp(lamp, isLit ? hangUp : settleDown);
