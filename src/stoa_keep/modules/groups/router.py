@@ -31,6 +31,7 @@ def translate_group_errors() -> Iterator[None]:
         service.GroupNotFoundError,
         service.MemberNotFoundError,
         service.MessageNotFoundError,
+        service.EmojiNotFoundError,
     ) as error:
         raise HTTPException(status_code=404) from error
 
@@ -91,6 +92,7 @@ def _group_page(
             if before
             else service.read_latest_messages(session, user.id, group_id, revision),
             "is_older_page": bool(before),
+            "emoji_choices": service.list_emoji(session, user.id, group_id),
             "message": message,
             "message_error": message_error,
             "email": email,
@@ -98,6 +100,31 @@ def _group_page(
             **_message_context(user),
         },
         status_code=400 if message_error or email_error else 200,
+    )
+
+
+def _emoji_page(
+    request: Request,
+    session: Session,
+    user: User,
+    group_id: int,
+    name: str = "",
+    error: str | None = None,
+) -> HTMLResponse:
+    group_name = service.get_group(session, user.id, group_id).name
+    return templates.TemplateResponse(
+        request,
+        "groups/emoji.html",
+        {
+            "group_id": group_id,
+            "group_name": group_name,
+            "emoji_choices": service.list_emoji(session, user.id, group_id),
+            "viewer_id": user.id,
+            "is_lead": service.list_members(session, user.id, group_id)[0].user_id == user.id,
+            "name": name,
+            "error": error,
+        },
+        status_code=400 if error else 200,
     )
 
 
@@ -221,6 +248,63 @@ def group_image(
     )
 
 
+@router.post("/{group_id}/messages/{message_id}/reactions")
+def toggle_reaction(
+    group_id: int,
+    message_id: int,
+    user: CurrentUser,
+    session: DatabaseSession,
+    emoji: Annotated[str, Form()] = "",
+) -> RedirectResponse:
+    """Thả hoặc bỏ cảm xúc khi không có JavaScript."""
+    service.toggle_reaction(session, user.id, group_id, message_id, emoji)
+    return RedirectResponse(f"/groups/{group_id}#message-{message_id}", status_code=303)
+
+
+@router.get("/{group_id}/emoji", response_class=HTMLResponse)
+def emoji_page(
+    request: Request, group_id: int, user: CurrentUser, session: DatabaseSession
+) -> HTMLResponse:
+    return _emoji_page(request, session, user, group_id)
+
+
+@router.post("/{group_id}/emoji")
+def add_emoji(
+    request: Request,
+    group_id: int,
+    user: CurrentUser,
+    session: DatabaseSession,
+    name: Annotated[str, Form()] = "",
+    image: UploadFile | None = None,
+) -> Response:
+    try:
+        service.add_emoji(session, user.id, group_id, name, _file_content(image) or b"")
+    except service.EmojiNotAddedError as error:
+        return _emoji_page(request, session, user, group_id, name, str(error))
+    return RedirectResponse(f"/groups/{group_id}/emoji", status_code=303)
+
+
+@router.get("/{group_id}/emoji/{emoji_id}")
+def emoji_image(
+    group_id: int, emoji_id: int, user: CurrentUser, session: DatabaseSession
+) -> Response:
+    """Hình của một emoji nhóm tự thêm; không bao giờ đổi, như ảnh trong tin."""
+    emoji = service.get_emoji(session, user.id, group_id, emoji_id)
+    return Response(
+        emoji.content,
+        media_type=emoji.content_type,
+        headers={"Cache-Control": "private, max-age=31536000, immutable"},
+    )
+
+
+@router.post("/{group_id}/emoji/{emoji_id}/delete")
+def delete_emoji(
+    group_id: int, emoji_id: int, user: CurrentUser, session: DatabaseSession
+) -> RedirectResponse:
+    service.delete_emoji(session, user.id, group_id, emoji_id)
+    return RedirectResponse(f"/groups/{group_id}/emoji", status_code=303)
+
+
 # ---------- Mảnh HTML cho HTMX ----------
 
 
@@ -228,7 +312,7 @@ def group_image(
 def message_changes(
     request: Request, group_id: int, after: int, user: CurrentUser, session: DatabaseSession
 ) -> Response:
-    """Tin mới và tin bị xóa sau số thứ tự `after`; 204 khi không có gì mới."""
+    """Tin mới, tin bị xóa và cảm xúc vừa đổi sau số thứ tự `after`; 204 khi không có gì mới."""
     return _changes_partial(request, session, user, group_id, after)
 
 
@@ -264,4 +348,20 @@ def older_messages(
             "page": service.read_older_messages(session, user.id, group_id, before),
             **_message_context(user),
         },
+    )
+
+
+@router.post("/{group_id}/partials/messages/{message_id}/reactions", response_class=HTMLResponse)
+def toggle_reaction_in_place(
+    request: Request,
+    group_id: int,
+    message_id: int,
+    user: CurrentUser,
+    session: DatabaseSession,
+    emoji: Annotated[str, Form()] = "",
+) -> HTMLResponse:
+    """Thả hoặc bỏ cảm xúc rồi trả phần cảm xúc của tin đó."""
+    message = service.toggle_reaction(session, user.id, group_id, message_id, emoji)
+    return templates.TemplateResponse(
+        request, "groups/_reactions.html", {"group_id": group_id, "message": message}
     )

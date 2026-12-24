@@ -40,6 +40,7 @@ ID_PROVIDERS = {
     "group_id": lambda victim_data: victim_data["group_id"],
     "message_id": lambda victim_data: victim_data["message_id"],
     "image_id": lambda victim_data: victim_data["image_id"],
+    "emoji_id": lambda victim_data: victim_data["emoji_id"],
     "feedback_id": lambda victim_data: victim_data["feedback"].id,
 }
 
@@ -79,6 +80,7 @@ def victim_data(db_session, make_user):
     message_id = groups.send_message(
         db_session, victim.id, group_id, SECRET_MESSAGE, picture.getvalue()
     ).id
+    groups.add_emoji(db_session, victim.id, group_id, "meo", picture.getvalue())
     [group_message] = groups.list_changes(db_session, victim.id, group_id, 0).new_messages
     message = feedback.send_feedback(
         db_session, victim.id, FeedbackDraft(kind="idea", content=SECRET_FEEDBACK)
@@ -91,6 +93,7 @@ def victim_data(db_session, make_user):
         "group_id": group_id,
         "message_id": message_id,
         "image_id": group_message.image.id,
+        "emoji_id": groups.list_emoji(db_session, victim.id, group_id)[-1].id,
         "feedback": message,
     }
 
@@ -132,6 +135,7 @@ def test_other_users_records_return_404(method, path, attacker_client, victim_da
         "email": attacker_client.user.email,
         "message": "bi-chen-vao",
         "after": "0",
+        "emoji": "thích",
     }
     response = attacker_client.request(
         method,
@@ -156,6 +160,8 @@ def test_other_users_records_return_404(method, path, attacker_client, victim_da
     ]
     changes = groups.list_changes(db_session, victim_id, group_id, 0)
     assert [message.body for message in changes.new_messages] == [SECRET_MESSAGE]
+    assert changes.new_messages[0].reactions == []
+    assert groups.list_emoji(db_session, victim_id, group_id)[-1].name == "meo"
     assert feedback.list_sent_feedback(db_session, victim_id)[0].handled_at is None
 
 
