@@ -64,3 +64,13 @@ def test_deleting_account_deletes_its_feedback(db_session, make_user):
     db_session.delete(sender)
     db_session.commit()
     assert service.count_waiting_feedback(db_session) == 0
+
+
+def test_only_admin_is_notified_until_feedback_is_handled(db_session, make_user):
+    sender, admin = make_user("sender@example.com"), make_user("admin@example.com")
+    admin.is_admin = True
+    message = service.send_feedback(db_session, sender.id, draft(), NOW)
+    assert service.waiting_notifications(db_session, sender) == []
+    assert [item.count for item in service.waiting_notifications(db_session, admin)] == [1]
+    service.set_feedback_handled(db_session, message.id, True, NOW)
+    assert service.waiting_notifications(db_session, admin) == []

@@ -133,7 +133,8 @@ def test_too_large_request_is_stopped_before_it_is_stored(client):
 
 
 def test_account_menu_reaches_profile_password_and_logout(logged_in_client):
-    menu = logged_in_client.get("/").text.partition("<details")[2].partition("</details>")[0]
+    page = logged_in_client.get("/").text
+    menu = page.partition('id="account-menu"')[2].partition("</details>")[0]
     assert 'href="/profile"' in menu
     assert 'href="/password"' in menu
     assert 'action="/logout"' in menu

@@ -19,6 +19,7 @@ from sqlmodel.sql.expression import Select
 
 from stoa_keep.core.clock import as_utc, utc_now
 from stoa_keep.core.home_cards import HomeCard
+from stoa_keep.core.notifications import Notification
 from stoa_keep.core.pictures import InvalidPictureError
 from stoa_keep.core.users import User, get_user_by_email
 from stoa_keep.modules.groups.images import prepare_emoji, prepare_group_image
@@ -700,3 +701,33 @@ def home_card(session: Session, user: User) -> HomeCard:
             ("Tin chưa đọc", str(unread_count) if unread_count else "Không có"),
         ],
     )
+
+
+def unread_notifications(session: Session, user: User) -> list[Notification]:
+    """Mỗi nhóm có tin chưa đọc là một thông báo, đăng ký trong main.py."""
+    unread_count = func.count(col(GroupMessage.id))
+    rows = session.exec(
+        select(UserGroup.id, UserGroup.name, unread_count)
+        .join(GroupMembership, col(GroupMembership.group_id) == col(UserGroup.id))
+        .join(GroupMessage, col(GroupMessage.group_id) == col(UserGroup.id))
+        .where(
+            GroupMembership.user_id == user.id,
+            GroupMessage.user_id != user.id,
+            col(GroupMessage.deleted_at).is_(None),
+            col(GroupMessage.created_revision) > col(GroupMembership.last_read_revision),
+            # Luôn đúng khi dòng trên đúng; có index nên không phải đọc lại các tin cũ của nhóm
+            col(GroupMessage.changed_revision) > col(GroupMembership.last_read_revision),
+        )
+        .group_by(col(UserGroup.id), col(UserGroup.name))
+        .order_by(col(UserGroup.id))
+    ).all()
+    return [
+        Notification(
+            key=f"group-{group_id}",
+            title=name,
+            detail=f"{count} tin chưa đọc",
+            path=f"/groups/{group_id}",
+            count=count,
+        )
+        for group_id, name, count in rows
+    ]

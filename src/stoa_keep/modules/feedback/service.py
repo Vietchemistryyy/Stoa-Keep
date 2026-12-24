@@ -9,6 +9,7 @@ from datetime import datetime, timedelta
 from sqlmodel import Session, col, func, select
 
 from stoa_keep.core.clock import utc_now
+from stoa_keep.core.notifications import Notification
 from stoa_keep.core.users import User
 from stoa_keep.modules.feedback.models import FeedbackMessage
 from stoa_keep.modules.feedback.schemas import FeedbackDraft
@@ -73,6 +74,22 @@ def count_waiting_feedback(session: Session) -> int:
         .select_from(FeedbackMessage)
         .where(col(FeedbackMessage.handled_at).is_(None))
     ).one()
+
+
+def waiting_notifications(session: Session, user: User) -> list[Notification]:
+    """Báo admin có góp ý đang chờ, đăng ký trong main.py. Người khác không có thông báo nào."""
+    waiting_count = count_waiting_feedback(session) if user.is_admin else 0
+    if not waiting_count:
+        return []
+    return [
+        Notification(
+            key="feedback",
+            title="Góp ý của người dùng",
+            detail=f"{waiting_count} góp ý đang chờ",
+            path="/admin/feedback",
+            count=waiting_count,
+        )
+    ]
 
 
 def list_feedback_with_senders(
