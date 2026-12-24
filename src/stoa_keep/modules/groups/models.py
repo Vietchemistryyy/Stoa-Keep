@@ -13,13 +13,13 @@ from sqlalchemy import (
     Index,
     LargeBinary,
     String,
-    Text,
     UniqueConstraint,
     false,
 )
 from sqlmodel import Field
 
 from stoa_keep.core.db import BigIntegerId, TimestampedModel, id_field, user_id_field
+from stoa_keep.core.encryption import EncryptedBytes, EncryptedText
 
 
 class UserGroup(TimestampedModel, table=True):
@@ -95,7 +95,7 @@ class GroupMessage(TimestampedModel, table=True):
     group_id: int = Field(
         foreign_key="user_group.id", ondelete="CASCADE", nullable=False, sa_type=BigIntegerId
     )
-    body: str = Field(sa_type=Text, nullable=False)
+    body: str = Field(sa_type=EncryptedText, nullable=False)
     created_revision: int = Field(nullable=False, sa_type=BigInteger)
     changed_revision: int = Field(nullable=False, sa_type=BigInteger)
     deleted_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
@@ -164,7 +164,7 @@ class GroupImage(TimestampedModel, table=True):
     message_id: int = Field(
         foreign_key="group_message.id", ondelete="CASCADE", nullable=False, sa_type=BigIntegerId
     )
-    content: bytes = Field(sa_type=LargeBinary, nullable=False)
+    content: bytes = Field(sa_type=EncryptedBytes, nullable=False)
     content_type: str = Field(sa_type=String(20), nullable=False)
     byte_size: int = Field(nullable=False)
     width: int = Field(nullable=False)

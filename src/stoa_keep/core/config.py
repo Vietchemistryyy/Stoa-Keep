@@ -8,6 +8,7 @@ from functools import lru_cache
 from typing import Annotated, Literal, Self
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from cryptography.fernet import Fernet
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
@@ -31,6 +32,10 @@ class Settings(BaseSettings):
 
     # SecretStr giấu giá trị khi in ra log: print(settings) chỉ hiện "**********"
     secret_key: SecretStr = SecretStr("dev-only-change-me")
+
+    # Mã hóa tin nhắn và ảnh trong chat trước khi lưu (ADR-0031). Chưa đặt thì lưu nguyên. Đã
+    # dùng thì không đổi được: mất khóa là không ai đọc lại được tin cũ.
+    message_encryption_key: SecretStr | None = None
 
     # Tên miền mà app chấp nhận, cách nhau bằng dấu phẩy; tên khác bị trả 400. Ngoài máy local thì
     # bắt buộc đặt tên miền cụ thể, vì "*" là chấp nhận mọi tên.
@@ -84,6 +89,22 @@ class Settings(BaseSettings):
     def split_allowed_hosts(cls, value: str | list[str]) -> list[str]:
         names = value.split(",") if isinstance(value, str) else value
         return [name.strip() for name in names if name.strip()]
+
+    @field_validator("message_encryption_key")
+    @classmethod
+    def message_encryption_key_must_be_usable(cls, value: SecretStr | None) -> SecretStr | None:
+        """Khóa chép thiếu ký tự thì dừng ngay lúc khởi động, không đợi tới lúc có người gửi tin."""
+        # `openssl rand -base64` viết + và /, còn Fernet chỉ nhận dạng dùng được trong URL
+        key = value.get_secret_value().strip().replace("+", "-").replace("/", "_") if value else ""
+        if not key:
+            return None
+        try:
+            Fernet(key)
+        except ValueError as error:
+            raise ValueError(
+                "STOA_MESSAGE_ENCRYPTION_KEY phải là 32 byte ngẫu nhiên viết dạng base64"
+            ) from error
+        return SecretStr(key)
 
     @field_validator("database_url")
     @classmethod

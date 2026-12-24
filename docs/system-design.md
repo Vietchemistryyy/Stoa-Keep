@@ -338,6 +338,8 @@ Các cột `created_at`, `updated_at` có ở mọi bảng nhưng không vẽ đ
   ([ADR-0017](adr/0017-group-image-storage.md)).
 - `message_reaction` lưu tên emoji, không lưu id: emoji có sẵn là file trong `web/static/emoji/`, không nằm
   trong database, và tên là duy nhất trong một nhóm nên cũng dùng cho cách viết `:tên:` trong tin.
+- `group_message.body` và `group_image.content` được mã hóa trước khi lưu
+  ([ADR-0031](adr/0031-message-encryption-at-rest.md)); `byte_size` là cỡ ảnh trước khi mã hóa.
 - `group_emoji.byte_size` tính chung mức trần với `group_image`.
 - `group_expense.user_id` là người trả, `recorded_by` là người ghi. Số nợ cộng từ `group_expense_share`, không
   lưu sẵn; lần trả nợ là khoản có `is_settlement` ([ADR-0018](adr/0018-group-expenses.md)).

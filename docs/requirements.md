@@ -119,6 +119,7 @@ Mức ưu tiên dùng **MoSCoW**: *Must* (thiếu thì không ra mắt), *Should
 | CORE-16 | Người dùng chọn giao diện sáng, tối hoặc theo máy, chủ đề cảnh nền riêng, chữ lớn và cảnh đứng yên tại `/profile`; tự lưu và theo tài khoản (ADR-0025) | Should |
 | CORE-17 | Góc riêng tại `/profile`: tự khắc một câu tối đa 24 ký tự lên cảnh nền, xem chặng đường của mình cùng app, chọn giờ bắt đầu ngày mới (#148) | Could |
 | CORE-18 | Quên mật khẩu thì tự đặt lại tại `/forgot-password` bằng mã gửi qua email, dùng được khi email đã xác minh. Tài khoản có từ trước xác minh email tại `/profile`. Trang không để lộ email nào có tài khoản (ADR-0032, #169) | Should |
+| CORE-19 | Chữ và ảnh trong chat được mã hóa trước khi lưu, khóa nằm ngoài database; chưa đặt khóa thì app vẫn chạy và lưu như cũ (ADR-0031) | Should |
 | CORE-20 | Đăng nhập và đăng ký bằng tài khoản Google, bên cạnh email và mật khẩu. Tài khoản cũ chưa xác minh email phải nhập mật khẩu một lần để nối. Máy chủ chưa có khóa Google thì không hiện nút. Trang `/privacy` và `/terms` mở cho mọi người (ADR-0033, #167) | Should |
 | CORE-06 | Người dùng tự xóa tài khoản và toàn bộ dữ liệu của mình | Won't (khi có nhiều user) |
 

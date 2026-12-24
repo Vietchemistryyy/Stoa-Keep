@@ -41,6 +41,7 @@ Cập nhật tin nhắn:
 ## Hệ quả
 
 - Tin tới chậm tối đa khoảng 4 giây.
-- Người có quyền vào database đọc được tin nhắn; tin không được mã hóa đầu cuối.
+- Tin không được mã hóa đầu cuối. Nội dung tin được mã hóa trước khi lưu, nên chỉ vào được database thì không đọc
+  được (ADR-0031).
 - Nhóm mà mọi thành viên đều bị xóa tài khoản thì còn lại một dòng tên nhóm không ai mở được.
 - Row-Level Security mà ADR-0007 dự định vẫn chưa làm; khi làm phải tính cả quyền theo nhóm.

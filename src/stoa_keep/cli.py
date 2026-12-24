@@ -70,10 +70,15 @@ def grant_admin_command() -> int:
 def migrate_command() -> int:
     from alembic.config import Config
 
+    from stoa_keep.core.db import get_engine
     from stoa_keep.core.schema_upgrade import upgrade_schema
+    from stoa_keep.modules.groups.stored_messages import encrypt_stored_messages
 
     if not upgrade_schema(Config("alembic.ini")):
         print("Database mới hơn bản app này, giữ nguyên và chạy tiếp.")
+    with Session(get_engine()) as session:
+        if encrypted_count := encrypt_stored_messages(session):
+            print(f"Đã mã hóa {encrypted_count} tin nhắn và ảnh cũ.")
     return 0
 
 
@@ -83,7 +88,7 @@ def main(argv: list[str] | None = None) -> int:
     subcommands.add_parser("serve", help="chạy web server (mặc định)")
     subcommands.add_parser("create-user", help="tạo tài khoản, hỏi email và mật khẩu")
     subcommands.add_parser("grant-admin", help="nâng một tài khoản có sẵn thành admin, hỏi email")
-    subcommands.add_parser("migrate", help="chạy migration, bỏ qua khi database mới hơn app")
+    subcommands.add_parser("migrate", help="chạy migration và mã hóa tin nhắn cũ")
     args = parser.parse_args(argv)
 
     if args.command == "create-user":

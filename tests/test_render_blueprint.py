@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 import yaml
+from cryptography.fernet import Fernet
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from stoa_keep.core.config import get_settings
@@ -22,6 +23,8 @@ def test_each_service_starts_once_the_database_url_is_filled_in(service, monkeyp
         for variable in service["envVars"]
         if "key" in variable
     }
+    # Biến này không bắt buộc, nhưng đã điền thì phải là khóa thật
+    own_variables["STOA_MESSAGE_ENCRYPTION_KEY"] = Fernet.generate_key().decode()
     for name, value in (SHARED_VARIABLES | own_variables).items():
         monkeypatch.setenv(name, value)
     get_settings.cache_clear()
