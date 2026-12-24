@@ -29,6 +29,18 @@ def test_categories_without_spending_fill_a_short_row():
     assert [(column.name, column.total) for column in waiting] == [("Đi lại", None), ("Khác", None)]
 
 
+def test_category_spent_only_in_previous_month_has_no_column():
+    [food, transport] = build_colonnade(
+        [
+            CategoryShare("Ăn uống", "food", Money(36_600, "VND"), 100),
+            CategoryShare("Đi lại", "transport", Money.zero("VND"), 0),
+        ],
+        categories_named("Ăn uống", "Đi lại"),
+    )
+    assert (food.name, food.height_percent) == ("Ăn uống", 100)
+    assert (transport.name, transport.total) == ("Đi lại", None)
+
+
 def test_row_without_any_spending_has_at_most_seven_places():
     names = [f"Mục {position}" for position in range(12)]
     assert len(build_colonnade([], categories_named(*names))) == 7

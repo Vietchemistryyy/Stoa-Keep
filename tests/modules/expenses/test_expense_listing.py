@@ -146,6 +146,25 @@ def test_day_page(logged_in_client, db_session):
 # ---------- Thống kê tháng ----------
 
 
+def test_month_page_shows_how_each_category_changed(logged_in_client, db_session):
+    user = logged_in_client.user
+    food, transport, home, shopping, *_ = service.list_categories(db_session, user.id)
+    for category, amount, day in [
+        (food, "10.000", date(2026, 10, 1)),
+        (transport, "70.000", date(2026, 10, 1)),
+        (shopping, "8.000", date(2026, 10, 1)),
+        (food, "25.000", date(2026, 11, 1)),
+        (home, "5.000", date(2026, 11, 1)),
+        (shopping, "8.000", date(2026, 11, 1)),
+    ]:
+        spend(db_session, user, category, amount, day)
+
+    page = logged_in_client.get("/expenses?month=2026-11").text
+    assert "So với tháng 10" in page
+    changes = re.findall(r'class="share-difference">\s*(.*?)\s*</span>', page)
+    assert changes == ["Nhiều hơn 15.000 ₫", "Không đổi", "Mới có", "Ít hơn 70.000 ₫"]
+
+
 def statistics_for(db_session, user, year, month, today):
     summary = service.month_summary(db_session, user.id, year, month)
     previous = service.month_summary(
@@ -170,6 +189,40 @@ def test_month_statistics_by_category(db_session, user):
         ("Ăn uống", 20),
         ("Khác", 50),
     ]
+
+
+def test_each_category_is_compared_with_same_days_of_previous_month(db_session, user):
+    food, transport, home, shopping, *_ = service.list_categories(db_session, user.id)
+    spend(db_session, user, food, "10.000", date(2026, 11, 4))
+    spend(db_session, user, food, "90.000", date(2026, 11, 5))  # sau ngày đem ra so
+    spend(db_session, user, transport, "70.000", date(2026, 11, 1))
+    spend(db_session, user, shopping, "1.000", date(2026, 11, 20))  # sau ngày đem ra so
+    spend(db_session, user, food, "25.000", date(2026, 12, 1))
+    spend(db_session, user, home, "5.000", date(2026, 12, 2))
+
+    statistics = statistics_for(db_session, user, 2026, 12, today=date(2026, 12, 4))
+    assert [
+        (share.name, share.total.amount_minor, share.percent, share.difference.amount_minor)
+        for share in statistics.shares
+    ] == [
+        ("Ăn uống", 25_000, 83, 15_000),
+        ("Nhà ở", 5_000, 17, 5_000),
+        ("Đi lại", 0, 0, -70_000),
+    ]
+    assert statistics.difference == Money(-50_000, "VND")
+
+
+def test_finished_month_compares_categories_with_whole_previous_month(db_session, user, food):
+    spend(db_session, user, food, "100.000", date(2026, 10, 31))
+    spend(db_session, user, food, "40.000", date(2026, 11, 5))
+
+    [share] = statistics_for(db_session, user, 2026, 11, today=date(2026, 12, 4)).shares
+    assert share.difference == Money(-60_000, "VND")
+
+
+def test_month_without_spending_lists_no_categories_of_previous_month(db_session, user, food):
+    spend(db_session, user, food, "40.000", date(2026, 11, 1))
+    assert statistics_for(db_session, user, 2026, 12, today=date(2026, 12, 4)).shares == []
 
 
 def test_running_total_stops_today_and_compares_with_same_day_of_previous_month(
@@ -206,7 +259,9 @@ def test_expense_dated_after_today_is_part_of_running_total(db_session, user, fo
 
 def test_nothing_to_compare_when_previous_month_is_empty(db_session, user, food):
     spend(db_session, user, food, "50.000", date(2026, 12, 2))
-    assert statistics_for(db_session, user, 2026, 12, date(2026, 12, 4)).difference is None
+    statistics = statistics_for(db_session, user, 2026, 12, date(2026, 12, 4))
+    assert statistics.difference is None
+    assert [share.difference for share in statistics.shares] == [None]
 
 
 def test_empty_months_have_no_chart(db_session, user):
