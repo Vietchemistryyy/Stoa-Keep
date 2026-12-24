@@ -1,6 +1,7 @@
 {% extends "_app_layout.html" %}
-{% from "_field_message.html" import field_message, form_message, message_attributes %}
 {% block title %}{{ group_name }} - Stoa Keep{% endblock %}
+{% block head %}{{ super() }}
+  <script src="{{ url_for('static', path='add-members.js') }}" defer></script>{% endblock %}
 {% block hero %}
 <h1>{{ group_name }}</h1>
 <p class="group-breadcrumb"><a href="/groups">Mọi nhóm</a> <a href="/groups/{{ group_id }}/expenses">Chi tiêu nhóm</a> <a href="/" class="shrinks-chat" data-shrinks-chat="/groups/{{ group_id }}/partials/window" hidden>Thu nhỏ khung chat</a> <span class="badge">Thử nghiệm</span></p>
@@ -32,19 +33,7 @@
       </li>
       {% endfor %}
     </ul>
-    {% if is_lead %}
-    <form method="post" action="/groups/{{ group_id }}/members" class="stacked-form" data-inline-messages novalidate>
-      <div class="field">
-        <label for="email">Thêm người bằng email</label>
-        <input type="email" id="email" name="email" value="{{ email }}" autocomplete="off" {{ message_attributes("email", email_error, has_hint=true) }}>
-        {{ field_message("email", email_error) }}
-        <span id="email-hint" class="hint">Email họ dùng để đăng nhập. Người mới đọc được cả tin cũ.</span>
-      </div>
-      <button type="submit" class="button-quiet">Thêm vào nhóm</button>
-      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-      {{ form_message(None) }}
-    </form>
-    {% endif %}
+    {% if is_lead %}{% include "groups/_add_members.html" %}{% endif %}
     <p class="group-emoji-link"><a href="/groups/{{ group_id }}/emoji">Emoji của nhóm</a></p>
     <details class="delete-task leave-group">
       <summary class="pill is-risky">Rời nhóm</summary>

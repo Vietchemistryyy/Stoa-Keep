@@ -48,6 +48,10 @@ class GroupMembership(TimestampedModel, table=True):
         foreign_key="user_group.id", ondelete="CASCADE", nullable=False, sa_type=BigIntegerId
     )
     last_read_revision: int = Field(default=0, nullable=False, sa_type=BigInteger)
+    # Tin có `created_revision` từ số này trở xuống là tin cũ không được chia sẻ cho người này
+    hidden_up_to_revision: int = Field(
+        default=0, nullable=False, sa_type=BigInteger, sa_column_kwargs={"server_default": "0"}
+    )
 
 
 class GroupMessage(TimestampedModel, table=True):

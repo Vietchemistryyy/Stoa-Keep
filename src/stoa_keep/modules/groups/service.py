@@ -20,6 +20,7 @@ from sqlmodel.sql.expression import Select
 from stoa_keep.core.clock import as_utc, utc_now
 from stoa_keep.core.home_cards import HomeCard
 from stoa_keep.core.notifications import Notification
+from stoa_keep.core.people import Person, find_people
 from stoa_keep.core.pictures import InvalidPictureError
 from stoa_keep.core.users import User, get_user_by_email
 from stoa_keep.modules.groups.images import prepare_emoji, prepare_group_image
@@ -132,6 +133,7 @@ def list_groups(session: Session, user_id: int) -> list[GroupSummary]:
             GroupMessage.user_id != user_id,
             col(GroupMessage.deleted_at).is_(None),
             col(GroupMessage.created_revision) > col(GroupMembership.last_read_revision),
+            col(GroupMessage.created_revision) > col(GroupMembership.hidden_up_to_revision),
         )
         .correlate(UserGroup, GroupMembership)
         .scalar_subquery()
@@ -182,25 +184,81 @@ def create_group(session: Session, user_id: int, name: str) -> UserGroup:
     return group
 
 
-def add_member(session: Session, user_id: int, group_id: int, email: str) -> None:
-    """Trưởng nhóm thêm một tài khoản có sẵn. Người mới đọc được cả tin cũ của nhóm."""
-    group = get_group(session, user_id, group_id, for_update=True)
+def _list_members_as_lead(session: Session, user_id: int, group_id: int) -> list[GroupMember]:
     members = list_members(session, user_id, group_id)
     if members[0].user_id != user_id:
         raise GroupLeadRequiredError
-    if not email.strip():
-        raise MemberNotAddedError("Bạn chưa nhập email")
-    new_member = get_user_by_email(session, email)
-    if new_member is None:
-        raise UnknownEmailError("Chưa có tài khoản nào dùng email này")
-    if any(member.user_id == new_member.id for member in members):
+    return members
+
+
+def suggest_members(session: Session, user_id: int, group_id: int, query: str) -> list[Person]:
+    """Người chưa ở trong nhóm có tên khớp với `query`; chỉ trưởng nhóm tìm được."""
+    member_ids = {member.user_id for member in _list_members_as_lead(session, user_id, group_id)}
+    return find_people(session, query, excluded_ids=member_ids)
+
+
+def _hidden_up_to(session: Session, group: UserGroup, shared_since: datetime | None) -> int:
+    """Số thứ tự của tin cuối cùng gửi trước `shared_since`; 0 là không ẩn tin nào."""
+    if shared_since is None:
+        return 0
+    return session.exec(
+        select(func.coalesce(func.max(col(GroupMessage.created_revision)), 0)).where(
+            GroupMessage.group_id == group.id, col(GroupMessage.created_at) < shared_since
+        )
+    ).one()
+
+
+def add_members(
+    session: Session,
+    user_id: int,
+    group_id: int,
+    new_user_ids: list[int],
+    shared_days: int | None,
+    now: datetime | None = None,
+) -> None:
+    """Trưởng nhóm thêm một hay nhiều tài khoản có sẵn; một người không thêm được thì không thêm ai.
+
+    `shared_days` là số ngày tin cũ mà người mới đọc được: 0 là không chia sẻ, None là toàn bộ.
+    """
+    now = now or utc_now()
+    group = get_group(session, user_id, group_id, for_update=True)
+    members = _list_members_as_lead(session, user_id, group_id)
+    if shared_days is not None and not 0 <= shared_days <= 365:
+        raise MemberNotAddedError("Số ngày chia sẻ phải từ 1 tới 365")
+    new_users = session.exec(
+        select(User).where(col(User.id).in_(new_user_ids), col(User.locked_at).is_(None))
+    ).all()
+    if not new_users or len(new_users) < len(set(new_user_ids)):
+        raise MemberNotAddedError("Bạn chưa chọn ai trong danh sách gợi ý")
+    member_ids = {member.user_id for member in members}
+    if any(new_user.id in member_ids for new_user in new_users):
         raise MemberNotAddedError("Người này đã ở trong nhóm")
-    if len(members) >= 30:
-        raise MemberNotAddedError("Nhóm đã đủ 30 người, là mức tối đa")
-    if _count_groups(session, new_member.id) >= 20:
-        raise MemberNotAddedError("Người này đang ở trong quá nhiều nhóm")
-    session.add(GroupMembership(user_id=new_member.id, group_id=group.id))
+    if len(members) + len(new_users) > 30:
+        raise MemberNotAddedError("Nhóm có tối đa 30 người")
+    for new_user in new_users:
+        if _count_groups(session, new_user.id) >= 20:
+            raise MemberNotAddedError(f"{new_user.shown_name} đang ở trong quá nhiều nhóm")
+    if shared_days == 0:
+        hidden_up_to = group.last_revision
+    else:
+        shared_since = None if shared_days is None else now - timedelta(days=shared_days)
+        hidden_up_to = _hidden_up_to(session, group, shared_since)
+    for new_user in sorted(new_users, key=lambda user: new_user_ids.index(user.id)):
+        session.add(
+            GroupMembership(
+                user_id=new_user.id, group_id=group.id, hidden_up_to_revision=hidden_up_to
+            )
+        )
     session.commit()
+
+
+def find_new_member_by_email(session: Session, user_id: int, group_id: int, email: str) -> int:
+    """`id` của tài khoản dùng đúng email này: gõ cả email thì không cần chọn trong gợi ý."""
+    _list_members_as_lead(session, user_id, group_id)
+    user = get_user_by_email(session, email)
+    if user is None:
+        raise UnknownEmailError("Chưa có tài khoản nào dùng email này")
+    return user.id
 
 
 def remove_member(session: Session, user_id: int, group_id: int, member_user_id: int) -> None:
@@ -402,13 +460,23 @@ class MessageChanges:
 type MessageRow = tuple[GroupMessage, User, GroupImage]
 
 
-def _select_messages(group_id: int) -> Select[GroupMessage, User, GroupImage]:
-    """Tin của nhóm kèm người gửi và ảnh; nội dung ảnh để trình duyệt tải riêng."""
+def _is_shared_with(user_id: int, group_id: int) -> ColumnElement[bool]:
+    """Bỏ các tin cũ mà người này không được chia sẻ khi vào nhóm. Mọi chỗ đọc tin đều phải dùng."""
+    hidden_up_to = (
+        select(GroupMembership.hidden_up_to_revision)
+        .where(GroupMembership.user_id == user_id, GroupMembership.group_id == group_id)
+        .scalar_subquery()
+    )
+    return col(GroupMessage.created_revision) > hidden_up_to
+
+
+def _select_messages(user_id: int, group_id: int) -> Select[GroupMessage, User, GroupImage]:
+    """Tin mà user đọc được, kèm người gửi và ảnh; nội dung ảnh để trình duyệt tải riêng."""
     return (
         select(GroupMessage, User, GroupImage)
         .join(User, col(User.id) == col(GroupMessage.user_id))
         .outerjoin(GroupImage, col(GroupImage.message_id) == col(GroupMessage.id))
-        .where(GroupMessage.group_id == group_id)
+        .where(GroupMessage.group_id == group_id, _is_shared_with(user_id, group_id))
         .options(defer(cast(QueryableAttribute[bytes], GroupImage.content)))
     )
 
@@ -484,7 +552,7 @@ def _message_page(
 ) -> MessagePage:
     """50 tin mới nhất trong số các tin thỏa điều kiện `limited_to`."""
     rows = session.exec(
-        _select_messages(group_id)
+        _select_messages(user_id, group_id)
         .where(col(GroupMessage.deleted_at).is_(None), limited_to)
         .order_by(col(GroupMessage.id).desc())
         .limit(51)
@@ -521,7 +589,7 @@ def list_changes(
         return None
     latest_revision = group.last_revision
     rows = session.exec(
-        _select_messages(group_id)
+        _select_messages(user_id, group_id)
         .where(col(GroupMessage.changed_revision) > after)
         .order_by(col(GroupMessage.changed_revision))
         .limit(200)
@@ -621,7 +689,11 @@ def get_image(session: Session, user_id: int, group_id: int, image_id: int) -> G
     image = session.exec(
         select(GroupImage)
         .join(GroupMessage, col(GroupMessage.id) == col(GroupImage.message_id))
-        .where(GroupImage.id == image_id, GroupMessage.group_id == group_id)
+        .where(
+            GroupImage.id == image_id,
+            GroupMessage.group_id == group_id,
+            _is_shared_with(user_id, group_id),
+        )
     ).first()
     if image is None:
         raise MessageNotFoundError
@@ -638,6 +710,7 @@ def toggle_reaction(
             GroupMessage.id == message_id,
             GroupMessage.group_id == group_id,
             col(GroupMessage.deleted_at).is_(None),
+            _is_shared_with(user_id, group_id),
         )
     ).first()
     if message is None:
@@ -659,7 +732,9 @@ def toggle_reaction(
     message.changed_revision = group.last_revision
     session.add_all([group, message])
     session.commit()
-    rows = session.exec(_select_messages(group_id).where(GroupMessage.id == message_id)).all()
+    rows = session.exec(
+        _select_messages(user_id, group_id).where(GroupMessage.id == message_id)
+    ).all()
     return _message_views(session, user_id, group_id, rows)[0]
 
 
@@ -715,6 +790,7 @@ def unread_notifications(session: Session, user: User) -> list[Notification]:
             GroupMessage.user_id != user.id,
             col(GroupMessage.deleted_at).is_(None),
             col(GroupMessage.created_revision) > col(GroupMembership.last_read_revision),
+            col(GroupMessage.created_revision) > col(GroupMembership.hidden_up_to_revision),
             # Luôn đúng khi dòng trên đúng; có index nên không phải đọc lại các tin cũ của nhóm
             col(GroupMessage.changed_revision) > col(GroupMembership.last_read_revision),
         )
