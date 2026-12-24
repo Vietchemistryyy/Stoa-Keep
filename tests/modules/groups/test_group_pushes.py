@@ -5,7 +5,7 @@ from stoa_keep.modules.groups import conversations, expense_service, router, ser
 from stoa_keep.modules.groups.pushes import (
     added_to_group_push,
     expense_pushes,
-    new_message_push,
+    new_message_pushes,
 )
 
 
@@ -28,7 +28,7 @@ def group_id(db_session, binh, lan) -> int:
 
 def test_group_message_tells_everyone_but_the_sender(db_session, binh, lan, group_id):
     message = service.send_message(db_session, binh.id, group_id, "Tối nay\năn gì?")
-    recipient_ids, push = new_message_push(db_session, binh, message)
+    [(recipient_ids, push)] = new_message_pushes(db_session, binh, message)
     assert recipient_ids == [lan.id]
     assert (push.key, push.title, push.body, push.path) == (
         f"group-{group_id}",
@@ -41,7 +41,7 @@ def test_group_message_tells_everyone_but_the_sender(db_session, binh, lan, grou
 def test_direct_message_is_titled_with_the_sender_and_long_text_is_cut(db_session, binh, lan):
     chat_id = conversations.open_direct_chat(db_session, binh.id, lan.id)
     message = service.send_message(db_session, binh.id, chat_id, "a" * 2000)
-    recipient_ids, push = new_message_push(db_session, binh, message)
+    [(recipient_ids, push)] = new_message_pushes(db_session, binh, message)
     assert (recipient_ids, push.title, len(push.body)) == ([lan.id], "binh", 140)
 
 
@@ -65,11 +65,26 @@ def test_muted_conversation_stays_quiet_but_still_counts(db_session, binh, lan, 
     assert conversations.toggle_mute(db_session, lan.id, group_id)
     service.list_changes(db_session, lan.id, group_id, 0)  # đã đọc dòng báo được thêm vào nhóm
     message = service.send_message(db_session, binh.id, group_id, "Chào")
-    assert new_message_push(db_session, binh, message)[0] == []
+    assert new_message_pushes(db_session, binh, message)[0][0] == []
     assert [item.count for item in conversations.unread_notifications(db_session, lan)] == [1]
     assert not conversations.is_muted(db_session, binh.id, group_id)
     assert not conversations.toggle_mute(db_session, lan.id, group_id)
-    assert new_message_push(db_session, binh, message)[0] == [lan.id]
+    assert new_message_pushes(db_session, binh, message)[0][0] == [lan.id]
+
+
+def test_mentioned_person_is_told_separately_even_when_muted(
+    db_session, make_user, binh, lan, group_id
+):
+    minh = make_user("minh@example.com")
+    service.add_members(db_session, binh.id, group_id, [minh.id], None)
+    conversations.toggle_mute(db_session, lan.id, group_id)
+    message = service.send_message(db_session, binh.id, group_id, "@lan đặt bàn nhé")
+
+    [(mentioned_ids, mention), (other_ids, push)] = new_message_pushes(db_session, binh, message)
+    assert (mentioned_ids, mention.body) == ([lan.id], "binh nhắc tới bạn: @lan đặt bàn nhé")
+    assert mention.discreet_body == "Có người nhắc tới bạn"
+    assert (other_ids, push.body) == ([minh.id], "binh: @lan đặt bàn nhé")
+    assert mention.key == push.key
 
 
 def test_expense_tells_each_person_their_own_share(db_session, make_user, binh, lan, group_id):
