@@ -199,7 +199,9 @@ textarea:hover { background-color: color-mix(in oklab, var(--accent-soft) 22%, t
 .cancelled-tasks .task-list { margin-top: 0.75rem; }
 .cancelled-tasks .task { display: flex; flex-wrap: wrap; justify-content: space-between; }
 .cancelled-tasks .task-actions { margin-top: 0; }
-.delete-task[open] summary { display: none; }
+/* Chỉ ẩn nút mở câu hỏi khi đã có nút "Thôi" thay nó, tức là khi delete-confirm.js chạy */
+.delete-task[open] summary { width: max-content; margin-bottom: 0.4rem; }
+.delete-task[open]:has([data-cancels]) > summary { display: none; }
 .delete-task form { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; align-items: center; font-size: 0.9rem; }
 
 /* Các sự kiện của một ngày, trên trang lịch và trang tổng kết */

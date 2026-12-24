@@ -29,7 +29,8 @@
 .is-mine .message-body { border-radius: 18px 6px 18px 18px; background: var(--accent-soft); box-shadow: none; }
 .message-delete { padding: 0.15rem 0.3rem; color: var(--muted); font-size: 0.82rem; list-style: none; cursor: pointer; }
 .message-delete:hover { color: var(--danger); text-decoration: underline; }
-.message .delete-task form { margin-top: 0.4rem; }
+.message .delete-task form { justify-content: flex-end; margin-top: 0.4rem; }
+.message .delete-task form span { flex-basis: 100%; text-align: right; }
 .message-form { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.4rem 0.6rem; align-items: end; }
 .message-form textarea { min-height: 3rem; max-height: 10rem; padding: 0.7rem 0.95rem; border: 1px solid var(--field-line); border-radius: 18px; background: var(--field); line-height: 1.5; resize: none; }
 .message-form button { height: 3rem; border-radius: 999px; }
