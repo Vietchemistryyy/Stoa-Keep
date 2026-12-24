@@ -66,8 +66,6 @@ def _draw_square(content: bytes) -> bytes:
 
 def prepare_avatar(content: bytes) -> bytes:
     """Đổi file người dùng gửi lên thành ảnh sẵn sàng để lưu, hoặc báo `InvalidAvatarError`."""
-    if not content:
-        raise InvalidAvatarError("Bạn chưa chọn ảnh")
     if len(content) > 8 * 1024 * 1024:
         raise InvalidAvatarError("Ảnh nặng quá, tối đa 8 MB")
     try:
@@ -83,26 +81,21 @@ def prepare_avatar(content: bytes) -> bytes:
         ) from error
 
 
-def set_avatar(session: Session, user: User, content: bytes) -> None:
-    """Đặt hoặc thay ảnh đại diện. Ảnh không hợp lệ thì ảnh cũ giữ nguyên."""
-    image = prepare_avatar(content)
-    session.refresh(user, with_for_update=True)  # hai lần lưu cùng lúc thì lần lượt từng lần
-    avatar = session.get(UserAvatar, user.id) or UserAvatar(user_id=user.id, image=image)
+def replace_avatar(session: Session, user: User, image: bytes | None) -> None:
+    """Thay ảnh bằng ảnh đã qua `prepare_avatar`; None là bỏ ảnh, quay về chữ cái đầu.
+
+    Chưa commit, để `save_profile` lưu ảnh cùng lúc với tên.
+    """
+    avatar = session.get(UserAvatar, user.id)
+    if image is None:
+        user.avatar_version = None
+        if avatar is not None:
+            session.delete(avatar)
+        return
+    avatar = avatar or UserAvatar(user_id=user.id, image=image)
     avatar.image = image
     user.avatar_version = hashlib.sha256(image).hexdigest()
-    session.add_all([avatar, user])
-    session.commit()
-
-
-def remove_avatar(session: Session, user: User) -> None:
-    """Bỏ ảnh, quay về chữ cái đầu. Chưa có ảnh thì không làm gì."""
-    session.refresh(user, with_for_update=True)
-    avatar = session.get(UserAvatar, user.id)
-    if avatar is not None:
-        session.delete(avatar)
-    user.avatar_version = None
-    session.add(user)
-    session.commit()
+    session.add(avatar)
 
 
 def get_avatar(session: Session, user: User, version: str) -> bytes | None:

@@ -4,19 +4,9 @@ from time import sleep
 
 import pytest
 from PIL import Image
-from sqlmodel import select
 
 from stoa_keep.core import avatars
-from stoa_keep.core.administration import delete_account
-from stoa_keep.core.avatars import (
-    InvalidAvatarError,
-    UserAvatar,
-    get_avatar,
-    prepare_avatar,
-    remove_avatar,
-    set_avatar,
-)
-from stoa_keep.core.users import grant_admin
+from stoa_keep.core.avatars import InvalidAvatarError, prepare_avatar
 
 
 def picture_file(
@@ -119,46 +109,7 @@ def test_pictures_sent_at_the_same_time_are_decoded_one_by_one(monkeypatch):
 
 
 def test_empty_and_heavy_files_are_refused():
-    with pytest.raises(InvalidAvatarError, match="chưa chọn ảnh"):
+    with pytest.raises(InvalidAvatarError, match="Không đọc được ảnh này"):
         prepare_avatar(b"")
     with pytest.raises(InvalidAvatarError, match="tối đa 8 MB"):
         prepare_avatar(b"x" * (8 * 1024 * 1024 + 1))
-
-
-def test_new_avatar_replaces_the_old_one(db_session, make_user):
-    user = make_user()
-    set_avatar(db_session, user, picture_file(color="red"))
-    first_version = user.avatar_version
-    set_avatar(db_session, user, picture_file(color="blue"))
-    assert user.avatar_version != first_version
-    assert get_avatar(db_session, user, first_version) is None
-    assert get_avatar(db_session, user, user.avatar_version)
-    assert len(db_session.exec(select(UserAvatar)).all()) == 1
-
-
-def test_broken_file_keeps_the_current_avatar(db_session, make_user):
-    user = make_user()
-    set_avatar(db_session, user, picture_file())
-    version = user.avatar_version
-    with pytest.raises(InvalidAvatarError):
-        set_avatar(db_session, user, b"hong")
-    assert get_avatar(db_session, user, version)
-
-
-def test_removing_avatar_deletes_the_picture(db_session, make_user):
-    user = make_user()
-    remove_avatar(db_session, user)
-    set_avatar(db_session, user, picture_file())
-    remove_avatar(db_session, user)
-    assert user.avatar_version is None
-    assert db_session.exec(select(UserAvatar)).all() == []
-
-
-def test_deleting_the_account_deletes_the_picture(db_session, make_user):
-    make_user("admin@example.com")
-    admin = grant_admin(db_session, "admin@example.com")
-    user = make_user()
-    set_avatar(db_session, user, picture_file())
-    delete_account(db_session, admin, user.id)
-    db_session.expire_all()
-    assert db_session.exec(select(UserAvatar)).all() == []

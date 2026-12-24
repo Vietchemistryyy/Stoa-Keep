@@ -642,8 +642,8 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 | core | `GET /login`, `POST /login`, `POST /logout` | Đăng nhập (#17) |
 | core | `GET /signup`, `POST /signup` | Tự tạo tài khoản (CORE-07) |
 | core | `GET /password`, `POST /password` | Đổi mật khẩu (CORE-09) |
-| web | `GET /profile`, `POST /profile` | Hồ sơ, đổi tên hiển thị (CORE-11) |
-| web | `POST /profile/avatar`, `POST /profile/avatar/delete`, `GET /profile/avatar/{version}` | Đổi, bỏ, xem ảnh đại diện của chính mình (CORE-11) |
+| web | `GET /profile`, `POST /profile` | Hồ sơ, lưu tên hiển thị và ảnh đại diện trong một lần, kể cả bỏ ảnh (CORE-11) |
+| web | `GET /profile/avatar/{version}` | Xem ảnh đại diện của chính mình (CORE-11) |
 | web | `GET /admin`, `POST /admin/signup` | Trang quản trị, bật tắt đăng ký, chỉ admin (CORE-08) |
 | web | `GET`, `POST /admin/accounts/{user_id}/{operation}` | Đặt lại mật khẩu, khóa, mở khóa, xóa tài khoản (CORE-08) |
 | core | `GET /export` | Xuất dữ liệu (CORE-04) |

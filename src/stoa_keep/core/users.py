@@ -211,15 +211,12 @@ def list_users(session: Session) -> list[User]:
     return list(session.exec(select(User).order_by(col(User.created_at), col(User.id))).all())
 
 
-def change_display_name(session: Session, user: User, display_name: str) -> None:
-    """Đổi tên hiển thị; để trống là quay về phần trước @ của email."""
+def clean_display_name(display_name: str) -> str | None:
+    """Gọn khoảng trắng; để trống là None, tức dùng phần trước @ của email."""
     name = " ".join(display_name.replace("\0", " ").split())
     if len(name) > 40:
         raise InvalidDisplayNameError(f"Tên dài {len(name)} ký tự, tối đa 40 ký tự")
-    user.display_name = name or None
-    session.add(user)
-    session.commit()
-    session.refresh(user)
+    return name or None
 
 
 def grant_admin(session: Session, email: str) -> User:
