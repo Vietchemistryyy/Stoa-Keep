@@ -1,0 +1,22 @@
+{% extends "_auth_layout.html" %}
+{% from "_field_message.html" import field_message, form_message, message_attributes %}
+{% block title %}Nối tài khoản Google - Stoa Keep{% endblock %}
+{% block form %}
+<h1>Nối với Google</h1>
+<p class="auth-lead"><strong>{{ email }}</strong> đã có tài khoản Stoa Keep. Nhập mật khẩu Stoa Keep một lần để nối, từ lần sau bạn vào thẳng bằng Google.</p>
+<form method="post" action="/login/google/link" class="stacked-form" data-inline-messages data-saved-message="Đã nối tài khoản Google.">
+  <input type="hidden" name="email" value="{{ email }}" autocomplete="username">
+  <div class="field">
+    <label for="password">Mật khẩu Stoa Keep</label>
+    <div class="password-field">
+      <input type="password" id="password" name="password" autocomplete="current-password" required {{ message_attributes("password", errors.password) }} {% if not errors %}autofocus{% endif %}>
+      <button type="button" class="password-toggle" aria-label="Hiện mật khẩu" hidden>Hiện</button>
+    </div>
+    {{ field_message("password", errors.password) }}
+  </div>
+  <button type="submit">Nối và đăng nhập</button>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  {{ form_message(errors.form) }}
+</form>
+<p class="auth-switch">Không muốn nối? <a href="/login" class="pill">Quay lại đăng nhập</a></p>
+{% endblock %}

@@ -73,7 +73,7 @@ def client_key(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
-def _login_page(
+def login_page(
     request: Request,
     session: DatabaseSession,
     next_path: str,
@@ -90,6 +90,7 @@ def _login_page(
             "errors": errors or {},
             "email": email,
             "allows_signup": is_signup_allowed(session),
+            "allows_google_sign_in": get_settings().allows_google_sign_in,
             "can_recover_password": get_settings().sends_email,
             # Đăng xuất thì cookie bị xóa, nên còn cookie mà phải vào đây là phiên đã hết
             "has_expired_session": SESSION_COOKIE_NAME in request.cookies,
@@ -112,6 +113,7 @@ def _signup_page(
             "errors": errors or {},
             "email": email,
             "min_password_length": MIN_PASSWORD_LENGTH,
+            "allows_google_sign_in": get_settings().allows_google_sign_in,
         },
         status_code=status,
     )
@@ -123,7 +125,12 @@ def _password_page(
     return templates.TemplateResponse(
         request,
         "password.html",
-        {"user": user, "errors": errors or {}, "min_password_length": MIN_PASSWORD_LENGTH},
+        {
+            "user": user,
+            "errors": errors or {},
+            "min_password_length": MIN_PASSWORD_LENGTH,
+            "can_recover_password": get_settings().sends_email,
+        },
         status_code=status,
     )
 
@@ -164,7 +171,7 @@ def login_form(
     next_path = safe_next_path(next)
     if user is not None:
         return RedirectResponse(next_path, status_code=303)
-    return _login_page(request, session, next_path)
+    return login_page(request, session, next_path)
 
 
 @router.post("/login")
@@ -182,25 +189,25 @@ def login(
     if not password:
         errors |= {"password": "Bạn chưa nhập mật khẩu."}
     if errors:
-        return _login_page(request, session, next_path, errors, email, status=400)
+        return login_page(request, session, next_path, errors, email, status=400)
 
-    visitor_key = client_key(request)
+    client_ip = client_key(request)
     device_token = request.cookies.get(DEVICE_COOKIE_NAME)
     try:
-        register_login_attempt(session, visitor_key, email, device_token)
+        register_login_attempt(session, client_ip, email, device_token)
         user = authenticate(session, email, password)
     except TooManyLoginAttemptsError as error:
-        return _login_page(request, session, next_path, {"form": f"{error}."}, email, status=429)
+        return login_page(request, session, next_path, {"form": f"{error}."}, email, status=429)
     except AccountLockedError as error:
         # Chỉ người gõ đúng mật khẩu mới tới đây, nên không tính là một lần dò
-        forget_login_attempts(session, visitor_key, email, device_token)
-        return _login_page(request, session, next_path, {"form": f"{error}."}, email, status=403)
+        forget_login_attempts(session, client_ip, email, device_token)
+        return login_page(request, session, next_path, {"form": f"{error}."}, email, status=403)
     if user is None:
         # Đặt dưới ô mật khẩu cho dễ thấy, nhưng câu chữ vẫn không nói sai ở ô nào
         errors = {"password": LOGIN_FAILED_MESSAGE}
-        return _login_page(request, session, next_path, errors, email, status=400)
+        return login_page(request, session, next_path, errors, email, status=400)
 
-    forget_login_attempts(session, visitor_key, email, device_token)
+    forget_login_attempts(session, client_ip, email, device_token)
     return start_session(session, user, next_path)
 
 
@@ -260,8 +267,8 @@ def signup(
     App chưa cấu hình gửi thư thì tạo tài khoản và đăng nhập luôn.
     """
     _require_signup_enabled(session)
-    visitor_key = client_key(request)
-    if signup_throttle.is_locked(visitor_key):
+    client_ip = client_key(request)
+    if signup_throttle.is_locked(client_ip):
         errors = {"form": "Bạn đã thử đăng ký quá nhiều lần. Hãy thử lại sau 15 phút."}
         return _signup_page(request, errors, email, status=429)
 
@@ -269,7 +276,7 @@ def signup(
     if errors:
         return _signup_page(request, errors, email, status=400)
     # Chỉ tính những lần chạm tới database: gõ sai định dạng thì không bị khóa
-    signup_throttle.record_failure(visitor_key)
+    signup_throttle.record_failure(client_ip)
     try:
         if get_settings().sends_email:
             return _send_first_code(session, email, password)

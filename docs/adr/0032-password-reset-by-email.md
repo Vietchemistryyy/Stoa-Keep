@@ -16,6 +16,7 @@ người khác do gõ nhầm.
 - Chỉ gửi cho tài khoản có `email_verified_at` và không bị khóa. Nếu gửi cả cho email chưa xác minh thì người
   giữ hộp thư đó đọc được chi tiêu và nhật ký của chủ tài khoản.
 - Tài khoản có từ trước tự xác minh email tại `/profile`, khi đang đăng nhập, cũng bằng mã.
+- Tài khoản tạo bằng Google (ADR-0033) chưa có mật khẩu cũng dùng cách này để đặt mật khẩu đầu tiên.
 - Mọi email đều nhận cùng câu trả lời, và thư gửi sau khi trang đã trả lời, để không lộ ai có tài khoản.
 - Mã là HMAC của mục đích, tài khoản, mật khẩu hiện tại và quãng 15 phút, ký bằng `STOA_SECRET_KEY`. Mã không
   phải lưu, và đổi mật khẩu xong thì mã đặt lại cũ hết tác dụng. App nhận mã của quãng hiện tại và quãng ngay trước.

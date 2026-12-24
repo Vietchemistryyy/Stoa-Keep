@@ -73,6 +73,16 @@ def test_forgotten_password_is_reset_with_code_from_email(
     assert authenticate(db_session, "viet@example.com", NEW_PASSWORD) is not None
 
 
+def test_google_account_sets_its_first_password(client, sent_emails, verified_user, db_session):
+    verified_user.password_hash = ""
+    verified_user.google_subject = "google-subject"
+    db_session.add(verified_user)
+    db_session.commit()
+    ask_for_code(client)
+    assert post_new_password(client, code_in(sent_emails[0])).headers["location"] == "/"
+    assert authenticate(db_session, "viet@example.com", NEW_PASSWORD) is not None
+
+
 def test_page_answers_the_same_for_emails_that_cannot_be_recovered(
     client, sent_emails, verified_user, make_user
 ):

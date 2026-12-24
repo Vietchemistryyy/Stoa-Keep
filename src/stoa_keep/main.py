@@ -42,6 +42,7 @@ from stoa_keep.web import (
     auth,
     data_export,
     error_pages,
+    google_login,
     notifications,
     pages,
     profile,
@@ -125,6 +126,7 @@ def create_app() -> FastAPI:
     app.include_router(health.router)
     app.include_router(auth.router)
     app.include_router(account_codes.router)
+    app.include_router(google_login.router)
     app.include_router(pages.router)
     app.include_router(notifications.router)
     app.include_router(profile.router)

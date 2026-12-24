@@ -110,6 +110,26 @@ Chưa làm mục này thì app không gửi thư nào và ai cũng đăng ký đ
 
 Không gửi được thư thì tìm `Brevo` trong **Logs** của service. Mã 401 là khóa sai hoặc IP bị chặn.
 
+### 8. Đăng nhập bằng Google
+
+Chưa làm mục này thì trang đăng nhập không hiện nút Google (ADR-0033).
+
+1. Mở [Google Auth Platform](https://console.cloud.google.com/auth/overview), tạo project, bấm **Get started**, điền
+   tên app và email. Ở **Audience** chọn **External**. Không chọn Personal: chỉ một tài khoản vào được, và không
+   đổi lại được.
+2. Mở [Clients](https://console.cloud.google.com/auth/clients), tạo client loại web application. Thêm vào
+   **Authorized redirect URIs** địa chỉ của từng môi trường, khớp từng ký tự:
+   - `https://stoa-keep-trial.onrender.com/login/google/callback`
+   - `http://127.0.0.1:8000/login/google/callback` nếu muốn thử trên máy mình
+3. Chép **Client ID** và **Client secret**. Secret chỉ hiện một lần.
+4. Trên Render, mở service > **Environment**, thêm **cả hai** biến trong một lần lưu: `STOA_GOOGLE_CLIENT_ID` và
+   `STOA_GOOGLE_CLIENT_SECRET`. Thiếu một trong hai thì app không khởi động.
+5. Ở [Audience](https://console.cloud.google.com/auth/audience), bấm **Publish app**.
+6. Mở trang đăng nhập, bấm **Tiếp tục với Google** và vào thử.
+
+Google báo `redirect_uri_mismatch` là địa chỉ ở bước 2 chưa khớp; sửa xong có thể phải chờ từ 5 phút tới vài giờ.
+App báo Google chưa xác nhận được thì tìm `Google` trong **Logs** của service; mã 401 thường là secret sai.
+
 ## Đưa bản mới lên
 
 Merge PR vào `main`. Khi CI trên `main` xanh, job `deploy-staging` tự đưa đúng bản đó lên `staging`. Không có bước
