@@ -82,3 +82,29 @@ def test_week_runs_from_monday_and_ignores_blank_entries(db_session, user):
     week = service.week_of(db_session, user.id, TUESDAY)
     assert [item.day.day for item in week] == [21, 22, 23, 24, 25, 26, 27]
     assert [item.day.day for item in week if item.entry] == [22]
+
+
+def test_month_lists_every_day_with_its_entry(db_session, user, make_user):
+    save(db_session, user, mood=5)
+    save(db_session, user, day=date(2026, 12, 1), did_well="đầu tháng")
+    save(db_session, user, day=date(2026, 11, 30), did_well="tháng trước")
+    save(db_session, make_user("other@example.com"), day=date(2026, 12, 3), did_well="người khác")
+    month = service.month_of(db_session, user.id, TUESDAY)
+    assert [item.day.day for item in month] == list(range(1, 32))
+    assert [item.day.day for item in month if item.entry] == [1, 22]
+
+
+def test_past_years_show_only_own_written_entries_of_the_same_day(db_session, user, make_user):
+    for year, text in [(2026, "năm nay"), (2025, "năm ngoái"), (2024, "  "), (2023, "ba năm")]:
+        save(db_session, user, day=TUESDAY.replace(year=year), did_well=text)
+    save(db_session, user, day=date(2025, 12, 21), did_well="ngày khác")
+    save(db_session, user, day=date(2025, 11, 22), did_well="tháng khác")
+    save(db_session, make_user("other@example.com"), day=date(2022, 12, 22), did_well="người khác")
+    past_entries = service.entries_in_past_years(db_session, user.id, TUESDAY)
+    assert [entry.did_well for entry in past_entries] == ["năm ngoái", "ba năm"]
+
+
+def test_leap_day_entry_comes_back_on_the_next_leap_day(db_session, user):
+    save(db_session, user, day=date(2020, 2, 29), did_well="ngày nhuận")
+    assert service.entries_in_past_years(db_session, user.id, date(2025, 2, 28)) == []
+    assert len(service.entries_in_past_years(db_session, user.id, date(2024, 2, 29))) == 1

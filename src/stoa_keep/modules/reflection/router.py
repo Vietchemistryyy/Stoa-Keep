@@ -59,17 +59,41 @@ def _entry_page(
             "previous_day": day - timedelta(days=1),
             "next_day": day + timedelta(days=1),
             "week": service.week_of(session, user.id, day),
+            "past_entries": service.entries_in_past_years(session, user.id, day),
             "content": content,
             "user_id": user.id,
             **status_context,
         },
         status_code=status,
+        # Bấm nút quay lại thì tải bản mới nhất, không hiện lại trang cũ trình duyệt đã giữ (REF-05)
+        headers={"Cache-Control": "no-store"},
     )
 
 
 @router.get("", response_class=HTMLResponse)
 def today_page(request: Request, user: CurrentUser, session: DatabaseSession) -> HTMLResponse:
     return entry_page(request, logical_today_for(user), user, session)
+
+
+@router.get("/calendar", response_class=HTMLResponse)
+def calendar_page(
+    request: Request, user: CurrentUser, session: DatabaseSession, date: date | None = None
+) -> HTMLResponse:
+    """Lịch của tháng chứa `date`, mặc định là tháng này, để tìm lại bài cũ (REF-04)."""
+    today = logical_today_for(user)
+    first_day = (date or today).replace(day=1)
+    _ensure_day_is_available(user, first_day)
+    return templates.TemplateResponse(
+        request,
+        "reflection/calendar.html",
+        {
+            "today": today,
+            "first_day": first_day,
+            "previous_month": first_day - timedelta(days=1),
+            "next_month": first_day + timedelta(days=31),
+            "month": service.month_of(session, user.id, first_day),
+        },
+    )
 
 
 @router.get("/{day}", response_class=HTMLResponse)

@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import Any
 
+from sqlalchemy import extract
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, col, select, update
 
@@ -112,7 +113,7 @@ def _update_entry(
 
 
 @dataclass(frozen=True)
-class WeekDay:
+class DayEntry:
     day: date
     entry: ReflectionEntry | None  # None khi chưa viết gì
 
@@ -130,12 +131,42 @@ def _entries_between(
     return {entry.entry_date: entry for entry in entries if not entry.is_blank}
 
 
-def week_of(session: Session, user_id: int, day: date) -> list[WeekDay]:
+def _days_between(
+    session: Session, user_id: int, first_day: date, last_day: date
+) -> list[DayEntry]:
+    entries = _entries_between(session, user_id, first_day, last_day)
+    days = [first_day + timedelta(days=n) for n in range((last_day - first_day).days + 1)]
+    return [DayEntry(day=item, entry=entries.get(item)) for item in days]
+
+
+def week_of(session: Session, user_id: int, day: date) -> list[DayEntry]:
     """Bảy ngày của tuần chứa `day`, từ thứ Hai tới Chủ Nhật."""
     monday = day - timedelta(days=day.weekday())
-    entries = _entries_between(session, user_id, monday, monday + timedelta(days=6))
-    days = [monday + timedelta(days=offset) for offset in range(7)]
-    return [WeekDay(day=item, entry=entries.get(item)) for item in days]
+    return _days_between(session, user_id, monday, monday + timedelta(days=6))
+
+
+def month_of(session: Session, user_id: int, day: date) -> list[DayEntry]:
+    """Mọi ngày của tháng chứa `day`."""
+    next_month = (day.replace(day=1) + timedelta(days=31)).replace(day=1)
+    return _days_between(session, user_id, day.replace(day=1), next_month - timedelta(days=1))
+
+
+def entries_in_past_years(session: Session, user_id: int, day: date) -> list[ReflectionEntry]:
+    """Các bài có nội dung viết đúng ngày và tháng này ở những năm trước, năm gần nhất đứng đầu.
+
+    Bài của 29/2 chỉ hiện lại vào 29/2 của năm nhuận sau.
+    """
+    entries = session.exec(
+        select(ReflectionEntry)
+        .where(
+            ReflectionEntry.user_id == user_id,
+            col(ReflectionEntry.entry_date) < day,
+            extract("month", col(ReflectionEntry.entry_date)) == day.month,
+            extract("day", col(ReflectionEntry.entry_date)) == day.day,
+        )
+        .order_by(col(ReflectionEntry.entry_date).desc())
+    )
+    return [entry for entry in entries if not entry.is_blank]
 
 
 def home_card(session: Session, user: User) -> HomeCard:
