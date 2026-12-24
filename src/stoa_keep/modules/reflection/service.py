@@ -10,10 +10,11 @@ from typing import Any
 
 from sqlalchemy import extract
 from sqlalchemy.exc import IntegrityError
-from sqlmodel import Session, col, select, update
+from sqlmodel import Session, col, func, select, update
 
 from stoa_keep.core.daily_review import DailyReviewSection
 from stoa_keep.core.home_cards import HomeCard
+from stoa_keep.core.journey import JourneyFigure
 from stoa_keep.core.users import User, has_day_started, logical_today_for
 from stoa_keep.modules.reflection.models import ReflectionEntry
 from stoa_keep.modules.reflection.schemas import EntryContent
@@ -167,6 +168,14 @@ def entries_in_past_years(session: Session, user_id: int, day: date) -> list[Ref
         .order_by(col(ReflectionEntry.entry_date).desc())
     )
     return [entry for entry in entries if not entry.is_blank]
+
+
+def journey_figure(session: Session, user: User) -> JourneyFigure:
+    """Con số suy ngẫm trong hồ sơ, đăng ký trong main.py."""
+    count = session.exec(
+        select(func.count()).select_from(ReflectionEntry).where(ReflectionEntry.user_id == user.id)
+    ).one()
+    return JourneyFigure(count, "bài suy ngẫm đã viết")
 
 
 def home_card(session: Session, user: User) -> HomeCard:

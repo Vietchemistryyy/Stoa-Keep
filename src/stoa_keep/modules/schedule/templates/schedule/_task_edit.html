@@ -1,7 +1,7 @@
 {# Form sửa một việc, mở ngay tại chỗ của việc đó. Cần biến: task, today, tomorrow, edit_form, errors. #}
 {% from "_field_message.html" import field_message, message_attributes %}
 {% from "_date_field.html" import date_field %}
-<form method="post" action="/schedule/tasks/{{ task.id }}/edit" class="task-form" novalidate>
+<form method="post" action="/schedule/tasks/{{ task.id }}/edit" class="task-form" data-saved-message="Đã lưu thay đổi." novalidate>
   <div class="field">
     <label for="edit-title">Việc cần làm</label>
     <input id="edit-title" name="title" value="{{ edit_form.title }}" maxlength="200" autocomplete="off"{% if not errors %} autofocus{% endif %} {{ message_attributes("edit-title", errors.title) }}>
@@ -23,7 +23,7 @@
 </form>
 <div class="task-actions">
   {% if task.planned_for != tomorrow %}
-  <form method="post" action="/schedule/tasks/{{ task.id }}/plan">
+  <form method="post" action="/schedule/tasks/{{ task.id }}/plan" data-saved-message="Đã để sang ngày mai: {{ task.title }}">
     <button type="submit" name="planned_for" value="{{ tomorrow }}" class="pill">Để mai</button>
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
   </form>

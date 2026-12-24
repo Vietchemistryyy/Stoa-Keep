@@ -18,7 +18,7 @@
         {% if emoji.id and (is_lead or emoji.added_by == viewer_id) %}
         <details class="delete-task">
           <summary class="message-delete" aria-label="Xóa emoji {{ emoji.name }}">Xóa</summary>
-          <form method="post" action="/groups/{{ group_id }}/emoji/{{ emoji.id }}/delete">
+          <form method="post" action="/groups/{{ group_id }}/emoji/{{ emoji.id }}/delete" data-inline-messages data-saved-message="Đã xóa emoji {{ emoji.name }}.">
             <span>Cảm xúc dùng emoji này cũng mất.</span>
             <button type="submit" class="pill is-risky">Xóa hẳn</button>
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -31,7 +31,7 @@
   </section>
   <section class="panel" aria-labelledby="new-emoji-title">
     <h2 id="new-emoji-title">Thêm emoji</h2>
-    <form method="post" action="/groups/{{ group_id }}/emoji" enctype="multipart/form-data" class="stacked-form">
+    <form method="post" action="/groups/{{ group_id }}/emoji" enctype="multipart/form-data" class="stacked-form" data-inline-messages data-saved-message="Đã thêm emoji cho nhóm.">
       <div class="field">
         <label for="name">Tên</label>
         <input id="name" name="name" value="{{ name }}" maxlength="32" autocomplete="off" required aria-describedby="name-hint">

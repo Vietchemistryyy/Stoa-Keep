@@ -7,6 +7,7 @@ giờ cắt ngày và loại tiền mặc định riêng; "hôm nay" của một
 import re
 from collections.abc import Callable
 from datetime import date, datetime
+from typing import Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from sqlalchemy import CheckConstraint, DateTime, String, UniqueConstraint, false, true
@@ -27,6 +28,9 @@ from stoa_keep.core.passwords import (
 )
 
 EMAIL_MAX_LENGTH = 254
+
+# "system" là theo cài đặt sáng tối của máy đang dùng
+ColorMode = Literal["light", "dark", "system"]
 
 
 class User(TimestampedModel, table=True):
@@ -62,6 +66,22 @@ class User(TimestampedModel, table=True):
     # None là chưa ai chứng minh email này có thật: tài khoản có từ trước khi app gửi được thư
     # (ADR-0019), hoặc tạo bằng lệnh. Tài khoản đó vẫn đăng nhập bình thường
     email_verified_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
+    # Giao diện tự chọn, xem `core/appearance.py`
+    color_mode: ColorMode = Field(
+        nullable=False,
+        default="light",
+        sa_type=String(6),
+        sa_column_kwargs={"server_default": "light"},
+    )
+    scene_theme_key: str | None = Field(default=None, max_length=30)
+    has_large_text: bool = Field(
+        nullable=False, default=False, sa_column_kwargs={"server_default": false()}
+    )
+    has_still_scene: bool = Field(
+        nullable=False, default=False, sa_column_kwargs={"server_default": false()}
+    )
+    # Câu tự khắc lên cảnh nền, thay lời chào của chủ đề
+    own_inscription: str | None = Field(default=None, max_length=24)
 
     # Máy nào nhận thông báo thì lưu ở `push_device`; có kêu hay không là chung cho mọi máy
     plays_notification_sound: bool = Field(

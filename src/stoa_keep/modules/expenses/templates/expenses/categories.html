@@ -68,7 +68,9 @@
       {{ form_message(none) }}
     </form>
     <ul class="category-niches" id="own-category-list" data-live>
-      {% for category in categories if not category.is_builtin %}{{ category_item(category) }}{% endfor %}
+      {% for category in categories if not category.is_builtin %}{{ category_item(category) }}{% else %}
+      <li class="empty-state">Chưa có danh mục riêng nào. Thêm một cái ở ô bên cạnh, ví dụ Trà sữa hoặc Thú cưng.</li>
+      {% endfor %}
     </ul>
   </div>
 </section>
