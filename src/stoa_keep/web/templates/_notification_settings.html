@@ -24,7 +24,7 @@
     <p class="hint">Mở trang này bằng Safari, bấm nút Chia sẻ, chọn "Thêm vào MH chính", rồi mở Stoa Keep từ màn hình chính và quay lại đây.</p>
   </div>
   <p class="hint" data-push-state="unsupported">Trình duyệt này không nhận được thông báo ngoài trang. Bạn vẫn thấy số trên chuông và trên tiêu đề thẻ.</p>
-  <form method="post" action="/notifications/sound" class="sound-choice" hx-post="/notifications/sound" hx-trigger="change" hx-swap="none">
+  <form method="post" action="/notifications/sound" class="sound-choice" data-saved-message="Đã lưu lựa chọn tiếng thông báo." hx-post="/notifications/sound" hx-trigger="change" hx-swap="none">
     <label><input type="checkbox" name="plays_sound" value="true"{% if request.state.user.plays_notification_sound %} checked{% endif %}> Kêu khi có thông báo</label>
     <noscript><button type="submit" class="button-quiet">Lưu</button></noscript>
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">

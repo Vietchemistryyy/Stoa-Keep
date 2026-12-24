@@ -104,12 +104,6 @@
       button.disabled = false;
     }
   });
-  document.addEventListener("htmx:afterRequest", (event) => {
-    const form = event.detail.requestConfig.elt;
-    if (event.detail.successful && form.matches(".sound-choice")) {
-      showNotice(form.elements.plays_sound.checked ? "Đã bật tiếng thông báo." : "Đã tắt tiếng thông báo.");
-    }
-  });
 
   showState();
   if (!isSupported) return;
