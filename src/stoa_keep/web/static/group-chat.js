@@ -4,6 +4,7 @@
   const form = document.getElementById("message-form");
   if (!form) return; // đang xem lại các tin cũ
   const field = document.getElementById("message");
+  const editor = document.getElementById("message-editor");
   const checker = document.getElementById("message-check");
   const pausedNotice = document.getElementById("updates-paused");
   const scroller = document.querySelector(".message-scroll");
@@ -71,12 +72,12 @@
     if (field.value === sentText) field.value = ""; // chưa gõ thêm gì trong lúc chờ gửi
     document.getElementById("message-message").hidden = true;
     form.dispatchEvent(new CustomEvent("message-sent"));
-    field.focus();
+    editor.focus();
   });
 
   // Enter để gửi, Shift+Enter để xuống dòng. Bộ gõ tiếng Việt đang ghép chữ thì Enter là của bộ gõ; trên
   // điện thoại Enter luôn là xuống dòng.
-  field.addEventListener("keydown", (event) => {
+  editor.addEventListener("keydown", (event) => {
     if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
     if (matchMedia("(pointer: coarse)").matches) return;
     event.preventDefault();

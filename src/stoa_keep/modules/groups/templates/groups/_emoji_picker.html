@@ -6,5 +6,8 @@
     <button type="button" data-emoji="{{ emoji.name }}">{{ emoji_image(emoji, group_id) }}</button>
     {% endfor %}
   </div>
-  <a href="/groups/{{ group_id }}/emoji">Thêm emoji cho nhóm</a>
+  <div class="emoji-picker-footer">
+    <a href="/groups/{{ group_id }}/emoji">Thêm emoji cho nhóm</a>
+    <button type="button" class="pill" data-closes>Xong</button>
+  </div>
 </div>

@@ -210,6 +210,16 @@ def test_reactions_work_with_and_without_javascript(logged_in_client, db_session
     assert logged_in_client.post(url, data={"emoji": "không-có"}).status_code == 404
 
 
+def test_message_box_shows_pictures_only_when_scripts_run(logged_in_client, group_id):
+    """`group-editor.js` mới mở khung hiện hình; không có JavaScript thì dùng ô chữ thường."""
+    page = logged_in_client.get(f"/groups/{group_id}").text
+    editor = page[page.index('<div id="message-editor"') :]
+    assert " hidden>" in editor[: editor.index("</div>")]
+    assert '<textarea id="message" name="message"' in page
+    assert 'data-writes-to="message-editor"' in page
+    assert logged_in_client.get("/static/group-editor.js").status_code == 200
+
+
 def test_every_builtin_emoji_has_a_drawing(logged_in_client):
     for emoji in service.BUILTIN_EMOJI:
         assert logged_in_client.get(f"/static/emoji/{emoji.drawing}.svg").status_code == 200

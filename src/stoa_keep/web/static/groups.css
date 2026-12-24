@@ -31,7 +31,7 @@
 .message-delete:hover { color: var(--danger); text-decoration: underline; }
 .message .delete-task form { margin-top: 0.4rem; }
 .message-form { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.4rem 0.6rem; align-items: end; }
-.message-form textarea { min-height: 3rem; max-height: 10rem; padding: 0.7rem 0.95rem; border: 1px solid var(--field-line); border-radius: 18px; background: var(--field); line-height: 1.5; resize: none; }
+.message-form :is(textarea, .message-editor) { min-height: 3rem; max-height: 10rem; padding: 0.7rem 0.95rem; border: 1px solid var(--field-line); border-radius: 18px; background: var(--field); line-height: 1.5; resize: none; }
 .message-form button { height: 3rem; border-radius: 999px; }
 .message-form :is(.field-message, .hint) { grid-column: 1 / -1; margin: 0; padding-inline: 1rem; }
 .image-picker { position: relative; }
@@ -46,18 +46,23 @@
 .has-emoji-picker .emoji-button { display: inline-grid; place-items: center; width: 2rem; height: 2rem; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); vertical-align: middle; cursor: pointer; }
 .has-emoji-picker .emoji-button:hover { background: var(--accent-soft); color: var(--accent-strong); }
 .emoji-button svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
-.message-form :is(textarea, .emoji-button) { grid-area: 2 / 2; }
+.message-form :is(textarea, .message-editor, .emoji-button) { grid-area: 2 / 2; }
 .message-form .image-preview { grid-row: 1; }
 .message-form :is(.image-picker, [type=submit]) { grid-row: 2; }
 .message-form [type=submit] { grid-column: 3; }
 .message-form :is(.field-message, .hint) { grid-row: 3; }
 .message-form .emoji-button { justify-self: end; margin: 0.5rem; }
-.has-emoji-picker .message-form textarea { padding-right: 2.9rem; }
+.has-emoji-picker .message-form :is(textarea, .message-editor) { padding-right: 2.9rem; }
+.message-editor { overflow-y: auto; overflow-wrap: anywhere; white-space: pre-wrap; cursor: text; }
+.message-editor:empty::before { content: attr(data-placeholder); color: var(--muted); }
+.message-editor .emoji { margin-block: -0.2em; }
 .emoji-picker { position: fixed; inset: auto; width: 19rem; max-width: calc(100vw - 1rem); margin: 0; padding: 0.7rem; border: 1px solid var(--field-line); border-radius: 18px; background: var(--field); box-shadow: 0 18px 44px rgb(60 46 22 / 32%); color: var(--ink); }
 .emoji-choices { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.15rem; max-height: 14rem; overflow-y: auto; }
 .emoji-choices button { display: grid; place-items: center; aspect-ratio: 1; padding: 0; border: 0; border-radius: 12px; background: none; font-size: 1.15rem; cursor: pointer; }
 .emoji-choices button:hover { background: var(--accent-soft); }
-.emoji-picker a { display: block; padding: 0.55rem 0.4rem 0.1rem; color: var(--ink); font-size: 0.9rem; }
+.emoji-choices button[aria-pressed="true"] { background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.emoji-picker-footer { display: flex; gap: 0.75rem; justify-content: space-between; align-items: center; padding: 0.55rem 0.2rem 0 0.4rem; }
+.emoji-picker a { color: var(--ink); font-size: 0.9rem; }
 .reactions { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.35rem 0 0; }
 .reactions:not(:has(button)) { display: none; }
 .is-mine .reactions { justify-content: flex-end; }
