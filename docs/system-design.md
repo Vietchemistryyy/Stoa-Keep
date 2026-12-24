@@ -136,6 +136,10 @@ erDiagram
     user ||--o{ reflection_entry : "viết"
     user ||--o{ schedule_task : "sở hữu"
     user ||--o{ schedule_event : "sở hữu"
+    user ||--o{ group_membership : "tham gia"
+    user_group ||--o{ group_membership : "gồm"
+    user_group ||--o{ group_message : "chứa"
+    user ||--o{ group_message : "gửi"
     user ||--o{ feedback_message : "gửi"
     schedule_event ||--o{ schedule_event_exception : "ngoại lệ của lần lặp"
 
@@ -296,6 +300,11 @@ Các cột `created_at`, `updated_at` có ở mọi bảng nhưng không vẽ đ
 - Sự kiện có giờ dùng `starts_at`, `ends_at`; sự kiện cả ngày dùng `start_date`, `end_date`. Một
   `CHECK` bảo đảm đúng một trong hai cặp có giá trị. Lý do ở mục 5.4.
 - Sự kiện lặp: xem [ADR-0008](adr/0008-recurring-events.md) và mục 6.5.
+
+**`user_group`, `group_membership`, `group_message`** (thử nghiệm, [ADR-0016](adr/0016-shared-group-data.md))
+- Dữ liệu dùng chung: quyền đọc theo `group_membership`, không theo `user_id` của dòng.
+- `last_revision` của nhóm tăng theo mỗi lần gửi hoặc xóa tin; mỗi tin giữ số lúc tạo và số lúc đổi gần
+  nhất, để trình duyệt hỏi đúng phần thay đổi sau lần trước.
 
 > **Kiến thức: partial index.** Index chỉ chứa những dòng thỏa điều kiện `WHERE`. Việc đã xong chiếm
 > phần lớn bảng theo thời gian nhưng hiếm khi được truy vấn theo hạn chót, nên bỏ chúng khỏi index
@@ -670,6 +679,10 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 | schedule | `POST /schedule/tasks/{id}/plan` | Chọn ngày làm (SCH-02, SCH-03) |
 | schedule | `GET /schedule/week?start=`, `POST /schedule/events`, `PUT /schedule/events/{id}` | Lịch và sự kiện |
 | schedule | `GET /schedule/partials/daily-summary?date=`, `GET`, `POST /schedule/partials/plan-tomorrow` | Mục trên trang tổng kết |
+| groups | `GET /groups`, `POST /groups`, `GET /groups/{group_id}` | Danh sách, tạo nhóm, trang của nhóm (GRP-01) |
+| groups | `POST /groups/{group_id}/members`, `POST /groups/{group_id}/members/{user_id}/remove` | Thêm người, mời ra hoặc tự rời |
+| groups | `POST /groups/{group_id}/messages`, `POST /groups/{group_id}/messages/{message_id}/delete` | Gửi khi không có JavaScript, xóa tin (GRP-02) |
+| groups | `GET`, `POST /groups/{group_id}/partials/changes`, `GET /groups/{group_id}/partials/older-messages?before=` | Tin mới sau số thứ tự `after`, gửi tại chỗ, tin cũ hơn |
 
 Dùng `PUT`, `DELETE` qua HTMX (`hx-put`, `hx-delete`) dù form HTML thuần chỉ có `GET`, `POST`: route
 đúng ngữ nghĩa HTTP, và API dùng lại được nếu sau này có app mobile. Chưa có HTMX (#18) thì sửa và xóa là

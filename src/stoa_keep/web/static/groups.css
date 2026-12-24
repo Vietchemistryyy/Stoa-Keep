@@ -1,0 +1,57 @@
+/* Các trang của nhóm: danh sách nhóm, cuộc trò chuyện, thành viên. Màu và khối chung nằm ở style.css */
+.groups-page { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 1.5rem; align-items: start; margin-top: -4rem; }
+.group-list, .member-list, .message-list { margin: 0; padding: 0; list-style: none; }
+.group-list a { display: flex; gap: 1rem; align-items: center; margin: 0 -0.9rem; padding: 0.75rem 0.9rem; border-radius: 18px; color: var(--ink); text-decoration: none; }
+.group-list a:hover { background: color-mix(in oklab, var(--page) 38%, var(--surface)); }
+.group-label { display: grid; flex: 1; min-width: 0; line-height: 1.4; overflow-wrap: anywhere; }
+.group-label span { color: var(--muted); font-size: 0.9rem; }
+.unread-count { flex: none; padding: 0.15rem 0.7rem; border-radius: 999px; background: var(--button); color: var(--button-ink); font-size: 0.875rem; font-weight: 600; }
+
+.group-breadcrumb { margin: 0.35rem 0 0; }
+.group-breadcrumb a { color: var(--ink); }
+.group-page { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 1.5rem; align-items: start; margin-top: -4rem; }
+.conversation { display: flex; flex-direction: column; gap: 0.75rem; height: min(46rem, 100svh - 4rem); min-height: 26rem; }
+.app-page .conversation { padding-bottom: 1.25rem; }
+/* position: chữ ẩn cho trình đọc màn hình nằm trong khung cuộn, không kéo dài cả trang */
+.message-scroll { position: relative; flex: 1; min-height: 0; margin: 0 -0.75rem; padding: 0 0.75rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.message-list { display: flex; flex-direction: column; gap: 0.9rem; justify-content: flex-end; min-height: 100%; }
+.no-messages { margin: auto; color: var(--muted); }
+.no-messages:not(:only-child) { display: none; }
+.older-messages { align-self: center; }
+.message { display: flex; gap: 0.7rem; align-items: flex-start; max-width: min(85%, 44rem); }
+.message.is-mine { align-self: flex-end; }
+.message .avatar { width: 2.1rem; height: 2.1rem; margin-top: 1.6rem; font-size: 0.95rem; }
+.message-content { min-width: 0; }
+.is-mine .message-content { display: grid; justify-items: end; }
+.message-about { margin: 0 0 0.15rem; padding: 0 0.3rem; font-size: 0.9rem; }
+.message-about time { margin-left: 0.35rem; color: var(--muted); font-size: 0.82rem; }
+.message-body { width: fit-content; max-width: 100%; margin: 0; padding: 0.55rem 0.95rem; border-radius: 6px 18px 18px; background: var(--field); box-shadow: inset 0 0 0 1px var(--line); overflow-wrap: anywhere; white-space: pre-wrap; }
+.is-mine .message-body { border-radius: 18px 6px 18px 18px; background: var(--accent-soft); box-shadow: none; }
+.message-delete { padding: 0.15rem 0.3rem; color: var(--muted); font-size: 0.82rem; list-style: none; cursor: pointer; }
+.message-delete:hover { color: var(--danger); text-decoration: underline; }
+.message .delete-task form { margin-top: 0.4rem; }
+.message-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.4rem 0.6rem; align-items: end; }
+.message-form textarea { min-height: 3rem; max-height: 10rem; padding: 0.7rem 0.95rem; border: 1px solid var(--field-line); border-radius: 18px; background: var(--field); line-height: 1.5; resize: none; }
+.message-form button { height: 3rem; border-radius: 999px; }
+.message-form .field-message { grid-column: 1 / -1; padding-inline: 1rem; }
+#updates-paused, .back-to-latest { margin: 0; text-align: center; }
+
+.group-members { display: grid; gap: 1.25rem; }
+.page-body .group-members h2 { margin: 0; }
+.member-list { display: grid; gap: 0.75rem; }
+.member-list li { display: flex; flex-wrap: wrap; gap: 0.35rem 0.7rem; align-items: center; }
+.member-list .avatar { width: 2.1rem; height: 2.1rem; font-size: 0.95rem; }
+.member-name { flex: 1; min-width: 6rem; overflow-wrap: anywhere; }
+.group-members .pill { padding: 0.2rem 0.8rem; font-size: 0.875rem; }
+.group-members details[open] { flex-basis: 100%; }
+.group-members summary { width: max-content; list-style: none; }
+.leave-group { padding-top: 1.1rem; border-top: 1px solid var(--line); }
+:is(.message, .group-members) summary::-webkit-details-marker { display: none; }
+
+@media (max-width: 1080px) {
+  .groups-page, .group-page { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 860px) {
+  .groups-page, .group-page { margin-top: -3rem; }
+  .conversation { height: calc(100svh - 2rem); }
+}

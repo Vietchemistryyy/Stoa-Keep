@@ -18,12 +18,15 @@ from stoa_keep.main import create_app
 from stoa_keep.modules.expenses import service as expenses
 from stoa_keep.modules.feedback import service as feedback
 from stoa_keep.modules.feedback.schemas import FeedbackDraft
+from stoa_keep.modules.groups import service as groups
 from stoa_keep.modules.schedule import service as schedule
 from stoa_keep.modules.schedule.schemas import TaskDraft
 
 SECRET_NOTE = "ghi-chu-bi-mat-cua-B"
 SECRET_CATEGORY = "danh-muc-bi-mat-cua-B"
 SECRET_TASK = "viec-bi-mat-cua-B"
+SECRET_GROUP = "nhom-bi-mat-cua-B"
+SECRET_MESSAGE = "tin-bi-mat-cua-B"
 SECRET_FEEDBACK = "gop-y-bi-mat-cua-B"
 
 # tên tham số trong đường dẫn -> hàm lấy id tương ứng từ dữ liệu của B
@@ -32,6 +35,8 @@ ID_PROVIDERS = {
     "category_id": lambda victim_data: victim_data["category"].id,
     "user_id": lambda victim_data: victim_data["user"].id,
     "task_id": lambda victim_data: victim_data["task"].id,
+    "group_id": lambda victim_data: victim_data["group_id"],
+    "message_id": lambda victim_data: victim_data["message_id"],
     "feedback_id": lambda victim_data: victim_data["feedback"].id,
 }
 
@@ -65,6 +70,8 @@ def victim_data(db_session, make_user):
         ),
     )
     task = schedule.create_task(db_session, victim.id, TaskDraft(title=SECRET_TASK))
+    group_id = groups.create_group(db_session, victim.id, SECRET_GROUP).id
+    message_id = groups.send_message(db_session, victim.id, group_id, SECRET_MESSAGE).id
     message = feedback.send_feedback(
         db_session, victim.id, FeedbackDraft(kind="idea", content=SECRET_FEEDBACK)
     )
@@ -73,6 +80,8 @@ def victim_data(db_session, make_user):
         "category": category,
         "expense": expense,
         "task": task,
+        "group_id": group_id,
+        "message_id": message_id,
         "feedback": message,
     }
 
@@ -111,9 +120,16 @@ def test_other_users_records_return_404(method, path, attacker_client, victim_da
         "status": "cancelled",
         "is_handled": "true",
         "planned_for": "2026-12-01" if path.endswith("/plan") else "01/12/2026",
+        "email": attacker_client.user.email,
+        "message": "bi-chen-vao",
+        "after": "0",
     }
     response = attacker_client.request(
-        method, url, data=form if method == "POST" else None, follow_redirects=False
+        method,
+        url,
+        data=form if method == "POST" else None,
+        params={"after": 0, "before": 1_000_000} if "/groups/" in path else None,
+        follow_redirects=False,
     )
     assert response.status_code == 404, f"{method} {url} trả {response.status_code}"
 
@@ -125,6 +141,12 @@ def test_other_users_records_return_404(method, path, attacker_client, victim_da
     assert (category.name, category.is_archived) == (SECRET_CATEGORY, False)
     task = schedule.get_task(db_session, victim_id, victim_data["task"].id)
     assert (task.title, task.status, task.planned_for) == (SECRET_TASK, "todo", None)
+    group_id = victim_data["group_id"]
+    assert [member.user_id for member in groups.list_members(db_session, victim_id, group_id)] == [
+        victim_id
+    ]
+    changes = groups.list_changes(db_session, victim_id, group_id, 0)
+    assert [message.body for message in changes.new_messages] == [SECRET_MESSAGE]
     assert feedback.list_sent_feedback(db_session, victim_id)[0].handled_at is None
 
 
@@ -136,6 +158,7 @@ def test_other_users_records_return_404(method, path, attacker_client, victim_da
         "/expenses/day/2026-12-16",
         "/expenses/categories",
         "/schedule/tasks",
+        "/groups",
         "/feedback",
     ],
 )
@@ -146,6 +169,7 @@ def test_list_pages_do_not_show_other_users_data(path, attacker_client, victim_d
     assert SECRET_CATEGORY not in page.text
     assert "123.000" not in page.text
     assert SECRET_TASK not in page.text
+    assert SECRET_GROUP not in page.text
     assert SECRET_FEEDBACK not in page.text
 
 

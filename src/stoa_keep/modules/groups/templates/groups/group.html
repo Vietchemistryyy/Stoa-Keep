@@ -1,0 +1,81 @@
+{% extends "_app_layout.html" %}
+{% from "_field_message.html" import field_message, form_message, message_attributes %}
+{% block title %}{{ group_name }} - Stoa Keep{% endblock %}
+{% block head %}{{ super() }}
+  <link rel="stylesheet" href="{{ url_for('static', path='groups.css') }}">
+  <script src="{{ url_for('static', path='group-chat.js') }}" defer></script>{% endblock %}
+{% block hero %}
+<h1>{{ group_name }}</h1>
+<p class="group-breadcrumb"><a href="/groups">Mọi nhóm</a> <span class="badge">Thử nghiệm</span></p>
+{% endblock %}
+{% block page %}
+<div class="group-page">
+  <section class="panel conversation" id="conversation" aria-label="Tin nhắn của nhóm">
+    <div class="message-scroll" role="log" tabindex="0" aria-label="Các tin nhắn">
+      <ol class="message-list" id="message-list">
+        <li class="no-messages">Chưa có tin nào. Hãy chào cả nhóm một câu.</li>
+        {% include "groups/_messages.html" %}
+      </ol>
+    </div>
+    {% if is_older_page %}
+    <p class="back-to-latest"><a href="/groups/{{ group_id }}" class="button button-quiet">Về tin mới nhất</a></p>
+    {% else %}
+    {# group-chat.js phát sự kiện check-messages đều đặn khi trang đang được dùng #}
+    <div id="message-check" hx-get="/groups/{{ group_id }}/partials/changes" hx-trigger="check-messages" hx-include="#message-cursor" hx-target="#message-list" hx-swap="beforeend" hx-sync="#conversation:drop"></div>
+    <p class="hint" id="updates-paused" role="status" hidden>Đang tạm dừng nhận tin mới. Chạm vào trang để nhận tiếp.</p>
+    <form method="post" action="/groups/{{ group_id }}/messages" class="message-form" id="message-form" hx-post="/groups/{{ group_id }}/partials/changes" hx-target="#message-list" hx-swap="beforeend" hx-sync="#conversation:replace" hx-disabled-elt="find button">
+      <label for="message" class="visually-hidden">Tin nhắn</label>
+      <textarea id="message" name="message" rows="1" maxlength="2000" required placeholder="Viết cho cả nhóm" {{ message_attributes("message", message_error) }}>{{ message }}</textarea>
+      <button type="submit">Gửi</button>
+      {{ field_message("message", message_error) }}
+      <input type="hidden" id="message-cursor" name="after" autocomplete="off" value="{{ revision }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    </form>
+    {% endif %}
+  </section>
+
+  <section class="panel group-members" aria-labelledby="members-title">
+    <h2 id="members-title">{{ members|length }} người</h2>
+    <ul class="member-list">
+      {% for member in members %}
+      <li>
+        <span class="avatar" aria-hidden="true">{{ member.name[0]|upper }}</span>
+        <span class="member-name">{{ member.name }}{% if member.user_id == viewer_id %} (bạn){% endif %}</span>
+        {% if member.is_lead %}<span class="badge">Trưởng nhóm</span>{% endif %}
+        {% if is_lead and member.user_id != viewer_id %}
+        <details class="delete-task">
+          <summary class="pill is-risky" aria-label="Mời {{ member.name }} ra khỏi nhóm">Mời ra</summary>
+          <form method="post" action="/groups/{{ group_id }}/members/{{ member.user_id }}/remove">
+            <span>Người này sẽ không đọc được nhóm nữa.</span>
+            <button type="submit" class="pill is-risky">Mời ra</button>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          </form>
+        </details>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% if is_lead %}
+    <form method="post" action="/groups/{{ group_id }}/members" class="stacked-form" data-inline-messages novalidate>
+      <div class="field">
+        <label for="email">Thêm người bằng email</label>
+        <input type="email" id="email" name="email" value="{{ email }}" autocomplete="off" {{ message_attributes("email", email_error, has_hint=true) }}>
+        {{ field_message("email", email_error) }}
+        <span id="email-hint" class="hint">Email họ dùng để đăng nhập. Người mới đọc được cả tin cũ.</span>
+      </div>
+      <button type="submit" class="button-quiet">Thêm vào nhóm</button>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      {{ form_message(None) }}
+    </form>
+    {% endif %}
+    <details class="delete-task leave-group">
+      <summary class="pill is-risky">Rời nhóm</summary>
+      <form method="post" action="/groups/{{ group_id }}/members/{{ viewer_id }}/remove">
+        <span>{% if members|length == 1 %}Bạn là người cuối cùng: rời đi thì nhóm và mọi tin nhắn bị xóa hẳn.{% else %}Tin bạn đã gửi vẫn ở lại. {% if is_lead %}{{ members[1].name }} sẽ là trưởng nhóm.{% else %}Muốn vào lại thì phải nhờ trưởng nhóm.{% endif %}{% endif %}</span>
+        <button type="submit" class="pill is-risky">Rời nhóm</button>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      </form>
+    </details>
+  </section>
+</div>
+{% endblock %}

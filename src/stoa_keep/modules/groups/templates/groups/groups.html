@@ -1,0 +1,44 @@
+{% extends "_app_layout.html" %}
+{% from "_field_message.html" import field_message, form_message, message_attributes %}
+{% block title %}Nhóm - Stoa Keep{% endblock %}
+{% block head %}{{ super() }}
+  <link rel="stylesheet" href="{{ url_for('static', path='groups.css') }}">{% endblock %}
+{% block hero %}
+<h1>Nhóm <span class="badge">Thử nghiệm</span></h1>
+<p class="hero-lead">Chuyện chung, nói với nhau một chỗ.</p>
+{% endblock %}
+{% block page %}
+<div class="groups-page">
+  <section class="panel" aria-labelledby="own-groups-title">
+    {% include "_garland.html" %}
+    <h2 id="own-groups-title">Nhóm của bạn</h2>
+    {% if groups %}
+    <ul class="group-list">
+      {% for group in groups %}
+      <li><a href="/groups/{{ group.id }}">
+        <span class="avatar" aria-hidden="true">{{ group.name[0]|upper }}</span>
+        <span class="group-label"><strong>{{ group.name }}</strong><span>{{ group.member_count }} người</span></span>
+        {% if group.unread_count %}<span class="unread-count">{{ group.unread_count }} tin mới</span>{% endif %}
+      </a></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="empty-state">Bạn chưa ở trong nhóm nào. Hãy tạo một nhóm, hoặc nhờ trưởng nhóm thêm bạn bằng email đăng nhập.</p>
+    {% endif %}
+  </section>
+  <section class="panel" aria-labelledby="new-group-title">
+    <h2 id="new-group-title">Tạo nhóm mới</h2>
+    <form method="post" action="/groups" class="stacked-form" data-inline-messages novalidate>
+      <div class="field">
+        <label for="name">Tên nhóm</label>
+        <input id="name" name="name" value="{{ name }}" maxlength="60" autocomplete="off" {{ message_attributes("name", error, has_hint=true) }}>
+        {{ field_message("name", error) }}
+        <span id="name-hint" class="hint">Bạn sẽ là trưởng nhóm và thêm mọi người ở bước sau.</span>
+      </div>
+      <button type="submit">Tạo nhóm</button>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      {{ form_message(None) }}
+    </form>
+  </section>
+</div>
+{% endblock %}

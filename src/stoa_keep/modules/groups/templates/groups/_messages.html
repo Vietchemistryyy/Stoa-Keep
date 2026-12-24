@@ -1,0 +1,8 @@
+{# Một trang tin nhắn, cũ nhất trước, kèm đường dẫn xem tin cũ hơn. Cần biến: page (MessagePage) và các
+   biến của _message.html. HTMX thay chính dòng đường dẫn bằng trang tin cũ hơn. #}
+{% if page.has_older %}
+<li class="older-messages">
+  <a href="/groups/{{ group_id }}?before={{ page.messages[0].id }}" class="pill" hx-get="/groups/{{ group_id }}/partials/older-messages?before={{ page.messages[0].id }}" hx-target="closest li" hx-swap="outerHTML">Xem tin cũ hơn</a>
+</li>
+{% endif %}
+{% for message in page.messages %}{% include "groups/_message.html" %}{% endfor %}

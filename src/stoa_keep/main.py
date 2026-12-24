@@ -17,6 +17,8 @@ from stoa_keep.core.web_security import SecuredApp
 from stoa_keep.modules.expenses import router as expenses_router
 from stoa_keep.modules.expenses import service as expenses_service
 from stoa_keep.modules.feedback import router as feedback_router
+from stoa_keep.modules.groups import router as groups_router
+from stoa_keep.modules.groups import service as groups_service
 from stoa_keep.modules.reflection import router as reflection_router
 from stoa_keep.modules.reflection import service as reflection_service
 from stoa_keep.modules.schedule import router as schedule_router
@@ -34,6 +36,7 @@ def register_module_hooks() -> None:
     register_home_card(expenses_service.home_card)
     register_home_card(reflection_service.home_card)
     register_home_card(schedule_service.home_card)
+    register_home_card(groups_service.home_card)
     for section in (
         expenses_service.REVIEW_SECTION,
         *schedule_service.REVIEW_SECTIONS,
@@ -80,6 +83,7 @@ def create_app() -> FastAPI:
     app.include_router(feedback_router.router)
     app.include_router(reflection_router.router)
     app.include_router(schedule_router.router)
+    app.include_router(groups_router.router)
     error_pages.register_error_pages(app)
     return app
 

@@ -1,0 +1,66 @@
+"""Bảng của module nhóm. Chỉ code trong `modules/groups/` được đọc, ghi bảng này.
+
+Đây là dữ liệu dùng chung đầu tiên của app: quyền đọc đi theo `group_membership`, không theo
+`user_id` của từng dòng (ADR-0016).
+"""
+
+from datetime import datetime
+
+from sqlalchemy import BigInteger, DateTime, Index, Text, UniqueConstraint
+from sqlmodel import Field
+
+from stoa_keep.core.db import BigIntegerId, TimestampedModel, id_field, user_id_field
+
+
+class UserGroup(TimestampedModel, table=True):
+    """Tên bảng không phải `group` vì đó là từ khóa của SQL."""
+
+    __tablename__ = "user_group"
+
+    id: int = id_field()
+    name: str = Field(max_length=60, nullable=False)
+    # Tăng một mỗi khi có tin được gửi hoặc bị xóa. Trình duyệt chỉ cần nhớ số này để hỏi "sau đó
+    # có gì mới". Tăng trong lúc khóa dòng của nhóm nên không sót tin khi hai người gửi cùng lúc
+    last_revision: int = Field(default=0, nullable=False, sa_type=BigInteger)
+
+
+class GroupMembership(TimestampedModel, table=True):
+    """Một người trong một nhóm. Trưởng nhóm là người có `id` nhỏ nhất, tức là vào sớm nhất."""
+
+    __tablename__ = "group_membership"
+    __table_args__ = (
+        UniqueConstraint("user_id", "group_id", name="group_membership_user_id_group_id_key"),
+        Index("group_membership_group_id_idx", "group_id"),
+    )
+
+    id: int = id_field()
+    user_id: int = user_id_field()
+    group_id: int = Field(
+        foreign_key="user_group.id", ondelete="CASCADE", nullable=False, sa_type=BigIntegerId
+    )
+    last_read_revision: int = Field(default=0, nullable=False, sa_type=BigInteger)
+
+
+class GroupMessage(TimestampedModel, table=True):
+    """Một tin nhắn; `user_id` là người gửi.
+
+    Xóa tin thì nội dung mất hẳn, dòng trống ở lại để các trình duyệt đang mở biết mà gỡ tin đó.
+    """
+
+    __tablename__ = "group_message"
+    __table_args__ = (
+        UniqueConstraint(
+            "group_id", "changed_revision", name="group_message_group_id_changed_revision_key"
+        ),
+        Index("group_message_user_id_created_at_idx", "user_id", "created_at"),
+    )
+
+    id: int = id_field()
+    user_id: int = user_id_field()
+    group_id: int = Field(
+        foreign_key="user_group.id", ondelete="CASCADE", nullable=False, sa_type=BigIntegerId
+    )
+    body: str = Field(sa_type=Text, nullable=False)
+    created_revision: int = Field(nullable=False, sa_type=BigInteger)
+    changed_revision: int = Field(nullable=False, sa_type=BigInteger)
+    deleted_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
