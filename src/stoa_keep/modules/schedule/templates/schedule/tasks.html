@@ -43,7 +43,7 @@
     {% include "_garland.html" %}
     <h2 id="new-task-title">Treo một việc mới</h2>
     {% set new_errors = errors if edited_id is none else {} %}
-    <form method="post" action="/schedule/tasks" class="task-form" data-saved-message="Đã thêm việc." novalidate>
+    <form method="post" action="/schedule/tasks" class="task-form" data-saved-message="Đã treo thêm một ngọn đèn." novalidate>
       <div class="field">
         <label for="title">Việc cần làm</label>
         <input id="title" name="title" value="{{ form.title }}" maxlength="200" autocomplete="off" placeholder="Một việc, viết ngắn thôi" {{ message_attributes("title", new_errors.title) }}>

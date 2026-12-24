@@ -28,14 +28,18 @@
 </section>
 
 <div class="closing-quote">
+  <p class="quote-time">{{ closing.title }}</p>
   <div class="quotes">
-    {% for quote in quotes %}
+    {% for quote in closing.quotes %}
     <div class="quote{% if loop.first %} is-current{% endif %}">
       <q class="quote-text">{{ quote.text }}</q>
       <span class="quote-source">{{ quote.introduction or quote.author ~ ", trong cuốn" }} <cite>{{ quote.work }}</cite></span>
     </div>
     {% endfor %}
   </div>
-  <div class="quote-marks" aria-hidden="true">{% for quote in quotes %}<i{% if loop.first %} class="is-current"{% endif %}></i>{% endfor %}</div>
+  {# Mỗi câu là một ngọn đèn, đọc tới câu nào thì đèn của câu đó sáng lên (quotes.js) #}
+  <div class="quote-lamps" aria-hidden="true">
+    {% for quote in closing.quotes %}<span class="lamp{% if loop.first %} is-lit{% endif %}">{% include "_lamp.html" %}</span>{% endfor %}
+  </div>
 </div>
 {% endblock %}
