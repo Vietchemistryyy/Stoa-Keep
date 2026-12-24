@@ -23,11 +23,18 @@ from stoa_keep.core.pictures import InvalidPictureError
 from stoa_keep.core.users import User, get_user_by_email
 from stoa_keep.modules.groups.activity import describe_activities, record_activity
 from stoa_keep.modules.groups.images import prepare_emoji, prepare_group_image
+from stoa_keep.modules.groups.mentions import (
+    Mention,
+    find_mentions,
+    list_mentions,
+    split_mentions,
+)
 from stoa_keep.modules.groups.models import (
     GroupEmoji,
     GroupImage,
     GroupMembership,
     GroupMessage,
+    GroupMessageMention,
     MessageReaction,
     UserGroup,
 )
@@ -432,7 +439,7 @@ class ReactionView:
 class MessageView:
     id: int
     body: str
-    body_parts: list[str | Emoji]
+    body_parts: list[str | Emoji | Mention]
     author_id: int
     author_name: str
     is_mine: bool
@@ -440,6 +447,7 @@ class MessageView:
     image: MessageImage | None
     is_pinned: bool
     reactions: list[ReactionView]
+    mentions_me: bool
     is_activity: bool  # dòng báo: `body_parts` là cả câu, không có gì để ghim, xóa hay thả cảm xúc
     is_about_expense: bool  # dòng báo làm số nợ của nhóm thay đổi
     about_message_id: int | None  # tin mà dòng báo nói tới, khi người xem còn đọc được tin đó
@@ -541,13 +549,25 @@ def _message_views(
         session, user_id, [message.id for message, *_ in rows], {item.name: item for item in emoji}
     )
     sentences = describe_activities(session, user_id, [row[:2] for row in rows])
+    mentions = list_mentions(session, [message.id for message, *_ in rows])
+
+    def body_parts(message: GroupMessage) -> list[str | Emoji | Mention]:
+        text = sentences.get(message.id, message.body)
+        parts: list[str | Emoji | Mention] = []
+        for part in split_emoji(text, emoji_by_code):
+            if isinstance(part, str):
+                parts.extend(split_mentions(part, mentions.get(message.id, {}), user_id))
+            else:
+                parts.append(part)
+        return parts
+
     about_ids = [message.about_message_id for message, *_ in rows if message.about_message_id]
     readable_ids = _readable_ids(session, user_id, group_id, about_ids)
     return [
         MessageView(
             id=message.id,
             body=message.body,
-            body_parts=split_emoji(sentences.get(message.id, message.body), emoji_by_code),
+            body_parts=body_parts(message),
             author_id=author.id,
             author_name=author.shown_name,
             is_mine=author.id == user_id,
@@ -555,6 +575,7 @@ def _message_views(
             image=MessageImage(image.id, image.width, image.height) if image else None,
             is_pinned=message.pinned_at is not None,
             reactions=reactions.get(message.id, []),
+            mentions_me=user_id in mentions.get(message.id, {}),
             is_activity=message.activity is not None,
             is_about_expense=message.activity
             in ("expense_added", "expense_deleted", "debt_paid", "debt_received"),
@@ -673,10 +694,10 @@ def send_message(
     image_file: bytes | None = None,
     now: datetime | None = None,
 ) -> GroupMessage:
-    """Gửi một tin có chữ, có ảnh, hoặc cả hai."""
+    """Gửi một tin có chữ, có ảnh, hoặc cả hai. Trong nhóm, "@tên" nhắc người có tên đó."""
     now = now or utc_now()
     # Trình duyệt gửi xuống dòng thành \r\n; Postgres không lưu được ký tự \0
-    body = body.replace("\r\n", "\n").replace("\0", "").strip()
+    body = unicodedata.normalize("NFC", body.replace("\r\n", "\n").replace("\0", "").strip())
     get_group(session, user_id, group_id)
     if not body and image_file is None:
         raise MessageNotSentError("Bạn chưa viết gì")
@@ -703,8 +724,18 @@ def send_message(
         created_at=now,
     )
     session.add_all([group, message])
+    session.flush()  # để có message.id
+    if group.direct_key is None and "@" in body:
+        others = {
+            member.user_id: member.name
+            for member in list_members(session, user_id, group_id)
+            if member.user_id != user_id
+        }
+        session.add_all(
+            GroupMessageMention(message_id=message.id, user_id=mentioned_id, name=name)
+            for mentioned_id, name in find_mentions(body, others).items()
+        )
     if image is not None:
-        session.flush()  # để có message.id
         session.add(
             GroupImage(
                 user_id=user_id,
@@ -849,4 +880,7 @@ def delete_message(
     session.add_all([group, message])
     session.exec(delete(GroupImage).where(col(GroupImage.message_id) == message.id))
     session.exec(delete(MessageReaction).where(col(MessageReaction.message_id) == message.id))
+    session.exec(
+        delete(GroupMessageMention).where(col(GroupMessageMention.message_id) == message.id)
+    )
     session.commit()

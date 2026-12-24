@@ -158,6 +158,12 @@ kiểm tra người nhận (ví dụ `user.is_admin`). Thông báo hết khi d�
 Script của trang vừa làm số thay đổi thì phát `notifications-stale` trên `document` để chuông hỏi lại ngay;
 muốn biết khi nào có số mới thì nghe `notifications-updated`.
 
+Việc đáng báo cả khi người nhận không mở trang thì gửi thêm Web Push (ADR-0027): route gọi
+`background.add_task(send_push, user_ids, PushMessage(...))` sau khi lưu xong. `key` phải trùng `key` của
+`Notification` trên chuông, vì thông báo tự đóng khi mục đó không còn trên chuông. Việc không có trên chuông thì đặt
+`is_on_bell=False`, thông báo đóng khi người dùng mở `path`. Nội dung riêng tư thì kèm `discreet_body`. Tạm im và ẩn nội
+dung do `send_push` lo; module chỉ chọn người nhận, bỏ người vừa làm việc đó ra.
+
 ## Khung chat nhỏ
 
 `_app_layout.html` đặt khung chat ở góc dưới mọi trang (`_chat_window.html`, `chat-window.js`). `web/` không biết
@@ -169,6 +175,10 @@ HTMX trong khung không đi ra `document`, trừ lỗi, để không chạm vào
 Trang Chat (`/groups`, `/groups/{id}`) và khung nhỏ dùng chung danh sách `_chat_list.html`, dữ liệu lấy từ
 `groups/conversations.py`. Chat riêng là một nhóm đúng hai người (ADR-0022). Danh sách tải lại khi chuông báo có tin
 mới, hoặc khi server hay script phát sự kiện `conversations-changed`.
+
+Chat còn mở được ở cửa sổ riêng (`/groups/window`, ADR-0026). Đó là một trang chỉ có khung chat, dùng lại
+`chat-window.js` và các mảnh HTML của khung nhỏ. Cửa sổ và các trang đang mở báo cho nhau qua `BroadcastChannel`
+tên `chat`; các loại tin ghi ở đầu `chat-window.js`.
 
 ## Trang lỗi
 

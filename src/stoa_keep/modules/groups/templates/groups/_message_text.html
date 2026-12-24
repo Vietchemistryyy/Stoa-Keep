@@ -1,0 +1,5 @@
+{# Chữ của một tin: chữ thường, emoji thành hình, tên được nhắc nổi bật. `parts` là `body_parts`. #}
+{% from "groups/_emoji_image.html" import emoji_image %}
+{% macro message_text(parts, group_id) -%}
+{% for part in parts %}{% if part is string %}{{ part }}{% elif part.text is defined %}<span class="mention{{ ' is-me' if part.is_me }}">{{ part.text }}</span>{% else %}{{ emoji_image(part, group_id) }}{% endif %}{% endfor %}
+{%- endmacro %}

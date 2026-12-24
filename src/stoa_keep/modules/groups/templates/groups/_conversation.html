@@ -1,5 +1,5 @@
 {# Các tin nhắn và ô viết, dùng chung cho trang của nhóm và khung chat nhỏ. Phần bao ngoài phải có
-   id="conversation". Cần biến: page, group_id, revision, emoji_choices, is_older_page, message,
+   id="conversation". Cần biến: page, group_id, revision, emoji_choices, mention_choices, is_older_page, message,
    message_error và các biến của _message.html. #}
 {% from "_field_message.html" import field_message, message_attributes %}
 {% include "groups/_pinned_messages.html" %}
@@ -30,6 +30,12 @@
   <textarea id="message" name="message" rows="1" maxlength="2000" placeholder="Nhắn tin" {{ message_attributes("message", message_error) }}>{{ message }}</textarea>
   {# group-editor.js hiện khung này thay ô chữ ở trên, để emoji là hình chứ không phải :tên: #}
   <div id="message-editor" class="message-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Tin nhắn" aria-describedby="message-message" data-placeholder="Nhắn tin" hidden></div>
+  {# group-mentions.js mở danh sách này khi gõ @; không có JavaScript thì gõ đủ tên sau @ #}
+  <ul id="mention-choices" class="mention-choices" role="listbox" aria-label="Nhắc tên" hidden>
+    {% for name in mention_choices %}
+    <li id="mention-choice-{{ loop.index }}" role="option" aria-selected="false" data-name="{{ name }}"><span class="avatar" aria-hidden="true">{{ "@" if name == "mọi người" else name[0]|upper }}</span>{{ name }}{% if name == "mọi người" %}<span class="hint">Cả nhóm</span>{% endif %}</li>
+    {% endfor %}
+  </ul>
   <button type="button" class="emoji-button" data-writes-to="message-editor" aria-label="Chèn emoji"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9 10v.5M15 10v.5M8.5 14.2c1.8 2.4 5.2 2.4 7 0"/></svg></button>
   <button type="submit">Gửi</button>
   {{ field_message("message", message_error) }}

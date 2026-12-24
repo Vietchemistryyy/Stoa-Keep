@@ -7,15 +7,18 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Form, Request
+from fastapi import APIRouter, BackgroundTasks, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlmodel import Session
 
 from stoa_keep.core.auth import CurrentUser, DatabaseSession
 from stoa_keep.core.money import Money, MoneyError, sum_money
+from stoa_keep.core.push import send_push
 from stoa_keep.core.users import User, logical_today_for
 from stoa_keep.core.vietnamese_dates import format_date, parse_date
 from stoa_keep.modules.groups import expense_service, service
+from stoa_keep.modules.groups.models import GroupExpense
+from stoa_keep.modules.groups.pushes import expense_pushes
 from stoa_keep.modules.groups.templating import templates
 
 router = APIRouter()
@@ -144,17 +147,27 @@ def _draft_from_form(form: ExpenseForm) -> expense_service.SharedExpenseDraft | 
     )
 
 
-def _record_from_form(session: Session, user: User, group_id: int, form: ExpenseForm) -> bool:
+def _send_expense_pushes(
+    background: BackgroundTasks, session: Session, user: User, expense: GroupExpense
+) -> None:
+    for push in expense_pushes(session, user, expense):
+        background.add_task(send_push, *push)
+
+
+def _record_from_form(
+    background: BackgroundTasks, session: Session, user: User, group_id: int, form: ExpenseForm
+) -> bool:
     """Ghi khoản chi. Chưa hợp lệ thì trả về False, lý do nằm trong `form.errors`."""
     service.get_group(session, user.id, group_id)  # người ngoài nhận 404 trước khi xét form
     draft = _draft_from_form(form)
     if draft is None:
         return False
     try:
-        expense_service.record_expense(session, user, group_id, draft)
+        expense = expense_service.record_expense(session, user, group_id, draft)
     except expense_service.ExpenseNotRecordedError as error:
         form.errors[error.field] = str(error)
         return False
+    _send_expense_pushes(background, session, user, expense)
     return True
 
 
@@ -176,6 +189,7 @@ def record_expense(
     group_id: int,
     user: CurrentUser,
     session: DatabaseSession,
+    background: BackgroundTasks,
     amount: Annotated[str, Form()] = "",
     description: Annotated[str, Form()] = "",
     spent_on: Annotated[str, Form()] = "",
@@ -183,7 +197,7 @@ def record_expense(
     participants: Annotated[list[int] | None, Form()] = None,
 ) -> Response:
     form = ExpenseForm(amount, description, spent_on, payer, participants or [])
-    if _record_from_form(session, user, group_id, form):
+    if _record_from_form(background, session, user, group_id, form):
         return RedirectResponse(f"/groups/{group_id}/expenses", status_code=303)
     return _expenses_page(request, session, user, group_id, form=form)
 
@@ -202,15 +216,19 @@ def settle(
     group_id: int,
     user: CurrentUser,
     session: DatabaseSession,
+    background: BackgroundTasks,
     payer: Annotated[int, Form()] = 0,
     receiver: Annotated[int, Form()] = 0,
     amount_minor: Annotated[int, Form()] = 0,
 ) -> Response:
     """Đánh dấu đã trả một dòng trong phần gợi ý ai trả ai."""
     try:
-        expense_service.settle(session, user, group_id, payer, receiver, Money(amount_minor, "VND"))
+        settlement = expense_service.settle(
+            session, user, group_id, payer, receiver, Money(amount_minor, "VND")
+        )
     except expense_service.SettlementOutdatedError as error:
         return _expenses_page(request, session, user, group_id, settlement_error=str(error))
+    _send_expense_pushes(background, session, user, settlement)
     return RedirectResponse(f"/groups/{group_id}/expenses", status_code=303)
 
 
@@ -230,6 +248,7 @@ def record_expense_in_place(
     group_id: int,
     user: CurrentUser,
     session: DatabaseSession,
+    background: BackgroundTasks,
     amount: Annotated[str, Form()] = "",
     description: Annotated[str, Form()] = "",
     payer: Annotated[int, Form()] = 0,
@@ -237,7 +256,7 @@ def record_expense_in_place(
 ) -> HTMLResponse:
     """Form ngắn: ngày luôn là hôm nay. Ghi cho ngày khác thì vào trang Chi tiêu nhóm."""
     form = ExpenseForm(amount, description, "", payer, participants or [])
-    if _record_from_form(session, user, group_id, form):
+    if _record_from_form(background, session, user, group_id, form):
         return _expense_sheet(request, session, user, group_id, has_new_expense=True)
     return _expense_sheet(request, session, user, group_id, form=form)
 
@@ -248,12 +267,16 @@ def settle_in_place(
     group_id: int,
     user: CurrentUser,
     session: DatabaseSession,
+    background: BackgroundTasks,
     payer: Annotated[int, Form()] = 0,
     receiver: Annotated[int, Form()] = 0,
     amount_minor: Annotated[int, Form()] = 0,
 ) -> HTMLResponse:
     try:
-        expense_service.settle(session, user, group_id, payer, receiver, Money(amount_minor, "VND"))
+        settlement = expense_service.settle(
+            session, user, group_id, payer, receiver, Money(amount_minor, "VND")
+        )
     except expense_service.SettlementOutdatedError as error:
         return _expense_sheet(request, session, user, group_id, settlement_error=str(error))
+    _send_expense_pushes(background, session, user, settlement)
     return _expense_sheet(request, session, user, group_id, has_new_expense=True)

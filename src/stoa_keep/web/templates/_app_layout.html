@@ -10,10 +10,12 @@
   <script src="{{ url_for('static', path='site-nav.js') }}" defer></script>
   <script src="{{ url_for('static', path='header-menus.js') }}" defer></script>
   <script src="{{ url_for('static', path='notifications.js') }}" defer></script>
+  <script src="{{ url_for('static', path='push-notifications.js') }}" defer></script>
   <script src="{{ url_for('static', path='delete-confirm.js') }}" defer></script>
   <script src="{{ url_for('static', path='select-list.js') }}" defer></script>
   <script src="{{ url_for('static', path='chat-window.js') }}" defer></script>
   <script src="{{ url_for('static', path='group-editor.js') }}" defer></script>
+  <script src="{{ url_for('static', path='group-mentions.js') }}" defer></script>
   <script src="{{ url_for('static', path='group-chat.js') }}" defer></script>
   <script src="{{ url_for('static', path='group-expenses.js') }}" defer></script>
   <script src="{{ url_for('static', path='group-images.js') }}" defer></script>
@@ -51,7 +53,7 @@
   <div class="page-hero-text">{% block hero %}{% endblock %}</div>
   {% block hero_columns %}
   <div class="stone-colonnade">
-    {% if scene_theme %}<p class="inscription">{{ scene_theme.greeting }}</p>{% endif %}
+    {% if inscription %}<p class="inscription">{{ inscription }}</p>{% endif %}
     {% for number in [1, 2, 3, 4] %}<span class="column scene-column-{{ number }}" aria-hidden="true"></span>{% endfor %}
     {% if scene_theme %}<div class="hangings" aria-hidden="true">{% for gap in range(3) %}<svg viewBox="0 0 140 60"><use href="#theme-hanging"/></svg>{% endfor %}</div>{% endif %}
   </div>

@@ -17,6 +17,7 @@ from stoa_keep.core.people import Person, find_people, list_people, without_acce
 from stoa_keep.core.users import User
 from stoa_keep.modules.groups import service
 from stoa_keep.modules.groups.activity import counts_as_unread, describe_activities
+from stoa_keep.modules.groups.mentions import mentions_user
 from stoa_keep.modules.groups.models import (
     GroupEmoji,
     GroupMembership,
@@ -42,6 +43,7 @@ class Conversation:
     other_user_id: int | None  # người kia trong chat riêng; None nếu là nhóm hoặc tài khoản đã xóa
     is_favorite: bool
     unread_count: int
+    mentions_me: bool  # có tin chưa đọc nhắc tới mình
     last_message: LastMessage | None
     last_active_at: datetime
 
@@ -138,6 +140,18 @@ def list_conversations(
         .join(GroupMembership, col(GroupMembership.group_id) == col(UserGroup.id))
         .where(GroupMembership.user_id == user_id)
     ).all()
+    mentioned_in = set(
+        session.exec(
+            select(GroupMessage.group_id)
+            .join(GroupMembership, col(GroupMembership.group_id) == col(GroupMessage.group_id))
+            .where(
+                GroupMembership.user_id == user_id,
+                col(GroupMessage.created_revision) > col(GroupMembership.last_read_revision),
+                col(GroupMessage.created_revision) > col(GroupMembership.hidden_up_to_revision),
+                mentions_user(user_id),
+            )
+        ).all()
+    )
     group_ids = [group.id for group, *_ in rows]
     others = _others_in_direct_chats(
         session, user_id, [group.id for group, *_ in rows if group.direct_key]
@@ -159,6 +173,7 @@ def list_conversations(
                 other_user_id=other.id if other else None,
                 is_favorite=is_favorite,
                 unread_count=unread,
+                mentions_me=group.id in mentioned_in,
                 last_message=last_message,
                 last_active_at=last_active_at,
             )
@@ -215,6 +230,19 @@ def toggle_favorite(session: Session, user_id: int, group_id: int) -> bool:
     return membership.is_favorite
 
 
+def is_muted(session: Session, user_id: int, group_id: int) -> bool:
+    return _membership(session, user_id, group_id).is_muted
+
+
+def toggle_mute(session: Session, user_id: int, group_id: int) -> bool:
+    """Tắt hoặc bật lại thông báo ngoài trang của riêng user này. Trả trạng thái sau khi đổi."""
+    membership = _membership(session, user_id, group_id)
+    membership.is_muted = not membership.is_muted
+    session.add(membership)
+    session.commit()
+    return membership.is_muted
+
+
 def _membership(session: Session, user_id: int, group_id: int) -> GroupMembership:
     membership = session.exec(
         select(GroupMembership).where(
@@ -242,13 +270,22 @@ def home_card(session: Session, user: User) -> HomeCard:
     )
 
 
+def _unread_detail(message_count: int, mention_count: int) -> str:
+    if not message_count:
+        return "Bạn vừa được thêm vào nhóm"
+    if mention_count:
+        return f"Có người nhắc tới bạn, {message_count} tin chưa đọc"
+    return f"{message_count} tin chưa đọc"
+
+
 def unread_notifications(session: Session, user: User) -> list[Notification]:
     """Mỗi nhóm hay chat riêng có tin chưa đọc là một thông báo, đăng ký trong main.py."""
     unread_count = func.count(col(GroupMessage.id))
     # Còn lại là dòng báo mình vừa được thêm vào nhóm
     message_count = func.count(case((col(GroupMessage.activity).is_(None), 1)))
+    mention_count = func.count(case((mentions_user(user.id), 1)))
     rows = session.exec(
-        select(UserGroup, unread_count, message_count)
+        select(UserGroup, unread_count, message_count, mention_count)
         .join(GroupMembership, col(GroupMembership.group_id) == col(UserGroup.id))
         .join(GroupMessage, col(GroupMessage.group_id) == col(UserGroup.id))
         .where(
@@ -271,9 +308,9 @@ def unread_notifications(session: Session, user: User) -> list[Notification]:
         Notification(
             key=f"group-{group.id}",
             title=_direct_name(others.get(group.id)) if group.direct_key else group.name,
-            detail=f"{messages} tin chưa đọc" if messages else "Bạn vừa được thêm vào nhóm",
+            detail=_unread_detail(messages, mentions),
             path=f"/groups/{group.id}",
             count=count,
         )
-        for group, count, messages in rows
+        for group, count, messages, mentions in rows
     ]

@@ -8,9 +8,8 @@ if (CSS.supports("appearance", "base-select")) {
       const listHeight = Math.min(select.options.length * select.options[0].offsetHeight + 24, 352);
       const missingHeight = select.getBoundingClientRect().bottom + listHeight + 24 - innerHeight;
       if (missingHeight <= 0) return;
-      const isCalm = matchMedia("(prefers-reduced-motion: reduce)").matches;
       const scroller = select.closest("dialog") ?? window;
-      scroller.scrollBy({ top: missingHeight, behavior: isCalm ? "instant" : "smooth" });
+      scroller.scrollBy({ top: missingHeight, behavior: wantsCalm() ? "instant" : "smooth" });
     });
   }
 }

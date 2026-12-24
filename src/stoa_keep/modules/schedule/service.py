@@ -7,11 +7,12 @@ sửa nhanh nên "bản sau thắng" là đủ (system design 5.7).
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 
-from sqlmodel import Session, col, select
+from sqlmodel import Session, col, func, select
 
 from stoa_keep.core.clock import logical_day_bounds, utc_now
 from stoa_keep.core.daily_review import DailyReviewSection
 from stoa_keep.core.home_cards import HomeCard
+from stoa_keep.core.journey import JourneyFigure
 from stoa_keep.core.users import User, logical_today_for
 from stoa_keep.modules.schedule.models import ScheduleTask
 from stoa_keep.modules.schedule.schemas import TaskDraft, TaskStatus
@@ -207,6 +208,16 @@ def tomorrow_candidates(board: TaskBoard) -> list[ScheduleTask]:
     """
     unfinished = [task for task in board.today if task.status == "todo"]
     return unfinished + board.leftover + [task for task in board.later if not task.planned_for]
+
+
+def journey_figure(session: Session, user: User) -> JourneyFigure:
+    """Con số việc cần làm trong hồ sơ, đăng ký trong main.py."""
+    count = session.exec(
+        select(func.count())
+        .select_from(ScheduleTask)
+        .where(ScheduleTask.user_id == user.id, ScheduleTask.status == "done")
+    ).one()
+    return JourneyFigure(count, "việc đã làm xong")
 
 
 def home_card(session: Session, user: User) -> HomeCard:

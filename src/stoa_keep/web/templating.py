@@ -4,8 +4,11 @@ from fastapi import Request
 from fastapi.templating import Jinja2Templates
 from sqlmodel import Session
 
+from stoa_keep.core.auth import SESSION_COOKIE_NAME
 from stoa_keep.core.db import get_engine
 from stoa_keep.core.notifications import Notification, list_notifications
+from stoa_keep.core.push import push_paused_until, push_public_key
+from stoa_keep.core.sessions import hash_token
 from stoa_keep.core.users import User
 from stoa_keep.core.vietnamese_dates import format_date, format_time_and_date, format_weekday
 from stoa_keep.web.scene import scene_context
@@ -30,6 +33,11 @@ def notifications_version(notifications: list[Notification]) -> str:
     return " ".join(f"{item.key}:{item.count}" for item in notifications)
 
 
+def login_marker(request: Request) -> str:
+    """Đổi sau mỗi lần đăng nhập, để trình duyệt biết phải đăng ký nhận thông báo lại."""
+    return hash_token(request.cookies.get(SESSION_COOKIE_NAME, "")).hex()[:12]
+
+
 def create_templates(*directories: Path) -> Jinja2Templates:
     """Tìm template ở `directories` trước, rồi tới template chung. Module cũng dùng hàm này để có
     cùng bộ lọc ngày giờ và cùng chủ đề cảnh nền và cùng token CSRF."""
@@ -42,6 +50,9 @@ def create_templates(*directories: Path) -> Jinja2Templates:
     templates.env.filters["time_and_date"] = format_time_and_date
     templates.env.globals["notifications_for"] = notifications_for
     templates.env.globals["notifications_version"] = notifications_version
+    templates.env.globals["login_marker"] = login_marker
+    templates.env.globals["notifications_paused_until"] = push_paused_until
+    templates.env.globals["push_public_key"] = push_public_key
     return templates
 
 

@@ -62,6 +62,10 @@ class GroupMembership(TimestampedModel, table=True):
     is_favorite: bool = Field(
         default=False, nullable=False, sa_column_kwargs={"server_default": false()}
     )
+    # Không bật thông báo ra ngoài trang; tin vẫn được đếm là chưa đọc
+    is_muted: bool = Field(
+        default=False, nullable=False, sa_column_kwargs={"server_default": false()}
+    )
 
 
 class GroupMessage(TimestampedModel, table=True):
@@ -113,6 +117,25 @@ class GroupActivityPerson(TimestampedModel, table=True):
     message_id: int = Field(
         foreign_key="group_message.id", ondelete="CASCADE", nullable=False, sa_type=BigIntegerId
     )
+
+
+class GroupMessageMention(TimestampedModel, table=True):
+    """Một người được nhắc tên trong một tin. `name` là tên lúc nhắc, để tô đúng chữ đó."""
+
+    __tablename__ = "group_message_mention"
+    __table_args__ = (
+        UniqueConstraint(
+            "message_id", "user_id", name="group_message_mention_message_id_user_id_key"
+        ),
+        Index("group_message_mention_user_id_idx", "user_id"),
+    )
+
+    id: int = id_field()
+    user_id: int = user_id_field()
+    message_id: int = Field(
+        foreign_key="group_message.id", ondelete="CASCADE", nullable=False, sa_type=BigIntegerId
+    )
+    name: str = Field(max_length=255, nullable=False)
 
 
 class GroupImage(TimestampedModel, table=True):
