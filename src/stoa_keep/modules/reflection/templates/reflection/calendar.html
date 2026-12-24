@@ -1,0 +1,24 @@
+{% extends "_app_layout.html" %}
+{% block title %}Suy ngẫm tháng {{ first_day.strftime("%m/%Y") }} - Stoa Keep{% endblock %}
+{% block hero_class %}has-porch{% endblock %}
+{% block hero %}
+<nav class="month-nav" aria-label="Chọn tháng">
+  <h1>Tháng {{ first_day.strftime("%m/%Y") }}</h1>
+  <a href="/reflection/calendar?date={{ previous_month }}" aria-label="Tháng trước"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg></a>
+  {% if next_month.replace(day=1) <= today %}<a href="/reflection/calendar?date={{ next_month }}" aria-label="Tháng sau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6l6 6-6 6"/></svg></a>{% endif %}
+</nav>
+<p class="lit-count"><strong>{{ month|selectattr("entry")|list|length }}</strong> đêm đã viết</p>
+<p class="hero-lead">Bấm vào một ngọn đèn để đọc lại đêm đó.</p>
+<a href="/reflection" class="pill">Viết cho hôm nay</a>
+{% endblock %}
+{% block hero_columns %}
+<div class="porch week-porch month-porch">
+  <div class="porch-beam" aria-hidden="true">{% for name in ["T2", "T3", "T4", "T5", "T6", "T7", "CN"] %}<span>{{ name }}</span>{% endfor %}</div>
+  <ol class="porch-bays" style="--bays: 7; --first-weekday: {{ first_day.weekday() + 1 }}" aria-label="Các ngày trong tháng">
+    {% for item in month %}
+    {% with current_day=today, title=item.day.day, note="" %}{% include "reflection/_night.html" %}{% endwith %}
+    {% endfor %}
+  </ol>
+  <span class="column porch-end" aria-hidden="true"></span>
+</div>
+{% endblock %}

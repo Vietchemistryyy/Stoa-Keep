@@ -1,0 +1,4 @@
+{# Các câu trả lời đã viết của một bài, chỉ để đọc. Cần biến: shown (bài viết). #}
+{% for title, text in [("Làm tốt", shown.did_well), ("Chưa tốt", shown.could_improve), ("Ngày mai làm khác", shown.do_differently), ("Viết tự do", shown.free_text)] if text.strip() %}
+<div><dt>{{ title }}</dt><dd>{{ text }}</dd></div>
+{% endfor %}
