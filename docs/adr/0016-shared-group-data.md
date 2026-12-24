@@ -16,7 +16,7 @@ Quyền truy cập:
 - Quyền đọc nhóm đi theo bảng `group_membership`. Mọi hàm service nhận `user_id` của người đang thao tác và
   kiểm tra họ ở trong nhóm. Người ngoài, người đã rời đi và admin đều nhận 404. Thành viên làm việc chỉ dành
   cho trưởng nhóm thì nhận 403, vì họ đã biết nhóm tồn tại.
-- Trưởng nhóm là người vào sớm nhất trong số đang ở lại, không lưu thành cột riêng. Nhờ vậy trưởng nhóm rời
+- Trưởng nhóm là người vào sớm nhất trong số đang ở lại, trừ khi vai trò đã được trao (ADR-0030). Trưởng nhóm rời
   đi hay bị xóa tài khoản thì nhóm vẫn luôn có người quản lý.
 - `group_message.user_id` là người gửi. Xóa tài khoản thì tin của họ mất theo, đúng như ADR-0007. Rời nhóm
   thì tin ở lại. Người mới vào đọc được tin cũ tới đâu là do trưởng nhóm chọn (ADR-0021).

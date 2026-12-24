@@ -92,7 +92,7 @@ Mức ưu tiên dùng **MoSCoW**: *Must* (thiếu thì không ra mắt), *Should
 
 | Mã | Yêu cầu | Ưu tiên |
 |---|---|---|
-| GRP-01 | Tạo nhóm và thêm người bằng email của tài khoản. Trưởng nhóm là người vào sớm nhất, thêm và mời người ra; ai cũng tự rời được; người cuối cùng rời đi thì nhóm bị xóa. Tối đa 30 người mỗi nhóm, 20 nhóm mỗi người (ADR-0016) | Should |
+| GRP-01 | Tạo nhóm và thêm người bằng email của tài khoản. Trưởng nhóm là người vào sớm nhất hoặc người được trao vai trò, thêm và mời người ra; ai cũng đổi được tên nhóm; ai cũng tự rời được; người cuối cùng rời đi thì nhóm bị xóa. Tối đa 30 người mỗi nhóm, 20 nhóm mỗi người (ADR-0016, ADR-0030) | Should |
 | GRP-02 | Nhắn tin trong nhóm, tin mới tự hiện sau vài giây; xóa được tin của mình. Tối đa 2.000 ký tự mỗi tin, 20 tin mỗi phút | Should |
 | GRP-03 | Gửi một ảnh hoặc GIF trong mỗi tin, tối đa 500 KB; ảnh nặng hơn được trình duyệt tự thu nhỏ, GIF tối đa 800 x 800 điểm. Giới hạn ghi sẵn dưới ô viết, vượt thì báo file nặng bao nhiêu. Mỗi người lưu tối đa 30 MB, cả app 300 MB; chỉ người trong nhóm tải được (ADR-0017) | Should |
 | GRP-04 | Thả cảm xúc vào tin và chèn `:tên:` vào chữ, bằng 8 emoji có sẵn hoặc emoji nhóm tự thêm. Tối đa 50 emoji mỗi nhóm; ảnh tối đa 500 KB, được thu về 96 điểm; GIF tối đa 128 KB, 256 x 256 điểm; dung lượng tính chung với GRP-03 | Could |

@@ -5,7 +5,7 @@
 <section class="chat-page-main chat-start" id="new-group" aria-labelledby="new-group-title">
   <p>Chọn một cuộc trò chuyện ở danh sách, gõ tên một người để nhắn riêng, hoặc tạo nhóm.</p>
   <h2 id="new-group-title">Tạo nhóm mới</h2>
-  <form method="post" action="/groups" class="stacked-form" data-inline-messages novalidate>
+  <form method="post" action="/groups" class="stacked-form" data-inline-messages data-saved-message="Đã tạo nhóm. Giờ bạn thêm mọi người vào nhé." novalidate>
     <div class="field">
       <label for="name">Tên nhóm</label>
       <input id="name" name="name" value="{{ name }}" maxlength="60" autocomplete="off" {{ message_attributes("name", error, has_hint=true) }}>

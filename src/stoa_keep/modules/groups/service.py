@@ -121,13 +121,13 @@ def get_group(
 
 
 def list_members(session: Session, user_id: int, group_id: int) -> list[GroupMember]:
-    """Vào sớm nhất trước; người đầu tiên là trưởng nhóm."""
+    """Trưởng nhóm đứng đầu, rồi tới người vào sớm nhất."""
     get_group(session, user_id, group_id)
     members = session.exec(
         select(User)
         .join(GroupMembership, col(GroupMembership.user_id) == col(User.id))
         .where(GroupMembership.group_id == group_id)
-        .order_by(col(GroupMembership.id))
+        .order_by(col(GroupMembership.is_lead).desc(), col(GroupMembership.id))
     ).all()
     return [
         GroupMember(member.id, member.shown_name, is_lead=position == 0)
@@ -144,13 +144,18 @@ def _count_groups(session: Session, user_id: int) -> int:
     ).one()
 
 
-def create_group(session: Session, user_id: int, name: str) -> UserGroup:
-    """Tạo nhóm; người tạo vào đầu tiên nên là trưởng nhóm."""
+def _clean_group_name(name: str) -> str:
     name = " ".join(name.replace("\0", " ").split())
     if not name:
         raise InvalidGroupNameError("Bạn chưa đặt tên nhóm")
     if len(name) > 60:
         raise InvalidGroupNameError(f"Tên nhóm dài {len(name)} ký tự, tối đa 60 ký tự")
+    return name
+
+
+def create_group(session: Session, user_id: int, name: str) -> UserGroup:
+    """Tạo nhóm; người tạo vào đầu tiên nên là trưởng nhóm."""
+    name = _clean_group_name(name)
     if _count_groups(session, user_id) >= 20:
         raise InvalidGroupNameError("Bạn đang ở trong 20 nhóm, là mức tối đa")
     group = UserGroup(name=name)
@@ -161,6 +166,24 @@ def create_group(session: Session, user_id: int, name: str) -> UserGroup:
     session.commit()
     session.refresh(group)
     return group
+
+
+def rename_group(
+    session: Session, user_id: int, group_id: int, name: str, now: datetime | None = None
+) -> None:
+    """Thành viên nào cũng đổi được, vì dòng báo nói rõ ai đổi. Chat riêng không có tên để đổi."""
+    now = now or utc_now()
+    group = get_group(session, user_id, group_id, for_update=True)
+    if group.direct_key:
+        raise GroupNotFoundError
+    name = _clean_group_name(name)
+    if name == group.name:
+        return
+    if _is_too_fast(session, user_id, now):
+        raise InvalidGroupNameError("Bạn thao tác hơi nhanh. Hãy chờ một phút rồi đổi tên")
+    group.name = name
+    record_activity(session, group, user_id, "group_renamed", detail=name, now=now)
+    session.commit()
 
 
 def _list_members_as_lead(session: Session, user_id: int, group_id: int) -> list[GroupMember]:
@@ -253,6 +276,23 @@ def find_new_member_by_email(session: Session, user_id: int, group_id: int, emai
     if user is None:
         raise UnknownEmailError("Chưa có tài khoản nào dùng email này")
     return user.id
+
+
+def transfer_lead(session: Session, user_id: int, group_id: int, new_lead_id: int) -> None:
+    """Trưởng nhóm trao vai trò cho một thành viên khác và ở lại làm thành viên thường."""
+    group = get_group(session, user_id, group_id, for_update=True)
+    members = _list_members_as_lead(session, user_id, group_id)
+    if new_lead_id not in {member.user_id for member in members}:
+        raise MemberNotFoundError
+    if new_lead_id == user_id:
+        return
+    session.exec(
+        update(GroupMembership)
+        .where(col(GroupMembership.group_id) == group_id)
+        .values(is_lead=col(GroupMembership.user_id) == new_lead_id)
+    )
+    record_activity(session, group, user_id, "lead_changed", people_ids=[new_lead_id])
+    session.commit()
 
 
 def remove_member(session: Session, user_id: int, group_id: int, member_user_id: int) -> None:
@@ -669,14 +709,16 @@ def list_changes(
 
 
 def _is_too_fast(session: Session, user_id: int, now: datetime) -> bool:
-    """Đã gửi, ghim và bỏ ghim đủ 20 lần trong một phút."""
+    """Đã gửi, ghim, bỏ ghim và đổi tên nhóm đủ 20 lần trong một phút."""
     sent_last_minute = session.exec(
         select(func.count()).where(
             GroupMessage.user_id == user_id,
             col(GroupMessage.created_at) > now - timedelta(minutes=1),
             or_(
                 col(GroupMessage.activity).is_(None),
-                col(GroupMessage.activity).in_(["message_pinned", "message_unpinned"]),
+                col(GroupMessage.activity).in_(
+                    ["message_pinned", "message_unpinned", "group_renamed"]
+                ),
             ),
         )
     ).one()

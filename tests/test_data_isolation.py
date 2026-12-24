@@ -154,6 +154,7 @@ def test_other_users_records_return_404(method, path, attacker_client, victim_da
         "category_id": str(attacker_category.id),
         "note": "bi-sua",
         "spent_on": "01/12/2026",
+        "user_id": str(victim_data["user"].id),
         "title": "bi-doi-ten",
         "status": "cancelled",
         "is_handled": "true",

@@ -3,7 +3,7 @@
 {% from "_field_message.html" import field_message, form_message, message_attributes %}
 <details class="add-people"{% if person or person_error or chosen_people %} open{% endif %}>
 <summary class="pill">Thêm người</summary>
-<form method="post" action="/groups/{{ group_id }}/members" class="stacked-form add-members" data-inline-messages novalidate>
+<form method="post" action="/groups/{{ group_id }}/members" class="stacked-form add-members" data-inline-messages data-saved-message="Đã thêm người vào nhóm." novalidate>
   <div class="field">
     <label for="person">Tên người muốn thêm</label>
     <input id="person" name="person" value="{{ person }}" maxlength="254" autocomplete="off" {{ message_attributes("person", person_error, has_hint=true) }} hx-get="/groups/{{ group_id }}/partials/people" hx-trigger="input changed delay:250ms" hx-include="#people-choices" hx-target="#people-choices" hx-sync="this:replace">
