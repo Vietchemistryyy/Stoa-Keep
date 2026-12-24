@@ -169,6 +169,7 @@ erDiagram
         text scene_theme_key "chủ đề tự chọn, trống là theo lịch chung"
         boolean has_large_text
         boolean has_still_scene
+        text own_inscription "câu tự khắc, trống là lời chào của chủ đề"
     }
     pending_signup {
         bigint id PK
@@ -698,6 +699,7 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 | core | `GET /password`, `POST /password` | Đổi mật khẩu (CORE-09) |
 | web | `GET /profile`, `POST /profile` | Hồ sơ, lưu tên hiển thị và ảnh đại diện trong một lần, kể cả bỏ ảnh (CORE-11) |
 | web | `POST /profile/appearance` | Lưu giao diện sáng tối, chủ đề riêng, chữ lớn, cảnh đứng yên (CORE-16) |
+| web | `POST /profile/corner` | Lưu câu tự khắc và giờ bắt đầu ngày mới (CORE-17) |
 | web | `GET /profile/avatar/{version}` | Xem ảnh đại diện của chính mình (CORE-11) |
 | web | `GET /admin`, `POST /admin/signup` | Trang quản trị, bật tắt đăng ký, chỉ admin (CORE-08) |
 | web | `GET`, `POST /admin/accounts/{user_id}/{operation}` | Đặt lại mật khẩu, khóa, mở khóa, xóa tài khoản (CORE-08) |

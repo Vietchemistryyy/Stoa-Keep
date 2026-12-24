@@ -51,6 +51,7 @@ def _account_rows(_session: Session, user: User) -> Iterator[ExportRow]:
         user.scene_theme_key,
         user.has_large_text,
         user.has_still_scene,
+        user.own_inscription,
     )
 
 
@@ -75,6 +76,7 @@ _ACCOUNT = ExportTable(
         "scene_theme": "Chủ đề cảnh nền",
         "has_large_text": "Chữ lớn",
         "has_still_scene": "Cảnh đứng yên",
+        "own_inscription": "Câu khắc trên đá",
     },
     rows=_account_rows,
     files=_avatar_file,

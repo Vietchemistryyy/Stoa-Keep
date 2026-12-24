@@ -43,6 +43,18 @@ input[type="file"]:focus-visible + .button { outline: 3px solid var(--accent); o
 
 /* Hồ sơ bên trái, giao diện bên phải. Hai tấm chỉ chồm lên bậc thềm, để đổi chủ đề thì thấy ngay cảnh đổi theo */
 .profile-page { display: grid; grid-template-columns: minmax(0, 27rem) minmax(0, 1fr); gap: 1.5rem; align-items: start; margin-top: -5rem; }
+.own-corner { grid-column: 1 / -1; }
+/* Mỗi con số là một phiến đá */
+.journey { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: 0.75rem; margin: 0 0 1.75rem; }
+.journey div { display: flex; flex-direction: column-reverse; justify-content: flex-end; padding: 0.75rem 0.9rem; border-radius: var(--radius-small); border-bottom: 4px solid var(--step-1); background: color-mix(in oklab, var(--accent-soft) 45%, var(--surface)); }
+.journey dt { color: var(--muted); font-size: 0.9rem; line-height: 1.35; }
+.journey dd { margin: 0; font-size: 1.9rem; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.own-corner-form { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1.1rem 2rem; align-items: start; }
+.own-corner-form > :is(button, .field-message) { grid-column: 1 / -1; justify-self: start; }
+/* Ô gõ là một phiến đá, chữ gõ vào trông như đã khắc */
+.app-page #inscription { height: 3.6rem; border-top: 3px solid var(--step-edge); background: linear-gradient(var(--scene-stone) 86%, var(--scene-stone-shade) 86%); color: var(--inscription, #44351d); font-family: var(--display); font-size: 1.5rem; font-weight: 600; text-align: center; }
+.app-page #inscription::placeholder { color: inherit; opacity: 0.6; }
+.inscription-ideas { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.35rem; }
 .appearance-form { display: grid; gap: 1.75rem; margin-top: 1.5rem; }
 .appearance-form fieldset { display: grid; gap: 0.9rem; min-width: 0; margin: 0; padding: 0; border: 0; }
 .appearance-form legend { float: left; grid-column: 1 / -1; padding: 0; font-weight: 600; }
@@ -65,6 +77,7 @@ input[type="file"]:focus-visible + .button { outline: 3px solid var(--accent); o
 .appearance-switches label { display: flex; gap: 0.75rem; align-items: start; cursor: pointer; }
 .appearance-switches input { flex: none; width: 1.25rem; height: 1.25rem; margin: 0.2rem 0 0; accent-color: var(--accent); }
 .appearance-switches .hint { display: block; }
+@media (max-width: 860px) { .own-corner-form { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 1080px) { .profile-page { grid-template-columns: minmax(0, 1fr); } }
 /* Trên điện thoại lời chào khắc ở bậc thềm, tấm hồ sơ không được che */
 @media (max-width: 860px) { .profile-page { margin-top: -1.5rem; } }

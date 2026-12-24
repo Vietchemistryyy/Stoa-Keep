@@ -37,6 +37,7 @@ def get_authenticated_user(
     # Để template (base.html) biết đang đăng nhập mà không phải truyền tay vào mọi trang
     request.state.user = user
     request.state.appearance = appearance_of(user)
+    request.state.own_inscription = user.own_inscription
     return user
 
 

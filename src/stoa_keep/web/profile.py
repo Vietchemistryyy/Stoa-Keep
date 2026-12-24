@@ -1,8 +1,9 @@
-"""Trang hồ sơ: tên và ảnh đại diện (CORE-11), giao diện tự chọn (CORE-16).
+"""Trang hồ sơ: tên và ảnh đại diện (CORE-11), giao diện tự chọn (CORE-16), góc riêng (CORE-17).
 
-Logic nằm ở `core.profiles` và `core.appearance`.
+Logic nằm ở `core.profiles`, `core.appearance` và `core.own_corner`.
 """
 
+from dataclasses import dataclass
 from typing import Annotated
 
 from fastapi import APIRouter, Form, HTTPException, Request, UploadFile
@@ -11,11 +12,26 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from stoa_keep.core.appearance import Appearance, SceneThemeUnavailableError, save_appearance
 from stoa_keep.core.auth import AuthenticatedUser, CurrentUser, DatabaseSession
 from stoa_keep.core.avatars import get_avatar
+from stoa_keep.core.journey import build_journey
+from stoa_keep.core.own_corner import (
+    InvalidDayStartHourError,
+    InvalidInscriptionError,
+    save_own_corner,
+)
 from stoa_keep.core.profiles import InvalidProfileError, save_profile
 from stoa_keep.core.scene_schedule import load_schedule
 from stoa_keep.core.scene_themes import EVENT_THEMES, SEASON_THEMES, today_in_vietnam
 from stoa_keep.core.users import ColorMode, User
 from stoa_keep.web.templating import templates
+
+
+@dataclass(frozen=True)
+class CornerInput:
+    """Những gì đang có trong form góc riêng, để có lỗi thì người dùng không phải gõ lại."""
+
+    inscription: str | None
+    day_start_hour: int
+
 
 router = APIRouter(prefix="/profile", tags=["profile"])
 
@@ -26,14 +42,19 @@ def _profile_page(
     user: User,
     errors: dict[str, str] | None = None,
     display_name: str | None = None,
+    corner: CornerInput | None = None,
 ) -> HTMLResponse:
-    """Dựng trang hồ sơ; có lỗi thì giữ lại tên vừa gõ. Chủ đề admin đang tắt thì không cho chọn."""
+    """Có lỗi thì giữ lại những gì vừa gõ. Chủ đề admin đang tắt thì không cho chọn."""
     schedule = load_schedule(session)
     themes = [theme for theme in (*SEASON_THEMES, *EVENT_THEMES) if schedule.is_enabled(theme)]
+    corner = corner or CornerInput(user.own_inscription, user.day_start_hour)
     return templates.TemplateResponse(
         request,
         "profile.html",
         {
+            "corner": corner,
+            "day_start_hours": sorted({*range(9), corner.day_start_hour}),
+            "journey": build_journey(session, user),
             "user": user,
             "errors": errors or {},
             "display_name": user.display_name if display_name is None else display_name,
@@ -85,6 +106,26 @@ def update_appearance(
     except SceneThemeUnavailableError as error:
         return _profile_page(request, session, user, {"appearance": f"{error}."})
     return RedirectResponse("/profile#appearance", status_code=303)
+
+
+@router.post("/corner")
+def update_own_corner(
+    request: Request,
+    user: CurrentUser,
+    session: DatabaseSession,
+    day_start_hour: Annotated[int, Form()],
+    inscription: Annotated[str, Form()] = "",
+) -> Response:
+    try:
+        save_own_corner(session, user, inscription, day_start_hour)
+    except InvalidInscriptionError as error:
+        errors = {"inscription": f"{error}."}
+    except InvalidDayStartHourError as error:
+        errors = {"day_start_hour": f"{error}."}
+    else:
+        return RedirectResponse("/profile#own-corner", status_code=303)
+    corner = CornerInput(inscription, day_start_hour)
+    return _profile_page(request, session, user, errors, corner=corner)
 
 
 @router.get("/avatar/{version}")

@@ -14,6 +14,7 @@ from sqlmodel import Session, col, func, select, update
 from stoa_keep.core.clock import utc_now
 from stoa_keep.core.daily_review import DailyReviewSection
 from stoa_keep.core.home_cards import HomeCard
+from stoa_keep.core.journey import JourneyFigure
 from stoa_keep.core.money import Money, format_money, sum_money
 from stoa_keep.core.users import User, logical_today_for
 from stoa_keep.modules.expenses.category_icons import CATEGORY_ICONS
@@ -592,6 +593,14 @@ def spending_between(session: Session, user: User, start: date, end_exclusive: d
     """Tổng chi trong khoảng ngày; chưa tiêu gì thì là 0 theo loại tiền của user."""
     expenses = list_expenses_between(session, user.id, start, end_exclusive)
     return totals_by_currency(expenses) or [Money.zero(user.default_currency)]
+
+
+def journey_figure(session: Session, user: User) -> JourneyFigure:
+    """Con số chi tiêu trong hồ sơ, đăng ký trong main.py."""
+    count = session.exec(
+        select(func.count(col(Expense.spent_on).distinct())).where(Expense.user_id == user.id)
+    ).one()
+    return JourneyFigure(count, "ngày có ghi chi tiêu")
 
 
 def home_card(session: Session, user: User) -> HomeCard:
