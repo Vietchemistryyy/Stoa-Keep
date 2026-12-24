@@ -82,6 +82,8 @@ lại chính các trang đó, máy chủ không cần route hay template riêng:
 - `data-in-place` trên form: lưu xong thì ở lại trang, thay các phần `data-live` (phải có `id`) bằng bản
   mới và giữ nguyên vị trí cuộn. Lỗi từng ô do `form-messages.js` hiện.
 - `data-undo` trên đường dẫn xóa: xóa ngay rồi hiện nút "Hoàn tác".
+- `<details class="delete-task">` hỏi lại trước khi xóa: `delete-confirm.js` thêm nút "Thôi" và đóng khi bấm Esc
+  hoặc bấm ra ngoài.
 
 Trang chi tiêu, danh mục và quản trị tiếp tục dùng cách này. Tính năng mới dùng HTMX theo mục dưới.
 
