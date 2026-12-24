@@ -95,14 +95,18 @@ button.lamp, button.lamp:hover { padding: 0; border: 0; border-radius: 12px; bac
 :is([data-theme="lunar_new_year"], [data-theme="mid_autumn"]) .month-porch .bay::before { display: none; }
 
 /* Bài của ngày này các năm trước, nằm dưới tờ giấy đang viết */
-.past-years { display: grid; gap: 1rem; margin-top: 2.5rem; }
-.past-years > h2 { margin: 0; }
+.past-years, .search-results { display: grid; gap: 1rem; }
+.past-years { margin-top: 2.5rem; }
+:is(.past-years, .search-results) > :is(h2, p) { margin: 0; }
 .past-entry { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 1.25rem; }
 .past-entry .lamp { grid-row: span 3; }
 .past-entry :is(h3, p) { margin: 0; }
 .past-entry dl { display: grid; gap: 0.9rem; margin: 0.9rem 0 0; }
 .past-entry dt { color: var(--muted); font-size: 0.9rem; }
 .past-entry dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.past-entry mark { padding: 0 0.15em; border-radius: 4px; background: color-mix(in oklab, var(--flame) 45%, transparent); color: inherit; }
+.entry-search { display: flex; gap: 0.5rem; max-width: 28rem; margin: 0.9rem 0; }
+.entry-search input { min-width: 0; }
 
 /* Tờ giấy dưới ánh đèn: phần viết của trang suy ngẫm và của trang tổng kết */
 .writing-sheet { position: relative; container-type: inline-size; min-width: 0; padding: clamp(1.25rem, 2.5vw, 2.25rem); border-radius: var(--radius-small) var(--radius-small) var(--radius-soft) var(--radius-soft); background: radial-gradient(ellipse 60% 24rem at 50% 0, color-mix(in oklab, var(--scene-sun) 85%, transparent), transparent), var(--field); box-shadow: var(--shadow); }

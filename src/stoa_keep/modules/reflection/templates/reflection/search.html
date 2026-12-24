@@ -1,0 +1,37 @@
+{% extends "_app_layout.html" %}
+{% block title %}Tìm bài suy ngẫm - Stoa Keep{% endblock %}
+{% block head %}{{ super() }}
+  <script src="{{ url_for('static', path='reflection-search.js') }}" defer></script>{% endblock %}
+{% block hero %}
+<h1>Tìm bài cũ</h1>
+<p class="hero-lead">Nhớ vài chữ trong bài là đủ, gõ không dấu cũng được.</p>
+<form method="post" action="/reflection/search" class="entry-search" role="search"
+      hx-post="/reflection/search" hx-target="#search-results" hx-select="#search-results" hx-swap="outerHTML">
+  <input type="search" name="query" value="{{ query }}" maxlength="100" required autocomplete="off" autofocus aria-label="Chữ cần tìm" placeholder="Ví dụ: tam trang">
+  <button type="submit">Tìm</button>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+</form>
+<a href="/reflection/calendar" class="pill">Xem theo tháng</a>
+{% endblock %}
+{% block page %}
+<section id="search-results" class="search-results" aria-live="polite">
+  {% if results and results.entries %}
+  <h2>{{ results.total }} bài có "{{ query }}"</h2>
+  {% if results.total > results.entries|length %}<p class="muted">Đang hiện {{ results.entries|length }} bài đầu. Gõ thêm chữ để tìm sát hơn.</p>{% endif %}
+  {% for entry in results.entries %}
+  <article class="panel past-entry is-lit"{% if entry.mood %} style="--flame: {{ moods[entry.mood].color }}"{% endif %}>
+    <span class="lamp">{% include "_lamp.html" %}</span>
+    <h3><a href="/reflection/{{ entry.day }}">{{ entry.day|weekday }}, {{ entry.day|date }}</a></h3>
+    {% if entry.mood %}<p class="muted">{{ moods[entry.mood].name }}</p>{% endif %}
+    <dl>
+      {% for excerpt in entry.excerpts %}
+      <div><dt>{{ {"did_well": "Làm tốt", "could_improve": "Chưa tốt", "do_differently": "Ngày mai làm khác", "free_text": "Viết tự do"}[excerpt.field] }}</dt><dd>{% for part in excerpt.parts %}{% if part.is_match %}<mark>{{ part.text }}</mark>{% else %}{{ part.text }}{% endif %}{% endfor %}</dd></div>
+      {% endfor %}
+    </dl>
+  </article>
+  {% endfor %}
+  {% elif results %}
+  <p class="empty-state">Không có bài nào có "{{ query }}". Thử ít chữ hơn, hoặc gõ không dấu.</p>
+  {% endif %}
+</section>
+{% endblock %}
