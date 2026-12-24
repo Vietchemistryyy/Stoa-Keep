@@ -154,3 +154,14 @@ def test_app_pages_have_one_place_for_notices(logged_in_client):
     page = logged_in_client.get("/expenses").text
     assert page.count(" data-notice>") == 1
     assert page.index("notice.js") < page.index("form-messages.js") < page.index("in-place.js")
+
+
+@pytest.mark.parametrize(
+    ("path", "heading"), [("/privacy", "Quyền riêng tư"), ("/terms", "Điều khoản sử dụng")]
+)
+def test_visitor_can_read_policies_from_opening_page(client, path, heading):
+    assert f'href="{path}"' in client.get("/").text
+    response = client.get(path, follow_redirects=False)
+    assert response.status_code == 200
+    assert f"<h1>{heading}</h1>" in response.text
+    assert links_without_button_shape(response.text) == []
