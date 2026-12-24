@@ -17,9 +17,7 @@ def links_without_button_shape(html: str) -> list[str]:
         link
         for link in re.findall(r"<a\b.*?</a>", html, flags=re.DOTALL)
         if re.sub(r"<[^>]*>", "", link).strip()
-        and not re.search(
-            r'class="(button|pill|brand|module-card|menu-item|closing-quote|skip-link)\b', link
-        )
+        and not re.search(r'class="(button|pill|brand|module-card|menu-item|skip-link)\b', link)
     ]
 
 
@@ -60,17 +58,21 @@ def test_home_page_has_every_closing_quote_ready_to_rotate(logged_in_client):
     assert "/static/quotes.js" in page
 
 
-def test_closing_quotes_start_over_after_the_last_one(logged_in_client):
-    last = len(CLOSING_QUOTES) - 1
-    assert 'href="/?quote=0#another-quote"' in logged_in_client.get(f"/?quote={last}").text
-    page = logged_in_client.get(f"/?quote={last + 1}").text
-    assert current_closing_quote(page) == CLOSING_QUOTES[0].text
+def test_closing_quote_never_asks_to_be_pressed(logged_in_client):
+    page = logged_in_client.get("/").text
+    closing_quote = page[
+        page.index('<div class="closing-quote">') : page.index('<div class="notice"')
+    ]
+    assert "Nhấn" not in closing_quote
+    assert "<a" not in closing_quote
+    assert "<button" not in closing_quote
 
 
-def test_closing_quote_link_works_without_javascript(logged_in_client):
-    assert 'href="/?quote=1#another-quote"' in logged_in_client.get("/").text
-    page = logged_in_client.get("/?quote=1").text
-    assert current_closing_quote(page) == CLOSING_QUOTES[1].text
+def test_browser_checks_static_files_for_a_new_version(client):
+    response = client.get("/static/quotes.js")
+    assert response.headers["cache-control"] == "no-cache"
+    unchanged = client.get("/static/quotes.js", headers={"If-None-Match": response.headers["etag"]})
+    assert unchanged.status_code == 304
 
 
 def test_pages_load_scripts_only_from_the_app(client):
