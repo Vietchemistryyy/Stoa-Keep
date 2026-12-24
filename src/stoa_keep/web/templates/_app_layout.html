@@ -57,6 +57,5 @@
   {% endblock %}
 </section>
 <div class="page-body">{% block page %}{% endblock %}</div>
-<div class="notice" role="status" data-notice></div>
 {% block chat_window %}{% if not request.state.user.must_change_password %}{% include "_chat_window.html" %}{% endif %}{% endblock %}
 {% endblock %}

@@ -3,7 +3,7 @@
 {% block title %}Đăng nhập - Stoa Keep{% endblock %}
 {% block form %}
 <h1>Mừng bạn trở lại</h1>
-<p class="auth-lead">Đăng nhập để tiếp tục.</p>
+<p class="auth-lead">{{ "Phiên đăng nhập trước đã hết. Đăng nhập lại để tiếp tục." if has_expired_session else "Đăng nhập để tiếp tục." }}</p>
 <form method="post" action="/login" class="stacked-form" data-inline-messages>
   <input type="hidden" name="next" value="{{ next_path }}">
   <div class="field">

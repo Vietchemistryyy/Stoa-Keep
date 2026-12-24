@@ -15,7 +15,7 @@
 <p class="edit-scope"><span class="muted">Các lần khác giữ nguyên.</span>
   <a href="/schedule/calendar?day={{ selected.day }}&amp;edit={{ edited.id }}" class="pill" id="edit-series">Sửa cả chuỗi</a></p>
 {% endif %}
-<form method="post" action="{{ edited_url ~ '/edit' if edited else '/schedule/events' }}" class="task-form event-form" novalidate>
+<form method="post" action="{{ edited_url ~ '/edit' if edited else '/schedule/events' }}" class="task-form event-form" data-saved-message="{{ 'Đã lưu riêng lần này.' if edited_date else 'Đã lưu cả chuỗi.' if edited and edited.recurrence_rule else 'Đã lưu sự kiện.' if edited else 'Đã thêm sự kiện.' }}" novalidate>
   <div class="field">
     <label for="title">Sự kiện</label>
     <input id="title" name="title" value="{{ form.title }}" maxlength="200" autocomplete="off" placeholder="Họp nhóm, khám răng, sinh nhật mẹ"{% if edited and not errors %} autofocus{% endif %} {{ message_attributes("title", errors.title) }}>
@@ -52,7 +52,7 @@
 <div class="task-actions">
   <details class="delete-task">
     <summary class="pill is-risky">{% if edited_date %}Bỏ lần này{% elif edited.recurrence_rule %}Xóa cả chuỗi{% else %}Xóa sự kiện{% endif %}</summary>
-    <form method="post" action="{{ edited_url }}/{{ 'cancel' if edited_date else 'delete' }}">
+    <form method="post" action="{{ edited_url }}/{{ 'cancel' if edited_date else 'delete' }}" data-saved-message="{{ 'Đã bỏ lần này. Các lần khác vẫn còn.' if edited_date else 'Đã xóa cả chuỗi.' if edited.recurrence_rule else 'Đã xóa sự kiện.' }}">
       <span>{% if edited_date %}Bỏ rồi không lấy lại được. Các lần khác vẫn còn.{% elif edited.recurrence_rule %}Xóa mọi lần, kể cả những lần đã qua. Không lấy lại được.{% else %}Xóa rồi không lấy lại được.{% endif %}</span>
       <button type="submit" class="pill is-risky">{{ "Bỏ" if edited_date else "Xóa" }}</button>
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">

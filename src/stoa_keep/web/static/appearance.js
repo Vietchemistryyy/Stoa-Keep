@@ -36,7 +36,7 @@
   async function save(choices, saveNumber) {
     const response = await fetch(form.action, { method: "POST", body: choices });
     if (response.redirected && new URL(response.url).pathname === "/login") {
-      location.assign(response.url);
+      goToLogin(response.url);
       return;
     }
     const page = new DOMParser().parseFromString(await response.text(), "text/html");
@@ -47,7 +47,7 @@
     message.hidden = !problem;
     if (problem) return;
     showScene(page);
-    showNotice("Đã lưu giao diện.");
+    showNotice(form.dataset.savedMessage);
   }
 
   form.addEventListener("change", () => {
@@ -59,7 +59,7 @@
       .then(() => save(choices, saveNumber))
       .catch((error) => {
         console.error("Không lưu được giao diện", error);
-        showNotice("Chưa lưu được giao diện. Hãy thử lại.");
+        showNotice("Chưa lưu được giao diện. Hãy thử lại.", { isProblem: true });
       });
   });
 })();
