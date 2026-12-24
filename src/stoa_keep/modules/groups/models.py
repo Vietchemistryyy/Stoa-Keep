@@ -4,9 +4,18 @@
 `user_id` của từng dòng (ADR-0016).
 """
 
-from datetime import datetime
+from datetime import date, datetime
 
-from sqlalchemy import BigInteger, DateTime, Index, LargeBinary, String, Text, UniqueConstraint
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    DateTime,
+    Index,
+    LargeBinary,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlmodel import Field
 
 from stoa_keep.core.db import BigIntegerId, TimestampedModel, id_field, user_id_field
@@ -132,3 +141,52 @@ class MessageReaction(TimestampedModel, table=True):
         foreign_key="group_message.id", ondelete="CASCADE", nullable=False, sa_type=BigIntegerId
     )
     emoji_name: str = Field(max_length=30, nullable=False)
+
+
+class GroupExpense(TimestampedModel, table=True):
+    """Một khoản chi chung; `user_id` là người trả tiền (ADR-0018).
+
+    `is_settlement` là lần trả nợ: người nợ trả, người nhận là người duy nhất trong phần chia.
+    """
+
+    __tablename__ = "group_expense"
+    __table_args__ = (
+        CheckConstraint("amount_minor > 0", name="group_expense_amount_minor_positive"),
+        Index("group_expense_group_id_idx", "group_id"),
+        Index("group_expense_user_id_idx", "user_id"),
+    )
+
+    id: int = id_field()
+    user_id: int = user_id_field()
+    group_id: int = Field(
+        foreign_key="user_group.id", ondelete="CASCADE", nullable=False, sa_type=BigIntegerId
+    )
+    # Tài khoản người ghi hộ bị xóa thì khoản chi của người trả vẫn còn
+    recorded_by: int | None = Field(
+        foreign_key="user.id", ondelete="SET NULL", nullable=True, sa_type=BigIntegerId
+    )
+    amount_minor: int = Field(nullable=False, sa_type=BigInteger)
+    currency: str = Field(nullable=False, sa_type=String(3))
+    description: str = Field(max_length=200, nullable=False)
+    spent_on: date = Field(nullable=False)
+    is_settlement: bool = Field(default=False, nullable=False)
+
+
+class GroupExpenseShare(TimestampedModel, table=True):
+    """Phần của một người tham gia. Số nợ luôn cộng từ bảng này, không lưu sẵn ở đâu."""
+
+    __tablename__ = "group_expense_share"
+    __table_args__ = (
+        CheckConstraint("amount_minor >= 0", name="group_expense_share_amount_minor_not_negative"),
+        UniqueConstraint(
+            "expense_id", "user_id", name="group_expense_share_expense_id_user_id_key"
+        ),
+        Index("group_expense_share_user_id_idx", "user_id"),
+    )
+
+    id: int = id_field()
+    user_id: int = user_id_field()
+    expense_id: int = Field(
+        foreign_key="group_expense.id", ondelete="CASCADE", nullable=False, sa_type=BigIntegerId
+    )
+    amount_minor: int = Field(nullable=False, sa_type=BigInteger)

@@ -20,6 +20,7 @@ from stoa_keep.main import create_app
 from stoa_keep.modules.expenses import service as expenses
 from stoa_keep.modules.feedback import service as feedback
 from stoa_keep.modules.feedback.schemas import FeedbackDraft
+from stoa_keep.modules.groups import expense_service as group_expenses
 from stoa_keep.modules.groups import service as groups
 from stoa_keep.modules.schedule import service as schedule
 from stoa_keep.modules.schedule.schemas import TaskDraft
@@ -41,6 +42,7 @@ ID_PROVIDERS = {
     "message_id": lambda victim_data: victim_data["message_id"],
     "image_id": lambda victim_data: victim_data["image_id"],
     "emoji_id": lambda victim_data: victim_data["emoji_id"],
+    "group_expense_id": lambda victim_data: victim_data["group_expense_id"],
     "feedback_id": lambda victim_data: victim_data["feedback"].id,
 }
 
@@ -82,6 +84,14 @@ def victim_data(db_session, make_user):
     ).id
     groups.add_emoji(db_session, victim.id, group_id, "meo", picture.getvalue())
     [group_message] = groups.list_changes(db_session, victim.id, group_id, 0).new_messages
+    group_expense = group_expenses.record_expense(
+        db_session,
+        victim,
+        group_id,
+        group_expenses.SharedExpenseDraft(
+            Money(50_000, "VND"), SECRET_NOTE, victim.id, frozenset({victim.id})
+        ),
+    )
     message = feedback.send_feedback(
         db_session, victim.id, FeedbackDraft(kind="idea", content=SECRET_FEEDBACK)
     )
@@ -94,6 +104,7 @@ def victim_data(db_session, make_user):
         "message_id": message_id,
         "image_id": group_message.image.id,
         "emoji_id": groups.list_emoji(db_session, victim.id, group_id)[-1].id,
+        "group_expense_id": group_expense.id,
         "feedback": message,
     }
 
@@ -136,6 +147,9 @@ def test_other_users_records_return_404(method, path, attacker_client, victim_da
         "message": "bi-chen-vao",
         "after": "0",
         "emoji": "thích",
+        "description": "bi-chen-vao",
+        "payer": str(attacker_client.user.id),
+        "participants": str(attacker_client.user.id),
     }
     response = attacker_client.request(
         method,
@@ -162,6 +176,8 @@ def test_other_users_records_return_404(method, path, attacker_client, victim_da
     assert [message.body for message in changes.new_messages] == [SECRET_MESSAGE]
     assert changes.new_messages[0].reactions == []
     assert groups.list_emoji(db_session, victim_id, group_id)[-1].name == "meo"
+    shared_expenses = group_expenses.list_expenses(db_session, victim_id, group_id).expenses
+    assert [expense.description for expense in shared_expenses] == [SECRET_NOTE]
     assert feedback.list_sent_feedback(db_session, victim_id)[0].handled_at is None
 
 
