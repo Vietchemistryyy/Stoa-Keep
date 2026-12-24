@@ -33,7 +33,7 @@
 .message-form { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.4rem 0.6rem; align-items: end; }
 .message-form textarea { min-height: 3rem; max-height: 10rem; padding: 0.7rem 0.95rem; border: 1px solid var(--field-line); border-radius: 18px; background: var(--field); line-height: 1.5; resize: none; }
 .message-form button { height: 3rem; border-radius: 999px; }
-.message-form .field-message { grid-column: 1 / -1; padding-inline: 1rem; }
+.message-form :is(.field-message, .hint) { grid-column: 1 / -1; margin: 0; padding-inline: 1rem; }
 .image-picker { position: relative; }
 .image-picker input { position: absolute; width: 100%; height: 100%; padding: 0; opacity: 0; cursor: pointer; }
 .image-picker label { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%; background: var(--accent-soft); color: var(--accent-strong); cursor: pointer; }
@@ -41,7 +41,8 @@
 .image-picker input:focus-visible + label { outline: 3px solid var(--accent); outline-offset: 2px; }
 .image-picker svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .image-preview { grid-column: 1 / -1; display: flex; gap: 0.9rem; align-items: center; }
-.image-preview canvas { max-width: 9rem; max-height: 7rem; border-radius: 12px; }
+.image-preview canvas { max-width: 7rem; max-height: 7rem; border-radius: 12px; }
+.image-size { flex: 1; color: var(--muted); font-size: 0.875rem; line-height: 1.4; }
 .message-form .image-preview button { height: auto; }
 .message-image { display: block; margin-bottom: 0.3rem; }
 /* Giữ sẵn đúng chỗ trước khi ảnh tải xong, để khung tin nhắn không bị đẩy đi */

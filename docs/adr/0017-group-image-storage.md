@@ -13,9 +13,11 @@ sang kho file. Kho file cần chủ dự án mở thêm một dịch vụ và gi
 
 - Ảnh nằm trong bảng `group_image`, một ảnh cho mỗi tin. Mức trần: 30 MB mỗi người, 300 MB cả app, để ảnh
   không bao giờ lấn hết chỗ của chi tiêu và nhật ký. Chạm mức thì từ chối ảnh mới, không tự xóa ảnh cũ.
-- Ảnh tĩnh vẽ lại thành WebP, cạnh dài tối đa 1280 điểm, không giữ dữ liệu kèm theo như vị trí chụp. Trình
-  duyệt thu nhỏ trước khi gửi, máy chủ vẫn làm lại từ đầu.
-- GIF giữ nguyên file gốc sau khi kiểm tra: tối đa 1 MB, 800 x 800 điểm, 300 khung hình. Vẽ lại từng khung
+- File gửi lên tối đa 500 KB. Ảnh chụp điện thoại thường nặng vài MB nên trình duyệt thu nhỏ trước khi gửi;
+  không có JavaScript thì phải tự chọn ảnh nhẹ hơn.
+- Ảnh tĩnh vẽ lại thành WebP, cạnh dài tối đa 1280 điểm, không giữ dữ liệu kèm theo như vị trí chụp. Máy
+  chủ luôn làm lại từ đầu, không tin phần trình duyệt đã làm.
+- GIF giữ nguyên file gốc sau khi kiểm tra: tối đa 500 KB, 800 x 800 điểm, 300 khung hình. Vẽ lại từng khung
   hình quá chậm với 0,1 CPU. Ảnh luôn được trả với đúng `Content-Type` và `nosniff` nên trình duyệt không
   chạy nó như trang web.
 - Ảnh đại diện và ảnh nhóm dùng chung `core/pictures.py`, nên cả app mỗi lúc chỉ giải mã một ảnh.
