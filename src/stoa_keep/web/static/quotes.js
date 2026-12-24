@@ -25,7 +25,7 @@
     }, 9000);
   }
 
-  const isCalm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const isCalm = wantsCalm();
   link?.addEventListener("click", (event) => {
     event.preventDefault();
     showNextQuote();

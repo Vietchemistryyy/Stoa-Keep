@@ -1,0 +1,67 @@
+/* Chế độ tối của các trang sau khi đăng nhập (ADR-0025). base.html bật file này bằng thuộc tính `media`.
+   Màu pha từ --theme-accent của chủ đề đang hiện, nên chủ đề nào cũng có bản tối mà không phải khai báo riêng.
+   Chỗ nào dùng biến màu thì tự đúng; phía dưới chỉ sửa những chỗ vốn vẽ cho nền sáng. */
+:root:has(.app-page) { color-scheme: dark; }
+:root :is(.app-page, .theme-colors) {
+  --page: color-mix(in oklab, var(--theme-accent) 13%, #14181a);
+  --surface: color-mix(in oklab, var(--theme-accent) 15%, #20262a);
+  --field: color-mix(in oklab, var(--theme-accent) 9%, #191e21);
+  --ink: #ede6d6;
+  --muted: #bfb8a7;
+  --line: color-mix(in oklab, var(--ink) 17%, var(--surface));
+  --field-line: color-mix(in oklab, var(--ink) 48%, var(--surface));
+  --accent: color-mix(in oklab, var(--theme-accent) 38%, #f7ead0);
+  --accent-strong: color-mix(in oklab, var(--theme-accent) 22%, #f7ead0);
+  --accent-soft: color-mix(in oklab, var(--theme-accent) 42%, #262c30);
+  --button: color-mix(in oklab, var(--theme-accent) 88%, #fff);
+  --button-hover: color-mix(in oklab, var(--theme-accent) 85%, #000);
+  --notice: #f0bf90;
+  --danger: #f2a195;
+}
+:root .app-page {
+  --shadow: 0 2px 6px rgb(0 0 0 / 22%), 0 10px 30px rgb(0 0 0 / 28%);
+  --scene-sun: color-mix(in oklab, #e6bd7c 26%, var(--surface));
+  --scene-hill-far: color-mix(in oklab, var(--theme-accent) 30%, #343b40);
+  --scene-hill-near: color-mix(in oklab, var(--theme-accent) 40%, #2d3438);
+  --bronze: #c9a873;
+  --scene-stone: #6b6558;
+  --scene-stone-shade: #4d493f;
+  --step-1: #3d3b35;
+  --step-2: #33332f;
+  --step-3: color-mix(in oklab, var(--page) 55%, #33332f);
+  --step-edge: #7d7668;
+}
+
+/* Cảnh đầu trang lúc trời đêm: mặt trời thành trăng, đồi tối lại, hình của chủ đề dịu xuống */
+:root .app-page .page-hero {
+  --scene-sky: linear-gradient(var(--night-1, #111b20), var(--night-2, #26383c) 58%, var(--night-3, #46564f) 95%);
+  --scene-sun: #efe6cd;
+  --scene-cloud: color-mix(in oklab, var(--night-3, #46564f) 80%, #fff);
+  --scene-hill-far: color-mix(in oklab, var(--land-far, #7d7a5c) 42%, var(--night-1, #111b20));
+  --scene-hill-near: color-mix(in oklab, var(--land-near, #55603f) 42%, var(--night-1, #111b20));
+  --scene-tree: color-mix(in oklab, #3d4a38 60%, var(--night-1, #111b20));
+  --inscription: #f3e6c6;
+}
+.app-page .scene-cloud { opacity: 0.3; }
+.app-page :is(.theme-ground, .scene-drawing) { opacity: 0.82; }
+.app-page .inscription { text-shadow: 0 1px 2px rgb(0 0 0 / 70%); }
+.app-page .page-sun circle:first-child { opacity: 0.38; }
+/* Hai chủ đề này đã vẽ sẵn trăng của mình */
+:is([data-theme="halloween"], [data-theme="mid_autumn"]) .is-tall .page-sun { display: none; }
+
+/* Chữ trên nền đỏ: --danger ở chế độ tối là màu sáng nên chữ phải sẫm */
+.app-page :is(button.danger, .pill.is-risky:hover, .notification-total, .chat-unread) { color: #2c120d; }
+.app-page button.danger:hover { background: #f7bcb3; }
+.app-page .category-icon { color: color-mix(in oklab, var(--category) 60%, #fff3dc); }
+.app-page .avatar.is-group { color: #221a0e; }
+.app-page select { --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23ede6d6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+
+/* Đèn và biển gỗ vốn pha với màu trắng */
+.app-page .lamp-glass { fill: color-mix(in oklab, var(--ink) 20%, var(--surface)); }
+.app-page .is-lit .lamp-glass { fill: color-mix(in oklab, var(--flame) 55%, #fff6dc); }
+.app-page :is(.lamp-frame, .lamp-wick) { stroke: #8f8168; }
+.app-page .lamp-metal { fill: #8f8168; }
+.app-page .event-plaque { background: color-mix(in oklab, #e6bd7c 30%, var(--field)); }
+.app-page .event-plaque.is-all-day { background: var(--accent-soft); }
+.app-page .porch-bays { background: linear-gradient(color-mix(in oklab, var(--theme-accent) 14%, #362a29), #4a372f 72%, #503b31); }
+.app-page .leftover-tasks { --tint: var(--scene-sun); }

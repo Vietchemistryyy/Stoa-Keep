@@ -130,7 +130,7 @@ select { appearance: none; padding-right: 2.9rem; background: var(--surface) var
   --muted: #5a5445;
   --line: #c8b994;
   --field-line: #9a8c69;
-  --accent: #44694f;
+  --theme-accent: #44694f;
   --button: var(--accent);
   --button-hover: var(--accent-strong);
   --accent-strong: #365640;
@@ -152,6 +152,9 @@ select { appearance: none; padding-right: 2.9rem; background: var(--surface) var
   --step-edge: #ecdcb8;
 }
 
+/* Chủ đề đặt --theme-accent; mọi nơi dùng --accent, để chế độ tối pha lại được từ màu gốc */
+.app-page, .theme-colors { --accent: var(--theme-accent); }
+
 /* Khối nội dung */
 .panel { padding: clamp(1.25rem, 2.5vw, 1.75rem); border-radius: var(--radius-soft); background: var(--surface); box-shadow: var(--shadow); }
 /* Sau khi đăng nhập, mỗi ô như một phiến đá trang trí: dải hoa văn hồi văn ở mép trên, một góc ửng màu
@@ -159,7 +162,7 @@ select { appearance: none; padding-right: 2.9rem; background: var(--surface) var
 .app-page { --meander: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='15'%3E%3Cpath d='M0 12.5h24M3 12.5v-10h18v7H10V6h6.5' fill='none' stroke='%23fbf4e2' stroke-opacity='.8' stroke-width='1.5'/%3E%3C/svg%3E"); }
 .app-page :is(.panel, dialog, .module-card) { --tint: var(--accent-soft); background:
   var(--meander) 50% 0 / 24px 15px repeat-x,
-  linear-gradient(color-mix(in oklab, var(--accent) 62%, var(--tint)) 15px, transparent 15px),
+  linear-gradient(color-mix(in oklab, var(--theme-accent) 62%, var(--tint)) 15px, transparent 15px),
   radial-gradient(ellipse 34rem 15rem at 100% 0, color-mix(in oklab, var(--tint) 72%, transparent), transparent),
   linear-gradient(100deg, transparent 55%, color-mix(in oklab, var(--tint) 34%, transparent)),
   var(--surface); }
@@ -799,3 +802,7 @@ dialog p:last-child { margin-bottom: 0; }
   .pace-days :is(a, span)::after { font-size: 0.8rem; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+/* Người dùng chọn "Cảnh đứng yên" hoặc "Chữ lớn" trong hồ sơ */
+[data-motion="still"] *, [data-motion="still"] *::before, [data-motion="still"] *::after, [data-motion="still"]::view-transition-group(*), [data-motion="still"]::view-transition-old(*), [data-motion="still"]::view-transition-new(*) { animation: none !important; transition: none !important; }
+[data-large-text] { font-size: 112.5%; }
+[data-large-text] .module-drawing { width: 5.5rem; }

@@ -1,12 +1,15 @@
 {% extends "_app_layout.html" %}
 {% from "_avatar.html" import avatar with context %}
+{% from "_theme_picture.html" import theme_picture %}
 {% from "_field_message.html" import field_message, form_message, message_attributes %}
 {% block title %}Hồ sơ - Stoa Keep{% endblock %}
 {# blocking="render": script đổi ô chọn file thành nút trước khi trang hiện ra, để không bị nháy #}
 {% block head %}{{ super() }}
-  <script src="{{ url_for('static', path='avatar-crop.js') }}" defer blocking="render"></script>{% endblock %}
+  <script src="{{ url_for('static', path='avatar-crop.js') }}" defer blocking="render"></script>
+  <script src="{{ url_for('static', path='appearance.js') }}" defer></script>{% endblock %}
 {% block page %}
-<section class="panel focus-panel">
+<div class="profile-page">
+<section class="panel profile-card">
   {% include "_garland.html" %}
   <h1>Hồ sơ</h1>
   {# Một nút lưu cho cả ảnh và tên. Lưu xong thì in-place.js thay cả phần này bằng bản mới #}
@@ -47,4 +50,6 @@
     <a href="/export" class="button button-quiet" download>Tải dữ liệu về máy</a>
   </div>
 </section>
+{% include "_appearance_form.html" %}
+</div>
 {% endblock %}
