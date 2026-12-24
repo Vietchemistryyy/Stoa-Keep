@@ -1,5 +1,5 @@
 import re
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 
@@ -192,3 +192,18 @@ def test_day_without_an_occurrence_cannot_be_edited(logged_in_client, events_on)
     event_id = events_on(date(2026, 12, 25))[0].event_id
     url = f"/schedule/calendar?edit={event_id}&on=2026-12-26"
     assert logged_in_client.get(url).status_code == 404
+
+
+def test_daily_review_shows_the_events_of_that_day(logged_in_client):
+    today = logical_today_for(logged_in_client.user)
+    yesterday = today - timedelta(days=1)
+    path = "/schedule/partials/daily-events?date="
+    assert "Hôm nay không có sự kiện nào." in logged_in_client.get(f"{path}{today}").text
+    assert "Ngày này không có sự kiện nào." in logged_in_client.get(f"{path}{yesterday}").text
+
+    add_event(logged_in_client, "Tập gym", format_date(yesterday), "6h", repeat="daily")
+    for day in (yesterday, today):
+        section = logged_in_client.get(f"{path}{day}").text
+        assert "06:00 - 07:00" in section
+        assert "Tập gym" in section
+        assert f"/schedule/calendar?day={day}" in section

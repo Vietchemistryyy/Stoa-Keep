@@ -14,7 +14,7 @@ from pydantic import Field
 from sqlmodel import Session
 
 from stoa_keep.core.auth import CurrentUser, DatabaseSession
-from stoa_keep.core.users import User, logical_today_for
+from stoa_keep.core.users import User, has_day_started, logical_today_for
 from stoa_keep.core.vietnamese_dates import format_date, parse_date, parse_time
 from stoa_keep.modules.schedule import event_service, recurrence
 from stoa_keep.modules.schedule.models import ScheduleEvent
@@ -344,3 +344,20 @@ def cancel_occurrence(
     occurrence = _get_occurrence_or_404(session, user, event_id, original_date)
     event_service.cancel_occurrence(session, user, event_id, original_date)
     return _back_to_day(occurrence.first_day)
+
+
+@router.get("/partials/daily-events", response_class=HTMLResponse)
+def daily_events(
+    request: Request, date: date, user: CurrentUser, session: DatabaseSession
+) -> HTMLResponse:
+    """Mục trên trang tổng kết: sự kiện của một ngày, chỉ để xem."""
+    if not has_day_started(user, date):
+        raise HTTPException(status_code=404)
+    return templates.TemplateResponse(
+        request,
+        "schedule/_daily_events.html",
+        {
+            "agenda": event_service.list_calendar_days(session, user, date, 1)[0],
+            "today": logical_today_for(user),
+        },
+    )

@@ -32,6 +32,7 @@ def test_today_has_every_section_in_order_and_each_one_loads(logged_in_client, t
     assert paths == [
         f"/schedule/partials/daily-summary?date={today}",  # nằm trong cảnh đầu trang
         f"/expenses/partials/daily-summary?date={today}",
+        f"/schedule/partials/daily-events?date={today}",
         f"/schedule/partials/plan-tomorrow?date={today}",
         f"/reflection/partials/editor?date={today}",
     ]
@@ -43,7 +44,7 @@ def test_today_has_every_section_in_order_and_each_one_loads(logged_in_client, t
 
 def test_past_day_does_not_offer_to_plan_tomorrow(logged_in_client, today):
     page = logged_in_client.get(f"/review/{today - timedelta(days=1)}").text
-    assert len(section_paths(page)) == 3
+    assert len(section_paths(page)) == 4
     assert f'href="/review/{today}"' in page
 
 
@@ -53,6 +54,7 @@ def test_past_day_does_not_offer_to_plan_tomorrow(logged_in_client, today):
         "/review/{day}",
         "/expenses/partials/daily-summary?date={day}",
         "/schedule/partials/daily-summary?date={day}",
+        "/schedule/partials/daily-events?date={day}",
         "/reflection/partials/editor?date={day}",
     ],
 )

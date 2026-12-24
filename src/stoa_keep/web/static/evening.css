@@ -180,13 +180,21 @@ textarea:hover { background-color: color-mix(in oklab, var(--accent-soft) 22%, t
 .delete-task[open] summary { display: none; }
 .delete-task form { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; align-items: center; font-size: 0.9rem; }
 
+/* Các sự kiện của một ngày, trên trang lịch và trang tổng kết */
+.agenda { margin: 0; padding: 0; list-style: none; }
+.agenda li { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) auto; gap: 0.25rem 1rem; align-items: center; margin: 0 -0.9rem; padding: 0.7rem 0.9rem; }
+.agenda li + li { border-top: 1px solid var(--line); }
+.agenda .is-edited { border-radius: 18px; background: color-mix(in oklab, var(--page) 38%, var(--surface)); }
+.agenda .event-time { font-weight: 600; font-variant-numeric: tabular-nums; }
+.event-label { display: grid; min-width: 0; line-height: 1.4; overflow-wrap: anywhere; }
+.event-label .muted { font-size: 0.9rem; }
 
-/* Tổng kết cuối ngày: đèn của ngày ở trong cảnh. Ngày nhiều khoản chi thì hai mục ngắn xếp chồng bên cạnh
-   tờ giấy; ngày ít thì chúng đứng cạnh nhau phía trên. Tờ giấy là phần giãn ra, vì dòng kẻ trống không
+/* Tổng kết cuối ngày: đèn của ngày ở trong cảnh. Ngày nhiều khoản chi thì các mục ngắn xếp chồng bên cạnh
+   tờ giấy; ngày ít thì chúng đứng cạnh nhau phía trên, mục lẻ cuối cùng chiếm cả hàng. Tờ giấy là phần giãn ra, vì dòng kẻ trống không
    trông như ô bỏ không. */
 .review-page { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 1.5rem; margin-top: -4rem; }
 .review-section { display: flex; flex-direction: column; min-width: 0; }
-.review-section.is-wide, .review-page > .panel:nth-last-child(2):first-child { grid-column: 1 / -1; }
+.review-section.is-wide, .review-page > .panel:nth-last-child(2):nth-child(odd) { grid-column: 1 / -1; }
 .page-body .review-section > h2 { margin-bottom: 0.75rem; }
 .app-page .review-section:nth-child(2) { --tint: var(--scene-sun); }
 .review-content { flex: 1; display: flex; flex-direction: column; min-width: 0; }
@@ -203,9 +211,9 @@ textarea:hover { background-color: color-mix(in oklab, var(--accent-soft) 22%, t
 .review-content .expense-list { margin: 0; }
 .review-links { margin-top: auto; padding-top: 1.1rem; }
 @media (min-width: 1081px) {
-  .review-page:has(.plan-tomorrow):has(.expense-list > :nth-child(3)) { grid-template-rows: auto 1fr; }
+  .review-page:has(.plan-tomorrow):has(.expense-list > :nth-child(3)) { grid-template-rows: auto auto 1fr; }
   .review-page:has(.plan-tomorrow):has(.expense-list > :nth-child(3)) .review-section:not(.is-wide) { grid-column: 1; }
-  .review-page:has(.plan-tomorrow):has(.expense-list > :nth-child(3)) .is-wide { grid-row: 1 / 3; grid-column: 2; }
+  .review-page:has(.plan-tomorrow):has(.expense-list > :nth-child(3)) .is-wide { grid-row: 1 / 4; grid-column: 2; }
 }
 .plan-tomorrow { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1.5rem 2.5rem; }
 .plan-tomorrow h3 { margin-bottom: 0.35rem; font-size: 1.05rem; }
@@ -231,6 +239,10 @@ textarea:hover { background-color: color-mix(in oklab, var(--accent-soft) 22%, t
 @media (max-width: 620px) {
   .save-bar { padding-left: 1.1rem; }
   .task-form { grid-template-columns: minmax(0, 1fr); }
+  .agenda li { grid-template-columns: minmax(0, 1fr) auto; }
+  .agenda .event-time { grid-column: 1; }
+  .agenda .event-label { grid-row: 2; }
+  .agenda .pill { grid-row: 1 / 3; grid-column: 2; }
   /* Hai gian mỗi tầng; chỉ giữ gian trống vừa đủ cho tầng cuối, thiếu thì gian cuối rộng gấp đôi */
   .porch { --column-width: 20px; }
   .porch-beam { margin-inline: -8px; }

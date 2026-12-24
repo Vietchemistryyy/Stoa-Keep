@@ -22,6 +22,7 @@ from stoa_keep.modules.groups import service as groups_service
 from stoa_keep.modules.reflection import router as reflection_router
 from stoa_keep.modules.reflection import service as reflection_service
 from stoa_keep.modules.schedule import event_router as schedule_event_router
+from stoa_keep.modules.schedule import event_service as schedule_event_service
 from stoa_keep.modules.schedule import router as schedule_router
 from stoa_keep.modules.schedule import service as schedule_service
 from stoa_keep.web import admin, admin_scenes, auth, error_pages, pages, profile, review
@@ -41,6 +42,7 @@ def register_module_hooks() -> None:
     for section in (
         expenses_service.REVIEW_SECTION,
         *schedule_service.REVIEW_SECTIONS,
+        schedule_event_service.REVIEW_SECTION,
         reflection_service.REVIEW_SECTION,
     ):
         register_section(section)
