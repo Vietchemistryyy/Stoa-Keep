@@ -20,7 +20,8 @@
       <a href="/expenses" {% if path.startswith("/expenses") and not path.startswith("/expenses/categories") %}aria-current="page"{% endif %}>Chi tiêu</a>
       <a href="/expenses/categories" {% if path.startswith("/expenses/categories") %}aria-current="page"{% endif %}>Danh mục</a>
       <a href="/reflection" {% if path.startswith("/reflection") %}aria-current="page"{% endif %}>Suy ngẫm</a>
-      <a href="/schedule/tasks" {% if path.startswith("/schedule") %}aria-current="page"{% endif %}>Việc cần làm</a>
+      <a href="/schedule/tasks" {% if path.startswith("/schedule/tasks") %}aria-current="page"{% endif %}>Việc cần làm</a>
+      <a href="/schedule/calendar" {% if path.startswith(("/schedule/calendar", "/schedule/events")) %}aria-current="page"{% endif %}>Lịch</a>
       <a href="/review" {% if path.startswith("/review") %}aria-current="page"{% endif %}>Tổng kết</a>
       <a href="/groups" {% if path.startswith("/groups") %}aria-current="page"{% endif %}>Nhóm</a>
       {% if request.state.user.is_admin %}

@@ -4,7 +4,7 @@ Mọi ngày giờ người dùng nhìn thấy đều đi qua đây, để các t
 """
 
 import re
-from datetime import date, datetime
+from datetime import date, datetime, time
 
 
 def format_date(day: date) -> str:
@@ -29,3 +29,12 @@ def parse_date(text: str) -> date:
         raise ValueError(f"Ngày không đúng dạng ngày/tháng/năm: {text!r}")
     day, month, year = (int(part) for part in parts.groups())
     return date(year, month, day)
+
+
+def parse_time(text: str) -> time:
+    """Đọc giờ theo kiểu 24 giờ: `8:30`, `8h30`, `8h`, `8`, và `0830` cho bàn phím chỉ có số."""
+    parts = re.fullmatch(r"\s*(\d{1,2})(?:\s*[:h.]\s*(\d{2})|(\d{2})|\s*h)?\s*", text.lower())
+    if parts is None:
+        raise ValueError(f"Giờ không đúng dạng giờ:phút: {text!r}")
+    hour, minute_after_mark, minute = parts.groups()
+    return time(int(hour), int(minute_after_mark or minute or 0))

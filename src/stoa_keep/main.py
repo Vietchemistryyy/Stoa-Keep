@@ -21,6 +21,7 @@ from stoa_keep.modules.groups import router as groups_router
 from stoa_keep.modules.groups import service as groups_service
 from stoa_keep.modules.reflection import router as reflection_router
 from stoa_keep.modules.reflection import service as reflection_service
+from stoa_keep.modules.schedule import event_router as schedule_event_router
 from stoa_keep.modules.schedule import router as schedule_router
 from stoa_keep.modules.schedule import service as schedule_service
 from stoa_keep.web import admin, admin_scenes, auth, error_pages, pages, profile, review
@@ -83,6 +84,7 @@ def create_app() -> FastAPI:
     app.include_router(feedback_router.router)
     app.include_router(reflection_router.router)
     app.include_router(schedule_router.router)
+    app.include_router(schedule_event_router.router)
     app.include_router(groups_router.router)
     error_pages.register_error_pages(app)
     return app

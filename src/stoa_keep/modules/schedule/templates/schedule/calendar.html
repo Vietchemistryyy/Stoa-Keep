@@ -1,0 +1,67 @@
+{% extends "_app_layout.html" %}
+{% block title %}Lịch {{ selected.day|date }} - Stoa Keep{% endblock %}
+{% block head %}{{ super() }}
+  <link rel="stylesheet" href="{{ url_for('static', path='calendar.css') }}">{% endblock %}
+{% block hero_class %}has-porch has-wide-porch{% endblock %}
+{# HTMX mở các đường dẫn và gửi các form trong ba phần của lịch rồi chỉ thay ba phần đó. Không có
+   JavaScript thì chúng chạy như đường dẫn và form thường. #}
+{% set swaps_calendar = 'hx-boost="true" hx-target="#calendar" hx-select="#calendar" hx-select-oob="#calendar-heading,#calendar-week" hx-swap="outerHTML show:none"'|safe %}
+{% block hero %}
+<div id="calendar-heading" {{ swaps_calendar }}>
+  <nav class="month-nav" aria-label="Chọn tuần">
+    <h1>{{ week[0].day.strftime("%d/%m") }} - {{ week[6].day|date }}</h1>
+    <a href="/schedule/calendar?day={{ previous_week }}" id="previous-week" aria-label="Tuần trước"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg></a>
+    <a href="/schedule/calendar?day={{ next_week }}" id="next-week" aria-label="Tuần sau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6l6 6-6 6"/></svg></a>
+  </nav>
+  {% if selected.day != today %}<a href="/schedule/calendar" class="pill" id="back-to-today">Về hôm nay</a>{% endif %}
+</div>
+{% endblock %}
+{% block hero_columns %}
+<div class="porch week-porch calendar-porch" id="calendar-week" {{ swaps_calendar }}>
+  <div class="porch-beam"></div>
+  <ol class="porch-bays" style="--bays: 7" aria-label="Các ngày trong tuần">
+    {% for item in week %}
+    <li class="bay">
+      <span class="column" aria-hidden="true"></span>
+      <a href="/schedule/calendar?day={{ item.day }}" id="day-{{ item.day }}"{% if item.day == selected.day %} aria-current="date"{% endif %}>
+        <span class="bay-label"><span class="bay-title">{{ "CN" if item.day.weekday() == 6 else "T" ~ (item.day.weekday() + 2) }}</span>
+          <span{% if item.day == today %} class="is-today"{% endif %}>{{ item.day.strftime("%d/%m") }}{% if item.day == today %}<span class="visually-hidden">, hôm nay</span>{% endif %}</span></span>
+        {% for occurrence in item.occurrences[:3] %}
+        <span class="event-plaque{{ ' is-all-day' if not occurrence.starts_at }}"><span class="event-time">{{ occurrence.time_label(item.day) }}</span> <span class="event-title">{{ occurrence.title }}</span></span>
+        {% else %}<span class="visually-hidden">chưa có sự kiện</span>{% endfor %}
+        {% if item.occurrences|length > 3 %}<span class="more-events">thêm {{ item.occurrences|length - 3 }}</span>{% endif %}
+      </a>
+    </li>
+    {% endfor %}
+  </ol>
+  <span class="column porch-end" aria-hidden="true"></span>
+</div>
+{% endblock %}
+{% block page %}
+<div class="calendar-page" id="calendar" {{ swaps_calendar }}>
+  <section class="panel day-agenda" aria-labelledby="day-title">
+    <h2 id="day-title">{{ "Hôm nay" if selected.day == today else selected.day|weekday }}, {{ selected.day|date }}</h2>
+    {% if selected.occurrences %}
+    <ul class="agenda">
+      {% for occurrence in selected.occurrences %}
+      <li{% if occurrence.event_id == edited_id %} class="is-edited"{% endif %}>
+        <span class="event-time">{{ occurrence.time_label(selected.day) }}</span>
+        <span class="event-label"><span class="event-title">{{ occurrence.title }}</span>
+          {% if occurrence.first_day != occurrence.last_day %}<span class="muted">{{ occurrence.first_day|date }} - {{ occurrence.last_day|date }}</span>{% endif %}</span>
+        <a href="/schedule/calendar?day={{ selected.day }}&amp;edit={{ occurrence.event_id }}" class="pill" id="event-{{ occurrence.event_id }}-edit" aria-label="Sửa: {{ occurrence.title }}">Sửa</a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="empty-state">Ngày này còn trống.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel" aria-labelledby="event-form-title">
+    {% include "_garland.html" %}
+    <h2 id="event-form-title">{{ "Sửa sự kiện" if edited_id else "Thêm sự kiện" }}</h2>
+    {% include "schedule/_event_form.html" %}
+  </section>
+</div>
+<script src="{{ url_for('static', path='date-picker.js') }}" defer></script>
+{% endblock %}
