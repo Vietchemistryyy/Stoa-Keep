@@ -10,7 +10,7 @@
       <li class="plan-row">
         <span class="lamp" aria-hidden="true">{% include "_lamp.html" %}</span>
         <span class="task-title">{{ task.title }}</span>
-        <form method="post" action="/schedule/tasks/{{ task.id }}/plan">
+        <form method="post" action="/schedule/tasks/{{ task.id }}/plan" data-saved-message="Đã bỏ khỏi ngày mai: {{ task.title }}">
           <button type="submit" name="planned_for" value="" class="pill" id="plan-{{ task.id }}" aria-label="Bỏ khỏi ngày mai: {{ task.title }}">Để sau</button>
           <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         </form>
@@ -20,7 +20,7 @@
     {% else %}
     <p class="muted">Chưa chọn việc nào. Một hai việc là đủ.</p>
     {% endif %}
-    <form method="post" action="/schedule/partials/plan-tomorrow" hx-post="/schedule/partials/plan-tomorrow" class="plan-form" novalidate>
+    <form method="post" action="/schedule/partials/plan-tomorrow" hx-post="/schedule/partials/plan-tomorrow" class="plan-form" data-saved-message="Đã thêm việc cho ngày mai." novalidate>
       <label for="tomorrow-title" class="visually-hidden">Thêm việc cho ngày mai</label>
       <input id="tomorrow-title" name="title" value="{{ title }}" maxlength="200" autocomplete="off" placeholder="Thêm một việc cho ngày mai" {{ message_attributes("tomorrow-title", error) }}>
       <button type="submit" id="add-tomorrow-task">Thêm</button>
@@ -39,7 +39,7 @@
             {% if task.planned_for == today %}<span>Hôm nay chưa xong</span>{% elif task.planned_for %}<span>Còn dở từ {{ task.planned_for|date }}</span>{% endif %}
             {% if task.due_on %}<span{% if task.due_on <= tomorrow %} class="is-due"{% endif %}>Hạn {{ task.due_on|date }}</span>{% endif %}
           </span></div>
-        <form method="post" action="/schedule/tasks/{{ task.id }}/plan">
+        <form method="post" action="/schedule/tasks/{{ task.id }}/plan" data-saved-message="Đã để sang ngày mai: {{ task.title }}">
           <button type="submit" name="planned_for" value="{{ tomorrow }}" class="pill" id="plan-{{ task.id }}" aria-label="Để mai: {{ task.title }}">Để mai</button>
           <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         </form>

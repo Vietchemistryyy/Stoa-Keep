@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi"{% if scene_theme %} data-theme="{{ scene_theme.key }}"{% endif %}>
+<html lang="vi"{% if scene_theme %} data-theme="{{ scene_theme.key }}"{% endif %}{% if appearance and appearance.has_still_scene %} data-motion="still"{% endif %}{% if appearance and appearance.has_large_text %} data-large-text{% endif %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,6 +12,8 @@
   <link rel="manifest" href="{{ url_for('static', path='manifest.json') }}">
   <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', path='scene-themes.css') }}">
+  <script src="{{ url_for('static', path='calm-motion.js') }}" defer></script>
+  <script src="{{ url_for('static', path='notice.js') }}" defer></script>
   <script src="{{ url_for('static', path='form-messages.js') }}" defer></script>
   {# Tắt những phần của HTMX mà Content-Security-Policy chặn, và không lưu nội dung trang vào trình duyệt.
      Mã 400 (ô nhập chưa hợp lệ) và 409 (hai bản lệch nhau) vẫn là lỗi nhưng trả kèm nội dung để người
@@ -20,6 +22,8 @@
   <script src="{{ url_for('static', path='vendor/htmx.min.js') }}" defer></script>
   <script src="{{ url_for('static', path='htmx-setup.js') }}" defer></script>
   {% block head %}{% endblock %}
+  {# Đứng sau mọi file CSS khác để đặt lại màu của chúng. `media` quyết định có dùng hay không #}
+  {% if appearance %}<link rel="stylesheet" id="dark-styles" href="{{ url_for('static', path='dark.css') }}" media="{{ {'dark': 'all', 'system': '(prefers-color-scheme: dark)'}.get(appearance.color_mode, 'not all') }}">{% endif %}
   {# Alpine chạy ngay khi nạp xong, nên phải đứng sau script đăng ký component của từng trang #}
   <script src="{{ url_for('static', path='vendor/alpine-csp.min.js') }}" defer></script>
 </head>
@@ -30,6 +34,10 @@
   <main id="content" class="{% block main_class %}{% endblock %}">
     {% block content %}{% endblock %}
   </main>
+  {# notice.js điền chữ vào hai khung này #}
+  <div class="notice" role="status" data-notice></div>
+  <template data-notice-lamp><span class="notice-lamp">{% include "_lamp.html" %}</span></template>
+  <p class="connection-notice" role="status" data-connection-notice></p>
   {% if is_scene_preview %}
   <form method="post" action="/scene-preview/stop" class="preview-bar">
     <span>Đang xem thử <strong>{{ scene_theme.name }}</strong>. Chỉ mình bạn thấy.</span>

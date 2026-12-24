@@ -9,10 +9,17 @@ document.addEventListener("htmx:configRequest", (event) => {
 document.addEventListener("htmx:beforeSwap", (event) => {
   if (new URL(event.detail.xhr.responseURL).pathname !== "/login") return;
   event.detail.shouldSwap = false;
-  location.assign(`/login?next=${encodeURIComponent(location.pathname + location.search)}`);
+  goToLogin(`/login?next=${encodeURIComponent(location.pathname + location.search)}`);
 });
 
 // Nội dung HTMX vừa đặt vào trang cũng cần nút mở lịch như lúc mở trang
 document.addEventListener("htmx:load", (event) => {
   if (event.target !== document.body) event.target.dispatchEvent(new CustomEvent("content-added", { bubbles: true }));
 });
+
+// Bấm hai lần liền nhau thì chỉ gửi một lần, để không ghi trùng
+document.addEventListener("submit", (event) => {
+  if (!event.target.matches("[hx-boost] form.htmx-request")) return;
+  event.preventDefault();
+  event.stopPropagation();
+}, true);

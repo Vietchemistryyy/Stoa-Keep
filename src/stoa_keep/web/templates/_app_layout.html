@@ -51,13 +51,12 @@
   <div class="page-hero-text">{% block hero %}{% endblock %}</div>
   {% block hero_columns %}
   <div class="stone-colonnade">
-    {% if scene_theme %}<p class="inscription">{{ scene_theme.greeting }}</p>{% endif %}
+    {% if inscription %}<p class="inscription">{{ inscription }}</p>{% endif %}
     {% for number in [1, 2, 3, 4] %}<span class="column scene-column-{{ number }}" aria-hidden="true"></span>{% endfor %}
     {% if scene_theme %}<div class="hangings" aria-hidden="true">{% for gap in range(3) %}<svg viewBox="0 0 140 60"><use href="#theme-hanging"/></svg>{% endfor %}</div>{% endif %}
   </div>
   {% endblock %}
 </section>
 <div class="page-body">{% block page %}{% endblock %}</div>
-<div class="notice" role="status" data-notice></div>
 {% block chat_window %}{% if not request.state.user.must_change_password %}{% include "_chat_window.html" %}{% endif %}{% endblock %}
 {% endblock %}

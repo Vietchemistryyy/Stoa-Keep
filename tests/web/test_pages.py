@@ -1,10 +1,11 @@
 import re
+from datetime import UTC, datetime
 
 import pytest
 
 from stoa_keep.core.users import grant_admin
 from stoa_keep.modules.expenses import service as expenses
-from stoa_keep.web.quotes import CLOSING_QUOTES, OPENING_QUOTES
+from stoa_keep.web.quotes import EVENING_QUOTES, MORNING_QUOTES, OPENING_QUOTES
 
 
 def links_without_button_shape(html: str) -> list[str]:
@@ -17,9 +18,7 @@ def links_without_button_shape(html: str) -> list[str]:
         link
         for link in re.findall(r"<a\b.*?</a>", html, flags=re.DOTALL)
         if re.sub(r"<[^>]*>", "", link).strip()
-        and not re.search(
-            r'class="(button|pill|brand|module-card|menu-item|closing-quote|skip-link)\b', link
-        )
+        and not re.search(r'class="(button|pill|brand|module-card|menu-item|skip-link)\b', link)
     ]
 
 
@@ -48,29 +47,38 @@ def current_closing_quote(html: str) -> str:
     return re.search(r'class="quote is-current">\s*<q[^>]*>(.*?)</q>', html).group(1)
 
 
-def test_home_page_opens_with_the_evening_question(logged_in_client):
+@pytest.mark.parametrize(
+    ("utc_hour", "title", "quotes"),
+    [(0, "Cho buổi sáng", MORNING_QUOTES), (14, "Cho buổi tối", EVENING_QUOTES)],
+)
+def test_home_page_shows_quotes_for_the_local_time_of_day(
+    logged_in_client, monkeypatch, utc_hour, title, quotes
+):
+    now = datetime(2026, 12, 24, utc_hour, tzinfo=UTC)
+    monkeypatch.setattr("stoa_keep.web.pages.utc_now", lambda: now)
     page = logged_in_client.get("/").text
-    assert current_closing_quote(page) == CLOSING_QUOTES[0].text
-
-
-def test_home_page_has_every_closing_quote_ready_to_rotate(logged_in_client):
-    page = logged_in_client.get("/").text
-    for quote in CLOSING_QUOTES:
+    assert title in page
+    assert current_closing_quote(page) == quotes[0].text
+    for quote in quotes:
         assert quote.text in page
     assert "/static/quotes.js" in page
 
 
-def test_closing_quotes_start_over_after_the_last_one(logged_in_client):
-    last = len(CLOSING_QUOTES) - 1
-    assert 'href="/?quote=0#another-quote"' in logged_in_client.get(f"/?quote={last}").text
-    page = logged_in_client.get(f"/?quote={last + 1}").text
-    assert current_closing_quote(page) == CLOSING_QUOTES[0].text
+def test_closing_quote_never_asks_to_be_pressed(logged_in_client):
+    page = logged_in_client.get("/").text
+    closing_quote = page[
+        page.index('<div class="closing-quote">') : page.index('<aside id="chat-window"')
+    ]
+    assert "Nhấn" not in closing_quote
+    assert "<a" not in closing_quote
+    assert "<button" not in closing_quote
 
 
-def test_closing_quote_link_works_without_javascript(logged_in_client):
-    assert 'href="/?quote=1#another-quote"' in logged_in_client.get("/").text
-    page = logged_in_client.get("/?quote=1").text
-    assert current_closing_quote(page) == CLOSING_QUOTES[1].text
+def test_browser_checks_static_files_for_a_new_version(client):
+    response = client.get("/static/quotes.js")
+    assert response.headers["cache-control"] == "no-cache"
+    unchanged = client.get("/static/quotes.js", headers={"If-None-Match": response.headers["etag"]})
+    assert unchanged.status_code == 304
 
 
 def test_pages_load_scripts_only_from_the_app(client):
@@ -133,3 +141,16 @@ def test_every_delete_question_can_be_dismissed(logged_in_client):
     # Không có JavaScript thì chỉ đóng được bằng cách bấm lại vào nút đã mở câu hỏi
     styles = logged_in_client.get("/static/evening.css").text
     assert not re.search(r"\.delete-task\[open\] summary \{[^}]*display: none", styles)
+
+
+@pytest.mark.parametrize("path", ["/", "/login", "/signup"])
+def test_visitor_pages_can_report_results(client, path):
+    page = client.get(path).text
+    assert "data-notice" in page
+    assert "data-connection-notice" in page
+
+
+def test_app_pages_have_one_place_for_notices(logged_in_client):
+    page = logged_in_client.get("/expenses").text
+    assert page.count(" data-notice>") == 1
+    assert page.index("notice.js") < page.index("form-messages.js") < page.index("in-place.js")

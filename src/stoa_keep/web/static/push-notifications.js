@@ -64,7 +64,7 @@
   async function enable() {
     if (await Notification.requestPermission() !== "granted") {
       await showState();
-      return showNotice("Chưa bật được vì trình duyệt chưa được cho phép hiện thông báo.");
+      return showNotice("Chưa bật được vì trình duyệt chưa được cho phép hiện thông báo.", { isProblem: true });
     }
     await navigator.serviceWorker.register("/service-worker.js");
     await tellServer(await subscribe(await navigator.serviceWorker.ready));
@@ -99,7 +99,7 @@
       // Ví dụ Brave tắt sẵn dịch vụ nhận thông báo
       console.error("Không đổi được cài đặt thông báo", error);
       await showState();
-      showNotice("Trình duyệt chưa kết nối được dịch vụ thông báo. Hãy thử lại sau.");
+      showNotice("Trình duyệt chưa kết nối được dịch vụ thông báo. Hãy thử lại sau.", { isProblem: true });
     } finally {
       button.disabled = false;
     }

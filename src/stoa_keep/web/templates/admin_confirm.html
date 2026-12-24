@@ -1,5 +1,5 @@
-{# Hỏi lại trước khi thao tác lên một tài khoản. Form tải lại trang như thường (không dùng
-   data-inline-messages) vì đặt lại mật khẩu trả về một trang mới chứ không chuyển hướng. #}
+{# Hỏi lại trước khi thao tác lên một tài khoản. Riêng đặt lại mật khẩu tải lại trang như thường, vì máy chủ
+   trả về trang có mật khẩu tạm chứ không chuyển hướng. #}
 {% extends "_app_layout.html" %}
 {% from "_field_message.html" import field_message, message_attributes %}
 {% set title, consequence, button = {
@@ -31,7 +31,7 @@
 <h1>{{ title }}</h1>
 <p class="account-label"><strong>{{ account.email }}</strong></p>
 <p>{{ consequence }}</p>
-<form method="post" action="/admin/accounts/{{ account.id }}/{{ operation }}" class="stacked-form" novalidate>
+<form method="post" action="/admin/accounts/{{ account.id }}/{{ operation }}" class="stacked-form"{% if operation != "reset-password" %} data-inline-messages data-saved-message="{{ {'lock': 'Đã khóa', 'unlock': 'Đã mở khóa', 'delete': 'Đã xóa tài khoản'}[operation] }} {{ account.email }}."{% endif %} novalidate>
   <div class="field">
     <label for="admin_password">Mật khẩu của bạn</label>
     <input type="password" id="admin_password" name="admin_password" autocomplete="current-password" required {{ message_attributes("admin_password", error) }}>

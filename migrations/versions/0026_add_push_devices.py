@@ -1,7 +1,7 @@
 """Tạo bảng push_device và thêm lựa chọn âm thanh của thông báo.
 
 Revision ID: 0026
-Revises: 0024
+Revises: 0028
 Create Date: 2026-12-24 14:30:00
 
 """
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "0026"
-down_revision: str | Sequence[str] | None = "0024"
+down_revision: str | Sequence[str] | None = "0028"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

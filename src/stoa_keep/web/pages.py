@@ -4,19 +4,18 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
 from stoa_keep.core.auth import DatabaseSession, OptionalUser
+from stoa_keep.core.clock import to_local, utc_now
 from stoa_keep.core.home_cards import build_home_cards
 from stoa_keep.core.site_settings import is_signup_allowed
 from stoa_keep.core.users import logical_today_for
-from stoa_keep.web.quotes import CLOSING_QUOTES, OPENING_QUOTES
+from stoa_keep.web.quotes import OPENING_QUOTES, closing_quotes_for
 from stoa_keep.web.templating import templates
 
 router = APIRouter()
 
 
 @router.get("/", response_class=HTMLResponse)
-def home(
-    request: Request, user: OptionalUser, session: DatabaseSession, quote: int = 0
-) -> HTMLResponse:
+def home(request: Request, user: OptionalUser, session: DatabaseSession) -> HTMLResponse:
     """Khách thấy trang mở đầu; đã đăng nhập thì thấy trang chủ của mình."""
     if user is None:
         return templates.TemplateResponse(
@@ -24,14 +23,14 @@ def home(
             "landing.html",
             {"allows_signup": is_signup_allowed(session), "quotes": OPENING_QUOTES},
         )
+    now = utc_now()
+    today = logical_today_for(user, now)
     return templates.TemplateResponse(
         request,
         "index.html",
         {
-            "today": logical_today_for(user),
+            "today": today,
             "cards": build_home_cards(session, user),
-            "quotes": CLOSING_QUOTES,
-            "quote_number": quote % len(CLOSING_QUOTES),
-            "next_quote_number": (quote + 1) % len(CLOSING_QUOTES),
+            "closing": closing_quotes_for(to_local(now, user.timezone), today),
         },
     )
