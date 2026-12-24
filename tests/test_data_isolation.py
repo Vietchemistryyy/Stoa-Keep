@@ -24,7 +24,7 @@ from stoa_keep.modules.groups import expense_service as group_expenses
 from stoa_keep.modules.groups import service as groups
 from stoa_keep.modules.schedule import event_service as events
 from stoa_keep.modules.schedule import service as schedule
-from stoa_keep.modules.schedule.schemas import EventDraft, TaskDraft
+from stoa_keep.modules.schedule.schemas import EventDraft, Recurrence, TaskDraft
 
 SECRET_NOTE = "ghi-chu-bi-mat-cua-B"
 SECRET_CATEGORY = "danh-muc-bi-mat-cua-B"
@@ -82,7 +82,12 @@ def victim_data(db_session, make_user):
     event = events.create_event(
         db_session,
         victim,
-        EventDraft(title=SECRET_EVENT, first_day=date(2026, 12, 16), last_day=date(2026, 12, 16)),
+        EventDraft(
+            title=SECRET_EVENT,
+            first_day=date(2026, 12, 16),
+            last_day=date(2026, 12, 16),
+            recurrence=Recurrence(frequency="daily"),
+        ),
     )
     group_id = groups.create_group(db_session, victim.id, SECRET_GROUP).id
     picture = BytesIO()
@@ -140,6 +145,7 @@ def test_every_id_route_is_covered():
 def test_other_users_records_return_404(method, path, attacker_client, victim_data, db_session):
     url = ID_PARAMETER.sub(lambda match: str(ID_PROVIDERS[match[1]](victim_data)), path)
     url = url.replace("{operation}", "delete")  # thao tác nặng nhất của trang quản trị
+    url = url.replace("{original_date}", "2026-12-16")
     attacker_category = expenses.list_categories(db_session, attacker_client.user.id)[0]
     # Form hợp lệ, để nếu có 404 thì đó là vì quyền sở hữu, không phải vì dữ liệu sai
     form = {
@@ -181,6 +187,10 @@ def test_other_users_records_return_404(method, path, attacker_client, victim_da
     assert (task.title, task.status, task.planned_for) == (SECRET_TASK, "todo", None)
     event = events.get_event(db_session, victim_id, victim_data["event"].id)
     assert (event.title, event.start_date) == (SECRET_EVENT, date(2026, 12, 16))
+    occurrence = events.get_occurrence(
+        db_session, victim_data["user"], event.id, date(2026, 12, 16)
+    )
+    assert occurrence.title == SECRET_EVENT
     group_id = victim_data["group_id"]
     assert [member.user_id for member in groups.list_members(db_session, victim_id, group_id)] == [
         victim_id

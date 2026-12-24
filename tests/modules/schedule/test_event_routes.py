@@ -130,3 +130,65 @@ def test_delete_is_offered_only_while_editing(logged_in_client, events_on):
 @pytest.mark.parametrize("query", ["edit=999999", "day=1999-12-31", "day=9999-12-31"])
 def test_calendar_outside_what_exists_is_not_found(logged_in_client, query):
     assert logged_in_client.get(f"/schedule/calendar?{query}").status_code == 404
+
+
+def test_series_is_created_and_edited_through_the_page(logged_in_client, events_on):
+    add_event(logged_in_client, repeat="weekly", weekdays=["4", "6"], repeat_until="31/01/2027")
+    page = logged_in_client.get(CHRISTMAS).text
+    assert "Lặp hằng tuần: T6, CN, tới 31/01/2027" in page
+    first = events_on(date(2026, 12, 25))[0]
+    assert f"edit={first.event_id}&amp;on=2026-12-25" in page
+
+    page = logged_in_client.get(f"/schedule/calendar?edit={first.event_id}").text
+    assert "Sửa cả chuỗi" in page
+    assert 'name="repeat" value="weekly" checked' in page
+    assert re.findall(r'name="weekdays" value="(\d)" checked', page) == ["4", "6"]
+    assert 'value="31/01/2027"' in page
+    assert "Xóa cả chuỗi" in page
+
+
+def test_one_occurrence_is_changed_then_cancelled_through_the_page(logged_in_client, events_on):
+    add_event(logged_in_client, repeat="weekly")
+    event_id = events_on(date(2026, 12, 25))[0].event_id
+    page = logged_in_client.get(f"/schedule/calendar?edit={event_id}&on=2027-01-01").text
+    url = f"/schedule/events/{event_id}/occurrences/2027-01-01"
+    assert f'action="{url}/edit"' in page
+    assert f'action="{url}/cancel"' in page
+    assert 'name="repeat"' not in page
+    assert 'name="first_day" value="01/01/2027"' in page
+
+    wrong = logged_in_client.post(f"{url}/edit", data={"title": ""})
+    assert wrong.status_code == 400
+    assert f'action="{url}/edit"' in wrong.text
+
+    form = {"title": "Khám bù", "first_day": "02/01/2027", "start_time": "10", "repeat": "daily"}
+    saved = logged_in_client.post(f"{url}/edit", data=form, follow_redirects=False)
+    assert saved.headers["location"] == "/schedule/calendar?day=2027-01-02"
+    assert [item.title for item in events_on(date(2027, 1, 2))] == ["Khám bù"]
+    assert events_on(date(2027, 1, 3)) == []
+
+    logged_in_client.post(f"{url}/cancel")
+    assert events_on(date(2027, 1, 2)) == []
+    assert [item.title for item in events_on(date(2027, 1, 8))] == ["Khám răng"]
+
+
+@pytest.mark.parametrize(
+    ("fields", "name", "message"),
+    [
+        ({"repeat_until": "24/12/2026"}, "repeat_until", "Chưa tới lần nào"),
+        ({"repeat_until": "sai"}, "repeat_until", "Ngày chưa đúng."),
+        ({"last_day": "25/12/2027", "end_time": "9"}, "last_day", "Sự kiện lặp lại kéo dài tối đa"),
+    ],
+)
+def test_invalid_repeat_is_explained(logged_in_client, events_on, fields, name, message):
+    response = add_event(logged_in_client, repeat="daily", **fields)
+    assert response.status_code == 400
+    assert f'id="{name}-message">{message}' in response.text
+    assert events_on(date(2026, 12, 25)) == []
+
+
+def test_day_without_an_occurrence_cannot_be_edited(logged_in_client, events_on):
+    add_event(logged_in_client, repeat="weekly")
+    event_id = events_on(date(2026, 12, 25))[0].event_id
+    url = f"/schedule/calendar?edit={event_id}&on=2026-12-26"
+    assert logged_in_client.get(url).status_code == 404

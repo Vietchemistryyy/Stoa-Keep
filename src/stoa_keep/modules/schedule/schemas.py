@@ -15,6 +15,15 @@ class TaskDraft(BaseModel):
     planned_for: date | None = None
 
 
+class Recurrence(BaseModel):
+    """Cách một sự kiện lặp lại. `weekdays` chỉ dùng cho hằng tuần, thứ Hai là 0; `until` là ngày
+    cuối cùng còn được lặp, trống là lặp mãi."""
+
+    frequency: Literal["daily", "weekly", "monthly"]
+    weekdays: list[Annotated[int, Field(ge=0, le=6)]] = []
+    until: date | None = Field(default=None, le=date(2100, 12, 31))
+
+
 class EventDraft(BaseModel):
     """Sự kiện như người dùng nghĩ: ngày và giờ địa phương. Không có giờ là sự kiện cả ngày.
 
@@ -27,6 +36,7 @@ class EventDraft(BaseModel):
     last_day: date = Field(ge=date(2000, 1, 1), le=date(2100, 12, 31))
     start_time: time | None = None
     end_time: time | None = None
+    recurrence: Recurrence | None = None
 
     @model_validator(mode="after")
     def check_end_is_after_start(self) -> Self:
@@ -40,4 +50,6 @@ class EventDraft(BaseModel):
             and (self.last_day, self.end_time) <= (self.first_day, self.start_time)
         ):
             raise ValueError("Giờ kết thúc phải sau giờ bắt đầu")
+        if self.recurrence and (self.last_day - self.first_day).days > 31:
+            raise ValueError("Mỗi lần của sự kiện lặp lại kéo dài tối đa 31 ngày")
         return self
