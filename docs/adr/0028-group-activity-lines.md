@@ -1,4 +1,4 @@
-# ADR-0025: Dòng báo trong cuộc trò chuyện là tin nhắn có loại
+# ADR-0028: Dòng báo trong cuộc trò chuyện là tin nhắn có loại
 
 - Trạng thái: Đề xuất
 - Ngày: 2026-12-24

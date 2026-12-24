@@ -1,7 +1,7 @@
 """Dòng báo trong cuộc trò chuyện: ai vừa thêm người, rời nhóm, ghim tin, ghi khoản chi.
 
 Mỗi dòng là một `GroupMessage` có `activity`, nên tới trình duyệt, xếp thứ tự và theo phần lịch
-sử được chia sẻ y như tin nhắn (ADR-0025). Câu chữ được viết lúc đọc, theo tên hiện tại và theo
+sử được chia sẻ y như tin nhắn (ADR-0028). Câu chữ được viết lúc đọc, theo tên hiện tại và theo
 người đang xem.
 """
 
