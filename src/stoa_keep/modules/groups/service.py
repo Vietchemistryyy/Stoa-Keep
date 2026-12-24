@@ -476,6 +476,16 @@ class ReactionView:
 
 
 @dataclass(frozen=True)
+class QuotedMessage:
+    """Đoạn trích của tin gốc trong một tin trả lời."""
+
+    id: int
+    body_parts: list[str | Emoji | Mention]  # rỗng khi tin gốc chỉ có ảnh
+    author_name: str
+    is_mine: bool
+
+
+@dataclass(frozen=True)
 class MessageView:
     id: int
     body: str
@@ -489,7 +499,10 @@ class MessageView:
     reactions: list[ReactionView]
     mentions_me: bool
     is_activity: bool  # dòng báo: `body_parts` là cả câu, không có gì để ghim, xóa hay thả cảm xúc
-    about_message_id: int | None  # tin mà dòng báo nói tới, khi người xem còn đọc được tin đó
+    # Tin mà dòng báo nói tới hoặc tin này trả lời; None khi người xem không đọc được tin đó
+    about_message_id: int | None
+    is_reply: bool
+    quote: QuotedMessage | None
 
 
 @dataclass(frozen=True)
@@ -560,21 +573,18 @@ def _list_reactions(
     return reactions
 
 
-def _readable_ids(
+def _readable_messages(
     session: Session, user_id: int, group_id: int, message_ids: list[int]
-) -> set[int]:
+) -> dict[int, tuple[GroupMessage, User]]:
+    """Những tin trong `message_ids` mà người xem còn đọc được, kèm người gửi."""
     if not message_ids:
-        return set()
-    return set(
-        session.exec(
-            select(GroupMessage.id).where(
-                col(GroupMessage.id).in_(message_ids),
-                GroupMessage.group_id == group_id,
-                col(GroupMessage.deleted_at).is_(None),
-                _is_shared_with(user_id, group_id),
-            )
-        ).all()
-    )
+        return {}
+    rows = session.exec(
+        _select_messages(user_id, group_id).where(
+            col(GroupMessage.id).in_(message_ids), col(GroupMessage.deleted_at).is_(None)
+        )
+    ).all()
+    return {message.id: (message, author) for message, author, _ in rows}
 
 
 def _message_views(
@@ -588,7 +598,13 @@ def _message_views(
         session, user_id, [message.id for message, *_ in rows], {item.name: item for item in emoji}
     )
     sentences = describe_activities(session, user_id, [row[:2] for row in rows])
-    mentions = list_mentions(session, [message.id for message, *_ in rows])
+    about_messages = _readable_messages(
+        session,
+        user_id,
+        group_id,
+        [message.about_message_id for message, *_ in rows if message.about_message_id],
+    )
+    mentions = list_mentions(session, [*(message.id for message, *_ in rows), *about_messages])
 
     def body_parts(message: GroupMessage) -> list[str | Emoji | Mention]:
         text = sentences.get(message.id, message.body)
@@ -600,8 +616,14 @@ def _message_views(
                 parts.append(part)
         return parts
 
-    about_ids = [message.about_message_id for message, *_ in rows if message.about_message_id]
-    readable_ids = _readable_ids(session, user_id, group_id, about_ids)
+    def quote(message: GroupMessage) -> QuotedMessage | None:
+        if message.activity or message.about_message_id not in about_messages:
+            return None
+        original, author = about_messages[message.about_message_id]
+        return QuotedMessage(
+            original.id, body_parts(original), author.shown_name, is_mine=author.id == user_id
+        )
+
     return [
         MessageView(
             id=message.id,
@@ -617,8 +639,10 @@ def _message_views(
             mentions_me=user_id in mentions.get(message.id, {}),
             is_activity=message.activity is not None,
             about_message_id=message.about_message_id
-            if message.about_message_id in readable_ids
+            if message.about_message_id in about_messages
             else None,
+            is_reply=message.activity is None and message.about_message_id is not None,
+            quote=quote(message),
         )
         for message, author, image in rows
     ]
@@ -731,9 +755,13 @@ def send_message(
     group_id: int,
     body: str,
     image_file: bytes | None = None,
+    reply_to_id: int | None = None,
     now: datetime | None = None,
 ) -> GroupMessage:
-    """Gửi một tin có chữ, có ảnh, hoặc cả hai. Trong nhóm, "@tên" nhắc người có tên đó."""
+    """Gửi một tin có chữ, có ảnh, hoặc cả hai; `reply_to_id` là tin đang được trả lời.
+
+    Trong nhóm, "@tên" nhắc người có tên đó, và trả lời một tin cũng là nhắc người viết tin đó.
+    """
     now = now or utc_now()
     # Trình duyệt gửi xuống dòng thành \r\n; Postgres không lưu được ký tự \0
     body = unicodedata.normalize("NFC", body.replace("\r\n", "\n").replace("\0", "").strip())
@@ -753,26 +781,38 @@ def send_message(
     group = get_group(session, user_id, group_id, for_update=True)
     if image and (problem := _image_storage_problem(session, user_id, len(image.content))):
         raise MessageNotSentError(problem)
+    original = None
+    if reply_to_id is not None:
+        try:
+            original = _get_message(session, user_id, group_id, reply_to_id)
+        except MessageNotFoundError as error:
+            raise MessageNotSentError(
+                "Tin bạn đang trả lời không còn nữa. Hãy bỏ phần trả lời rồi gửi lại"
+            ) from error
     group.last_revision += 1
     message = GroupMessage(
         user_id=user_id,
         group_id=group_id,
         body=body,
+        about_message_id=reply_to_id,
         created_revision=group.last_revision,
         changed_revision=group.last_revision,
         created_at=now,
     )
     session.add_all([group, message])
     session.flush()  # để có message.id
-    if group.direct_key is None and "@" in body:
+    if group.direct_key is None and ("@" in body or original is not None):
         others = {
             member.user_id: member.name
             for member in list_members(session, user_id, group_id)
             if member.user_id != user_id
         }
+        mentioned = find_mentions(body, others)
+        if original is not None and original.user_id in others:
+            mentioned.setdefault(original.user_id, others[original.user_id])
         session.add_all(
             GroupMessageMention(message_id=message.id, user_id=mentioned_id, name=name)
-            for mentioned_id, name in find_mentions(body, others).items()
+            for mentioned_id, name in mentioned.items()
         )
     if image is not None:
         session.add(
@@ -821,6 +861,22 @@ def _get_message(session: Session, user_id: int, group_id: int, message_id: int)
     if message is None:
         raise MessageNotFoundError
     return message
+
+
+def get_message_view(
+    session: Session, user_id: int, group_id: int, message_id: int
+) -> MessageView | None:
+    """Tin sắp được trả lời, None khi người này không đọc được tin đó."""
+    get_group(session, user_id, group_id)
+    rows = session.exec(
+        _select_messages(user_id, group_id).where(
+            GroupMessage.id == message_id,
+            col(GroupMessage.deleted_at).is_(None),
+            col(GroupMessage.activity).is_(None),
+        )
+    ).all()
+    views = _message_views(session, user_id, group_id, rows)
+    return views[0] if views else None
 
 
 def list_pinned_messages(session: Session, user_id: int, group_id: int) -> list[MessageView]:

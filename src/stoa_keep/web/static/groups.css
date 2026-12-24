@@ -29,6 +29,11 @@
 .message-tools { position: absolute; top: -0.5rem; left: calc(100% - 2.5rem); z-index: 1; display: flex; padding: 0.15rem; border-radius: 999px; background: var(--field); box-shadow: 0 0 0 1px var(--line), 0 6px 16px rgb(60 46 22 / 18%); opacity: 0; pointer-events: none; transition: opacity 0.12s; }
 .is-mine .message-tools { right: calc(100% - 2.5rem); left: auto; }
 .is-continued .message-tools { top: -1.25rem; }
+/* Màn hẹp: nút lùi vào trong tin dài để không tràn ra ngoài khung */
+@media (max-width: 860px) {
+  .message-tools { left: max(0px, 100% - 5rem); }
+  .is-mine .message-tools { right: max(0px, 100% - 6.5rem); }
+}
 .message:is(:hover, :focus-within) .message-tools, .message-tools:has([open]) { z-index: 2; opacity: 1; pointer-events: auto; }
 /* Trên màn chạm, cú chạm làm hiện nút không được bấm luôn vào nút vừa hiện dưới ngón tay */
 @media (hover: none) { .message:is(:hover, :focus-within) .message-tools { animation: message-tools-wait 0.4s; } }
@@ -56,6 +61,9 @@
 .message.is-continued:not(.is-mine) { padding-left: 2.8rem; }
 .message-body { width: fit-content; max-width: 100%; margin: 0; padding: 0.55rem 0.95rem; border-radius: 6px 18px 18px; background: var(--field); box-shadow: inset 0 0 0 1px var(--line); overflow-wrap: anywhere; white-space: pre-wrap; }
 .is-mine .message-body { border-radius: 18px 6px 18px 18px; background: var(--accent-soft); box-shadow: none; }
+.message-quote { display: block; min-width: 0; max-width: 100%; margin: 0 0 0.2rem; padding: 0.1rem 0.3rem 0.1rem 0.6rem; overflow: hidden; border-left: 3px solid var(--bronze); color: var(--muted); font-size: 0.875rem; text-align: left; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+a.message-quote:hover { color: var(--ink); }
+.message-quote strong { color: var(--ink); }
 .message-delete { padding: 0.15rem 0.3rem; color: var(--muted); font-size: 0.82rem; list-style: none; cursor: pointer; }
 .message-delete:hover { color: var(--danger); text-decoration: underline; }
 .message .delete-task form { position: absolute; top: calc(100% + 0.3rem); right: 0; z-index: 2; justify-content: flex-end; width: max-content; padding: 0.7rem 0.9rem; border-radius: 16px; background: var(--field); box-shadow: 0 0 0 1px var(--line), 0 12px 30px rgb(60 46 22 / 28%); }
@@ -76,11 +84,13 @@
 .has-emoji-picker .emoji-button { display: inline-grid; place-items: center; width: 2rem; height: 2rem; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); vertical-align: middle; cursor: pointer; }
 .has-emoji-picker .emoji-button:hover { background: var(--accent-soft); color: var(--accent-strong); }
 .emoji-button svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
-.message-form :is(textarea, .message-editor, .emoji-button) { grid-area: 2 / 2; }
-.message-form .image-preview { grid-row: 1; }
-.message-form :is(.image-picker, [type=submit]) { grid-row: 2; }
+.message-form :is(textarea, .message-editor, .emoji-button) { grid-area: 3 / 2; }
+.reply-bar { grid-area: 1 / 1 / auto / -1; display: flex; gap: 0.4rem; align-items: center; min-width: 0; }
+.reply-bar .message-quote { flex: 1; margin: 0; }
+.message-form .image-preview { grid-row: 2; }
+.message-form :is(.image-picker, [type=submit]) { grid-row: 3; }
 .message-form [type=submit] { grid-column: 3; }
-.message-form :is(.field-message, .hint) { grid-row: 3; }
+.message-form :is(.field-message, .hint) { grid-row: 4; }
 .message-form .emoji-button { justify-self: end; margin: 0.5rem; }
 .has-emoji-picker .message-form :is(textarea, .message-editor) { padding-right: 2.9rem; }
 .message-form { position: relative; }

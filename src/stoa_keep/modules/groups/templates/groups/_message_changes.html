@@ -3,6 +3,6 @@
 {% for message in changes.new_messages %}{% include "groups/_message.html" %}{% endfor %}
 {% for message in changes.changed_messages %}{% with is_changed = true %}{% include "groups/_reactions.html" %}{% include "groups/_pin_button.html" %}{% endwith %}{% endfor %}
 {% with is_changed = true %}{% include "groups/_pinned_messages.html" %}{% endwith %}
-{% for message_id in changes.deleted_ids %}<li id="message-{{ message_id }}" hx-swap-oob="delete"></li>{% endfor %}
+{% for message_id in changes.deleted_ids %}<li id="message-{{ message_id }}" hx-swap-oob="delete"></li><div hx-swap-oob="innerHTML:[data-quotes='{{ message_id }}']">Tin gốc không còn xem được</div>{% endfor %}
 <h2 id="conversation-name" hx-swap-oob="true">{{ group_name }}</h2>
 <input type="hidden" id="message-cursor" name="after" autocomplete="off" value="{{ changes.revision }}" hx-swap-oob="true">

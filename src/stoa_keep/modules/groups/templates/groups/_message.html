@@ -12,6 +12,13 @@
   <div class="message-content" tabindex="-1">
     <p class="message-about"><strong{% if message.is_mine %} class="visually-hidden"{% endif %}>{{ "Bạn" if message.is_mine else message.author_name }}</strong>
       <time datetime="{{ sent_at.isoformat() }}" title="{{ sent_at|time_and_date }}">{{ sent_at.strftime("%H:%M") if sent_at.date() == today else sent_at|time_and_date }}</time></p>
+    {% if message.is_reply %}
+    {% if message.quote %}
+    <a class="message-quote" href="/groups/{{ group_id }}?before={{ message.quote.id + 1 }}#message-{{ message.quote.id }}" data-shows-message="message-{{ message.quote.id }}" data-quotes="{{ message.quote.id }}"><span class="visually-hidden">Trả lời tin của</span> <strong>{{ "Bạn" if message.quote.is_mine else message.quote.author_name }}</strong> <span class="quoted-text">{{ message_text(message.quote.body_parts, group_id) or "Ảnh" }}</span></a>
+    {% else %}
+    <p class="message-quote">Tin gốc không còn xem được</p>
+    {% endif %}
+    {% endif %}
     {% if message.image %}
     <a href="/groups/{{ group_id }}/images/{{ message.image.id }}" class="message-image" target="_blank"><img src="/groups/{{ group_id }}/images/{{ message.image.id }}" width="{{ message.image.width }}" height="{{ message.image.height }}" style="--image-width: {{ message.image.width }}; --image-ratio: {{ message.image.width / message.image.height }}" loading="lazy" alt="Ảnh {{ 'bạn' if message.is_mine else message.author_name }} gửi, mở trong thẻ mới"></a>
     {% endif %}
@@ -20,6 +27,7 @@
     {# Nổi lên khi đưa chuột vào hoặc chạm vào tin #}
     <div class="message-tools">
       <button type="button" class="emoji-button message-tool" data-reacts-to="reactions-{{ message.id }}" aria-label="Thả cảm xúc"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9 10v.5M15 10v.5M8.5 14.2c1.8 2.4 5.2 2.4 7 0"/></svg></button>
+      <a href="/groups/{{ group_id }}?reply_to={{ message.id }}#message" class="message-tool" data-replies-to="{{ message.id }}" aria-label="Trả lời tin này" title="Trả lời"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6l-6 6 6 6M4.5 12H14c3.6 0 6 2.2 6 6"/></svg></a>
       {% include "groups/_pin_button.html" %}
       {% if message.is_mine %}
       <details class="delete-task">

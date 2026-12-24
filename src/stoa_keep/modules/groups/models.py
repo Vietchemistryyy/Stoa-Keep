@@ -98,7 +98,8 @@ class GroupMessage(TimestampedModel, table=True):
     pinned_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
     # Một `ActivityKind` của activity.py; None là tin thường
     activity: str | None = Field(default=None, max_length=20)
-    # Tin vừa được ghim. Không có khóa ngoại: tin mất thì dòng báo chỉ mất đường dẫn
+    # Tin vừa được ghim, hoặc tin mà tin này trả lời. Không có khóa ngoại: tin đó mất thì chỉ mất
+    # đường dẫn và đoạn trích
     about_message_id: int | None = Field(default=None, sa_type=BigIntegerId)
 
 

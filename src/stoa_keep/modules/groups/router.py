@@ -143,6 +143,7 @@ def _group_page(
     person_error: str | None = None,
     new_name: str | None = None,
     name_error: str | None = None,
+    reply_to: int | None = None,
     template: str = "groups/group.html",
 ) -> HTMLResponse:
     members = service.list_members(session, user.id, group_id)
@@ -161,6 +162,9 @@ def _group_page(
             **(_people_context(session, user, group_id, person, chosen or []) if is_lead else {}),
             "message": message,
             "message_error": message_error,
+            "replied_message": service.get_message_view(session, user.id, group_id, reply_to)
+            if reply_to
+            else None,
             "person_error": person_error,
             "new_name": conversation["group_name"] if new_name is None else new_name,
             "name_error": name_error,
@@ -267,9 +271,13 @@ def group_page(
     user: CurrentUser,
     session: DatabaseSession,
     before: int | None = None,
+    reply_to: int | None = None,
 ) -> HTMLResponse:
-    """Cuộc trò chuyện và thành viên. `?before=120` xem các tin trước tin số 120."""
-    return _group_page(request, session, user, group_id, before=before)
+    """Cuộc trò chuyện và thành viên.
+
+    `?before=120` xem các tin trước tin số 120, `?reply_to=120` mở sẵn ô viết để trả lời tin đó.
+    """
+    return _group_page(request, session, user, group_id, before=before, reply_to=reply_to)
 
 
 @router.get("/{group_id}/info", response_class=HTMLResponse)
@@ -372,13 +380,20 @@ def send_message(
     session: DatabaseSession,
     message: Annotated[str, Form()] = "",
     image: UploadFile | None = None,
+    reply_to: Annotated[int | None, Form()] = None,
 ) -> Response:
     """Gửi khi không có JavaScript."""
     try:
-        service.send_message(session, user.id, group_id, message, _file_content(image))
+        service.send_message(session, user.id, group_id, message, _file_content(image), reply_to)
     except service.MessageNotSentError as error:
         return _group_page(
-            request, session, user, group_id, message=message, message_error=str(error)
+            request,
+            session,
+            user,
+            group_id,
+            message=message,
+            message_error=str(error),
+            reply_to=reply_to,
         )
     return RedirectResponse(f"/groups/{group_id}#message", status_code=303)
 
@@ -601,10 +616,11 @@ def send_message_in_place(
     after: Annotated[int, Form()],
     message: Annotated[str, Form()] = "",
     image: UploadFile | None = None,
+    reply_to: Annotated[int | None, Form()] = None,
 ) -> Response:
     """Gửi tin rồi trả mọi thay đổi sau `after`, gồm tin vừa gửi và tin người khác gửi xen vào."""
     try:
-        service.send_message(session, user.id, group_id, message, _file_content(image))
+        service.send_message(session, user.id, group_id, message, _file_content(image), reply_to)
     except service.MessageNotSentError as error:
         return templates.TemplateResponse(
             request, "groups/_message_problem.html", {"message_error": str(error)}, status_code=400
