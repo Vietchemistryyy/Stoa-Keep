@@ -3,8 +3,9 @@
 from urllib.parse import quote
 
 from fastapi import FastAPI, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
+from starlette.types import Scope
 
 from stoa_keep import __version__
 from stoa_keep.core import health
@@ -87,6 +88,19 @@ async def redirect_to_password_change(
     return RedirectResponse("/password", status_code=303)
 
 
+class RevalidatedStaticFiles(StaticFiles):
+    """File CSS, JavaScript mà trình duyệt phải hỏi lại máy chủ trước khi dùng bản đã lưu.
+
+    Thiếu `Cache-Control` thì trình duyệt tự đoán thời hạn, và sau khi deploy có thể ghép HTML mới
+    với script cũ. File chưa đổi thì máy chủ chỉ trả 304, không gửi lại nội dung.
+    """
+
+    async def get_response(self, path: str, scope: Scope) -> Response:
+        response = await super().get_response(path, scope)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
 def create_app() -> FastAPI:
     settings = get_settings()
     register_module_hooks()
@@ -99,7 +113,7 @@ def create_app() -> FastAPI:
         redoc_url=None,
         openapi_url=None if settings.is_production else "/openapi.json",
     )
-    app.mount("/static", StaticFiles(directory=WEB_DIR / "static"), name="static")
+    app.mount("/static", RevalidatedStaticFiles(directory=WEB_DIR / "static"), name="static")
     app.exception_handler(LoginRequiredError)(redirect_to_login)
     app.exception_handler(PasswordChangeRequiredError)(redirect_to_password_change)
     app.include_router(health.router)

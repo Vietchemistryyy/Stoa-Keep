@@ -16,7 +16,7 @@
     <h2>Đăng ký đang {{ "mở" if allows_signup else "đóng" }}</h2>
     <p class="muted">{{ "Ai vào trang cũng tự tạo được tài khoản." if allows_signup else "Không ai tự tạo được tài khoản mới." }}</p>
   </div>
-  <form method="post" action="/admin/signup">
+  <form method="post" action="/admin/signup" data-inline-messages data-reloads-page data-saved-message="{{ 'Đã đóng đăng ký.' if allows_signup else 'Đã mở đăng ký.' }}">
     <input type="hidden" name="allowed" value="{{ 'false' if allows_signup else 'true' }}">
     <button type="submit" class="button-quiet">{{ "Đóng đăng ký" if allows_signup else "Mở đăng ký" }}</button>
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
