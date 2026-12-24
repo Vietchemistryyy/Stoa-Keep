@@ -99,10 +99,10 @@ Trang chi tiêu, danh mục và quản trị tiếp tục dùng cách này. Tín
 
 Quy ước template partial:
 
-- Tên file bắt đầu bằng `_`, ví dụ `_closing_quote.html`, và ghi các biến cần có ở comment đầu file. Trang
+- Tên file bắt đầu bằng `_`, ví dụ `_plan_tomorrow.html`, và ghi các biến cần có ở comment đầu file. Trang
   đầy đủ `include` chính file đó, nên lần mở đầu và lần HTMX tải lại luôn giống nhau.
-- Route trả partial nằm dưới `/partials/` (`/partials/closing-quote`, trong module là
-  `/<module>/partials/<tên>`), chỉ trả mảnh HTML đó và kiểm tra quyền như mọi route khác.
+- Route trả partial nằm dưới `/partials/`, trong module là
+  `/<module>/partials/<tên>`, chỉ trả mảnh HTML đó và kiểm tra quyền như mọi route khác.
 - Phần tử có `hx-get` vẫn có `href` hoặc nằm trong form thường khi thao tác đó cần chạy được lúc không có
   JavaScript. Đặt `id` cho nút được thay để con trỏ bàn phím không bị mất sau khi thay.
 - `htmx-setup.js` tự gửi token CSRF theo mọi request, và đưa cả trang về `/login` khi hết phiên đăng nhập.

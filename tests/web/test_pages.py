@@ -18,7 +18,7 @@ def links_without_button_shape(html: str) -> list[str]:
         for link in re.findall(r"<a\b.*?</a>", html, flags=re.DOTALL)
         if re.sub(r"<[^>]*>", "", link).strip()
         and not re.search(
-            r'class="(button|pill|brand|module-card|menu-item|next-quote|skip-link)\b', link
+            r'class="(button|pill|brand|module-card|menu-item|closing-quote|skip-link)\b', link
         )
     ]
 
@@ -43,35 +43,34 @@ def test_home_page_after_login(logged_in_client):
     assert "0 ₫" in response.text
 
 
+def current_closing_quote(html: str) -> str:
+    """Câu đang hiện ở cuối trang chủ; các câu khác có trong trang nhưng đang ẩn."""
+    return re.search(r'class="quote is-current">\s*<q[^>]*>(.*?)</q>', html).group(1)
+
+
 def test_home_page_opens_with_the_evening_question(logged_in_client):
     page = logged_in_client.get("/").text
-    assert CLOSING_QUOTES[0].text in page
-    assert 'hx-get="/partials/closing-quote?quote=1"' in page
+    assert current_closing_quote(page) == CLOSING_QUOTES[0].text
 
 
-def test_next_closing_quote_is_only_a_piece_of_html(logged_in_client):
-    response = logged_in_client.get("/partials/closing-quote?quote=1")
-    assert response.status_code == 200
-    assert CLOSING_QUOTES[1].text in response.text
-    assert 'hx-get="/partials/closing-quote?quote=2"' in response.text
-    assert "<html" not in response.text
+def test_home_page_has_every_closing_quote_ready_to_rotate(logged_in_client):
+    page = logged_in_client.get("/").text
+    for quote in CLOSING_QUOTES:
+        assert quote.text in page
+    assert "/static/quotes.js" in page
 
 
 def test_closing_quotes_start_over_after_the_last_one(logged_in_client):
     last = len(CLOSING_QUOTES) - 1
-    page = logged_in_client.get(f"/partials/closing-quote?quote={last}").text
-    assert 'hx-get="/partials/closing-quote?quote=0"' in page
-    assert CLOSING_QUOTES[0].text in logged_in_client.get(f"/?quote={last + 1}").text
+    assert 'href="/?quote=0#another-quote"' in logged_in_client.get(f"/?quote={last}").text
+    page = logged_in_client.get(f"/?quote={last + 1}").text
+    assert current_closing_quote(page) == CLOSING_QUOTES[0].text
 
 
 def test_closing_quote_link_works_without_javascript(logged_in_client):
     assert 'href="/?quote=1#another-quote"' in logged_in_client.get("/").text
-    assert CLOSING_QUOTES[1].text in logged_in_client.get("/?quote=1").text
-
-
-def test_visitor_cannot_load_the_closing_quote(client):
-    response = client.get("/partials/closing-quote", follow_redirects=False)
-    assert response.status_code == 303
+    page = logged_in_client.get("/?quote=1").text
+    assert current_closing_quote(page) == CLOSING_QUOTES[1].text
 
 
 def test_pages_load_scripts_only_from_the_app(client):
