@@ -1,0 +1,5 @@
+Mã xác minh Stoa Keep của bạn: {{ code }}
+
+Nhập mã này ở trang đăng ký để tạo tài khoản. Mã dùng được trong 15 phút.
+
+Nếu bạn không đăng ký, hãy bỏ qua thư này, sẽ không có tài khoản nào được tạo.

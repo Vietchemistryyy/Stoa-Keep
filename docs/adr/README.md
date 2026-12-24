@@ -24,3 +24,4 @@ Tên file: số thứ tự 4 chữ số (để xếp theo thời gian) + chủ �
 | [0016](0016-shared-group-data.md) | Dữ liệu dùng chung của nhóm và cách cập nhật tin nhắn | Đề xuất |
 | [0017](0017-group-image-storage.md) | Lưu ảnh và GIF của nhóm trong database, có mức trần | Đề xuất |
 | [0018](0018-group-expenses.md) | Chi tiêu nhóm chia đều, số nợ tính từ phần chia | Đề xuất |
+| [0019](0019-email-delivery-and-signup-verification.md) | Gửi thư qua Brevo, xác minh email bằng mã 6 số | Đề xuất |

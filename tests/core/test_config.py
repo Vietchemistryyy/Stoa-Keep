@@ -32,6 +32,18 @@ def test_signup_is_closed_by_default_only_in_production():
     assert Settings(env="production", signup_enabled=True).allows_signup
 
 
+def test_email_needs_both_key_and_sender():
+    assert not Settings().sends_email
+    key = SecretStr("email-secret-value")
+    settings = Settings(email_api_key=key, email_sender_address="sender@example.com")
+    assert settings.sends_email
+    assert "email-secret-value" not in repr(settings)
+    with pytest.raises(ValidationError):
+        Settings(email_api_key=key, email_sender_address="")
+    with pytest.raises(ValidationError):
+        Settings(email_api_key=SecretStr(""), email_sender_address="sender@example.com")
+
+
 @pytest.fixture
 def staging_environment(monkeypatch):
     monkeypatch.setenv("STOA_ENV", "staging")
