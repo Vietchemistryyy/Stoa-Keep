@@ -10,7 +10,7 @@
   <a href="/expenses?month={{ summary.previous_month.strftime('%Y-%m') }}" aria-label="Tháng trước"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg></a>
   <a href="/expenses?month={{ summary.next_month.strftime('%Y-%m') }}" aria-label="Tháng sau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6l6 6-6 6"/></svg></a>
 </nav>
-<section class="month-summary" id="month-summary" data-live aria-label="Tổng tháng">
+<section class="month-summary" id="month-summary" data-live data-saved-detail="Hôm nay đã chi {{ today_totals|map('money')|join(' + ') }}." aria-label="Tổng tháng">
   <p class="month-total">{% with totals=summary.totals %}{% include "expenses/_totals.html" %}{% endwith %}</p>
   {% if statistics.difference is not none %}
   <p class="month-difference">

@@ -203,8 +203,9 @@ aside.chat-page-info { border-left: 1px solid var(--line); background: color-mix
 .conversation-header .avatar { width: 2.3rem; height: 2.3rem; font-size: 1rem; }
 .page-body .conversation-header h2 { flex: 1; min-width: 0; margin: 0; overflow: hidden; font-family: inherit; font-size: 1.1rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .avatar.is-group { border-radius: 30%; background: var(--bronze); }
-.favorite-form { margin: 0; }
+.favorite-form, .mute-form { margin: 0; }
 .favorite-form [aria-pressed="true"] svg { fill: var(--glow); stroke: var(--bronze); }
+.mute-form [aria-pressed="true"] svg { stroke: var(--danger); }
 .chat-find { margin: 0 0.25rem 0.5rem; }
 .chat-find input[type="search"] { width: 100%; min-height: 2.75rem; padding: 0.4rem 1rem; border: 1px solid var(--field-line); border-radius: 999px; background: var(--field); }
 .chat-list-choices { min-height: 0; padding-bottom: 1rem; }

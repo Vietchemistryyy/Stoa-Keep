@@ -7,15 +7,17 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Form, Request
+from fastapi import APIRouter, BackgroundTasks, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlmodel import Session
 
 from stoa_keep.core.auth import CurrentUser, DatabaseSession
 from stoa_keep.core.money import Money, MoneyError
+from stoa_keep.core.push import send_push
 from stoa_keep.core.users import User, logical_today_for
 from stoa_keep.core.vietnamese_dates import format_date, parse_date
 from stoa_keep.modules.groups import expense_service, service
+from stoa_keep.modules.groups.pushes import expense_pushes
 from stoa_keep.modules.groups.templating import templates
 
 router = APIRouter()
@@ -115,6 +117,7 @@ def record_expense(
     group_id: int,
     user: CurrentUser,
     session: DatabaseSession,
+    background: BackgroundTasks,
     amount: Annotated[str, Form()] = "",
     description: Annotated[str, Form()] = "",
     spent_on: Annotated[str, Form()] = "",
@@ -126,7 +129,9 @@ def record_expense(
     draft = _draft_from_form(form)
     if draft:
         try:
-            expense_service.record_expense(session, user, group_id, draft)
+            expense = expense_service.record_expense(session, user, group_id, draft)
+            for push in expense_pushes(session, user, expense):
+                background.add_task(send_push, *push)
             return RedirectResponse(f"/groups/{group_id}/expenses", status_code=303)
         except expense_service.ExpenseNotRecordedError as error:
             form.errors[error.field] = str(error)
@@ -147,13 +152,18 @@ def settle(
     group_id: int,
     user: CurrentUser,
     session: DatabaseSession,
+    background: BackgroundTasks,
     payer: Annotated[int, Form()] = 0,
     receiver: Annotated[int, Form()] = 0,
     amount_minor: Annotated[int, Form()] = 0,
 ) -> Response:
     """Đánh dấu đã trả một dòng trong phần gợi ý ai trả ai."""
     try:
-        expense_service.settle(session, user, group_id, payer, receiver, Money(amount_minor, "VND"))
+        settlement = expense_service.settle(
+            session, user, group_id, payer, receiver, Money(amount_minor, "VND")
+        )
     except expense_service.SettlementOutdatedError as error:
         return _expenses_page(request, session, user, group_id, settlement_error=str(error))
+    for push in expense_pushes(session, user, settlement):
+        background.add_task(send_push, *push)
     return RedirectResponse(f"/groups/{group_id}/expenses", status_code=303)
