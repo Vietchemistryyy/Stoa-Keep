@@ -1,3 +1,5 @@
+import base64
+
 from sqlmodel import select
 
 from stoa_keep.core.push import PushDevice, push_public_key
@@ -5,7 +7,7 @@ from stoa_keep.core.push import PushDevice, push_public_key
 DEVICE = {
     "endpoint": "https://updates.push.services.mozilla.com/wpush/v2/thiet-bi",
     "public_key": push_public_key(),  # khóa P-256 hợp lệ nào cũng được
-    "auth_secret": "MDEyMzQ1Njc4OWFiY2RlZg",
+    "auth_secret": base64.urlsafe_b64encode(bytes(range(16))).rstrip(b"=").decode(),
 }
 
 

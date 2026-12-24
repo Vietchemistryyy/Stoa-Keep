@@ -25,7 +25,7 @@ from stoa_keep.core.sessions import create_session, delete_session
 
 MESSAGE = PushMessage("group-1", "Nhà mình", "Bình: Tối nay ăn gì?", "/groups/1")
 ENDPOINT = "https://fcm.googleapis.com/fcm/send/thiet-bi"
-AUTH_SECRET = "MDEyMzQ1Njc4OWFiY2RlZg"
+AUTH_SECRET = base64.urlsafe_b64encode(bytes(range(16))).rstrip(b"=").decode()
 
 
 def decode(text: str) -> bytes:
