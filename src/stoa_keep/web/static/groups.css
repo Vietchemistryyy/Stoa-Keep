@@ -240,13 +240,24 @@ aside.chat-page-info { border-left: 1px solid var(--line); background: color-mix
 .chat-window-panel { width: 23.5rem; height: min(35rem, 100svh - 6rem); border-radius: 22px; background: var(--surface); box-shadow: 0 0 0 1px var(--line), 0 22px 60px rgb(60 46 22 / 40%); overflow: hidden; outline: none; }
 .chat-window-content { display: flex; flex-direction: column; height: 100%; }
 .chat-window-content:empty::before { content: "Đang mở..."; margin: auto; color: var(--muted); }
-.chat-window-header { display: flex; flex: none; gap: 0.35rem; align-items: center; min-height: 3.6rem; padding: 0.4rem 3.4rem 0.4rem 0.6rem; border-bottom: 1px solid var(--line); background: var(--accent-soft); }
+.chat-window-header { display: flex; flex: none; gap: 0.35rem; align-items: center; min-height: 3.6rem; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--line); background: var(--accent-soft); }
 .chat-window-header h2 { flex: 1; min-width: 0; margin: 0; overflow: hidden; font-family: inherit; font-size: 1.05rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .chat-window-header h2:first-child { padding-left: 0.65rem; }
 .chat-window-button { display: grid; flex: none; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--accent-strong); cursor: pointer; }
 .chat-window-button:hover { background: color-mix(in oklab, var(--accent) 22%, transparent); }
 .chat-window-button svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.chat-window-collapse { position: absolute; top: 0.4rem; right: 0.6rem; }
+.chat-window-collapse, .chat-window-detach { position: absolute; top: 0.4rem; right: 0.6rem; }
+.chat-window-panel:has(> .chat-window-collapse) .chat-window-header { padding-right: 3.4rem; }
+/* Máy tính: đủ bốn nút mà tên nhóm vẫn đọc được */
+@media (min-width: 861px) {
+  .chat-window-panel:has(> .chat-window-collapse) .chat-window-button { width: 2.25rem; height: 2.25rem; }
+  .chat-window-panel:has(> .chat-window-collapse) .chat-window-header { gap: 0.1rem; padding-right: 5.1rem; }
+  .chat-window-panel > :is(.chat-window-collapse, .chat-window-detach) { top: 0.675rem; }
+  .chat-window-panel > .chat-window-detach { right: 2.85rem; }
+}
+/* Cửa sổ riêng: khung chat chiếm cả cửa sổ */
+.chat-only-page .chat-window-panel { inset: 0; width: auto; height: auto; border-radius: 0; box-shadow: none; }
+.chat-only-page .skip-link { display: none; }
 .chat-window-groups { flex: 1; padding: 0.85rem 0.85rem 1.25rem; overflow-y: auto; }
 .chat-window .conversation { padding: 0.75rem 1rem; }
 .chat-window .message-image img { width: min(var(--image-width) * 1px, 15rem, 16rem * var(--image-ratio)); }
