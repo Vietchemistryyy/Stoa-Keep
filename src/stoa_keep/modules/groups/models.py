@@ -62,6 +62,10 @@ class GroupMembership(TimestampedModel, table=True):
     is_favorite: bool = Field(
         default=False, nullable=False, sa_column_kwargs={"server_default": false()}
     )
+    # Không bật thông báo ra ngoài trang; tin vẫn được đếm là chưa đọc
+    is_muted: bool = Field(
+        default=False, nullable=False, sa_column_kwargs={"server_default": false()}
+    )
 
 
 class GroupMessage(TimestampedModel, table=True):

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi"{% if scene_theme %} data-theme="{{ scene_theme.key }}"{% endif %}>
+<html lang="vi"{% if scene_theme %} data-theme="{{ scene_theme.key }}"{% endif %}{% if appearance and appearance.has_still_scene %} data-motion="still"{% endif %}{% if appearance and appearance.has_large_text %} data-large-text{% endif %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,8 +7,12 @@
   <meta name="theme-color" content="#1f2b2a">
   <title>{% block title %}Stoa Keep{% endblock %}</title>
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', path='icon.svg') }}">
+  {# iPhone chỉ nhận thông báo khi app được thêm vào màn hình chính, nên cần hai dòng này #}
+  <link rel="apple-touch-icon" href="{{ url_for('static', path='app-icon-192.png') }}">
+  <link rel="manifest" href="{{ url_for('static', path='manifest.json') }}">
   <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', path='scene-themes.css') }}">
+  <script src="{{ url_for('static', path='calm-motion.js') }}" defer></script>
   <script src="{{ url_for('static', path='notice.js') }}" defer></script>
   <script src="{{ url_for('static', path='form-messages.js') }}" defer></script>
   {# Tắt những phần của HTMX mà Content-Security-Policy chặn, và không lưu nội dung trang vào trình duyệt.
@@ -18,6 +22,8 @@
   <script src="{{ url_for('static', path='vendor/htmx.min.js') }}" defer></script>
   <script src="{{ url_for('static', path='htmx-setup.js') }}" defer></script>
   {% block head %}{% endblock %}
+  {# Đứng sau mọi file CSS khác để đặt lại màu của chúng. `media` quyết định có dùng hay không #}
+  {% if appearance %}<link rel="stylesheet" id="dark-styles" href="{{ url_for('static', path='dark.css') }}" media="{{ {'dark': 'all', 'system': '(prefers-color-scheme: dark)'}.get(appearance.color_mode, 'not all') }}">{% endif %}
   {# Alpine chạy ngay khi nạp xong, nên phải đứng sau script đăng ký component của từng trang #}
   <script src="{{ url_for('static', path='vendor/alpine-csp.min.js') }}" defer></script>
 </head>
@@ -30,6 +36,7 @@
   </main>
   {# notice.js điền chữ vào hai khung này #}
   <div class="notice" role="status" data-notice></div>
+  <template data-notice-lamp><span class="notice-lamp">{% include "_lamp.html" %}</span></template>
   <p class="connection-notice" role="status" data-connection-notice></p>
   {% if is_scene_preview %}
   <form method="post" action="/scene-preview/stop" class="preview-bar">

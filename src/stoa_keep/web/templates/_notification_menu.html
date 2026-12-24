@@ -1,6 +1,6 @@
 {# Chuông thông báo ở đầu trang. Số được tính sẵn lúc mở trang; sau đó notifications.js phát sự kiện
-   check-notifications đều đặn để hỏi lại. #}
-<details class="header-menu notification-menu" id="notification-menu" hx-get="/partials/notifications" hx-trigger="check-notifications" hx-include="#notifications-version" hx-target="this">
+   check-notifications đều đặn để hỏi lại, còn push-notifications.js lo thông báo ngoài trang. #}
+<details class="header-menu notification-menu" id="notification-menu" hx-get="/partials/notifications" hx-trigger="check-notifications" hx-include="#notifications-version" hx-target="this" data-push-key="{{ push_public_key() }}" data-login="{{ login_marker(request) }}">
   {% with notifications = notifications_for(request.state.user) %}{% include "_notifications.html" %}{% endwith %}
 </details>
 <span class="visually-hidden" role="status" id="notification-status"></span>
