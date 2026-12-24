@@ -1,19 +1,19 @@
-// Trang mở đầu và cuối trang chủ: các câu trích dẫn tự lần lượt hiện ra, chữ hiện dần theo từng từ. Không
-// có JavaScript thì trang vẫn hiện câu đầu tiên. Người dùng đã chọn "giảm chuyển động" trong hệ điều hành
-// thì câu vẫn tự đổi, nhưng đổi ngay chứ không mờ dần (style.css tắt mọi hiệu ứng).
+// Trang mở đầu và cuối trang chủ: các câu trích dẫn tự lần lượt hiện ra, chữ hiện dần theo từng từ. Ở trang
+// chủ, mỗi câu thắp thêm một ngọn đèn; đủ đèn thì bắt đầu lại. Không có JavaScript thì trang vẫn hiện câu
+// đầu tiên. Người dùng đã chọn "giảm chuyển động" trong hệ điều hành thì câu vẫn tự đổi, nhưng đổi ngay
+// chứ không mờ dần (style.css tắt mọi hiệu ứng).
 (() => {
   const container = document.querySelector(".quotes");
   const quotes = [...container.querySelectorAll(".quote")];
-  const marks = document.querySelectorAll(".quote-marks i");
+  const lamps = document.querySelectorAll(".quote-lamps .lamp");
   let currentIndex = 0;
   let timer;
 
   function showNextQuote() {
     quotes[currentIndex].classList.remove("is-current");
-    marks[currentIndex]?.classList.remove("is-current");
     currentIndex = (currentIndex + 1) % quotes.length;
     quotes[currentIndex].classList.add("is-current");
-    marks[currentIndex]?.classList.add("is-current");
+    lamps.forEach((lamp, index) => lamp.classList.toggle("is-lit", index <= currentIndex));
   }
 
   for (const text of container.querySelectorAll(".quote-text")) {

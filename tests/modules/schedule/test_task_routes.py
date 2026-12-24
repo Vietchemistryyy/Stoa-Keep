@@ -140,3 +140,15 @@ def test_home_card_counts_today(logged_in_client, today, board):
     add_task(logged_in_client, planned_for=format_date(today))
     logged_in_client.post(f"/schedule/tasks/{board().today[0].id}/status", data={"status": "done"})
     assert "1/1 xong" in logged_in_client.get("/").text
+
+
+def test_lighting_the_last_lamp_gets_its_own_message(logged_in_client, today, board):
+    add_task(logged_in_client, "một", planned_for=format_date(today))
+    add_task(logged_in_client, "hai", planned_for=format_date(today))
+    page = logged_in_client.get("/schedule/tasks").text
+    assert "Đã thắp: một. Còn 1 ngọn nữa." in page
+    first = board().today[0]
+    logged_in_client.post(f"/schedule/tasks/{first.id}/status", data={"status": "done"})
+    page = logged_in_client.get("/schedule/tasks").text
+    assert "Đã tắt đèn: một" in page
+    assert 'data-saved-message="Cả hiên đã sáng. Hôm nay bạn làm trọn rồi."' in page
