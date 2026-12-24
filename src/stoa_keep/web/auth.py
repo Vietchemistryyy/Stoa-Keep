@@ -4,8 +4,9 @@ Logic nằm ở `core.users` và `core.sessions`, ở đây chỉ có HTTP.
 """
 
 from typing import Annotated
+from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Form, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from stoa_keep.core.auth import (
@@ -15,7 +16,9 @@ from stoa_keep.core.auth import (
     OptionalUser,
     safe_next_path,
 )
+from stoa_keep.core.clock import as_utc
 from stoa_keep.core.config import get_settings
+from stoa_keep.core.email import EmailDeliveryError, send_email
 from stoa_keep.core.login_attempts import (
     TooManyLoginAttemptsError,
     create_device_token,
@@ -24,6 +27,15 @@ from stoa_keep.core.login_attempts import (
 )
 from stoa_keep.core.login_throttle import password_check_throttle, signup_throttle
 from stoa_keep.core.passwords import MIN_PASSWORD_LENGTH
+from stoa_keep.core.pending_signups import (
+    PendingSignup,
+    PendingSignupError,
+    cancel_pending_signup,
+    confirm_signup,
+    find_pending_signup,
+    renew_signup_code,
+    start_pending_signup,
+)
 from stoa_keep.core.sessions import (
     WrongPasswordError,
     change_password,
@@ -42,6 +54,7 @@ from stoa_keep.core.users import (
     validate_email,
     validate_password,
 )
+from stoa_keep.web.account_emails import send_welcome_email, verification_email
 from stoa_keep.web.templating import templates
 
 router = APIRouter(tags=["auth"])
@@ -51,6 +64,9 @@ LOGIN_FAILED_MESSAGE = "Email hoặc mật khẩu không đúng."
 
 # Cookie nhận ra thiết bị từng đăng nhập đúng, đặt lúc đăng nhập và đọc ở lần đăng nhập sau
 DEVICE_COOKIE_NAME = "stoa_known_device"
+
+# Cookie nối trình duyệt với lần đăng ký đang chờ nhập mã
+PENDING_SIGNUP_COOKIE_NAME = "stoa_pending_signup"
 
 
 def _client_key(request: Request) -> str:
@@ -232,7 +248,10 @@ def signup(
     password: Annotated[str, Form()] = "",
     password_confirmation: Annotated[str, Form()] = "",
 ) -> Response:
-    """Tạo tài khoản rồi đăng nhập luôn, không bắt nhập lại thông tin vừa gõ."""
+    """Gửi mã xác minh tới email rồi chuyển sang trang nhập mã; tài khoản chưa được tạo ở đây.
+
+    App chưa cấu hình gửi thư thì tạo tài khoản và đăng nhập luôn.
+    """
     _require_signup_enabled(session)
     client_key = _client_key(request)
     if signup_throttle.is_locked(client_key):
@@ -245,11 +264,111 @@ def signup(
     # Chỉ tính những lần chạm tới database: gõ sai định dạng thì không bị khóa
     signup_throttle.record_failure(client_key)
     try:
+        if get_settings().sends_email:
+            return _send_first_code(session, email, password)
         user = create_user(session, email, password)
     except EmailAlreadyRegisteredError as error:
         errors["email"] = f"{error}. Hãy đăng nhập hoặc dùng email khác."
         return _signup_page(request, errors, email, status=400)
+    except PendingSignupError as error:
+        return _signup_page(request, {"form": f"{error}."}, email, status=429)
+    except EmailDeliveryError:
+        errors["form"] = "Chưa gửi được thư tới email này. Hãy kiểm tra lại email rồi thử lại."
+        return _signup_page(request, errors, email, status=502)
     return _start_session(session, user, "/")
+
+
+def _send_first_code(session: DatabaseSession, email: str, password: str) -> RedirectResponse:
+    """Giữ lại thông tin đăng ký, gửi mã, rồi chuyển sang trang nhập mã."""
+    token, code = start_pending_signup(session, email, password)
+    try:
+        send_email(verification_email(email, code))
+    except EmailDeliveryError:
+        cancel_pending_signup(session, token)
+        raise
+    response = RedirectResponse("/signup/verify", status_code=303)
+    response.set_cookie(
+        PENDING_SIGNUP_COOKIE_NAME,
+        token,
+        max_age=3600,
+        path="/signup",
+        httponly=True,
+        secure=not get_settings().is_local,
+        samesite="lax",
+    )
+    return response
+
+
+def _verification_page(
+    request: Request,
+    pending: PendingSignup,
+    errors: dict[str, str] | None = None,
+    status: int = 200,
+) -> HTMLResponse:
+    """Dựng trang nhập mã; `errors` có khóa `code` (dưới ô mã) và `resend` (dưới nút gửi lại)."""
+    return templates.TemplateResponse(
+        request,
+        "signup_verify.html",
+        {
+            "email": pending.email,
+            "code_sent_at": as_utc(pending.code_sent_at).astimezone(
+                ZoneInfo(get_settings().timezone)
+            ),
+            "errors": errors or {},
+        },
+        status_code=status,
+    )
+
+
+@router.get("/signup/verify", response_class=HTMLResponse)
+def signup_verification_form(request: Request, session: DatabaseSession) -> Response:
+    """Trang nhập mã; không có lần đăng ký nào đang chờ thì quay lại trang đăng ký."""
+    _require_signup_enabled(session)
+    pending = find_pending_signup(session, request.cookies.get(PENDING_SIGNUP_COOKIE_NAME))
+    if pending is None:
+        return RedirectResponse("/signup", status_code=303)
+    return _verification_page(request, pending)
+
+
+@router.post("/signup/verify")
+def verify_signup(
+    request: Request,
+    session: DatabaseSession,
+    background_tasks: BackgroundTasks,
+    code: Annotated[str, Form()] = "",
+) -> Response:
+    """Đúng mã thì tạo tài khoản, đăng nhập luôn và gửi thư chào mừng."""
+    _require_signup_enabled(session)
+    pending = find_pending_signup(session, request.cookies.get(PENDING_SIGNUP_COOKIE_NAME))
+    if pending is None:
+        return RedirectResponse("/signup", status_code=303)
+    try:
+        user = confirm_signup(session, pending, code)
+    except (PendingSignupError, EmailAlreadyRegisteredError) as error:
+        return _verification_page(request, pending, {"code": f"{error}."}, status=400)
+    # Gửi sau khi đã trả lời trình duyệt, để người dùng không phải chờ
+    background_tasks.add_task(send_welcome_email, user.email, str(request.base_url))
+    response = _start_session(session, user, "/")
+    response.delete_cookie(PENDING_SIGNUP_COOKIE_NAME, path="/signup")
+    return response
+
+
+@router.post("/signup/resend")
+def resend_signup_code(request: Request, session: DatabaseSession) -> Response:
+    """Gửi mã mới; mã cũ hết tác dụng."""
+    _require_signup_enabled(session)
+    pending = find_pending_signup(session, request.cookies.get(PENDING_SIGNUP_COOKIE_NAME))
+    if pending is None:
+        return RedirectResponse("/signup", status_code=303)
+    try:
+        code = renew_signup_code(session, pending)
+        send_email(verification_email(pending.email, code))
+    except PendingSignupError as error:
+        return _verification_page(request, pending, {"resend": f"{error}."}, status=429)
+    except EmailDeliveryError:
+        errors = {"resend": "Chưa gửi được thư. Hãy đợi một phút rồi thử lại."}
+        return _verification_page(request, pending, errors, status=502)
+    return RedirectResponse("/signup/verify", status_code=303)
 
 
 @router.get("/password", response_class=HTMLResponse)

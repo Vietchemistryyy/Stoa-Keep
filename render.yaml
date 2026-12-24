@@ -40,3 +40,8 @@ services:
         generateValue: true
       - key: STOA_DATABASE_URL
         sync: false
+      # Gửi thư qua Brevo, xem mục "Gửi thư qua Brevo" trong runbook. Bỏ trống cả hai thì app không gửi thư
+      - key: STOA_EMAIL_API_KEY
+        sync: false
+      - key: STOA_EMAIL_SENDER_ADDRESS
+        sync: false

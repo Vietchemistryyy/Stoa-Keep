@@ -7,9 +7,7 @@
   <p>Bản kia lưu lúc {{ saved_at|time_and_date }}. Phần bạn đang viết vẫn còn nguyên ở trên, chưa bản nào bị mất.</p>
   <dl>
     {% if latest.mood %}<div><dt>Tâm trạng</dt><dd>{{ moods[latest.mood].name }}</dd></div>{% endif %}
-    {% for title, text in [("Làm tốt", latest.did_well), ("Chưa tốt", latest.could_improve), ("Ngày mai làm khác", latest.do_differently), ("Viết tự do", latest.free_text)] if text %}
-    <div><dt>{{ title }}</dt><dd>{{ text }}</dd></div>
-    {% endfor %}
+    {% with shown=latest %}{% include "reflection/_answers.html" %}{% endwith %}
   </dl>
   <div class="actions">
     <button type="submit" name="replaces_version" value="{{ latest.version }}">Giữ bản tôi đang viết</button>

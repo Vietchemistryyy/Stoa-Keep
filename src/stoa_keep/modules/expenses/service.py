@@ -448,10 +448,13 @@ def month_summary(session: Session, user_id: int, year: int, month: int) -> Mont
 
 @dataclass(frozen=True)
 class CategoryShare:
+    """`difference` so với cùng khoảng ngày của tháng trước như `MonthStatistics.difference`."""
+
     name: str
     icon: str
     total: Money
     percent: int
+    difference: Money | None = None
 
 
 @dataclass(frozen=True)
@@ -480,24 +483,53 @@ def _percent(part: Money, whole: Money) -> int:
     return max(1, (part.amount_minor * 200 + whole.amount_minor) // (whole.amount_minor * 2))
 
 
-def _category_shares(
-    expenses: list[Expense], categories: list[ExpenseCategory], currency: str
-) -> list[CategoryShare]:
-    """Xếp từ nhiều tới ít, riêng "Khác" luôn ở cuối."""
+def _totals_by_category(
+    summary: MonthSummary, currency: str, last_day: date | None = None
+) -> dict[int, Money]:
+    """Tổng của từng danh mục có chi, tính tới hết `last_day` (None là cả tháng)."""
     amounts_by_category: dict[int, list[Money]] = defaultdict(list)
-    for expense in expenses:
-        amounts_by_category[expense.category_id].append(expense_money(expense))
-    spending = [
-        (category, sum_money(amounts_by_category[category.id], currency))
-        for category in categories
-        if category.id in amounts_by_category
-    ]
-    spending.sort(key=lambda item: (item[0].is_fallback, -item[1].amount_minor))
-    month_total = sum_money((total for _, total in spending), currency)
-    return [
-        CategoryShare(category.name, category.icon, total, _percent(total, month_total))
-        for category, total in spending
-    ]
+    for day in summary.days:
+        if last_day is None or day.day <= last_day:
+            for expense in day.expenses:
+                if expense.currency == currency:
+                    amounts_by_category[expense.category_id].append(expense_money(expense))
+    return {
+        category_id: sum_money(amounts, currency)
+        for category_id, amounts in amounts_by_category.items()
+    }
+
+
+def _category_shares(
+    totals: dict[int, Money],
+    previous_totals: dict[int, Money] | None,
+    categories: list[ExpenseCategory],
+    currency: str,
+) -> list[CategoryShare]:
+    """Nhiều nhất trước, riêng "Khác" luôn ở cuối. `previous_totals` là None nếu không có gì để so.
+
+    Danh mục chỉ có chi ở tháng trước vẫn được kể, với tổng là 0, để các chênh lệch cộng lại đúng
+    bằng chênh lệch của cả tháng. Tháng chưa chi gì thì không có dòng nào.
+    """
+    if not totals:
+        return []
+    zero = Money.zero(currency)
+    month_total = sum_money(totals.values(), currency)
+    shares = []
+    for category in sorted(
+        categories,
+        key=lambda item: (item.is_fallback, -totals.get(item.id, zero).amount_minor),
+    ):
+        if category.id in totals or category.id in (previous_totals or {}):
+            total = totals.get(category.id, zero)
+            difference = (
+                None if previous_totals is None else total - previous_totals.get(category.id, zero)
+            )
+            shares.append(
+                CategoryShare(
+                    category.name, category.icon, total, _percent(total, month_total), difference
+                )
+            )
+    return shares
 
 
 def _running_totals(summary: MonthSummary, currency: str, last_day: date) -> list[DayPace]:
@@ -536,12 +568,16 @@ def month_statistics(
     previous_days = _running_totals(previous, currency, summary.first_day - timedelta(days=1))
     is_whole_month = last_day == month_end
     difference = None
+    previous_totals = None
     if days and previous_days[-1].running_total > Money.zero(currency):
         compared_index = -1 if is_whole_month else min(len(days), len(previous_days)) - 1
-        difference = days[-1].running_total - previous_days[compared_index].running_total
+        compared_day = previous_days[compared_index]
+        difference = days[-1].running_total - compared_day.running_total
+        previous_totals = _totals_by_category(previous, currency, compared_day.day)
     return MonthStatistics(
         shares=_category_shares(
-            [item for day in summary.days for item in day.expenses if item.currency == currency],
+            _totals_by_category(summary, currency),
+            previous_totals,
             categories,
             currency,
         ),

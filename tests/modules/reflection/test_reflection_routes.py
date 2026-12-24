@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import date, timedelta
 from html import escape
 
 import pytest
@@ -121,3 +121,50 @@ def test_home_card_tells_whether_today_is_written(logged_in_client, today):
     page = logged_in_client.get("/").text
     assert "Đã viết" in page
     assert "1 bài" in page
+
+
+def test_calendar_lights_written_nights_and_links_to_them(logged_in_client, today):
+    autosave(logged_in_client, today, mood="5")
+    page = logged_in_client.get("/reflection/calendar").text
+    assert f'<li class="bay is-lit" id="night-{today}" style="--flame: {MOODS[5].color}">' in page
+    assert f'href="/reflection/{today}" aria-current="date"' in page
+    assert "<strong>1</strong> đêm đã viết" in page
+    assert "Tháng sau" not in page
+
+
+def test_calendar_shows_the_month_of_the_given_day(logged_in_client):
+    page = logged_in_client.get("/reflection/calendar?date=2024-02-10").text
+    assert "Tháng 02/2024" in page
+    assert 'id="night-2024-02-29"' in page
+    assert 'href="/reflection/calendar?date=2024-01-31" aria-label="Tháng trước"' in page
+    assert 'aria-label="Tháng sau"' in page
+
+
+@pytest.mark.parametrize("day", ["1999-12-31", "9999-12-31"])
+def test_calendar_of_a_month_that_cannot_have_entries_is_not_found(logged_in_client, day):
+    assert logged_in_client.get(f"/reflection/calendar?date={day}").status_code == 404
+
+
+def test_entry_page_shows_what_was_written_on_this_day_in_past_years(
+    logged_in_client, db_session, make_user
+):
+    other = make_user("other@example.com")
+    past_day = date(2024, 12, 16)
+    service.save_entry(db_session, other, past_day, EntryContent(did_well="bí mật"), 0)
+    assert "Ngày này năm trước" not in logged_in_client.get("/reflection/2025-12-16").text
+    service.save_entry(
+        db_session, logged_in_client.user, past_day, EntryContent(did_well="<b>Đọc</b>", mood=4), 0
+    )
+    page = logged_in_client.get("/reflection/2025-12-16").text
+    assert "Ngày này năm trước" in page
+    assert "1 năm trước, dễ chịu" in page
+    assert "<dd>&lt;b&gt;Đọc&lt;/b&gt;</dd>" in page
+    assert "bí mật" not in page
+
+
+def test_browser_does_not_bring_back_an_older_text(logged_in_client):
+    """Trình duyệt tự điền lại chữ cũ vào trang mang số bản mới thì lần lưu sau sẽ ghi đè bài của
+    thiết bị khác mà không báo."""
+    page = logged_in_client.get("/reflection")
+    assert page.headers["Cache-Control"] == "no-store"
+    assert 'aria-label="Suy ngẫm" autocomplete="off"' in page.text
