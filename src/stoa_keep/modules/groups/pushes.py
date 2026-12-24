@@ -1,0 +1,112 @@
+"""Soạn thông báo ngoài trang cho những việc vừa xảy ra trong nhóm, và chọn người nhận.
+
+Không ai nhận thông báo về việc do chính mình làm. Ai đã tắt cuộc trò chuyện thì chỉ còn nhận khi
+được nhắc tên.
+"""
+
+from dataclasses import replace
+
+from sqlmodel import Session, col, select
+
+from stoa_keep.core.money import Money
+from stoa_keep.core.push import PushMessage
+from stoa_keep.core.users import User
+from stoa_keep.modules.groups.mentions import list_mentions
+from stoa_keep.modules.groups.models import (
+    GroupExpense,
+    GroupExpenseShare,
+    GroupMembership,
+    GroupMessage,
+    UserGroup,
+)
+
+
+def _listeners(session: Session, group_id: int, actor: User) -> list[int]:
+    return list(
+        session.exec(
+            select(GroupMembership.user_id).where(
+                GroupMembership.group_id == group_id,
+                GroupMembership.user_id != actor.id,
+                col(GroupMembership.is_muted).is_(False),
+            )
+        ).all()
+    )
+
+
+def new_message_pushes(
+    session: Session, sender: User, message: GroupMessage
+) -> list[tuple[list[int], PushMessage]]:
+    """Người được nhắc tên nhận câu riêng. Chat riêng lấy tên người gửi làm tiêu đề."""
+    group = session.get_one(UserGroup, message.group_id)
+    text = " ".join(message.body.split()) or "Đã gửi một ảnh"
+    preview = text if len(text) <= 140 else f"{text[:139]}…"
+    is_direct = group.direct_key is not None
+    push = PushMessage(
+        key=f"group-{group.id}",
+        title=sender.shown_name if is_direct else group.name,
+        body=preview if is_direct else f"{sender.shown_name}: {preview}",
+        discreet_body="Có tin nhắn mới",
+        path=f"/groups/{group.id}",
+    )
+    mentioned_ids = list(list_mentions(session, [message.id]).get(message.id, {}))
+    if not mentioned_ids:
+        return [(_listeners(session, group.id, sender), push)]
+    mention_push = replace(
+        push,
+        body=f"{sender.shown_name} nhắc tới bạn: {preview}",
+        discreet_body="Có người nhắc tới bạn",
+    )
+    others = set(_listeners(session, group.id, sender)) - set(mentioned_ids)
+    return [(mentioned_ids, mention_push), (sorted(others), push)]
+
+
+def added_to_group_push(session: Session, actor: User, group_id: int) -> PushMessage:
+    group = session.get_one(UserGroup, group_id)
+    return PushMessage(
+        key=f"group-{group_id}",
+        title=group.name,
+        body=f"{actor.shown_name} vừa thêm bạn vào nhóm",
+        path=f"/groups/{group_id}",
+    )
+
+
+def expense_pushes(
+    session: Session, actor: User, expense: GroupExpense
+) -> list[tuple[list[int], PushMessage]]:
+    """Mỗi người có phần trong khoản chi nhận một thông báo riêng, nói rõ phần của họ."""
+    group = session.get_one(UserGroup, expense.group_id)
+    payer = session.get_one(User, expense.user_id)
+    listeners = _listeners(session, group.id, actor)
+    shares = dict(
+        session.exec(
+            select(GroupExpenseShare.user_id, GroupExpenseShare.amount_minor).where(
+                GroupExpenseShare.expense_id == expense.id
+            )
+        ).all()
+    )
+    total = Money(expense.amount_minor, expense.currency)
+    pushes = []
+    for user_id in listeners:
+        if user_id not in shares and user_id != payer.id:
+            continue
+        if expense.is_settlement:
+            body = (
+                f"{actor.shown_name} đã nhận {total} bạn trả"
+                if user_id == payer.id
+                else f"{payer.shown_name} đã trả bạn {total}"
+            )
+        elif user_id == payer.id:
+            body = f"{actor.shown_name} ghi khoản bạn trả: {expense.description}, {total}"
+        else:
+            share = Money(shares[user_id], expense.currency)
+            body = f"{expense.description}: {payer.shown_name} trả {total}, phần của bạn {share}"
+        push = PushMessage(
+            key=f"group-{group.id}-expenses",
+            title=group.name,
+            body=body,
+            discreet_body="Có khoản chi chung mới liên quan tới bạn",
+            path=f"/groups/{group.id}/expenses",
+            is_on_bell=False,
+        )
+        pushes.append(([user_id], push))
+    return pushes

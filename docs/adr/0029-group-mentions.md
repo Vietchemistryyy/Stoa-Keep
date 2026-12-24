@@ -14,6 +14,7 @@ Người dùng muốn gõ @ để gọi tên một người trong nhóm, và ng�
 - Ai được nhắc lưu ở `group_message_mention` kèm tên lúc nhắc. Đổi tên hay rời nhóm thì tin cũ vẫn tô đúng chữ.
 - Trả lời một tin cũng là nhắc người viết tin đó, nên họ được báo dù không ai gõ tên. Tin gốc được chỉ tới bằng
   `group_message.about_message_id`; đoạn trích đọc lại từ tin gốc mỗi lần, nên xóa tin gốc thì đoạn trích mất theo.
+- Người được nhắc nhận thông báo ngoài trang riêng, kể cả khi đã tắt cuộc trò chuyện. Tạm im thì vẫn không nhận.
 - Gợi ý khi gõ @ chỉ là trợ giúp ở trình duyệt: nó chèn chữ, không gửi thêm dữ liệu nào.
 
 ## Phương án đã cân nhắc

@@ -41,6 +41,48 @@ input[type="file"]:focus-visible + .button { outline: 3px solid var(--accent); o
 .sign-in-email dd { margin: 0.2rem 0 0; color: var(--muted); overflow-wrap: anywhere; }
 .data-export { margin-top: 2rem; padding-top: 1.75rem; border-top: 1px solid var(--line); }
 
+/* Hồ sơ bên trái, giao diện bên phải. Hai tấm chỉ chồm lên bậc thềm, để đổi chủ đề thì thấy ngay cảnh đổi theo */
+.profile-page { display: grid; grid-template-columns: minmax(0, 27rem) minmax(0, 1fr); gap: 1.5rem; align-items: start; margin-top: -5rem; }
+.own-corner { grid-column: 1 / -1; }
+/* Mỗi con số là một phiến đá */
+.journey { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: 0.75rem; margin: 0 0 1.75rem; }
+.journey div { display: flex; flex-direction: column-reverse; justify-content: flex-end; padding: 0.75rem 0.9rem; border-radius: var(--radius-small); border-bottom: 4px solid var(--step-1); background: color-mix(in oklab, var(--accent-soft) 45%, var(--surface)); }
+.journey dt { color: var(--muted); font-size: 0.9rem; line-height: 1.35; }
+.journey dd { margin: 0; font-size: 1.9rem; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.own-corner-form { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1.1rem 2rem; align-items: start; }
+.own-corner-form > :is(button, .field-message) { grid-column: 1 / -1; justify-self: start; }
+/* Ô gõ là một phiến đá, chữ gõ vào trông như đã khắc */
+.app-page #inscription { height: 3.6rem; border-top: 3px solid var(--step-edge); background: linear-gradient(var(--scene-stone) 86%, var(--scene-stone-shade) 86%); color: var(--inscription, #44351d); font-family: var(--display); font-size: 1.5rem; font-weight: 600; text-align: center; }
+.app-page #inscription::placeholder { color: inherit; opacity: 0.6; }
+.inscription-ideas { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.35rem; }
+.appearance-form { display: grid; gap: 1.75rem; margin-top: 1.5rem; }
+.appearance-form fieldset { display: grid; gap: 0.9rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.appearance-form legend { float: left; grid-column: 1 / -1; padding: 0; font-weight: 600; }
+.appearance-form fieldset .hint { grid-column: 1 / -1; margin: 0; }
+.mode-choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.theme-choices { grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); }
+.appearance-form fieldset label { position: relative; display: grid; gap: 0.5rem; align-content: start; justify-items: center; line-height: 1.35; text-align: center; cursor: pointer; }
+.appearance-form fieldset input { position: absolute; opacity: 0; }
+.appearance-form :is(.theme-picture, .mode-picture) { border-radius: 14px; outline: 1.5px solid var(--line); outline-offset: 0; transition: outline-color 0.15s; }
+.appearance-form label:hover :is(.theme-picture, .mode-picture) { outline-color: var(--accent); }
+.appearance-form fieldset label:has(:checked) { font-weight: 700; }
+.appearance-form input:checked + :is(.theme-picture, .mode-picture) { outline: 3px solid var(--accent); outline-offset: 3px; }
+.appearance-form input:focus-visible + :is(.theme-picture, .mode-picture) { box-shadow: 0 0 0 9px color-mix(in oklab, var(--accent) 45%, transparent); }
+/* Bức tranh nhỏ: trời ngày có mặt trời, trời đêm có trăng, "theo máy" là nửa này nửa kia */
+.mode-picture { --day: radial-gradient(circle at 32% 42%, #fbe3a6 0 0.95rem, transparent 1rem), radial-gradient(ellipse 75% 45% at 70% 108%, #a5b687 98%, transparent), linear-gradient(#a9c4c8, #ecd5ab); --evening: radial-gradient(circle at 71% 36%, #1b2836 0 0.8rem, transparent 0.85rem), radial-gradient(circle at 68% 42%, #f0e6cb 0 0.95rem, transparent 1rem), radial-gradient(ellipse 75% 45% at 30% 108%, #34463f 98%, transparent), linear-gradient(#131d2a, #34495a); display: block; width: 100%; height: 5.5rem; background: var(--day); }
+.mode-picture.is-dark { background: var(--evening); }
+.mode-picture.is-system { position: relative; overflow: hidden; }
+.mode-picture.is-system::after { content: ""; position: absolute; inset: 0; background: var(--evening); clip-path: polygon(58% 0, 100% 0, 100% 100%, 42% 100%); }
+.appearance-switches { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.75rem 1.5rem; }
+.appearance-switches label { display: flex; gap: 0.75rem; align-items: start; cursor: pointer; }
+.appearance-switches input { flex: none; width: 1.25rem; height: 1.25rem; margin: 0.2rem 0 0; accent-color: var(--accent); }
+.appearance-switches .hint { display: block; }
+@media (max-width: 860px) { .own-corner-form { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1080px) { .profile-page { grid-template-columns: minmax(0, 1fr); } }
+/* Trên điện thoại lời chào khắc ở bậc thềm, tấm hồ sơ không được che */
+@media (max-width: 860px) { .profile-page { margin-top: -1.5rem; } }
+@media (max-width: 620px) { .theme-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
 /* Tài khoản lùi ra sát góc phải hơn logo ở góc trái: 6rem khi còn chỗ, và luôn cách mép màn hình ít nhất
    2rem. Bảng xổ xuống vươn thêm qua mũi tên, cách mép ít nhất 1rem. */
 @media (min-width: 861px) {

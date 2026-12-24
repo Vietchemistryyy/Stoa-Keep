@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, Index, String, Text
+from sqlalchemy import CheckConstraint, DateTime, Index, String, Text, false
 from sqlmodel import Field
 
 from stoa_keep.core.db import TimestampedModel, id_field, user_id_field
@@ -22,3 +22,7 @@ class FeedbackMessage(TimestampedModel, table=True):
     kind: str = Field(nullable=False, sa_type=String(10))
     content: str = Field(nullable=False, sa_type=Text)
     handled_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
+    # Admin đã xử lý mà người gửi chưa mở lại trang góp ý
+    has_unseen_result: bool = Field(
+        default=False, nullable=False, sa_column_kwargs={"server_default": false()}
+    )
