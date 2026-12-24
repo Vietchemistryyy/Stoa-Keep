@@ -65,3 +65,5 @@
 .app-page .event-plaque.is-all-day { background: var(--accent-soft); }
 .app-page .porch-bays { background: linear-gradient(color-mix(in oklab, var(--theme-accent) 14%, #362a29), #4a372f 72%, #503b31); }
 .app-page .leftover-tasks { --tint: var(--scene-sun); }
+/* Khung thông báo ở bản tối là nền sáng chữ sẫm, nên viền báo lỗi giữ màu đỏ đậm */
+.app-page .notice.is-problem { border-color: #96352c; }

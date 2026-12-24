@@ -38,7 +38,7 @@
     {% endif %}
   </div>
   {% if forced %}
-  <form method="post" action="/admin/scenes/follow-calendar">
+  <form method="post" action="/admin/scenes/follow-calendar" data-inline-messages data-reloads-page data-saved-message="Chủ đề đã tự đổi theo lịch trở lại.">
     <button type="submit">Về tự động</button>
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
   </form>
@@ -49,7 +49,7 @@
   {% include "_garland.html" %}
   <h2>Chọn một chủ đề cho mọi người</h2>
   <p class="muted">Ai đã tự chọn chủ đề trong hồ sơ thì vẫn thấy chủ đề của họ.</p>
-  <form method="post" action="/admin/scenes/show" class="scene-choice" data-inline-messages data-reloads-page>
+  <form method="post" action="/admin/scenes/show" class="scene-choice" data-inline-messages data-reloads-page data-saved-message="Đã đổi chủ đề cho mọi người.">
     <div class="field">
       <label for="chosen-theme">Chủ đề</label>
       <select id="chosen-theme" name="theme_key">
@@ -94,7 +94,7 @@
         {{ preview_button(theme) }}
         <details class="scene-edit" name="scene-edit"{% if error %} open{% endif %}>
           <summary class="pill">Chỉnh<span class="visually-hidden"> {{ theme.name }}</span></summary>
-          <form method="post" action="/admin/scenes/themes/{{ theme.key }}" data-inline-messages data-reloads-page>
+          <form method="post" action="/admin/scenes/themes/{{ theme.key }}" data-inline-messages data-reloads-page data-saved-message="Đã lưu chủ đề {{ theme.name }}.">
             <label class="switch"><input type="checkbox" name="is_enabled" value="true"{% if schedule.is_enabled(theme) %} checked{% endif %}> Hiện chủ đề này</label>
             <label>Trước <input type="number" name="days_before" min="0" max="60" value="{{ (period.main_day - period.first_day).days }}" {{ message_attributes(theme.key ~ "-days", error) }}> ngày</label>
             <label>Sau <input type="number" name="days_after" min="0" max="60" value="{{ (period.last_day - period.main_day).days }}"> ngày</label>
@@ -124,7 +124,7 @@
       </div>
       <div class="scene-actions">
         {{ preview_button(theme) }}
-        <form method="post" action="/admin/scenes/themes/{{ theme.key }}" data-inline-messages data-reloads-page>
+        <form method="post" action="/admin/scenes/themes/{{ theme.key }}" data-inline-messages data-reloads-page data-saved-message="{{ 'Đã tắt' if schedule.is_enabled(theme) else 'Đã bật' }} chủ đề {{ theme.name }}.">
           {% if not schedule.is_enabled(theme) %}<input type="hidden" name="is_enabled" value="true">{% endif %}
           <button type="submit" class="pill">{{ "Tắt" if schedule.is_enabled(theme) else "Bật" }}<span class="visually-hidden"> {{ theme.name }}</span></button>
           <input type="hidden" name="csrf_token" value="{{ csrf_token }}">

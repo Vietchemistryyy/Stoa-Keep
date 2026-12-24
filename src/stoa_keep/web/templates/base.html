@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', path='scene-themes.css') }}">
   <script src="{{ url_for('static', path='calm-motion.js') }}" defer></script>
+  <script src="{{ url_for('static', path='notice.js') }}" defer></script>
   <script src="{{ url_for('static', path='form-messages.js') }}" defer></script>
   {# Tắt những phần của HTMX mà Content-Security-Policy chặn, và không lưu nội dung trang vào trình duyệt.
      Mã 400 (ô nhập chưa hợp lệ) và 409 (hai bản lệch nhau) vẫn là lỗi nhưng trả kèm nội dung để người
@@ -30,6 +31,9 @@
   <main id="content" class="{% block main_class %}{% endblock %}">
     {% block content %}{% endblock %}
   </main>
+  {# notice.js điền chữ vào hai khung này #}
+  <div class="notice" role="status" data-notice></div>
+  <p class="connection-notice" role="status" data-connection-notice></p>
   {% if is_scene_preview %}
   <form method="post" action="/scene-preview/stop" class="preview-bar">
     <span>Đang xem thử <strong>{{ scene_theme.name }}</strong>. Chỉ mình bạn thấy.</span>
