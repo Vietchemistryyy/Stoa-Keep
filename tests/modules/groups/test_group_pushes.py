@@ -1,7 +1,13 @@
 import pytest
 
 from stoa_keep.core.money import Money
-from stoa_keep.modules.groups import conversations, expense_service, router, service
+from stoa_keep.modules.groups import (
+    conversations,
+    expense_router,
+    expense_service,
+    router,
+    service,
+)
 from stoa_keep.modules.groups.pushes import (
     added_to_group_push,
     expense_pushes,
@@ -119,6 +125,28 @@ def test_settlement_tells_the_other_side(db_session, binh, lan, group_id, actor_
     )
     [(recipient_ids, push)] = expense_pushes(db_session, actor, settlement)
     assert (recipient_ids, push.body) == ([other.id], body)
+
+
+@pytest.mark.parametrize("prefix", ["", "partials/"])
+def test_expenses_and_settlements_push_from_the_page_and_the_conversation(
+    db_session, logged_in_client, lan, monkeypatch, prefix
+):
+    pushes = []
+    monkeypatch.setattr(expense_router, "send_push", lambda *arguments: pushes.append(arguments))
+    viet = logged_in_client.user
+    group_id = service.create_group(db_session, viet.id, "Nhà mình").id
+    service.add_members(db_session, viet.id, group_id, [lan.id], shared_days=None)
+    expense = {"description": "Ăn tối", "payer": viet.id, "participants": [viet.id, lan.id]}
+    address = f"/groups/{group_id}/{prefix}"
+    logged_in_client.post(f"{address}expenses", data=expense | {"amount": "nhiều"})
+    assert pushes == []  # khoản lỗi thì không báo ai
+    logged_in_client.post(f"{address}expenses", data=expense | {"amount": "100k"})
+    debt = {"payer": lan.id, "receiver": viet.id, "amount_minor": 50_000}
+    logged_in_client.post(f"{address}settlements", data=debt)
+    assert [(recipient_ids, push.body) for recipient_ids, push in pushes] == [
+        ([lan.id], "Ăn tối: viet trả 100.000 ₫, phần của bạn 50.000 ₫"),
+        ([lan.id], "viet đã nhận 50.000 ₫ bạn trả"),
+    ]
 
 
 def test_new_member_is_told_who_added_them(db_session, logged_in_client, lan, monkeypatch):
