@@ -103,6 +103,16 @@ def _conversation_context(
         "is_older_page": bool(before),
         "pinned_messages": service.list_pinned_messages(session, user.id, group_id),
         "emoji_choices": service.list_emoji(session, user.id, group_id),
+        "mention_choices": []
+        if group.direct_key
+        else [
+            "mọi người",
+            *(
+                member.name
+                for member in service.list_members(session, user.id, group_id)
+                if member.user_id != user.id
+            ),
+        ],
         **_message_context(user),
     }
 

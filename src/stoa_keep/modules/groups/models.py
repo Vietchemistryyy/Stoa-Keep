@@ -115,6 +115,25 @@ class GroupActivityPerson(TimestampedModel, table=True):
     )
 
 
+class GroupMessageMention(TimestampedModel, table=True):
+    """Một người được nhắc tên trong một tin. `name` là tên lúc nhắc, để tô đúng chữ đó."""
+
+    __tablename__ = "group_message_mention"
+    __table_args__ = (
+        UniqueConstraint(
+            "message_id", "user_id", name="group_message_mention_message_id_user_id_key"
+        ),
+        Index("group_message_mention_user_id_idx", "user_id"),
+    )
+
+    id: int = id_field()
+    user_id: int = user_id_field()
+    message_id: int = Field(
+        foreign_key="group_message.id", ondelete="CASCADE", nullable=False, sa_type=BigIntegerId
+    )
+    name: str = Field(max_length=255, nullable=False)
+
+
 class GroupImage(TimestampedModel, table=True):
     """Ảnh của một tin nhắn, lưu ngay trong database (ADR-0017).
 
