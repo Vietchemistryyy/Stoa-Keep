@@ -164,6 +164,18 @@ erDiagram
         timestamptz last_active_at
         text display_name "trống thì dùng phần trước @ của email"
         text avatar_version "SHA-256 của ảnh, trống là chưa có ảnh"
+        timestamptz email_verified_at "trống là chưa xác minh, vẫn đăng nhập được (ADR-0019)"
+    }
+    pending_signup {
+        bigint id PK
+        bytea token_hash UK "SHA-256 của token trong cookie"
+        text email "chưa phải tài khoản, nên nhiều dòng trùng email được"
+        text password_hash
+        bytea code_hash "HMAC của mã 6 số"
+        timestamptz code_sent_at "mã hết hạn sau 15 phút"
+        int sent_code_count
+        int wrong_code_count
+        timestamptz created_at "quá một giờ thì hết tác dụng"
     }
     user_avatar {
         bigint user_id PK, FK
@@ -673,6 +685,7 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 |---|---|---|
 | core | `GET /login`, `POST /login`, `POST /logout` | Đăng nhập (#17) |
 | core | `GET /signup`, `POST /signup` | Tự tạo tài khoản (CORE-07) |
+| core | `GET`, `POST /signup/verify`, `POST /signup/resend` | Nhập mã xác minh email, gửi lại mã (CORE-15) |
 | core | `GET /password`, `POST /password` | Đổi mật khẩu (CORE-09) |
 | web | `GET /profile`, `POST /profile` | Hồ sơ, lưu tên hiển thị và ảnh đại diện trong một lần, kể cả bỏ ảnh (CORE-11) |
 | web | `GET /profile/avatar/{version}` | Xem ảnh đại diện của chính mình (CORE-11) |

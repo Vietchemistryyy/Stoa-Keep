@@ -29,6 +29,8 @@ def test_settings(database_url, monkeypatch):
     monkeypatch.setenv("STOA_DATABASE_URL", database_url)
     monkeypatch.setenv("STOA_SIGNUP_ENABLED", "true")
     monkeypatch.setenv("STOA_AI_PROVIDER", "disabled")
+    monkeypatch.setenv("STOA_EMAIL_API_KEY", "")
+    monkeypatch.setenv("STOA_EMAIL_SENDER_ADDRESS", "")
     monkeypatch.setenv("STOA_TIMEZONE", "Asia/Ho_Chi_Minh")
     monkeypatch.setenv("STOA_DAY_START_HOUR", "4")
     get_settings.cache_clear()

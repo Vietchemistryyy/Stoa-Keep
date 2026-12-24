@@ -292,6 +292,10 @@ cite { font-style: italic; }
 .auth-lead { margin: 0 0 1.5rem; color: var(--muted); text-align: center; }
 .auth-card input { padding-block: 0.8rem; background: var(--surface); }
 .auth-card button[type="submit"] { margin-top: 0.4rem; padding-block: 0.85rem; }
+.auth-lead strong { overflow-wrap: anywhere; }
+.verification-code { font-size: 1.5rem; letter-spacing: 0.35em; text-align: center; }
+.resend-code { margin-top: 1rem; text-align: center; }
+.auth-card .resend-code button { margin: 0; padding-block: 0.35rem; }
 .auth-switch { display: flex; flex-wrap: wrap; gap: 0.4rem 0.75rem; align-items: center; justify-content: center; margin: 1.5rem 0 0; color: var(--muted); }
 .field { display: grid; gap: 0.35rem; }
 /* Nhãn và thông báo thẳng hàng với chữ bên trong ô nhập */
