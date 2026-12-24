@@ -1,10 +1,11 @@
 import re
+from datetime import UTC, datetime
 
 import pytest
 
 from stoa_keep.core.users import grant_admin
 from stoa_keep.modules.expenses import service as expenses
-from stoa_keep.web.quotes import CLOSING_QUOTES, OPENING_QUOTES
+from stoa_keep.web.quotes import EVENING_QUOTES, MORNING_QUOTES, OPENING_QUOTES
 
 
 def links_without_button_shape(html: str) -> list[str]:
@@ -46,14 +47,19 @@ def current_closing_quote(html: str) -> str:
     return re.search(r'class="quote is-current">\s*<q[^>]*>(.*?)</q>', html).group(1)
 
 
-def test_home_page_opens_with_the_evening_question(logged_in_client):
+@pytest.mark.parametrize(
+    ("utc_hour", "title", "quotes"),
+    [(0, "Cho buổi sáng", MORNING_QUOTES), (14, "Cho buổi tối", EVENING_QUOTES)],
+)
+def test_home_page_shows_quotes_for_the_local_time_of_day(
+    logged_in_client, monkeypatch, utc_hour, title, quotes
+):
+    now = datetime(2026, 12, 24, utc_hour, tzinfo=UTC)
+    monkeypatch.setattr("stoa_keep.web.pages.utc_now", lambda: now)
     page = logged_in_client.get("/").text
-    assert current_closing_quote(page) == CLOSING_QUOTES[0].text
-
-
-def test_home_page_has_every_closing_quote_ready_to_rotate(logged_in_client):
-    page = logged_in_client.get("/").text
-    for quote in CLOSING_QUOTES:
+    assert title in page
+    assert current_closing_quote(page) == quotes[0].text
+    for quote in quotes:
         assert quote.text in page
     assert "/static/quotes.js" in page
 

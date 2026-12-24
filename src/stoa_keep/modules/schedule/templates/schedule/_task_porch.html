@@ -3,6 +3,7 @@
    Cần biến: tasks, empty_text, today, can_light (bấm đèn được), can_edit (có nút sửa). #}
 {% set gaps = [4, tasks|length]|max if tasks|length <= 6 else 4 if tasks|length <= 8 else 6 %}
 {% set empty_gaps = gaps if not tasks else -(tasks|length) % gaps %}
+{% set remaining = tasks|rejectattr('status', 'equalto', 'done')|list|length %}
 <ul class="porch-bays{{ ' has-floors' if tasks|length > gaps }}" style="--bays: {{ gaps }}">
   {% for task in tasks|sort(attribute="id") %}
   {% set is_done = task.status == "done" %}
@@ -10,7 +11,7 @@
     <span class="column" aria-hidden="true"></span>
     {% if scene_theme %}<svg class="bay-hanging" viewBox="0 0 140 60" aria-hidden="true"><use href="#theme-hanging"/></svg>{% endif %}
     {% if can_light %}
-    <form method="post" action="/schedule/tasks/{{ task.id }}/status" data-saved-message="{{ 'Đã đánh dấu chưa xong' if is_done else 'Đã xong' }}: {{ task.title }}">
+    <form method="post" action="/schedule/tasks/{{ task.id }}/status" data-saved-message="{% if is_done %}Đã tắt đèn: {{ task.title }}{% elif remaining == 1 %}Cả hiên đã sáng. Hôm nay bạn làm trọn rồi.{% else %}Đã thắp: {{ task.title }}. Còn {{ remaining - 1 }} ngọn nữa.{% endif %}">
       <button type="submit" name="status" value="{{ 'todo' if is_done else 'done' }}" class="lamp" id="task-{{ task.id }}-check" title="{{ 'Chưa xong' if is_done else 'Xong' }}" aria-label="{{ 'Đánh dấu chưa xong' if is_done else 'Đánh dấu xong' }}: {{ task.title }}">{% include "_lamp.html" %}</button>
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     </form>

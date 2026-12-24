@@ -23,7 +23,10 @@ function showNotice(text, { undo, isProblem = false } = {}) {
   message.textContent = text;
   if (isProblem) message.setAttribute("role", "alert");
   notice.classList.toggle("is-problem", isProblem);
-  notice.replaceChildren(message);
+  notice.classList.toggle("has-undo", Boolean(undo)); // vạch dưới đáy ngắn dần theo thời gian còn lại
+  // Ngọn đèn nhỏ: sáng lên khi việc đã xong, tắt khi chưa xong
+  const lamp = document.querySelector("[data-notice-lamp]").content.cloneNode(true);
+  notice.replaceChildren(lamp, message);
   if (undo) addButton("Hoàn tác", undo);
   if (isProblem) addButton("Đóng", () => notice.replaceChildren());
   // Đang đưa chuột hoặc con trỏ vào thông báo thì chưa ẩn, để kịp bấm "Hoàn tác"
@@ -40,6 +43,16 @@ function keepNotice(text, options = {}) {
     console.warn("Không giữ được thông báo cho trang sau", error);
   }
 }
+
+// Ctrl+Z hoàn tác việc vừa làm khi câu báo còn hiện. Đang gõ chữ thì Ctrl+Z vẫn là của ô đang gõ.
+document.addEventListener("keydown", (event) => {
+  if (event.key.toLowerCase() !== "z" || !(event.ctrlKey || event.metaKey) || event.shiftKey) return;
+  if (event.target.closest("input, textarea, select, [contenteditable]")) return;
+  const undoButton = document.querySelector("[data-notice].has-undo button:enabled");
+  if (!undoButton) return;
+  event.preventDefault();
+  undoButton.click();
+});
 
 function showKeptNotice() {
   try {

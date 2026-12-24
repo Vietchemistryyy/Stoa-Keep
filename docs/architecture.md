@@ -98,7 +98,7 @@ Người dùng bấm gì cũng phải biết đã xong hay chưa. `notice.js` lo
 | Xong mới tới trang này, không thì tới trang khác | Thêm `data-saved-path="/trang-khi-xong"` để không báo nhầm |
 | Một ô chưa hợp lệ | Câu ngay dưới ô, bằng `field_message` trong `_field_message.html` |
 | Máy chủ lỗi hoặc chậm, mất mạng, hết phiên, mục đã bị xóa, đủ `maxlength` | Tự báo. Câu chữ ở `explainProblem` |
-| Hoàn tác được | `showNotice("Đã xóa.", { undo })` |
+| Hoàn tác được | `showNotice("Đã xóa.", { undo })`, bấm Ctrl+Z cũng được |
 | Báo từ script khác | `showNotice("...")`, chưa làm được thì thêm `{ isProblem: true }`; sắp chuyển trang thì `keepNotice("...")` |
 
 Câu báo xong tự ẩn sau 5 giây, có nút hoàn tác thì 10 giây. Câu báo lỗi ở lại tới khi người dùng đóng.
