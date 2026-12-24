@@ -65,7 +65,7 @@ class GroupMembership(TimestampedModel, table=True):
 
 
 class GroupMessage(TimestampedModel, table=True):
-    """Một tin nhắn; `user_id` là người gửi.
+    """Một tin nhắn; `user_id` là người gửi. Có `activity` thì là dòng báo, `user_id` là người làm.
 
     Xóa tin thì nội dung mất hẳn, dòng trống ở lại để các trình duyệt đang mở biết mà gỡ tin đó.
     """
@@ -88,6 +88,31 @@ class GroupMessage(TimestampedModel, table=True):
     changed_revision: int = Field(nullable=False, sa_type=BigInteger)
     deleted_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
     pinned_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
+    # Một `ActivityKind` của activity.py; None là tin thường
+    activity: str | None = Field(default=None, max_length=20)
+    # Tin vừa được ghim. Không có khóa ngoại: tin mất thì dòng báo chỉ mất đường dẫn
+    about_message_id: int | None = Field(default=None, sa_type=BigIntegerId)
+
+
+class GroupActivityPerson(TimestampedModel, table=True):
+    """Một người được nhắc tới trong dòng báo, ví dụ người vừa được thêm vào nhóm.
+
+    Lưu tài khoản thay vì tên, để đổi tên thì câu theo tên mới, xóa tài khoản thì tên mất hẳn.
+    """
+
+    __tablename__ = "group_activity_person"
+    __table_args__ = (
+        UniqueConstraint(
+            "message_id", "user_id", name="group_activity_person_message_id_user_id_key"
+        ),
+        Index("group_activity_person_user_id_idx", "user_id"),
+    )
+
+    id: int = id_field()
+    user_id: int = user_id_field()
+    message_id: int = Field(
+        foreign_key="group_message.id", ondelete="CASCADE", nullable=False, sa_type=BigIntegerId
+    )
 
 
 class GroupImage(TimestampedModel, table=True):

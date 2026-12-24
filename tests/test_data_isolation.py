@@ -96,7 +96,7 @@ def victim_data(db_session, make_user):
         db_session, victim.id, group_id, SECRET_MESSAGE, picture.getvalue()
     ).id
     groups.add_emoji(db_session, victim.id, group_id, "meo", picture.getvalue())
-    [group_message] = groups.list_changes(db_session, victim.id, group_id, 0).new_messages
+    group_message = groups.list_changes(db_session, victim.id, group_id, 0).new_messages[1]
     group_expense = group_expenses.record_expense(
         db_session,
         victim,
@@ -196,8 +196,8 @@ def test_other_users_records_return_404(method, path, attacker_client, victim_da
         victim_id
     ]
     changes = groups.list_changes(db_session, victim_id, group_id, 0)
-    assert [message.body for message in changes.new_messages] == [SECRET_MESSAGE]
-    assert changes.new_messages[0].reactions == []
+    [group_message] = [message for message in changes.new_messages if not message.is_activity]
+    assert (group_message.body, group_message.reactions) == (SECRET_MESSAGE, [])
     assert groups.list_emoji(db_session, victim_id, group_id)[-1].name == "meo"
     shared_expenses = group_expenses.list_expenses(db_session, victim_id, group_id).expenses
     assert [expense.description for expense in shared_expenses] == [SECRET_NOTE]

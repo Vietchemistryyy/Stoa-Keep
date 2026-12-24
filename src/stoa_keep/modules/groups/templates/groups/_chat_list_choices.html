@@ -6,7 +6,7 @@
 <li><a href="/groups/{{ item.id }}" class="chat-row{{ ' is-unread' if item.unread_count }}"{% if item.id == current_id %} aria-current="page"{% endif %}{% if in_window %} hx-get="/groups/{{ item.id }}/partials/window" hx-target="#chat-window-content"{% endif %}>
   <span class="avatar{{ '' if item.is_direct else ' is-group' }}" aria-hidden="true">{{ item.name[0]|upper }}</span>
   <span class="chat-row-text"><strong>{{ item.name }}</strong>
-    <span>{% if not item.last_message %}Chưa có tin nào{% else %}{% if item.last_message.is_mine %}Bạn: {% elif not item.is_direct %}{{ item.last_message.author_name }}: {% endif %}{% for part in item.last_message.body_parts %}{% if part is string %}{{ part }}{% else %}{{ emoji_image(part, item.id) }}{% endif %}{% else %}đã gửi một ảnh{% endfor %}{% endif %}</span></span>
+    <span>{% if not item.last_message %}Chưa có tin nào{% else %}{% if item.last_message.is_activity %}{% elif item.last_message.is_mine %}Bạn: {% elif not item.is_direct %}{{ item.last_message.author_name }}: {% endif %}{% for part in item.last_message.body_parts %}{% if part is string %}{{ part }}{% else %}{{ emoji_image(part, item.id) }}{% endif %}{% else %}đã gửi một ảnh{% endfor %}{% endif %}</span></span>
   <span class="chat-row-side"><time datetime="{{ last_active_at.isoformat() }}">{{ last_active_at.strftime("%H:%M") if last_active_at.date() == today else last_active_at.strftime("%d/%m") }}</time>
     {% if item.unread_count %}<span class="unread-count">{{ "99+" if item.unread_count > 99 else item.unread_count }}<span class="visually-hidden"> tin chưa đọc</span></span>{% endif %}</span>
 </a></li>

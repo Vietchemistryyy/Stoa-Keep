@@ -49,7 +49,11 @@ def _message_rows(session: Session, user: User) -> Iterator[ExportRow]:
     rows = session.exec(
         select(GroupMessage, GroupImage.id, GroupImage.content_type)
         .outerjoin(GroupImage, col(GroupImage.message_id) == col(GroupMessage.id))
-        .where(GroupMessage.user_id == user.id, col(GroupMessage.deleted_at).is_(None))
+        .where(
+            GroupMessage.user_id == user.id,
+            col(GroupMessage.deleted_at).is_(None),
+            col(GroupMessage.activity).is_(None),
+        )
         .order_by(col(GroupMessage.id))
         .execution_options(yield_per=500)
     )

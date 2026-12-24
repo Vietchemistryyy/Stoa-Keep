@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from sqlalchemy.exc import IntegrityError
-from sqlmodel import Session, col, func, select
+from sqlmodel import Session, case, col, func, select
 
 from stoa_keep.core.clock import as_utc
 from stoa_keep.core.home_cards import HomeCard
@@ -16,6 +16,7 @@ from stoa_keep.core.notifications import Notification
 from stoa_keep.core.people import Person, find_people, list_people, without_accents
 from stoa_keep.core.users import User
 from stoa_keep.modules.groups import service
+from stoa_keep.modules.groups.activity import counts_as_unread, describe_activities
 from stoa_keep.modules.groups.models import (
     GroupEmoji,
     GroupMembership,
@@ -30,6 +31,7 @@ class LastMessage:
     author_name: str
     is_mine: bool
     body_parts: list[str | Emoji]  # rỗng khi tin chỉ có ảnh
+    is_activity: bool  # dòng báo: `body_parts` đã có tên người làm
 
 
 @dataclass(frozen=True)
@@ -84,12 +86,16 @@ def _last_messages(
         .join(User, col(User.id) == col(GroupMessage.user_id))
         .where(col(GroupMessage.id).in_(message_ids))
     ).all()
+    sentences = describe_activities(session, user_id, rows)
     return {
         message.group_id: (
             LastMessage(
                 author.shown_name,
                 author.id == user_id,
-                split_emoji(message.body, emoji_by_group[message.group_id]),
+                split_emoji(
+                    sentences.get(message.id, message.body), emoji_by_group[message.group_id]
+                ),
+                message.activity is not None,
             ),
             as_utc(message.created_at),
         )
@@ -100,7 +106,7 @@ def _last_messages(
 def list_conversations(
     session: Session, user_id: int, current_id: int | None = None
 ) -> list[Conversation]:
-    """Mới có tin nhất đứng trước. Tin của chính mình không tính là chưa đọc.
+    """Mới có tin hay dòng báo nhất đứng trước. Tin của chính mình không tính là chưa đọc.
 
     Chat riêng chưa có tin nào thì ẩn, trừ khi đang mở (`current_id`): bấm vào một người rồi thôi
     thì không để lại dòng trống ở danh sách của cả hai.
@@ -115,6 +121,7 @@ def list_conversations(
         .where(
             *readable_message,
             GroupMessage.user_id != user_id,
+            counts_as_unread(user_id),
             col(GroupMessage.created_revision) > col(GroupMembership.last_read_revision),
         )
         .correlate(UserGroup, GroupMembership)
@@ -238,32 +245,35 @@ def home_card(session: Session, user: User) -> HomeCard:
 def unread_notifications(session: Session, user: User) -> list[Notification]:
     """Mỗi nhóm hay chat riêng có tin chưa đọc là một thông báo, đăng ký trong main.py."""
     unread_count = func.count(col(GroupMessage.id))
+    # Còn lại là dòng báo mình vừa được thêm vào nhóm
+    message_count = func.count(case((col(GroupMessage.activity).is_(None), 1)))
     rows = session.exec(
-        select(UserGroup.id, UserGroup.name, UserGroup.direct_key, unread_count)
+        select(UserGroup, unread_count, message_count)
         .join(GroupMembership, col(GroupMembership.group_id) == col(UserGroup.id))
         .join(GroupMessage, col(GroupMessage.group_id) == col(UserGroup.id))
         .where(
             GroupMembership.user_id == user.id,
             GroupMessage.user_id != user.id,
+            counts_as_unread(user.id),
             col(GroupMessage.deleted_at).is_(None),
             col(GroupMessage.created_revision) > col(GroupMembership.last_read_revision),
             col(GroupMessage.created_revision) > col(GroupMembership.hidden_up_to_revision),
             # Luôn đúng khi dòng trên đúng; có index nên không phải đọc lại các tin cũ của nhóm
             col(GroupMessage.changed_revision) > col(GroupMembership.last_read_revision),
         )
-        .group_by(col(UserGroup.id), col(UserGroup.name), col(UserGroup.direct_key))
+        .group_by(col(UserGroup.id))
         .order_by(col(UserGroup.id))
     ).all()
     others = _others_in_direct_chats(
-        session, user.id, [group_id for group_id, _, direct_key, _ in rows if direct_key]
+        session, user.id, [group.id for group, *_ in rows if group.direct_key]
     )
     return [
         Notification(
-            key=f"group-{group_id}",
-            title=_direct_name(others.get(group_id)) if direct_key else name,
-            detail=f"{count} tin chưa đọc",
-            path=f"/groups/{group_id}",
+            key=f"group-{group.id}",
+            title=_direct_name(others.get(group.id)) if group.direct_key else group.name,
+            detail=f"{messages} tin chưa đọc" if messages else "Bạn vừa được thêm vào nhóm",
+            path=f"/groups/{group.id}",
             count=count,
         )
-        for group_id, name, direct_key, count in rows
+        for group, count, messages in rows
     ]

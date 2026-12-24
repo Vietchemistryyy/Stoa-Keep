@@ -117,7 +117,7 @@ def test_last_message_that_was_not_shared_stays_hidden(db_session, viet, minh, g
     service.send_message(db_session, viet.id, group_id, "Chuyện cũ")
     service.add_members(db_session, viet.id, group_id, [minh.id], 0)
     [conversation] = conversations.list_conversations(db_session, minh.id)
-    assert conversation.last_message is None
+    assert conversation.last_message.body_parts == ["viet đã thêm bạn, không chia sẻ tin cũ"]
 
 
 def test_search_finds_conversations_and_other_people(
@@ -157,12 +157,15 @@ def test_any_member_can_pin_and_everyone_sees_it(db_session, logged_in_client, v
     pinned = service.list_pinned_messages(db_session, viet.id, group_id)
     assert [message.body for message in pinned] == ["Hẹn 7 giờ", "Mật khẩu wifi"]
 
-    changes = logged_in_client.get(f"/groups/{group_id}/partials/changes?after=2").text
+    revision = second.created_revision
+    changes = logged_in_client.get(
+        f"/groups/{group_id}/partials/changes", params={"after": revision}
+    ).text
     assert 'id="pinned-messages"' in changes and "2 tin ghim" in changes
     assert f'id="pin-{first.id}"' in changes
 
     url = f"/groups/{group_id}/partials/messages/{first.id}/pin"
-    assert "1 tin ghim" in logged_in_client.post(url, data={"after": 4}).text
+    assert "1 tin ghim" in logged_in_client.post(url, data={"after": revision}).text
     service.delete_message(db_session, viet.id, group_id, second.id)
     assert service.list_pinned_messages(db_session, viet.id, group_id) == []
 
@@ -178,10 +181,9 @@ def test_pinned_message_that_was_not_shared_stays_hidden(db_session, viet, minh,
 
 def test_group_has_at_most_twenty_pinned_messages(db_session, logged_in_client, viet, group_id):
     for number in range(21):
-        message = service.send_message(
-            db_session, viet.id, group_id, f"Tin {number}", now=NOON + timedelta(minutes=number)
-        )
+        moment = NOON + timedelta(minutes=number)
+        message = service.send_message(db_session, viet.id, group_id, f"Tin {number}", now=moment)
         if number < 20:
-            service.toggle_pin(db_session, viet.id, group_id, message.id)
+            service.toggle_pin(db_session, viet.id, group_id, message.id, now=moment)
     answer = logged_in_client.post(f"/groups/{group_id}/messages/{message.id}/pin")
     assert answer.status_code == 400 and "Đã ghim 20 tin" in answer.text

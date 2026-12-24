@@ -56,15 +56,16 @@ def test_message_text_is_escaped(logged_in_client, group_id):
 
 def test_browser_receives_only_new_changes(logged_in_client, group_id, friend, db_session):
     url = f"/groups/{group_id}/partials/changes"
-    assert logged_in_client.get(url, params={"after": 0}).status_code == 204
+    revision = service.get_group(db_session, friend.id, group_id).last_revision
+    assert logged_in_client.get(url, params={"after": revision}).status_code == 204
 
     service.send_message(db_session, friend.id, group_id, "Tin của bạn")
-    answer = logged_in_client.post(url, data={"after": 0, "message": "Tin của tôi"})
+    answer = logged_in_client.post(url, data={"after": revision, "message": "Tin của tôi"})
     assert re.findall(r'class="message-body">(.*?)<', answer.text) == ["Tin của bạn", "Tin của tôi"]
-    assert 'name="after" autocomplete="off" value="2"' in answer.text
-    assert logged_in_client.get(url, params={"after": 2}).status_code == 204
+    assert f'name="after" autocomplete="off" value="{revision + 2}"' in answer.text
+    assert logged_in_client.get(url, params={"after": revision + 2}).status_code == 204
 
-    problem = logged_in_client.post(url, data={"after": 2, "message": " "})
+    problem = logged_in_client.post(url, data={"after": revision + 2, "message": " "})
     assert problem.status_code == 400 and "Bạn chưa viết gì" in problem.text
 
 
@@ -72,7 +73,9 @@ def test_deleted_message_is_removed_from_open_pages(logged_in_client, group_id, 
     message = service.send_message(db_session, logged_in_client.user.id, group_id, "Gửi nhầm")
     response = logged_in_client.post(f"/groups/{group_id}/messages/{message.id}/delete")
     assert response.status_code == 200 and "Gửi nhầm" not in response.text
-    changes = logged_in_client.get(f"/groups/{group_id}/partials/changes?after=1")
+    changes = logged_in_client.get(
+        f"/groups/{group_id}/partials/changes?after={message.created_revision}"
+    )
     assert f'id="message-{message.id}" hx-swap-oob="delete"' in changes.text
 
 

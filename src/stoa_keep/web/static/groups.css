@@ -14,6 +14,10 @@
 .no-messages { margin: auto; color: var(--muted); }
 .no-messages:not(:only-child) { display: none; }
 .older-messages { align-self: center; }
+.message-activity { align-self: center; max-width: 85%; color: var(--muted); font-size: 0.85rem; text-align: center; overflow-wrap: anywhere; }
+.message-activity + .message-activity { margin-top: -0.6rem; }
+.message-activity time { margin-right: 0.3rem; font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+.message-activity a { color: var(--accent-strong); font-weight: 600; }
 .message { display: flex; gap: 0.7rem; align-items: flex-start; max-width: min(85%, 44rem); }
 .message.is-mine { align-self: flex-end; }
 .message .avatar { width: 2.1rem; height: 2.1rem; margin-top: 1.6rem; font-size: 0.95rem; }
