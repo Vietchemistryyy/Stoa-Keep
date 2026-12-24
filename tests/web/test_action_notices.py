@@ -10,6 +10,7 @@ from stoa_keep.core.auth import SESSION_COOKIE_NAME
 FORMS_WITHOUT_NOTICE = {
     '"/login"',  # vào được trong app
     '"/signup"',  # sang trang nhập mã, hoặc vào được trong app
+    '"/forgot-password"',  # sang trang nhập mã, trang đó nói mã đang được gửi
     '"/admin/scenes/preview"',  # thanh "Đang xem thử" ở cuối màn hình
     '"/scene-preview/stop"',  # thanh đó biến mất
 }

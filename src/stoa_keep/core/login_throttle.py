@@ -1,5 +1,6 @@
-"""Chặn thử liên tục ở trang đăng ký và ở các form hỏi lại mật khẩu: quá `MAX_FAILURES` lần trong
-`WINDOW` thì tạm khóa. Trang đăng nhập có bộ đếm riêng trong database, xem `core/login_attempts.py`.
+"""Chặn thử liên tục ở trang đăng ký, trang quên mật khẩu và các form hỏi lại mật khẩu: quá
+`MAX_FAILURES` lần trong `WINDOW` thì tạm khóa. Trang đăng nhập có bộ đếm riêng trong database, xem
+`core/login_attempts.py`.
 
 Lưu trong bộ nhớ của process. Đủ cho app một process (system design mục 2.2); khởi động lại thì bộ
 đếm về 0, chấp nhận được. Khi chạy nhiều process thì phải chuyển bộ đếm vào database hoặc Redis.
@@ -55,3 +56,10 @@ signup_throttle = LoginThrottle(max_failures=10)
 # Đếm lần nhập sai khi đã đăng nhập mà phải gõ lại mật khẩu (đổi mật khẩu, thao tác của admin), theo
 # id của user: người mượn được phiên đang mở cũng không dò được mật khẩu.
 password_check_throttle = LoginThrottle()
+
+# Trang quên mật khẩu. Mỗi email nhận tối đa 5 thư mỗi giờ, để không ai làm đầy hộp thư người khác.
+# Nhập mã chỉ đếm theo IP: mã dài nên dò không ra, còn đếm theo email thì người lạ chặn được chủ tài
+# khoản.
+code_request_throttle = LoginThrottle(max_failures=10)
+code_email_throttle = LoginThrottle(window=timedelta(hours=1))
+code_entry_throttle = LoginThrottle(max_failures=10)

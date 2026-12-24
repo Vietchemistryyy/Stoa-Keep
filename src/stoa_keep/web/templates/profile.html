@@ -45,6 +45,17 @@
       {{ form_message(errors.form) }}
     </form>
   </div>
+  {% if can_verify_email %}
+  <div class="data-export">
+    <h2>Xác minh email</h2>
+    <p class="muted">Nhập mã gửi tới {{ user.email }} để xác nhận đây là email của bạn. Sau này quên mật khẩu, bạn tự đặt lại được qua email.</p>
+    <form method="post" action="/profile/email/code" data-inline-messages data-saved-path="/profile/email" data-saved-message="Đã gửi mã tới email của bạn.">
+      <button type="submit" class="button-quiet">Gửi mã xác minh</button>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      {{ form_message(none) }}
+    </form>
+  </div>
+  {% endif %}
   {% include "_notification_settings.html" %}
   <div class="data-export">
     <h2>Dữ liệu của bạn</h2>

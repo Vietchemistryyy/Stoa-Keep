@@ -1,0 +1,5 @@
+Nhập mã này ở trang hồ sơ Stoa Keep để xác nhận đây là email của bạn:
+
+{{ code }}
+
+Mã dùng được trong 15 phút. Nếu bạn không yêu cầu, hãy bỏ qua thư này và đừng đưa mã cho ai.
