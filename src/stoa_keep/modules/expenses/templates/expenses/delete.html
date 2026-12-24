@@ -5,7 +5,7 @@
 <h1>Xóa khoản chi này?</h1>
 <p>{{ category_name }}, <strong>{{ money|money }}</strong>, ngày {{ expense.spent_on|date }}{% if expense.note %}. {{ expense.note }}{% endif %}</p>
 <p class="muted">Khoản chi đã xóa không thể khôi phục.</p>
-<form method="post" action="/expenses/{{ expense.id }}/delete" class="actions">
+<form method="post" action="/expenses/{{ expense.id }}/delete" class="actions" data-inline-messages data-saved-message="Đã xóa khoản chi.">
   <button type="submit" class="danger">Xóa</button>
   <a href="/expenses" class="button button-quiet">Giữ lại</a>
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">

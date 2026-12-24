@@ -69,6 +69,16 @@ function goToLogin(address) {
 
 showKeptNotice();
 
+// Gửi đi rồi mà lâu chưa có trả lời thì nói là vẫn đang chờ. Trả về hàm để thôi đếm khi đã có trả lời.
+function warnWhenSlow() {
+  const timer = setTimeout(() => showNotice("Máy chủ trả lời hơi chậm, app vẫn đang chờ. Bạn chưa cần bấm lại."), 4000);
+  return () => clearTimeout(timer);
+}
+
+document.addEventListener("htmx:beforeRequest", (event) => {
+  if (event.detail.requestConfig.verb !== "get") event.detail.xhr.addEventListener("loadend", warnWhenSlow());
+});
+
 // Mất mạng thì báo suốt lúc đó, không đợi tới khi bấm lưu mới biết
 const connectionNotice = document.querySelector("[data-connection-notice]");
 function showConnection() {

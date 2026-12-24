@@ -606,7 +606,8 @@ dialog::backdrop { background: rgb(51 44 30 / 50%); }
 .category-niches { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.35rem; margin: 1.25rem 0 0; padding: 0; list-style: none; }
 .category-niches li { display: flex; flex-direction: column; align-items: center; min-height: 15rem; padding: 2.1rem 1rem 1rem; border-radius: 9rem 9rem 22px 22px; background: color-mix(in oklab, var(--category) 27%, var(--surface)); text-align: center; }
 /* Viền đá chạy theo vòm */
-.category-niches li:not(.archived, :has(.category-edit[open])) { box-shadow: inset 0 0 0 5px color-mix(in oklab, var(--category) 14%, var(--surface)), inset 0 0 0 7px color-mix(in oklab, var(--category) 45%, var(--surface)), var(--shadow); }
+.category-niches li:not(.archived, .empty-state, :has(.category-edit[open])) { box-shadow: inset 0 0 0 5px color-mix(in oklab, var(--category) 14%, var(--surface)), inset 0 0 0 7px color-mix(in oklab, var(--category) 45%, var(--surface)), var(--shadow); }
+.category-niches .empty-state { grid-column: 1 / -1; min-height: 0; padding: 1rem; background: none; }
 .category-niches li > .category-icon { width: 4.6rem; height: 4.6rem; background: var(--surface); font-size: 1.65rem; }
 .category-name { margin-top: 0.7rem; font-size: 1.15rem; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
 .category-count { font-size: 0.9rem; }
