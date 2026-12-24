@@ -105,7 +105,7 @@ Mức ưu tiên dùng **MoSCoW**: *Must* (thiếu thì không ra mắt), *Should
 | CORE-01 | Phải đăng nhập mới xem được dữ liệu; khách chỉ mở được trang mở đầu, đăng nhập, đăng ký và `/health` (#17) | Must |
 | CORE-02 | Mọi thời điểm lưu theo UTC, hiển thị theo múi giờ của user (#16) | Must |
 | CORE-03 | "Hôm nay" là **ngày logic**: một ngày kết thúc lúc 4 giờ sáng hôm sau (giờ cắt ngày chỉnh được) | Must |
-| CORE-04 | Xuất toàn bộ dữ liệu của mình ra JSON và CSV | Should |
+| CORE-04 | Tải toàn bộ dữ liệu của mình tại `/profile`: một file zip gồm JSON, CSV và ảnh. Trong nhóm chỉ có phần của chính mình (ADR-0024) | Should |
 | CORE-05 | Giao diện tiếng Việt, dùng tốt trên màn hình điện thoại 360px | Must |
 | CORE-07 | Khách tự tạo tài khoản tại `/signup`; bật tắt bằng `STOA_SIGNUP_ENABLED`, mặc định tắt ở production; admin đã chọn ở `/admin` thì theo lựa chọn đó | Must |
 | CORE-08 | Admin quản lý tài khoản tại `/admin`: đặt lại mật khẩu, khóa, mở khóa, xóa, bật tắt đăng ký, xem thống kê và nhật ký thao tác; người khác nhận 404. Chỉ nâng quyền được bằng lệnh `stoa-keep grant-admin`, không làm được trên web (ADR-0010) | Must |

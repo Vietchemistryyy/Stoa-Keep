@@ -123,6 +123,13 @@ route partial của mục đó, rồi đăng ký trong `register_module_hooks()`
 `is_in_scene` đặt mục vào cảnh đầu trang (hiên đèn của việc trong ngày) thay vì một ô bên dưới.
 Mỗi mục tự tải bằng HTMX nên lỗi ở mục nào chỉ hiện ở mục đó (ADR-0009).
 
+## Dữ liệu trong file xuất
+
+Bảng mới có dữ liệu của người dùng thì khai báo một `ExportTable` (`core/data_export.py`) trong `export.py` của
+module, rồi đăng ký trong `register_module_hooks()` ở `main.py`. Hàm `rows` chỉ trả dữ liệu của user nhận vào và
+đọc từng đợt (`yield_per`), không gom hết vào danh sách. Bảng không cần xuất thì ghi lý do trong
+`tests/core/test_data_export.py`; quên cả hai thì test đỏ (ADR-0024).
+
 ## Thông báo trên chuông
 
 Module muốn báo điều gì mới thì viết một hàm nhận `(session, user)` và trả danh sách `Notification`
