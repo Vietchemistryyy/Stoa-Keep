@@ -26,7 +26,7 @@ from stoa_keep.core.people import list_people
 from stoa_keep.core.push import send_push
 from stoa_keep.core.users import User
 from stoa_keep.modules.groups import conversations, expense_router, expense_service, service
-from stoa_keep.modules.groups.message_push import new_message_push
+from stoa_keep.modules.groups.pushes import added_to_group_push, new_message_push
 from stoa_keep.modules.groups.templating import templates
 
 
@@ -107,6 +107,7 @@ def _conversation_context(
         "group_name": conversations.conversation_name(session, user.id, group),
         "is_direct": group.direct_key is not None,
         "is_favorite": conversations.is_favorite(session, user.id, group_id),
+        "is_muted": conversations.is_muted(session, user.id, group_id),
         "revision": revision,
         "page": service.read_older_messages(session, user.id, group_id, before)
         if before
@@ -271,12 +272,20 @@ def toggle_favorite(group_id: int, user: CurrentUser, session: DatabaseSession) 
     return RedirectResponse(f"/groups/{group_id}", status_code=303)
 
 
+@router.post("/{group_id}/mute")
+def toggle_mute(group_id: int, user: CurrentUser, session: DatabaseSession) -> RedirectResponse:
+    """Tắt hoặc bật lại thông báo của cuộc trò chuyện khi không có JavaScript."""
+    conversations.toggle_mute(session, user.id, group_id)
+    return RedirectResponse(f"/groups/{group_id}", status_code=303)
+
+
 @router.post("/{group_id}/members")
 def add_members(
     request: Request,
     group_id: int,
     user: CurrentUser,
     session: DatabaseSession,
+    background: BackgroundTasks,
     person: Annotated[str, Form()] = "",
     chosen: Annotated[list[int] | None, Form()] = None,
     history: Annotated[Literal["none", "recent", "all"], Form()] = "none",
@@ -308,6 +317,7 @@ def add_members(
         return page_with_problem(str(error))
     except service.MemberNotAddedError as error:
         return page_with_problem(str(error))
+    background.add_task(send_push, chosen, added_to_group_push(session, user, group_id))
     return RedirectResponse(f"/groups/{group_id}", status_code=303)
 
 
@@ -504,6 +514,16 @@ def toggle_favorite_in_place(
             "is_favorite": conversations.toggle_favorite(session, user.id, group_id),
         },
         headers={"HX-Trigger": "conversations-changed"},
+    )
+
+
+@router.post("/{group_id}/partials/mute", response_class=HTMLResponse)
+def toggle_mute_in_place(
+    request: Request, group_id: int, user: CurrentUser, session: DatabaseSession
+) -> HTMLResponse:
+    is_muted = conversations.toggle_mute(session, user.id, group_id)
+    return templates.TemplateResponse(
+        request, "groups/_mute_button.html", {"group_id": group_id, "is_muted": is_muted}
     )
 
 

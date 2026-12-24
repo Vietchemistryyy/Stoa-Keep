@@ -67,6 +67,12 @@ class User(TimestampedModel, table=True):
     plays_notification_sound: bool = Field(
         nullable=False, default=True, sa_column_kwargs={"server_default": true()}
     )
+    # Tắt thì thông báo chỉ nói là có tin mới, cho người hay chia sẻ màn hình
+    shows_message_preview: bool = Field(
+        nullable=False, default=True, sa_column_kwargs={"server_default": true()}
+    )
+    # Tạm im tới lúc này; số trên chuông vẫn đếm
+    push_paused_until: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
 
     @property
     def shown_name(self) -> str:

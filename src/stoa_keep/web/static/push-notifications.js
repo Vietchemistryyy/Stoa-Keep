@@ -106,9 +106,7 @@
   });
   document.addEventListener("htmx:afterRequest", (event) => {
     const form = event.detail.requestConfig.elt;
-    if (event.detail.successful && form.matches(".sound-choice")) {
-      showNotice(form.elements.plays_sound.checked ? "Đã bật tiếng thông báo." : "Đã tắt tiếng thông báo.");
-    }
+    if (event.detail.successful && form.matches(".notification-choices")) showNotice("Đã lưu cài đặt thông báo.");
   });
 
   showState();
@@ -143,12 +141,15 @@
     return location.pathname === path || Boolean(openChat?.checkVisibility());
   }
 
-  // Đọc ở đâu xong thì thông báo của mục đó cũng tự đóng
+  // Đọc ở đâu xong thì thông báo của mục đó cũng tự đóng. Việc không có trên chuông thì đóng khi mở trang của nó.
   async function closeReadNotifications() {
     const registration = await navigator.serviceWorker.getRegistration();
     for (const notification of await registration?.getNotifications() ?? []) {
-      const isWaiting = document.querySelector(`[data-notification="${CSS.escape(notification.tag)}"]`);
-      if (!isWaiting && notification.tag !== "test") notification.close();
+      const { isOnBell, path } = notification.data;
+      const isWaiting = isOnBell
+        ? document.querySelector(`[data-notification="${CSS.escape(notification.tag)}"]`)
+        : location.pathname !== path;
+      if (!isWaiting) notification.close();
     }
   }
   document.addEventListener("notifications-updated", closeReadNotifications);
@@ -158,7 +159,8 @@
     const { type, message, key, path } = event.data;
     if (type === "push-refresh") document.dispatchEvent(new Event("notifications-stale"));
     if (type === "push-received") {
-      const isShown = isShowing(message.path);
+      // Trang chi tiêu nhóm không tự cập nhật, nên đang mở nó vẫn cần báo
+      const isShown = message.isOnBell && isShowing(message.path);
       event.ports[0].postMessage({ isShown, hasPlayed: !isShown && message.playsSound && playChime() });
     }
     if (type === "push-opened") {

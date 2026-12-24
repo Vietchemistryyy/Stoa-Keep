@@ -39,23 +39,23 @@ def test_twenty_first_feedback_within_a_day_is_refused(db_session, make_user):
 
 
 def test_handled_feedback_moves_between_lists_and_back(db_session, make_user):
-    sender = make_user()
+    sender, admin = make_user(), make_user("admin@example.com")
     message = service.send_feedback(db_session, sender.id, draft(), NOW)
     assert service.list_feedback_with_senders(db_session, is_handled=False) == [(message, sender)]
     assert service.count_waiting_feedback(db_session) == 1
 
-    service.set_feedback_handled(db_session, message.id, True, NOW)
+    service.set_feedback_handled(db_session, admin, message.id, True, NOW)
     assert service.list_feedback_with_senders(db_session, is_handled=False) == []
     assert service.list_feedback_with_senders(db_session, is_handled=True) == [(message, sender)]
     assert service.count_waiting_feedback(db_session) == 0
 
-    service.set_feedback_handled(db_session, message.id, False)
+    service.set_feedback_handled(db_session, admin, message.id, False)
     assert service.count_waiting_feedback(db_session) == 1
 
 
-def test_cannot_handle_feedback_that_does_not_exist(db_session):
+def test_cannot_handle_feedback_that_does_not_exist(db_session, make_user):
     with pytest.raises(service.FeedbackNotFoundError):
-        service.set_feedback_handled(db_session, 999, True)
+        service.set_feedback_handled(db_session, make_user(), 999, True)
 
 
 def test_deleting_account_deletes_its_feedback(db_session, make_user):
@@ -72,7 +72,7 @@ def test_only_admin_is_notified_until_feedback_is_handled(db_session, make_user)
     message = service.send_feedback(db_session, sender.id, draft(), NOW)
     assert service.waiting_notifications(db_session, sender) == []
     assert [item.count for item in service.waiting_notifications(db_session, admin)] == [1]
-    service.set_feedback_handled(db_session, message.id, True, NOW)
+    service.set_feedback_handled(db_session, admin, message.id, True, NOW)
     assert service.waiting_notifications(db_session, admin) == []
 
 
@@ -82,3 +82,27 @@ def test_new_feedback_is_pushed_to_other_admins_only(db_session, make_user):
     make_user("other@example.com")
     recipient_ids, message = service.new_feedback_push(db_session, sender)
     assert (recipient_ids, message.path) == ([admin.id], "/admin/feedback")
+
+
+def test_sender_hears_about_the_result_until_they_open_the_page(db_session, make_user):
+    sender, admin = make_user("sender@example.com"), make_user("admin@example.com")
+    sent = service.send_feedback(db_session, sender.id, draft(), NOW)
+    message = service.set_feedback_handled(db_session, admin, sent.id, True, NOW)
+    recipient_ids, push = service.feedback_result_push(message)
+    assert (recipient_ids, push.body) == ([sender.id], "Thêm chế độ tối")
+    assert [item.key for item in service.result_notifications(db_session, sender)] == [push.key]
+    assert service.result_notifications(db_session, admin) == []
+
+    service.mark_results_seen(db_session, sender.id)
+    assert service.result_notifications(db_session, sender) == []
+
+
+def test_reopened_or_own_feedback_tells_nobody(db_session, make_user):
+    sender, admin = make_user("sender@example.com"), make_user("admin@example.com")
+    sent = service.send_feedback(db_session, sender.id, draft(), NOW)
+    service.set_feedback_handled(db_session, admin, sent.id, True, NOW)
+    reopened = service.set_feedback_handled(db_session, admin, sent.id, False)
+    assert service.feedback_result_push(reopened)[0] == []
+    own = service.set_feedback_handled(db_session, sender, sent.id, True, NOW)
+    assert service.feedback_result_push(own)[0] == []
+    assert service.result_notifications(db_session, sender) == []
