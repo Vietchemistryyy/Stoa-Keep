@@ -172,13 +172,13 @@ select { appearance: none; padding-right: 2.9rem; background: var(--surface) var
 .empty-state { margin: 0; color: var(--muted); }
 blockquote { margin: 0; }
 cite { font-style: italic; }
-/* Cuối trang chủ: các câu xếp chồng lên nhau nên đổi câu không làm trang nhảy; dãy chấm cho biết đang ở câu nào */
+/* Cuối trang chủ: các câu xếp chồng lên nhau nên đổi câu không làm trang nhảy; mỗi câu thắp thêm một ngọn đèn */
 .closing-quote { display: grid; gap: 0.6rem; justify-items: center; max-width: 42rem; margin: 3rem auto 0; padding: 1.5rem 2rem 1.25rem; color: var(--muted); text-align: center; }
 .closing-quote .quote { display: grid; gap: 0.6rem; }
 .closing-quote .quote-text { color: var(--ink); font-family: var(--display); font-size: 1.7rem; line-height: 1.35; quotes: none; text-wrap: balance; }
-.quote-marks { display: flex; gap: 0.45rem; margin-top: 0.5rem; }
-.quote-marks i { width: 0.45rem; height: 0.45rem; border-radius: 999px; background: color-mix(in oklab, var(--accent) 38%, var(--page)); transition: width 0.4s, background-color 0.4s; }
-.quote-marks .is-current { width: 1.5rem; background: var(--accent); }
+.quote-time { margin: 0; font-size: 0.95rem; }
+.quote-lamps { display: flex; gap: 0.9rem; margin-top: 0.75rem; }
+.quote-lamps .lamp { width: 1.9rem; }
 
 /* Cảnh hiên cột: trang mở đầu, đăng nhập, đăng ký. Lớp ::after làm tối phía có chữ. */
 .landing-hero { position: relative; overflow: hidden; isolation: isolate; background: var(--night); color: #fbf6e8; }
