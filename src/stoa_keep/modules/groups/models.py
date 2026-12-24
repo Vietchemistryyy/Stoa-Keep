@@ -41,7 +41,11 @@ class UserGroup(TimestampedModel, table=True):
 
 
 class GroupMembership(TimestampedModel, table=True):
-    """Một người trong một nhóm. Trưởng nhóm là người có `id` nhỏ nhất, tức là vào sớm nhất."""
+    """Một người trong một nhóm.
+
+    Trưởng nhóm là người có `is_lead`; chưa trao vai trò cho ai thì là người vào sớm nhất, tức là có
+    `id` nhỏ nhất (ADR-0030).
+    """
 
     __tablename__ = "group_membership"
     __table_args__ = (
@@ -64,6 +68,10 @@ class GroupMembership(TimestampedModel, table=True):
     )
     # Không bật thông báo ra ngoài trang; tin vẫn được đếm là chưa đọc
     is_muted: bool = Field(
+        default=False, nullable=False, sa_column_kwargs={"server_default": false()}
+    )
+    # Được trưởng nhóm trước trao vai trò; mỗi nhóm có nhiều nhất một người
+    is_lead: bool = Field(
         default=False, nullable=False, sa_column_kwargs={"server_default": false()}
     )
 

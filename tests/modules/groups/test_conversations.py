@@ -133,7 +133,7 @@ def test_search_finds_conversations_and_other_people(
     found = logged_in_client.get(list_url, params={"find": "lan"}).text
     assert f'href="/groups/{direct_id}"' in found and "Nhắn riêng cho" not in found
     page = logged_in_client.post("/groups/direct", data={"user_id": minh.id})
-    assert page.status_code == 200 and "<h2>minh</h2>" in page.text
+    assert page.status_code == 200 and '<h2 id="conversation-name">minh</h2>' in page.text
 
 
 def test_favorite_changes_only_my_own_list(db_session, logged_in_client, viet, lan, group_id):

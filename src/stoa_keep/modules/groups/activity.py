@@ -19,6 +19,8 @@ from stoa_keep.modules.groups.models import GroupActivityPerson, GroupMessage, U
 
 type ActivityKind = Literal[
     "group_created",
+    "group_renamed",
+    "lead_changed",
     "members_added",
     "member_left",
     "member_removed",
@@ -95,6 +97,10 @@ def _sentence(line: GroupMessage, actor: str, people: str) -> str:
     match line.activity:
         case "group_created":
             return f"{actor} đã tạo nhóm"
+        case "group_renamed":
+            return f"{actor} đã đổi tên nhóm thành {detail}"
+        case "lead_changed":
+            return f"{actor} đã trao vai trò trưởng nhóm cho {someone}"
         case "members_added":
             shared = {"0": ", không chia sẻ tin cũ", "all": " và chia sẻ toàn bộ tin cũ"}.get(
                 detail, f" và chia sẻ tin {detail} ngày gần đây"

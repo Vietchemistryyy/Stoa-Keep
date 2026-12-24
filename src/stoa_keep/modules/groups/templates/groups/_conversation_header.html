@@ -2,7 +2,7 @@
 <header class="conversation-header">
   <a href="/groups" class="chat-window-button chat-back" aria-label="Về danh sách chat" title="Về danh sách chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></a>
   <span class="avatar{{ '' if is_direct else ' is-group' }}" aria-hidden="true">{{ group_name[0]|upper }}</span>
-  <h2>{{ group_name }}</h2>
+  <h2 id="conversation-name">{{ group_name }}</h2>
   {% include "groups/_mute_button.html" %}
   {% include "groups/_favorite_button.html" %}
   <a href="/" class="chat-window-button shrinks-chat" data-shrinks-chat="/groups/{{ group_id }}/partials/window" aria-label="Thu nhỏ khung chat" title="Thu nhỏ khung chat" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4l-6 6M14 5v5h5M4 20l6-6M10 19v-5H5"/></svg></a>

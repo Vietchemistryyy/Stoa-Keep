@@ -155,6 +155,8 @@ def _group_page(
     person: str = "",
     chosen: list[int] | None = None,
     person_error: str | None = None,
+    new_name: str | None = None,
+    name_error: str | None = None,
     template: str = "groups/group.html",
 ) -> HTMLResponse:
     members = service.list_members(session, user.id, group_id)
@@ -174,8 +176,10 @@ def _group_page(
             "message": message,
             "message_error": message_error,
             "person_error": person_error,
+            "new_name": conversation["group_name"] if new_name is None else new_name,
+            "name_error": name_error,
         },
-        status_code=400 if message_error or person_error else 200,
+        status_code=400 if message_error or person_error or name_error else 200,
     )
 
 
@@ -220,6 +224,9 @@ def _changes_partial(
         "groups/_message_changes.html",
         {
             "group_id": group_id,
+            "group_name": conversations.conversation_name(
+                session, user.id, service.get_group(session, user.id, group_id)
+            ),
             "changes": changes,
             "pinned_messages": service.list_pinned_messages(session, user.id, group_id),
             **_message_context(user),
@@ -298,6 +305,21 @@ def toggle_favorite(group_id: int, user: CurrentUser, session: DatabaseSession) 
     return RedirectResponse(f"/groups/{group_id}", status_code=303)
 
 
+@router.post("/{group_id}/name")
+def rename_group(
+    request: Request,
+    group_id: int,
+    user: CurrentUser,
+    session: DatabaseSession,
+    name: Annotated[str, Form()] = "",
+) -> Response:
+    try:
+        service.rename_group(session, user.id, group_id, name)
+    except service.InvalidGroupNameError as error:
+        return _group_page(request, session, user, group_id, new_name=name, name_error=str(error))
+    return RedirectResponse(f"/groups/{group_id}", status_code=303)
+
+
 @router.post("/{group_id}/mute")
 def toggle_mute(group_id: int, user: CurrentUser, session: DatabaseSession) -> RedirectResponse:
     """Tắt hoặc bật lại thông báo của cuộc trò chuyện khi không có JavaScript."""
@@ -355,6 +377,18 @@ def remove_member(
     is_leaving = user_id == user.id
     service.remove_member(session, user.id, group_id, user_id)
     return RedirectResponse("/groups" if is_leaving else f"/groups/{group_id}", status_code=303)
+
+
+@router.post("/{group_id}/lead")
+def transfer_lead(
+    group_id: int,
+    user: CurrentUser,
+    session: DatabaseSession,
+    user_id: Annotated[int, Form()],
+) -> RedirectResponse:
+    """Trao vai trò trưởng nhóm cho `user_id`."""
+    service.transfer_lead(session, user.id, group_id, user_id)
+    return RedirectResponse(f"/groups/{group_id}", status_code=303)
 
 
 @router.post("/{group_id}/messages")

@@ -1,5 +1,6 @@
 {# Thành viên, các trang khác của nhóm, thêm người và rời nhóm. Không dùng cho chat riêng. Cần biến:
-   members, viewer_id, is_lead, group_id và các biến của _add_members.html. #}
+   members, viewer_id, is_lead, group_id, new_name, name_error và các biến của _add_members.html. #}
+{% from "_field_message.html" import field_message, form_message, message_attributes %}
 <section class="group-members" aria-labelledby="members-title">
   <h2 id="members-title">{{ members|length }} người</h2>
   <ul class="member-list">
@@ -11,7 +12,7 @@
       {% if is_lead and member.user_id != viewer_id %}
       <details class="delete-task">
         <summary class="pill is-risky" aria-label="Mời {{ member.name }} ra khỏi nhóm">Mời ra</summary>
-        <form method="post" action="/groups/{{ group_id }}/members/{{ member.user_id }}/remove">
+        <form method="post" action="/groups/{{ group_id }}/members/{{ member.user_id }}/remove" data-inline-messages data-saved-message="Đã mời {{ member.name }} ra khỏi nhóm.">
           <span>Người này sẽ không đọc được nhóm nữa.</span>
           <button type="submit" class="pill is-risky">Mời ra</button>
           <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -22,10 +23,41 @@
     {% endfor %}
   </ul>
   {% if is_lead %}{% include "groups/_add_members.html" %}{% endif %}
+  <details class="add-people"{% if name_error %} open{% endif %}>
+    <summary class="pill">Đổi tên nhóm</summary>
+    <form method="post" action="/groups/{{ group_id }}/name" class="stacked-form" data-inline-messages data-saved-message="Đã đổi tên nhóm." novalidate>
+      <div class="field">
+        <label for="group-name">Tên nhóm</label>
+        <input id="group-name" name="name" value="{{ new_name }}" maxlength="60" autocomplete="off" {{ message_attributes("group-name", name_error, has_hint=true) }}>
+        {{ field_message("group-name", name_error) }}
+        <span id="group-name-hint" class="hint">Mọi người trong nhóm sẽ thấy ai đã đổi tên.</span>
+      </div>
+      <button type="submit" class="button-quiet">Lưu tên nhóm</button>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      {{ form_message(None) }}
+    </form>
+  </details>
+  {% if is_lead and members|length > 1 %}
+  <details class="add-people">
+    <summary class="pill">Chuyển trưởng nhóm</summary>
+    <form method="post" action="/groups/{{ group_id }}/lead" class="stacked-form" data-inline-messages data-saved-message="Đã chuyển trưởng nhóm.">
+      <div class="field">
+        <label for="new-lead">Trưởng nhóm mới</label>
+        <select id="new-lead" name="user_id" aria-describedby="new-lead-hint">
+          {% for member in members if not member.is_lead %}<option value="{{ member.user_id }}">{{ member.name }}</option>{% endfor %}
+        </select>
+        <span id="new-lead-hint" class="hint">Bạn vẫn ở lại nhóm, nhưng không thêm hay mời ai ra được nữa.</span>
+      </div>
+      <button type="submit" class="button-quiet">Chuyển trưởng nhóm</button>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      {{ form_message(None) }}
+    </form>
+  </details>
+  {% endif %}
   <p class="group-links"><a href="/groups/{{ group_id }}/expenses" class="pill">Chi tiêu nhóm</a> <a href="/groups/{{ group_id }}/emoji" class="pill">Emoji của nhóm</a></p>
   <details class="delete-task leave-group">
     <summary class="pill is-risky">Rời nhóm</summary>
-    <form method="post" action="/groups/{{ group_id }}/members/{{ viewer_id }}/remove">
+    <form method="post" action="/groups/{{ group_id }}/members/{{ viewer_id }}/remove" data-inline-messages data-saved-message="Bạn đã rời nhóm.">
       <span>{% if members|length == 1 %}Bạn là người cuối cùng: rời đi thì nhóm và mọi tin nhắn bị xóa hẳn.{% else %}Tin bạn đã gửi vẫn ở lại. {% if is_lead %}{{ members[1].name }} sẽ là trưởng nhóm.{% else %}Muốn vào lại thì phải nhờ trưởng nhóm.{% endif %}{% endif %}</span>
       <button type="submit" class="pill is-risky">Rời nhóm</button>
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
