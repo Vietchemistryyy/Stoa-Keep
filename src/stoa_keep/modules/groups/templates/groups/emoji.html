@@ -2,8 +2,6 @@
 {% from "_field_message.html" import form_message %}
 {% from "groups/_emoji_image.html" import emoji_image %}
 {% block title %}Emoji của {{ group_name }} - Stoa Keep{% endblock %}
-{% block head %}{{ super() }}
-  <link rel="stylesheet" href="{{ url_for('static', path='groups.css') }}">{% endblock %}
 {% block hero %}
 <h1>Emoji của nhóm</h1>
 <p class="group-breadcrumb"><a href="/groups/{{ group_id }}">Về {{ group_name }}</a> <span class="badge">Thử nghiệm</span></p>

@@ -1,8 +1,6 @@
 {% extends "_app_layout.html" %}
 {% from "_field_message.html" import field_message, form_message, message_attributes %}
 {% block title %}Nhóm - Stoa Keep{% endblock %}
-{% block head %}{{ super() }}
-  <link rel="stylesheet" href="{{ url_for('static', path='groups.css') }}">{% endblock %}
 {% block hero %}
 <h1>Nhóm <span class="badge">Thử nghiệm</span></h1>
 <p class="hero-lead">Chuyện chung, nói với nhau một chỗ.</p>

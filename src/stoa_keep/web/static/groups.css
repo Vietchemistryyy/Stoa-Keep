@@ -29,7 +29,8 @@
 .is-mine .message-body { border-radius: 18px 6px 18px 18px; background: var(--accent-soft); box-shadow: none; }
 .message-delete { padding: 0.15rem 0.3rem; color: var(--muted); font-size: 0.82rem; list-style: none; cursor: pointer; }
 .message-delete:hover { color: var(--danger); text-decoration: underline; }
-.message .delete-task form { margin-top: 0.4rem; }
+.message .delete-task form { justify-content: flex-end; margin-top: 0.4rem; }
+.message .delete-task form span { flex-basis: 100%; text-align: right; }
 .message-form { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.4rem 0.6rem; align-items: end; }
 .message-form :is(textarea, .message-editor) { min-height: 3rem; max-height: 10rem; padding: 0.7rem 0.95rem; border: 1px solid var(--field-line); border-radius: 18px; background: var(--field); line-height: 1.5; resize: none; }
 .message-form button { height: 3rem; border-radius: 999px; }
@@ -126,4 +127,31 @@
 @media (max-width: 860px) {
   .groups-page, .group-page { margin-top: -3rem; }
   .conversation { height: calc(100svh - 2rem); }
+}
+
+/* Khung chat nhỏ ở góc dưới mọi trang. z-index thấp hơn .notice để vẫn thấy thông báo lỗi */
+.chat-toggle, .chat-window-panel { position: fixed; right: max(1.25rem, env(safe-area-inset-right)); bottom: max(1.25rem, env(safe-area-inset-bottom)); z-index: 4; }
+.chat-toggle { display: grid; place-items: center; width: 3.6rem; height: 3.6rem; padding: 0; border: 0; border-radius: 50%; background: var(--button); box-shadow: 0 0 0 3px var(--surface), 0 10px 26px rgb(60 46 22 / 38%); color: var(--button-ink); cursor: pointer; }
+.chat-toggle svg { width: 1.8rem; height: 1.8rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.chat-toggle path:last-child { stroke-width: 2.6; }
+.chat-unread { position: absolute; top: -0.3rem; right: -0.3rem; min-width: 1.5rem; padding: 0 0.35rem; border-radius: 999px; background: var(--danger); box-shadow: 0 0 0 2px var(--surface); color: #fff; font-size: 0.8125rem; font-weight: 700; line-height: 1.5rem; }
+.chat-window-panel { width: 23.5rem; height: min(35rem, 100svh - 6rem); border-radius: 22px; background: var(--surface); box-shadow: 0 0 0 1px var(--line), 0 22px 60px rgb(60 46 22 / 40%); overflow: hidden; outline: none; }
+.chat-window-content { display: flex; flex-direction: column; height: 100%; }
+.chat-window-content:empty::before { content: "Đang mở..."; margin: auto; color: var(--muted); }
+.chat-window-header { display: flex; flex: none; gap: 0.35rem; align-items: center; min-height: 3.6rem; padding: 0.4rem 3.4rem 0.4rem 0.6rem; border-bottom: 1px solid var(--line); background: var(--accent-soft); }
+.chat-window-header h2 { flex: 1; min-width: 0; margin: 0; overflow: hidden; font-family: inherit; font-size: 1.05rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.chat-window-header h2:first-child { padding-left: 0.65rem; }
+.chat-window-button { display: grid; flex: none; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--accent-strong); cursor: pointer; }
+.chat-window-button:hover { background: color-mix(in oklab, var(--accent) 22%, transparent); }
+.chat-window-button svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.chat-window-collapse { position: absolute; top: 0.4rem; right: 0.6rem; }
+.chat-window-groups { flex: 1; padding: 0.75rem 1.4rem 1.25rem; overflow-y: auto; }
+.chat-window-groups > .pill { margin-top: 0.75rem; }
+.chat-window .conversation { flex: 1; height: auto; min-height: 0; padding: 0.75rem 1rem 0.75rem; }
+.chat-window .message-image img { width: min(var(--image-width) * 1px, 15rem, 16rem * var(--image-ratio)); }
+.chat-window .message-form :is(.field-message, .hint) { padding-inline: 0.5rem; font-size: 0.8125rem; }
+@media (max-width: 860px) {
+  .chat-window-panel { inset: 0; width: auto; height: 100dvh; border-radius: 0; }
+  :root:has(.chat-window-panel:not([hidden])) { overflow: hidden; }
+  .shrinks-chat { display: none; }
 }

@@ -1,8 +1,14 @@
 // Ô viết tin hiện emoji thành hình. Ô chữ thường (#message) vẫn là phần được gửi và luôn chứa cùng nội dung
 // dạng `:tên:`. Không có JavaScript thì ô chữ thường được dùng trực tiếp.
-(() => {
-  const editor = document.getElementById("message-editor");
-  if (!editor) return; // đang xem lại các tin cũ
+//
+// Các file group-*.js chạy lại mỗi khi có cuộc trò chuyện được đặt vào trang: lúc mở trang của nhóm, và mỗi
+// lần khung chat nhỏ mở một nhóm.
+let stopEditing = new AbortController();
+htmx.onLoad((content) => {
+  const editor = content.querySelector("#message-editor");
+  if (!editor) return; // không có cuộc trò chuyện, hoặc đang xem lại các tin cũ
+  stopEditing.abort(); // thôi nghe thay cho cuộc trò chuyện trước
+  stopEditing = new AbortController();
   const field = document.getElementById("message");
   const pictures = new Map([...document.querySelectorAll("#emoji-picker [data-emoji] img")].map((picture) => [picture.alt, picture]));
   // Tên emoji chỉ có chữ, số, "-" và "_" nên ghép thẳng vào biểu thức được
@@ -70,7 +76,7 @@
     if (document.activeElement === editor && selection.rangeCount && editor.contains(selection.getRangeAt(0).commonAncestorContainer)) {
       writingPlace = selection.getRangeAt(0).cloneRange();
     }
-  });
+  }, { signal: stopEditing.signal });
   editor.addEventListener("emoji-chosen", (event) => {
     if (!writingPlace) {
       writingPlace = document.createRange();
@@ -95,4 +101,4 @@
   show(field.value);
   field.hidden = true;
   editor.hidden = false;
-})();
+});

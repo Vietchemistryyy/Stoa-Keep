@@ -82,6 +82,8 @@ lại chính các trang đó, máy chủ không cần route hay template riêng:
 - `data-in-place` trên form: lưu xong thì ở lại trang, thay các phần `data-live` (phải có `id`) bằng bản
   mới và giữ nguyên vị trí cuộn. Lỗi từng ô do `form-messages.js` hiện.
 - `data-undo` trên đường dẫn xóa: xóa ngay rồi hiện nút "Hoàn tác".
+- `<details class="delete-task">` hỏi lại trước khi xóa: `delete-confirm.js` thêm nút "Thôi" và đóng khi bấm Esc
+  hoặc bấm ra ngoài.
 
 Trang chi tiêu, danh mục và quản trị tiếp tục dùng cách này. Tính năng mới dùng HTMX theo mục dưới.
 
@@ -131,6 +133,14 @@ kiểm tra người nhận (ví dụ `user.is_admin`). Thông báo hết khi d�
 
 Script của trang vừa làm số thay đổi thì phát `notifications-stale` trên `document` để chuông hỏi lại ngay;
 muốn biết khi nào có số mới thì nghe `notifications-updated`.
+
+## Khung chat nhỏ
+
+`_app_layout.html` đặt khung chat ở góc dưới mọi trang (`_chat_window.html`, `chat-window.js`). `web/` không biết
+gì về module nhóm: khung chỉ tải mảnh HTML từ `/groups/partials/window` và `/groups/{id}/partials/window`. Trang
+của nhóm dùng chung `_conversation.html` với khung nhỏ và bỏ trống `{% block chat_window %}`, nên mỗi trang
+chỉ có một cuộc trò chuyện và các `id` không bị trùng. Khung lấy số tin chưa đọc từ chuông thông báo. Sự kiện
+HTMX trong khung không đi ra `document`, trừ lỗi, để không chạm vào script của trang đang xem.
 
 ## Trang lỗi
 

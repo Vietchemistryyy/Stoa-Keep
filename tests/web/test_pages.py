@@ -125,3 +125,11 @@ def test_deleting_an_account_stands_apart_from_other_operations(
 def test_header_loads_script_that_shows_hidden_menu_items(logged_in_client):
     assert "/static/site-nav.js" in logged_in_client.get("/").text
     assert logged_in_client.get("/static/site-nav.js").status_code == 200
+
+
+def test_every_delete_question_can_be_dismissed(logged_in_client):
+    """`delete-confirm.js` thêm nút "Thôi" cạnh nút gửi, nên khung trang phải nạp nó."""
+    assert "delete-confirm.js" in logged_in_client.get("/").text
+    # Không có JavaScript thì chỉ đóng được bằng cách bấm lại vào nút đã mở câu hỏi
+    styles = logged_in_client.get("/static/evening.css").text
+    assert not re.search(r"\.delete-task\[open\] summary \{[^}]*display: none", styles)
