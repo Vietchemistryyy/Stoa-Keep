@@ -8,7 +8,7 @@
 .unread-count { flex: none; padding: 0.15rem 0.7rem; border-radius: 999px; background: var(--button); color: var(--button-ink); font-size: 0.875rem; font-weight: 600; }
 
 .group-breadcrumb { margin: 0.35rem 0 0; }
-.group-breadcrumb a { color: var(--ink); }
+.group-breadcrumb a { margin-right: 0.6rem; color: var(--ink); }
 .group-page { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 1.5rem; align-items: start; margin-top: -4rem; }
 .conversation { display: flex; flex-direction: column; gap: 0.75rem; height: min(46rem, 100svh - 4rem); min-height: 26rem; }
 .app-page .conversation { padding-bottom: 1.25rem; }
@@ -68,6 +68,28 @@
 .emoji-list .emoji { width: 2.25rem; height: 2.25rem; }
 .emoji-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .emoji-list details[open] { flex-basis: 100%; }
+.expense-column { display: grid; gap: 1.5rem; min-width: 0; }
+.page-body .expense-column h3 { margin: 1.4rem 0 0.4rem; font-size: 1rem; }
+.transfer-list, .balance-list, .shared-expense-list { margin: 0; padding: 0; list-style: none; }
+:is(.transfer-list, .balance-list, .shared-expense-list) li { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; align-items: center; padding: 0.6rem 0; }
+:is(.transfer-list, .shared-expense-list) li + li { border-top: 1px solid var(--line); }
+.transfer-list form { margin: 0; }
+.transfer-people, .shared-expense-label, .balance-list li > :first-child { flex: 1 1 7rem; min-width: 0; overflow-wrap: anywhere; }
+.shared-amount { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.balance-list li { padding: 0.25rem 0; }
+.balance-list li > :last-child { color: var(--muted); font-variant-numeric: tabular-nums; }
+.balance-list li > .is-owed { color: var(--accent-strong); }
+.balance-list li > .is-owing { color: var(--danger); }
+.shared-expense-label, .shared-expense-numbers { display: grid; line-height: 1.45; }
+.shared-expense-numbers { justify-items: end; }
+:is(.shared-expense-label, .shared-expense-numbers) > span:not(.shared-amount) { color: var(--muted); font-size: 0.9rem; }
+.shared-expense-list details[open] { flex-basis: 100%; }
+.shared-expense-list summary::-webkit-details-marker { display: none; }
+.participant-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: 0.2rem 0.9rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.participant-choices legend { padding: 0 0 0.35rem calc(0.85rem + 1px); font-weight: 600; }
+.participant-choices label { display: flex; gap: 0.6rem; align-items: center; min-height: 2.5rem; padding-left: 0.85rem; overflow-wrap: anywhere; cursor: pointer; }
+.participant-choices input { flex: none; width: 1.2rem; height: 1.2rem; accent-color: var(--button); }
+.participant-choices p { grid-column: 1 / -1; margin: 0; padding-inline: calc(0.85rem + 1px); }
 .group-emoji-link { margin: 0; }
 .group-emoji-link a { color: var(--ink); }
 .image-preview { grid-column: 1 / -1; display: flex; gap: 0.9rem; align-items: center; }
@@ -92,6 +114,7 @@
 
 @media (max-width: 1080px) {
   .groups-page, .group-page { grid-template-columns: minmax(0, 1fr); }
+  .new-shared-expense { order: -1; }
 }
 @media (max-width: 860px) {
   .groups-page, .group-page { margin-top: -3rem; }

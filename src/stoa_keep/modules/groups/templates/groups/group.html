@@ -8,7 +8,7 @@
   <script src="{{ url_for('static', path='group-emoji.js') }}" defer></script>{% endblock %}
 {% block hero %}
 <h1>{{ group_name }}</h1>
-<p class="group-breadcrumb"><a href="/groups">Mọi nhóm</a> <span class="badge">Thử nghiệm</span></p>
+<p class="group-breadcrumb"><a href="/groups">Mọi nhóm</a> <a href="/groups/{{ group_id }}/expenses">Chi tiêu nhóm</a> <span class="badge">Thử nghiệm</span></p>
 {% endblock %}
 {% block page %}
 <div class="group-page">

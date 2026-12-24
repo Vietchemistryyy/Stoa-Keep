@@ -144,6 +144,10 @@ erDiagram
     group_message ||--o{ message_reaction : "nhận"
     user ||--o{ message_reaction : "thả"
     user_group ||--o{ group_emoji : "tự thêm"
+    user_group ||--o{ group_expense : "chi chung"
+    user ||--o{ group_expense : "trả"
+    group_expense ||--o{ group_expense_share : "chia thành"
+    user ||--o{ group_expense_share : "gánh"
     user ||--o{ feedback_message : "gửi"
     schedule_event ||--o{ schedule_event_exception : "ngoại lệ của lần lặp"
 
@@ -314,6 +318,8 @@ Các cột `created_at`, `updated_at` có ở mọi bảng nhưng không vẽ đ
 - `message_reaction` lưu tên emoji, không lưu id: emoji có sẵn là file trong `web/static/emoji/`, không nằm
   trong database, và tên là duy nhất trong một nhóm nên cũng dùng cho cách viết `:tên:` trong tin.
 - `group_emoji.byte_size` tính chung mức trần với `group_image`.
+- `group_expense.user_id` là người trả, `recorded_by` là người ghi. Số nợ cộng từ `group_expense_share`, không
+  lưu sẵn; lần trả nợ là khoản có `is_settlement` ([ADR-0018](adr/0018-group-expenses.md)).
 
 > **Kiến thức: partial index.** Index chỉ chứa những dòng thỏa điều kiện `WHERE`. Việc đã xong chiếm
 > phần lớn bảng theo thời gian nhưng hiếm khi được truy vấn theo hạn chót, nên bỏ chúng khỏi index
@@ -695,6 +701,7 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 | groups | `GET /groups/{group_id}/images/{image_id}` | Ảnh của một tin (GRP-03) |
 | groups | `POST /groups/{group_id}/messages/{message_id}/reactions`, `POST /groups/{group_id}/partials/messages/{message_id}/reactions` | Thả hoặc bỏ cảm xúc (GRP-04), không và có JavaScript |
 | groups | `GET`, `POST /groups/{group_id}/emoji`, `GET /groups/{group_id}/emoji/{emoji_id}`, `POST /groups/{group_id}/emoji/{emoji_id}/delete` | Danh sách, thêm, hình và xóa emoji của nhóm |
+| groups | `GET`, `POST /groups/{group_id}/expenses`, `POST /groups/{group_id}/expenses/{group_expense_id}/delete`, `POST /groups/{group_id}/settlements` | Chi tiêu nhóm, xóa một khoản, đánh dấu đã trả (GRP-05) |
 
 Dùng `PUT`, `DELETE` qua HTMX (`hx-put`, `hx-delete`) dù form HTML thuần chỉ có `GET`, `POST`: route
 đúng ngữ nghĩa HTTP, và API dùng lại được nếu sau này có app mobile. Chưa có HTMX (#18) thì sửa và xóa là
