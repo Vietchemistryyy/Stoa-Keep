@@ -1,17 +1,15 @@
 // Cắt ảnh đại diện trên trình duyệt: kéo để dịch, thanh trượt để phóng to. Chỉ phần đã cắt được gửi đi,
 // nên ảnh gốc nặng bao nhiêu cũng lưu nhanh. Máy chủ vẫn kiểm tra và mã hóa lại từ đầu.
-(() => {
-  const form = document.querySelector("[data-avatar-form]");
+function setUpAvatarCrop(form) {
   const canvas = form.querySelector("canvas");
   const context = canvas.getContext("2d");
   const fileInput = form.querySelector("[type=file]");
   const pickLabel = form.querySelector("[data-pick]");
   const zoom = form.querySelector("[data-zoom]");
-  const saveButton = form.querySelector("button[type=submit]:not([form])");
   const cancelButton = form.querySelector("[data-cancel]");
-  const removeButton = form.querySelector("[data-remove]");
-  const message = form.querySelector(".field-message");
-  const currentAvatar = document.querySelector("[data-current-avatar]");
+  const removeChoice = form.querySelector("[data-remove]");
+  const message = form.querySelector("#avatar-message");
+  const currentAvatar = form.querySelector("[data-current-avatar]");
   const pickText = pickLabel.textContent;
   let picture = null;
   let center = { x: 0, y: 0 }; // tâm vùng cắt, tính theo điểm ảnh của ảnh gốc
@@ -35,15 +33,18 @@
   }
 
   function showCropper(isCropping) {
-    for (const part of [canvas, zoom.parentElement, saveButton, cancelButton]) part.hidden = !isCropping;
+    for (const part of [canvas, zoom.parentElement, cancelButton]) part.hidden = !isCropping;
     currentAvatar.hidden = isCropping;
-    if (removeButton) removeButton.hidden = isCropping;
+    if (removeChoice) {
+      removeChoice.hidden = isCropping;
+      if (isCropping) removeChoice.querySelector("input").checked = false; // đã chọn ảnh mới thay thế
+    }
     pickLabel.textContent = isCropping ? "Chọn ảnh khác" : pickText;
   }
 
   function stopCropping() {
     picture = null;
-    form.reset();
+    fileInput.value = ""; // chỉ bỏ ảnh vừa chọn, tên đang gõ còn nguyên
     showCropper(false);
   }
 
@@ -101,21 +102,18 @@
     moveBy(x * cropSide() / 40, y * cropSide() / 40);
   });
 
-  form.addEventListener("submit", (event) => {
-    if (!picture || event.submitter !== saveButton) return;
-    event.preventDefault();
-    saveButton.disabled = true;
-    canvas.toBlob((blob) => {
-      const files = new DataTransfer();
-      files.items.add(new File([blob], "avatar.jpg", { type: "image/jpeg" }));
-      fileInput.files = files.files;
-      form.submit();
-    }, "image/jpeg", 0.92);
+  // Lúc gửi form thì thay file gốc bằng phần đã cắt. Sự kiện này không chờ được `toBlob`
+  form.addEventListener("formdata", (event) => {
+    if (!picture) return;
+    const encoded = atob(canvas.toDataURL("image/jpeg", 0.92).split(",")[1]);
+    const bytes = Uint8Array.from(encoded, (character) => character.charCodeAt(0));
+    event.formData.set("avatar", new File([bytes], "avatar.jpg", { type: "image/jpeg" }));
   });
-  // Bấm Back về trang này thì bắt đầu lại từ ảnh đang dùng
-  addEventListener("pageshow", (event) => {
-    if (!event.persisted) return;
-    saveButton.disabled = false;
-    stopCropping();
-  });
-})();
+}
+
+setUpAvatarCrop(document.querySelector("[data-profile-form]"));
+// Lưu xong thì in-place.js thay form bằng bản mới
+document.addEventListener("content-added", (event) => {
+  const form = event.target.querySelector("[data-profile-form]");
+  if (form) setUpAvatarCrop(form);
+});

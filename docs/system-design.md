@@ -140,6 +140,7 @@ erDiagram
     user_group ||--o{ group_membership : "gồm"
     user_group ||--o{ group_message : "chứa"
     user ||--o{ group_message : "gửi"
+    user ||--o{ feedback_message : "gửi"
     schedule_event ||--o{ schedule_event_exception : "ngoại lệ của lần lặp"
 
     user {
@@ -233,6 +234,13 @@ erDiagram
         date due_on "hạn chót, có thể trống"
         date planned_for "ngày định làm, có thể trống"
         timestamptz completed_at
+    }
+    feedback_message {
+        bigint id PK
+        bigint user_id FK
+        text kind "idea, problem, other"
+        text content "tối đa 2.000 ký tự"
+        timestamptz handled_at "trống là admin chưa xử lý"
     }
     schedule_event {
         bigint id PK
@@ -651,8 +659,8 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 | core | `GET /login`, `POST /login`, `POST /logout` | Đăng nhập (#17) |
 | core | `GET /signup`, `POST /signup` | Tự tạo tài khoản (CORE-07) |
 | core | `GET /password`, `POST /password` | Đổi mật khẩu (CORE-09) |
-| web | `GET /profile`, `POST /profile` | Hồ sơ, đổi tên hiển thị (CORE-11) |
-| web | `POST /profile/avatar`, `POST /profile/avatar/delete`, `GET /profile/avatar/{version}` | Đổi, bỏ, xem ảnh đại diện của chính mình (CORE-11) |
+| web | `GET /profile`, `POST /profile` | Hồ sơ, lưu tên hiển thị và ảnh đại diện trong một lần, kể cả bỏ ảnh (CORE-11) |
+| web | `GET /profile/avatar/{version}` | Xem ảnh đại diện của chính mình (CORE-11) |
 | web | `GET /admin`, `POST /admin/signup` | Trang quản trị, bật tắt đăng ký, chỉ admin (CORE-08) |
 | web | `GET`, `POST /admin/accounts/{user_id}/{operation}` | Đặt lại mật khẩu, khóa, mở khóa, xóa tài khoản (CORE-08) |
 | core | `GET /export` | Xuất dữ liệu (CORE-04) |
@@ -661,6 +669,9 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 | expenses | `GET /expenses/{id}/edit`, `PUT /expenses/{id}`, `DELETE /expenses/{id}`, `POST /expenses/restore` | Sửa, xóa, hoàn tác xóa |
 | expenses | `GET /expenses/categories`, `POST /expenses/categories`, `PUT /expenses/categories/{id}`, `GET`, `POST /expenses/categories/{id}/delete` | Quản lý danh mục |
 | expenses | `GET /expenses/partials/daily-summary?date=` | Mục trên trang tổng kết |
+| feedback | `GET /feedback`, `POST /feedback` | Gửi góp ý, xem lại góp ý của mình (CORE-14) |
+| feedback | `GET /admin/feedback`, `POST /admin/feedback/{feedback_id}/handled` | Đọc góp ý của mọi người, đánh dấu đã xử lý, chỉ admin (CORE-14) |
+| feedback | `GET /feedback/partials/waiting-count` | Số góp ý đang chờ trên trang quản trị, chỉ admin |
 | reflection | `GET /reflection`, `GET /reflection/{date}`, `POST /reflection/{date}` | Xem, lưu bài khi không có JavaScript |
 | reflection | `GET`, `PUT /reflection/partials/editor?date=` | Mục trên trang tổng kết; tự lưu khi đang gõ |
 | schedule | `GET /schedule/tasks`, `POST /schedule/tasks`, `POST /schedule/tasks/{id}/edit` | Xem, thêm, sửa việc; `?edit={id}` mở form sửa tại dòng |

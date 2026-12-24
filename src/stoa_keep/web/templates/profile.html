@@ -9,45 +9,37 @@
 <section class="panel focus-panel">
   {% include "_garland.html" %}
   <h1>Hồ sơ</h1>
-  <div class="avatar-editor">
-    <div data-current-avatar><div id="profile-avatar" data-live>{{ avatar(user) }}</div></div>
-    {# Các phần có `hidden` chỉ dùng được khi có JavaScript; không có thì máy chủ tự cắt phần giữa ảnh #}
-    <form method="post" action="/profile/avatar" enctype="multipart/form-data" data-avatar-form>
-      <canvas width="512" height="512" tabindex="0" role="img" aria-label="Phần ảnh sẽ dùng. Kéo hoặc bấm phím mũi tên để dịch ảnh" hidden></canvas>
-      <label class="zoom-field" hidden>Phóng to <input type="range" min="1" max="4" step="0.01" value="1" data-zoom></label>
-      <div class="avatar-buttons">
-        <button type="submit">Lưu ảnh</button>
-        <input type="file" id="avatar" name="avatar" accept="image/jpeg,image/png,image/webp" aria-label="Chọn ảnh đại diện" required aria-describedby="avatar-message avatar-hint">
-        <label for="avatar" class="button button-quiet" data-pick hidden>{{ "Đổi ảnh" if user.avatar_version else "Chọn ảnh" }}</label>
-        <button type="button" class="button-quiet" data-cancel hidden>Thôi</button>
-        {% if user.avatar_version %}<button type="submit" form="remove-avatar" class="button-quiet" data-remove>Bỏ ảnh</button>{% endif %}
+  {# Một nút lưu cho cả ảnh và tên. Lưu xong thì in-place.js thay cả phần này bằng bản mới #}
+  <div id="profile-editor" data-live>
+    <form method="post" action="/profile" enctype="multipart/form-data" class="stacked-form" data-inline-messages data-in-place data-saved-message="Đã lưu hồ sơ." data-profile-form>
+      <div class="avatar-editor">
+        <div data-current-avatar>{{ avatar(user) }}</div>
+        {# Các phần có `hidden` chỉ dùng được khi có JavaScript; không có thì máy chủ tự cắt phần giữa ảnh #}
+        <canvas width="512" height="512" tabindex="0" role="img" aria-label="Phần ảnh sẽ dùng. Kéo hoặc bấm phím mũi tên để dịch ảnh" hidden></canvas>
+        <label class="zoom-field" hidden>Phóng to <input type="range" min="1" max="4" step="0.01" value="1" data-zoom></label>
+        <div class="avatar-buttons">
+          <input type="file" id="avatar" name="avatar" accept="image/jpeg,image/png,image/webp" aria-label="Chọn ảnh đại diện" {{ message_attributes("avatar", errors.avatar, has_hint=true) }}>
+          <label for="avatar" class="button button-quiet" data-pick hidden>{{ "Đổi ảnh" if user.avatar_version else "Chọn ảnh" }}</label>
+          <button type="button" class="button-quiet" data-cancel hidden>Bỏ chọn</button>
+          {% if user.avatar_version %}<label class="button button-quiet" data-remove><input type="checkbox" name="remove_avatar" value="true"> Bỏ ảnh</label>{% endif %}
+        </div>
+        {{ field_message("avatar", errors.avatar) }}
+        <p class="hint" id="avatar-hint">Ảnh JPEG, PNG hoặc WebP. Chỉ mình bạn thấy ảnh này.</p>
       </div>
-      {{ field_message("avatar", errors.avatar) }}
-      <p class="hint" id="avatar-hint">Ảnh JPEG, PNG hoặc WebP. Chỉ mình bạn thấy ảnh này.</p>
-      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    </form>
-    <form method="post" action="/profile/avatar/delete" id="remove-avatar">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    </form>
-  </div>
-  <div id="profile-name" data-live>
-    <form method="post" action="/profile" class="stacked-form" data-inline-messages data-in-place data-saved-message="Đã lưu tên hiển thị.">
       <div class="field">
         <label for="display_name">Tên hiển thị</label>
-        <div class="name-and-button">
-          <input id="display_name" name="display_name" value="{{ display_name or '' }}" placeholder="{{ user.email.partition('@')[0] }}" maxlength="40" autocomplete="nickname" {{ message_attributes("display_name", errors.display_name, has_hint=true) }}>
-          <button type="submit">Lưu tên</button>
-        </div>
+        <input id="display_name" name="display_name" value="{{ display_name or '' }}" placeholder="{{ user.email.partition('@')[0] }}" maxlength="40" autocomplete="nickname" {{ message_attributes("display_name", errors.display_name, has_hint=true) }}>
         {{ field_message("display_name", errors.display_name) }}
         <span id="display_name-hint" class="hint">Để trống thì dùng phần trước @ của email.</span>
       </div>
+      <dl class="sign-in-email">
+        <dt>Email đăng nhập</dt>
+        <dd>{{ user.email }}</dd>
+      </dl>
+      <button type="submit">Lưu hồ sơ</button>
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       {{ form_message(errors.form) }}
     </form>
   </div>
-  <dl class="sign-in-email">
-    <dt>Email đăng nhập</dt>
-    <dd>{{ user.email }}</dd>
-  </dl>
 </section>
 {% endblock %}

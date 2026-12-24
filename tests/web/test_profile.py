@@ -4,7 +4,7 @@ import pytest
 from PIL import Image
 
 from stoa_keep.core.administration import reset_password
-from stoa_keep.core.avatars import set_avatar
+from stoa_keep.core.profiles import save_profile
 from stoa_keep.core.users import grant_admin
 
 
@@ -15,8 +15,13 @@ def picture() -> bytes:
     return file.getvalue()
 
 
-def upload(client, content: bytes, name: str = "anh.png"):
-    return client.post("/profile/avatar", files={"avatar": (name, content)}, follow_redirects=False)
+def upload(client, content: bytes, display_name: str = ""):
+    return client.post(
+        "/profile",
+        data={"display_name": display_name},
+        files={"avatar": ("anh.png", content)},
+        follow_redirects=False,
+    )
 
 
 def test_profile_shows_email_as_plain_text(logged_in_client):
@@ -59,27 +64,55 @@ def test_uploaded_avatar_is_shown_and_can_be_removed(logged_in_client, db_sessio
     assert image.headers["x-content-type-options"] == "nosniff"
     assert image.headers["cache-control"].startswith("private")
 
-    logged_in_client.post("/profile/avatar/delete")
+    logged_in_client.post("/profile", data={"remove_avatar": "true"})
     assert "/profile/avatar/" + address.rpartition("/")[2] not in logged_in_client.get("/").text
     assert logged_in_client.get(address).status_code == 404
 
 
 def test_file_that_only_has_an_image_name_is_refused(logged_in_client):
-    response = upload(logged_in_client, b"<script>alert(1)</script>", "anh.png")
+    response = upload(logged_in_client, b"<script>alert(1)</script>")
     assert response.status_code == 400
     assert "Không đọc được ảnh này" in response.text
 
 
-def test_saving_without_choosing_a_picture_explains_what_is_missing(logged_in_client):
-    assert "Bạn chưa chọn ảnh." in upload(logged_in_client, b"").text
-    assert "Bạn chưa chọn ảnh." in logged_in_client.post("/profile/avatar").text
+def test_name_and_avatar_are_saved_with_one_request(logged_in_client, picture):
+    assert upload(logged_in_client, picture, "Quốc Việt").status_code == 303
+    page = logged_in_client.get("/").text
+    assert '<span class="account-name">Quốc Việt</span>' in page
+    assert 'src="/profile/avatar/' in page
+
+
+def test_every_wrong_field_is_explained_after_one_request(logged_in_client):
+    page = upload(logged_in_client, b"hong", "a" * 41).text
+    assert "Không đọc được ảnh này" in page
+    assert "Tên dài 41 ký tự, tối đa 40 ký tự." in page
+
+
+def test_saving_without_choosing_a_picture_keeps_the_avatar(logged_in_client, picture):
+    upload(logged_in_client, picture)
+    # Trình duyệt gửi ô file trống thành một phần không có tên file
+    empty_file_field = (
+        '--ranh-gioi\r\nContent-Disposition: form-data; name="display_name"\r\n\r\nViệt\r\n'
+        '--ranh-gioi\r\nContent-Disposition: form-data; name="avatar"; filename=""\r\n'
+        "Content-Type: application/octet-stream\r\n\r\n\r\n--ranh-gioi--\r\n"
+    )
+    response = logged_in_client.post(
+        "/profile",
+        content=empty_file_field.encode(),
+        headers={"Content-Type": "multipart/form-data; boundary=ranh-gioi"},
+        follow_redirects=False,
+    )
+    assert response.status_code == 303
+    page = logged_in_client.get("/").text
+    assert '<span class="account-name">Việt</span>' in page
+    assert 'src="/profile/avatar/' in page
 
 
 def test_avatar_is_only_served_to_its_owner(
     client, db_session, make_user, password, log_in, picture
 ):
     owner = make_user("owner@example.com")
-    set_avatar(db_session, owner, picture)
+    save_profile(db_session, owner, "", picture)
     address = f"/profile/avatar/{owner.avatar_version}"
     assert client.get(address, follow_redirects=False).status_code == 303
     make_user("admin@example.com")

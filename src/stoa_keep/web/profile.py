@@ -1,4 +1,4 @@
-"""Trang hồ sơ: tên hiển thị và ảnh đại diện (CORE-11). Logic nằm ở `core.users`, `core.avatars`."""
+"""Trang hồ sơ: tên hiển thị và ảnh đại diện (CORE-11). Logic nằm ở `core.profiles`."""
 
 from typing import Annotated
 
@@ -6,8 +6,9 @@ from fastapi import APIRouter, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from stoa_keep.core.auth import AuthenticatedUser, CurrentUser, DatabaseSession
-from stoa_keep.core.avatars import InvalidAvatarError, get_avatar, remove_avatar, set_avatar
-from stoa_keep.core.users import InvalidDisplayNameError, User, change_display_name
+from stoa_keep.core.avatars import get_avatar
+from stoa_keep.core.profiles import InvalidProfileError, save_profile
+from stoa_keep.core.users import User
 from stoa_keep.web.templating import templates
 
 router = APIRouter(prefix="/profile", tags=["profile"])
@@ -43,31 +44,16 @@ def update_profile(
     user: CurrentUser,
     session: DatabaseSession,
     display_name: Annotated[str, Form()] = "",
-) -> Response:
-    try:
-        change_display_name(session, user, display_name)
-    except InvalidDisplayNameError as error:
-        return _profile_page(request, user, {"display_name": f"{error}."}, display_name)
-    return RedirectResponse("/profile", status_code=303)
-
-
-@router.post("/avatar")
-def update_avatar(
-    request: Request,
-    user: CurrentUser,
-    session: DatabaseSession,
     avatar: UploadFile | None = None,
+    remove_avatar: Annotated[bool, Form()] = False,
 ) -> Response:
+    # Không chọn ảnh thì trình duyệt vẫn gửi một file không tên, không nội dung
+    new_avatar = avatar.file.read() if avatar and avatar.filename else None
     try:
-        set_avatar(session, user, avatar.file.read() if avatar else b"")
-    except InvalidAvatarError as error:
-        return _profile_page(request, user, {"avatar": f"{error}."})
-    return RedirectResponse("/profile", status_code=303)
-
-
-@router.post("/avatar/delete")
-def delete_avatar(user: CurrentUser, session: DatabaseSession) -> RedirectResponse:
-    remove_avatar(session, user)
+        save_profile(session, user, display_name, new_avatar, remove_avatar)
+    except InvalidProfileError as error:
+        errors = {field: f"{message}." for field, message in error.messages.items()}
+        return _profile_page(request, user, errors, display_name)
     return RedirectResponse("/profile", status_code=303)
 
 
