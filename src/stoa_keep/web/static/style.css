@@ -557,6 +557,20 @@ input:checked ~ .choice-name { font-weight: 700; }
 /* Thông báo nhỏ ở đáy màn hình sau khi lưu hoặc xóa, kèm nút "Hoàn tác" */
 .notice { position: fixed; bottom: max(1.25rem, env(safe-area-inset-bottom)); left: 50%; z-index: 5; display: flex; align-items: center; gap: 1.25rem; width: max-content; max-width: calc(100vw - 2rem); padding: 0.75rem 1.4rem; border-radius: 999px; background: var(--ink); box-shadow: 0 10px 30px rgb(60 46 22 / 35%); color: var(--surface); text-wrap: balance; transform: translateX(-50%); }
 .notice:empty { display: none; }
+.notice-lamp { --lamp-light: 1; flex: none; width: 1.9rem; margin: -0.35rem -0.35rem -0.35rem 0; }
+.notice-lamp svg { display: block; width: 100%; overflow: visible; }
+.notice-lamp .lamp-glass { fill: #ffe7b0; }
+.notice-lamp .lamp-metal { fill: #b8935a; }
+.notice-lamp :is(.lamp-frame, .lamp-wick) { fill: none; stroke: #b8935a; stroke-width: 3.5; stroke-linecap: round; }
+.notice-lamp .lamp-flame { fill: #e8932c; transform-origin: 40px 66px; animation: notice-lamp-light 0.6s 0.15s cubic-bezier(0.3, 1.6, 0.5, 1) backwards; }
+.notice-lamp .lamp-flame-heart { fill: #fffbe9; }
+.is-problem .notice-lamp .lamp-glass { fill: #8c8069; }
+.is-problem .notice-lamp .lamp-flame { display: none; }
+@keyframes notice-lamp-light { from { opacity: 0; transform: scale(0.2); } }
+.notice.has-undo { overflow: hidden; }
+.notice.has-undo::after { content: ""; position: absolute; inset: auto 0 0; height: 4px; background: #e8932c; transform-origin: left; animation: notice-time-left 10s linear forwards; }
+.notice.has-undo:is(:hover, :focus-within)::after { animation: none; }
+@keyframes notice-time-left { to { transform: scaleX(0); } }
 .notice.is-problem { border-left: 6px solid var(--danger); border-radius: 18px; }
 .connection-notice { position: fixed; top: max(0.75rem, env(safe-area-inset-top)); left: 50%; z-index: 6; width: max-content; max-width: calc(100vw - 2rem); margin: 0; padding: 0.6rem 1.25rem; border: 1px solid var(--notice); border-radius: 18px; background: var(--surface); box-shadow: 0 10px 30px rgb(60 46 22 / 35%); color: var(--ink); text-align: center; text-wrap: balance; transform: translateX(-50%); }
 .connection-notice:empty { display: none; }
@@ -793,6 +807,7 @@ dialog p:last-child { margin-bottom: 0; }
   .category-niches li > .category-icon { width: 4rem; height: 4rem; }
   .month-difference { border-radius: 18px; }
   .notice, .preview-bar { border-radius: 18px; }
+  .notice { gap: 0.85rem; padding-inline: 1.1rem; }
   .scene-choice { grid-template: none / minmax(0, 1fr); gap: 0.9rem; }
   .scene-choice > .field, .scene-choice > button { grid-row: auto; grid-template-rows: none; }
   .scene-list, .scene-list.is-seasons { grid-template-columns: minmax(0, 1fr); }

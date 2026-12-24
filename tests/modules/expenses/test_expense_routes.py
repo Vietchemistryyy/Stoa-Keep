@@ -181,3 +181,11 @@ def test_undo_without_valid_created_at_is_rejected(logged_in_client, db_session)
         response = logged_in_client.post("/expenses/restore", data=data | created_at)
         assert response.status_code == 422
     assert service.list_recent_expenses(db_session, logged_in_client.user.id) == []
+
+
+def test_page_can_say_how_much_was_spent_today_after_saving(logged_in_client, db_session):
+    food = first_category(db_session, logged_in_client)
+    add_expense(logged_in_client, food, amount="50k")
+    add_expense(logged_in_client, food, amount="70k")
+    page = logged_in_client.get("/expenses").text
+    assert 'data-saved-detail="Hôm nay đã chi 120.000 ₫."' in page
