@@ -32,5 +32,6 @@
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
   {{ form_message(errors.form) }}
 </form>
+{% if allows_google_sign_in %}{% include "_google_button.html" %}{% endif %}
 <p class="auth-switch">Đã có tài khoản? <a href="/login" class="pill">Đăng nhập</a></p>
 {% endblock %}
