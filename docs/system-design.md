@@ -700,6 +700,8 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 | core | `GET /signup`, `POST /signup` | Tự tạo tài khoản (CORE-07) |
 | core | `GET`, `POST /signup/verify`, `POST /signup/resend` | Nhập mã xác minh email, gửi lại mã (CORE-15) |
 | core | `GET /password`, `POST /password` | Đổi mật khẩu (CORE-09) |
+| web | `GET`, `POST /forgot-password`, `GET`, `POST /forgot-password/reset` | Xin mã qua email rồi đặt mật khẩu mới (CORE-18) |
+| web | `GET`, `POST /profile/email`, `POST /profile/email/code` | Xác minh email của tài khoản có từ trước (CORE-18) |
 | web | `GET /profile`, `POST /profile` | Hồ sơ, lưu tên hiển thị và ảnh đại diện trong một lần, kể cả bỏ ảnh (CORE-11) |
 | web | `POST /profile/appearance` | Lưu giao diện sáng tối, chủ đề riêng, chữ lớn, cảnh đứng yên (CORE-16) |
 | web | `POST /profile/corner` | Lưu câu tự khắc và giờ bắt đầu ngày mới (CORE-17) |

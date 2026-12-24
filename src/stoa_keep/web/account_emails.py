@@ -1,4 +1,4 @@
-"""Thư về tài khoản: mã xác minh khi đăng ký và thư chào mừng.
+"""Thư về tài khoản: mã xác minh email, mã đặt lại mật khẩu và thư chào mừng.
 
 Mỗi thư có bản HTML và bản chữ thường trong `templates/emails/`.
 """
@@ -22,6 +22,21 @@ def _compose(recipient: str, subject: str, template_name: str, **values: str) ->
 
 def verification_email(recipient: str, code: str) -> Email:
     return _compose(recipient, f"{code} là mã xác minh Stoa Keep", "verification", code=code)
+
+
+def email_verification_email(recipient: str, code: str) -> Email:
+    """Cho tài khoản có từ trước; đăng ký mới thì dùng `verification_email`."""
+    return _compose(recipient, "Xác minh email của bạn ở Stoa Keep", "verify_email", code=code)
+
+
+def send_password_reset_email(recipient: str, code: str) -> None:
+    """Không gửi được thì chỉ ghi log: báo cho người đang chờ là để lộ email này có tài khoản."""
+    # Mã không nằm ở tiêu đề, vì điện thoại hiện tiêu đề thư cả khi đang khóa màn hình
+    email = _compose(recipient, "Đặt lại mật khẩu Stoa Keep", "password_reset", code=code)
+    try:
+        send_email(email)
+    except EmailDeliveryError:
+        logger.warning("Không gửi được thư đặt lại mật khẩu")
 
 
 def send_welcome_email(recipient: str, app_url: str) -> None:

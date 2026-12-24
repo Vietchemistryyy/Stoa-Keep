@@ -219,7 +219,7 @@ unset RESTORE_URL
 ## Giới hạn của gói miễn phí
 
 - Brevo gửi 300 thư mỗi ngày, mỗi người đăng ký mới dùng ít nhất hai thư. Hết lượt thì trang đăng ký báo chưa gửi
-  được thư.
+  được thư. Trang quên mật khẩu thì không báo, để không lộ email nào có tài khoản; xem `Brevo` trong **Logs**.
 - App ngủ sau 15 phút không ai dùng; lần mở sau đó mất khoảng 1 phút.
 - Các service trong cùng workspace dùng chung 750 giờ chạy mỗi tháng. Hết giờ thì tất cả dừng tới đầu tháng sau.
 - Neon cho mỗi project 1 GB dữ liệu, 5 GB truyền ra và 100 CU-giờ mỗi tháng, tức khoảng 400 giờ chạy ở mức nhỏ

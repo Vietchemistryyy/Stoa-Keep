@@ -91,6 +91,7 @@ def login_page(
             "email": email,
             "allows_signup": is_signup_allowed(session),
             "allows_google_sign_in": get_settings().allows_google_sign_in,
+            "can_recover_password": get_settings().sends_email,
             # Đăng xuất thì cookie bị xóa, nên còn cookie mà phải vào đây là phiên đã hết
             "has_expired_session": SESSION_COOKIE_NAME in request.cookies,
         },
@@ -124,7 +125,12 @@ def _password_page(
     return templates.TemplateResponse(
         request,
         "password.html",
-        {"user": user, "errors": errors or {}, "min_password_length": MIN_PASSWORD_LENGTH},
+        {
+            "user": user,
+            "errors": errors or {},
+            "min_password_length": MIN_PASSWORD_LENGTH,
+            "can_recover_password": get_settings().sends_email,
+        },
         status_code=status,
     )
 
@@ -224,8 +230,8 @@ def signup_form(
     return _signup_page(request, errors)
 
 
-def _new_password_errors(password: str, password_confirmation: str) -> dict[str, str]:
-    """Kiểm tra ô mật khẩu mới và ô nhập lại, dùng chung cho đăng ký và đổi mật khẩu."""
+def new_password_errors(password: str, password_confirmation: str) -> dict[str, str]:
+    """Kiểm tra ô mật khẩu mới và ô nhập lại, dùng chung cho đăng ký, đổi và đặt lại mật khẩu."""
     errors = {}
     try:
         validate_password(password)
@@ -240,7 +246,7 @@ def _new_password_errors(password: str, password_confirmation: str) -> dict[str,
 
 def _signup_errors(email: str, password: str, password_confirmation: str) -> dict[str, str]:
     """Kiểm tra mọi ô cùng lúc, để người dùng sửa một lần thay vì gặp từng lỗi một."""
-    errors = _new_password_errors(password, password_confirmation)
+    errors = new_password_errors(password, password_confirmation)
     try:
         validate_email(email)
     except InvalidEmailError as error:
@@ -400,7 +406,7 @@ def update_password(
         errors = {"form": "Bạn đã nhập sai mật khẩu quá nhiều lần. Hãy thử lại sau 15 phút."}
         return _password_page(request, user, errors, status=429)
 
-    errors = _new_password_errors(password, password_confirmation)
+    errors = new_password_errors(password, password_confirmation)
     if not current_password:
         errors |= {"current_password": "Bạn chưa nhập mật khẩu hiện tại."}
     if errors:
