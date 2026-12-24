@@ -1,6 +1,7 @@
 {% extends "_app_layout.html" %}
 {% from "_module_drawings.html" import module_drawing %}
 {% block title %}Trang chủ - Stoa Keep{% endblock %}
+{% block head %}{{ super() }}<script src="{{ url_for('static', path='quotes.js') }}" defer></script>{% endblock %}
 {% block hero_class %}is-tall{% endblock %}
 {% block hero %}
 <p class="hero-date">{{ today|weekday }}, {{ today|date }}</p>
@@ -26,7 +27,18 @@
   {% endfor %}
 </section>
 
-<div class="closing-quote" aria-live="polite">
-  {% include "_closing_quote.html" %}
-</div>
+{# quotes.js tự đổi câu, nhấn vào thì sang câu kế tiếp ngay. Không có JavaScript thì liên kết mở lại trang
+   chủ với câu kế tiếp. #}
+<a href="/?quote={{ next_quote_number }}#another-quote" class="closing-quote" id="another-quote">
+  <span class="quotes">
+    {% for quote in quotes %}
+    <span class="quote{% if loop.index0 == quote_number %} is-current{% endif %}">
+      <q class="quote-text">{{ quote.text }}</q>
+      <span class="quote-source">{{ quote.introduction or quote.author ~ ", trong cuốn" }} <cite>{{ quote.work }}</cite></span>
+    </span>
+    {% endfor %}
+  </span>
+  <span class="quote-marks" aria-hidden="true">{% for quote in quotes %}<i{% if loop.index0 == quote_number %} class="is-current"{% endif %}></i>{% endfor %}</span>
+  <span class="quote-hint">Nhấn để đọc câu khác</span>
+</a>
 {% endblock %}
