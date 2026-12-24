@@ -561,7 +561,13 @@ input:checked ~ .choice-name { font-weight: 700; }
 /* Thông báo nhỏ ở đáy màn hình sau khi lưu hoặc xóa, kèm nút "Hoàn tác" */
 .notice { position: fixed; bottom: max(1.25rem, env(safe-area-inset-bottom)); left: 50%; z-index: 5; display: flex; align-items: center; gap: 1.25rem; width: max-content; max-width: calc(100vw - 2rem); padding: 0.75rem 1.4rem; border-radius: 999px; background: var(--ink); box-shadow: 0 10px 30px rgb(60 46 22 / 35%); color: var(--surface); text-wrap: balance; transform: translateX(-50%); }
 .notice:empty { display: none; }
+.notice.is-problem { border-left: 6px solid var(--danger); border-radius: 18px; }
+.connection-notice { position: fixed; top: max(0.75rem, env(safe-area-inset-top)); left: 50%; z-index: 6; width: max-content; max-width: calc(100vw - 2rem); margin: 0; padding: 0.6rem 1.25rem; border: 1px solid var(--notice); border-radius: 18px; background: var(--surface); box-shadow: 0 10px 30px rgb(60 46 22 / 35%); color: var(--ink); text-align: center; text-wrap: balance; transform: translateX(-50%); }
+.connection-notice:empty { display: none; }
 .notice button { padding: 0.35rem 1rem; border-radius: 999px; background: var(--surface); color: var(--ink); white-space: nowrap; }
+
+/* Form đang gửi: nút mờ đi và không bấm thêm được. Chờ một nhịp mới mờ, để thao tác nhanh không bị nháy */
+:is(form[aria-busy="true"], form.htmx-request) [type="submit"] { opacity: 0.6; pointer-events: none; cursor: progress; transition: opacity 0.2s 0.3s; }
 
 /* Hộp thoại mở trên trang đang xem */
 dialog { width: min(30rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); padding: clamp(1.25rem, 4vw, 2rem); border: 0; border-radius: var(--radius-soft); background: var(--surface); box-shadow: 0 24px 70px rgb(60 46 22 / 45%); color: var(--ink); animation: row-open 0.25s ease-out; }

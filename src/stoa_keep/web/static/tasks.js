@@ -19,13 +19,13 @@ document.addEventListener("htmx:afterRequest", (event) => {
   notice.replaceChildren(); // thao tác mới xong thì lời mời hoàn tác của việc trước không còn đúng nữa
   if (form.closest("[data-refreshes-tasks]")) document.body.dispatchEvent(new CustomEvent("tasks-changed"));
   if (!form.dataset.cancelledMessage) return;
-  showNotice(form.dataset.cancelledMessage, () => {
+  showNotice(form.dataset.cancelledMessage, { undo: () => {
     // Vùng danh sách làm nguồn, để HTMX dùng lại đúng hx-target, hx-select đã khai báo ở đó
     htmx.ajax("POST", form.action, {
       source: document.getElementById(target.id),
       values: { status: form.dataset.undoStatus },
     });
-  });
+  } });
   // Nút vừa bấm đã mất theo dòng, đưa con trỏ bàn phím tới "Hoàn tác"
   notice.querySelector("button").focus({ preventScroll: true });
 });

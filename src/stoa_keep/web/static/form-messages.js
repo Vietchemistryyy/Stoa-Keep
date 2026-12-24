@@ -10,6 +10,13 @@ function showMessage(form, message, text) {
   else field.removeAttribute("aria-invalid");
 }
 
+// Lỗi chung của cả form: đặt dưới nút gửi, form không có chỗ đó thì hiện ở đáy màn hình
+function showFormProblem(form, text) {
+  const message = form.querySelector("[data-form-message]");
+  if (message) showMessage(form, message, text);
+  else showNotice(text, { isProblem: true });
+}
+
 function focusFirstProblem(form) {
   const message = form.querySelector(".field-message[id]:not([hidden])");
   const field = message && form.querySelector(`[aria-describedby~="${message.id}"]`);
@@ -23,25 +30,28 @@ async function submitInPlace(form) {
     body: form.enctype === "multipart/form-data" ? fields : new URLSearchParams(fields), // có file thì phải là multipart
   });
   if (response.redirected) {
-    // Trang có phần [data-live] thì ở lại, in-place.js cập nhật số liệu. Hết phiên thì đi đăng nhập.
+    // Trang có phần [data-live] thì ở lại, in-place.js cập nhật số liệu.
     const staysOnPage = form.matches("[data-in-place]") && document.querySelector("[data-live]");
-    if (form.matches("[data-reloads-page]")) {
+    const { savedMessage } = form.dataset;
+    if (new URL(response.url).pathname === "/login") {
+      goToLogin(response.url);
+    } else if (form.matches("[data-reloads-page]")) {
+      if (savedMessage) keepNotice(savedMessage);
       location.reload(); // cảnh nền của cả trang có thể đổi; tải lại thì vẫn giữ chỗ đang cuộn tới
-    } else if (staysOnPage && new URL(response.url).pathname !== "/login") {
+    } else if (staysOnPage) {
       form.dispatchEvent(new CustomEvent("form-saved", { bubbles: true }));
     } else {
+      if (savedMessage) keepNotice(savedMessage);
       location.assign(response.url);
     }
     return;
   }
   const page = new DOMParser().parseFromString(await response.text(), "text/html");
   const answers = [...page.querySelectorAll(".field-message:not([hidden])")];
-  if (response.status === 403 && !answers.length) {
-    // Token CSRF không khớp, thường do cookie đã bị xóa sau khi mở trang
-    showMessage(form, form.querySelector("[data-form-message]"), "Trang này đã mở quá lâu. Hãy tải lại trang rồi thử lại.");
+  if (!answers.length) {
+    showFormProblem(form, explainProblem(response.status));
     return;
   }
-  if (!answers.length) throw new Error(`Máy chủ trả về mã ${response.status}`);
   for (const message of form.querySelectorAll(".field-message")) {
     const answer = answers.find((item) => item.id === message.id);
     showMessage(form, message, answer?.textContent ?? "");
@@ -80,7 +90,7 @@ document.addEventListener("submit", async (event) => {
     await submitInPlace(form);
   } catch (error) {
     console.error("Không gửi được form", error);
-    showMessage(form, form.querySelector("[data-form-message]"), "Chưa gửi được. Hãy kiểm tra kết nối rồi thử lại.");
+    showFormProblem(form, explainProblem(0));
   } finally {
     form.ariaBusy = "false";
   }
