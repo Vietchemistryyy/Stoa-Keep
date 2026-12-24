@@ -44,6 +44,16 @@ def test_email_needs_both_key_and_sender():
         Settings(email_api_key=SecretStr(""), email_sender_address="sender@example.com")
 
 
+def test_google_needs_both_id_and_secret():
+    assert not Settings().allows_google_sign_in
+    secret = SecretStr("google-secret-value")
+    assert Settings(google_client_id="id", google_client_secret=secret).allows_google_sign_in
+    with pytest.raises(ValidationError):
+        Settings(google_client_id="id", google_client_secret=SecretStr(""))
+    with pytest.raises(ValidationError):
+        Settings(google_client_id="", google_client_secret=secret)
+
+
 @pytest.fixture
 def staging_environment(monkeypatch):
     monkeypatch.setenv("STOA_ENV", "staging")

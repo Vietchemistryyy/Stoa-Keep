@@ -69,6 +69,10 @@ class Settings(BaseSettings):
     email_api_key: SecretStr | None = None
     email_sender_address: str | None = None
 
+    # Đăng nhập bằng Google (ADR-0033). Chưa đặt cả hai thì trang đăng nhập không hiện nút Google.
+    google_client_id: str | None = None
+    google_client_secret: SecretStr | None = None
+
     # Địa chỉ gửi lỗi về Sentry. App chưa gửi gì; có giá trị ở đây cũng chưa có tác dụng.
     sentry_dsn: SecretStr | None = None
 
@@ -110,6 +114,18 @@ class Settings(BaseSettings):
         if bool(self.email_api_key) != bool(self.email_sender_address):
             raise ValueError("STOA_EMAIL_API_KEY và STOA_EMAIL_SENDER_ADDRESS phải đặt cùng nhau")
         return self
+
+    @model_validator(mode="after")
+    def google_settings_must_come_together(self) -> Self:
+        if bool(self.google_client_id) != bool(self.google_client_secret):
+            raise ValueError(
+                "STOA_GOOGLE_CLIENT_ID và STOA_GOOGLE_CLIENT_SECRET phải đặt cùng nhau"
+            )
+        return self
+
+    @property
+    def allows_google_sign_in(self) -> bool:
+        return bool(self.google_client_id)
 
     @property
     def sends_email(self) -> bool:

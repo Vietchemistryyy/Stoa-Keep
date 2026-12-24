@@ -45,3 +45,8 @@ services:
         sync: false
       - key: STOA_EMAIL_SENDER_ADDRESS
         sync: false
+      # Đăng nhập bằng Google, xem mục "Đăng nhập bằng Google" trong runbook. Bỏ trống cả hai thì không hiện nút
+      - key: STOA_GOOGLE_CLIENT_ID
+        sync: false
+      - key: STOA_GOOGLE_CLIENT_SECRET
+        sync: false
