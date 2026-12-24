@@ -55,3 +55,18 @@ def test_temporary_password_hides_the_chat_window(logged_in_client, db_session):
     db_session.add(user)
     db_session.commit()
     assert 'id="chat-window"' not in logged_in_client.get("/password").text
+
+
+def test_detached_window_has_only_the_chat_and_keeps_messages_unread(logged_in_client, group_id):
+    for _ in range(2):
+        page = logged_in_client.get("/groups/window").text
+        assert 'data-window-address="/groups/partials/window"' in page
+        assert "Nhà mình" in page and 'class="unread-count">2<' in page
+    assert 'id="notification-menu"' in page  # danh sách cập nhật theo chuông
+    assert 'class="site-nav"' not in page and "data-detaches-chat" not in page
+
+
+def test_chat_can_be_detached_from_the_window_and_from_the_chat_page(logged_in_client, group_id):
+    assert "data-detaches-chat" in logged_in_client.get("/expenses").text
+    page = logged_in_client.get(f"/groups/{group_id}").text
+    assert f'data-detaches-chat="/groups/{group_id}/partials/window"' in page

@@ -1,0 +1,14 @@
+{# Chat ở cửa sổ riêng, do chat-window.js mở. Chỉ có khung chat, dùng lại các mảnh HTML của khung chat nhỏ. Chuông
+   nằm ẩn: danh sách và số chưa đọc cập nhật theo nó. Cần các biến của _window_groups.html. #}
+{% extends "_app_layout.html" %}
+{% block title %}Chat - Stoa Keep{% endblock %}
+{% block body_class %}app-page chat-only-page{% endblock %}
+{% block header %}<div hidden>{% include "_notification_menu.html" %}</div>{% endblock %}
+{% block content %}
+<div id="chat-window" class="chat-window" data-is-detached>
+  <div id="chat-window-panel" class="chat-window-panel" tabindex="-1">
+    <div id="chat-window-content" class="chat-window-content">{% include "groups/_window_groups.html" %}</div>
+  </div>
+</div>
+<div class="notice" role="status" data-notice></div>
+{% endblock %}

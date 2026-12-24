@@ -5,5 +5,6 @@
   <h2>{{ group_name }}</h2>
   {% include "groups/_favorite_button.html" %}
   <a href="/" class="chat-window-button shrinks-chat" data-shrinks-chat="/groups/{{ group_id }}/partials/window" aria-label="Thu nhỏ khung chat" title="Thu nhỏ khung chat" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4l-6 6M14 5v5h5M4 20l6-6M10 19v-5H5"/></svg></a>
+  <button type="button" class="chat-window-button" data-detaches-chat="/groups/{{ group_id }}/partials/window" aria-label="Mở chat ở cửa sổ riêng" title="Mở ở cửa sổ riêng" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="8" width="12.5" height="12.5" rx="2.5"/><path d="M8.5 4.5H17a3 3 0 0 1 3 3V16"/></svg></button>
   {% if not is_direct %}<a href="/groups/{{ group_id }}/info" class="chat-window-button opens-info" aria-label="Thông tin nhóm" title="Thông tin nhóm"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="3.2"/><path d="M3.5 19c.5-3.5 2.7-5 5.5-5s5 1.5 5.5 5M16 6.2a3 3 0 0 1 0 5.6M17.5 14.3c1.7.6 2.7 2.2 3 4.7"/></svg></a>{% endif %}
 </header>

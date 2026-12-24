@@ -224,6 +224,16 @@ def create_group(
     return RedirectResponse(f"/groups/{group.id}", status_code=303)
 
 
+@router.get("/window", response_class=HTMLResponse)
+def detached_chat_window(
+    request: Request, user: CurrentUser, session: DatabaseSession
+) -> HTMLResponse:
+    """Chat ở cửa sổ riêng của trình duyệt, vẫn còn khi trang chính bị thu nhỏ hoặc đóng."""
+    return templates.TemplateResponse(
+        request, "groups/window.html", {"in_window": True, **_chat_list_context(session, user)}
+    )
+
+
 @router.post("/direct")
 def open_direct_chat(
     user: CurrentUser, session: DatabaseSession, user_id: Annotated[int, Form()]

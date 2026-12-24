@@ -31,3 +31,4 @@ Tên file: số thứ tự 4 chữ số (để xếp theo thời gian) + chủ �
 | [0023](0023-reflection-search.md) | Tìm bài suy ngẫm bằng cách so chữ trong Python | Đề xuất |
 | [0024](0024-personal-data-export.md) | Phần dữ liệu nào thuộc về người xuất, cách tạo file | Đề xuất |
 | [0025](0025-group-activity-lines.md) | Dòng báo trong cuộc trò chuyện là tin nhắn có loại | Đề xuất |
+| [0026](0026-detached-chat-window.md) | Chat tách khỏi trang bằng cửa sổ bật lên | Đề xuất |
