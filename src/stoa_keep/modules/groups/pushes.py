@@ -53,7 +53,6 @@ def added_to_group_push(session: Session, actor: User, group_id: int) -> PushMes
         title=group.name,
         body=f"{actor.shown_name} vừa thêm bạn vào nhóm",
         path=f"/groups/{group_id}",
-        is_on_bell=False,
     )
 
 

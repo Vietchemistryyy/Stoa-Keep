@@ -113,9 +113,9 @@ def test_deleting_emoji_removes_its_reactions_only_in_that_group(db_session, lea
 
     [emoji] = custom_emoji(db_session, lead, group_id)
     service.delete_emoji(db_session, lead.id, group_id, emoji.id)
-    [message] = service.list_changes(db_session, lead.id, group_id, 0).new_messages
+    message = service.list_changes(db_session, lead.id, group_id, 0).new_messages[-2]
     assert (message.body_parts, message.reactions) == (["Chào :mèo:"], [])
-    [message] = service.list_changes(db_session, lead.id, other_group_id, 0).new_messages
+    [*_, message] = service.list_changes(db_session, lead.id, other_group_id, 0).new_messages
     assert [reaction.emoji.name for reaction in message.reactions] == ["mèo"]
 
 
@@ -136,20 +136,21 @@ def test_emoji_of_another_group_cannot_be_used(db_session, lead, group_id, make_
 
 def test_emoji_codes_in_text_become_emoji(db_session, lead, group_id):
     service.send_message(db_session, lead.id, group_id, "Hẹn 10:30:buồn: hay :lạ:?")
-    [message] = service.list_changes(db_session, lead.id, group_id, 0).new_messages
+    [*_, message] = service.list_changes(db_session, lead.id, group_id, 0).new_messages
     before, emoji, after = message.body_parts
     assert (before, emoji.name, after) == ("Hẹn 10:30", "buồn", " hay :lạ:?")
 
 
 def test_reaction_is_toggled_and_reaches_open_pages(db_session, lead, group_id, friend):
     message = service.send_message(db_session, lead.id, group_id, "Đi ăn không?")
+    revision = message.created_revision
     service.toggle_reaction(db_session, friend.id, group_id, message.id, "yêu")
     view = service.toggle_reaction(db_session, lead.id, group_id, message.id, "yêu")
     assert [(item.emoji.name, len(item.people), item.is_mine) for item in view.reactions] == [
         ("yêu", 2, True)
     ]
 
-    changes = service.list_changes(db_session, friend.id, group_id, 1)
+    changes = service.list_changes(db_session, friend.id, group_id, revision)
     assert changes.new_messages == [] and changes.deleted_ids == []
     assert [changed.id for changed in changes.changed_messages] == [message.id]
 
@@ -200,7 +201,9 @@ def test_reactions_work_with_and_without_javascript(logged_in_client, db_session
     assert "&lt;b&gt;Chào&lt;/b&gt; <img" in page.text
     assert 'value="hoan-hô"' in page.text and 'aria-pressed="true"' in page.text
 
-    changes = logged_in_client.get(f"/groups/{group_id}/partials/changes?after=1").text
+    changes = logged_in_client.get(
+        f"/groups/{group_id}/partials/changes", params={"after": message.created_revision}
+    ).text
     assert re.search(rf'id="reactions-{message.id}"[^>]*hx-swap-oob="true"', changes)
     assert 'class="message-body"' not in changes
 

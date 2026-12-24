@@ -11,6 +11,7 @@ from sqlmodel import Session, col, func, select
 
 from stoa_keep.core.money import Money
 from stoa_keep.core.users import User, has_day_started, logical_today_for
+from stoa_keep.modules.groups.activity import record_activity
 from stoa_keep.modules.groups.models import GroupExpense, GroupExpenseShare
 from stoa_keep.modules.groups.service import (
     GroupError,
@@ -101,7 +102,7 @@ def record_expense(
     now: datetime | None = None,
 ) -> GroupExpense:
     """Thành viên nào cũng ghi được, kể cả ghi hộ khoản người khác trả."""
-    get_group(session, user.id, group_id, for_update=True)
+    group = get_group(session, user.id, group_id, for_update=True)
     member_ids = [member.user_id for member in list_members(session, user.id, group_id)]
     description = " ".join(draft.description.replace("\0", " ").split())
     if draft.amount.currency != "VND":
@@ -133,7 +134,12 @@ def record_expense(
     shares = split_evenly(
         draft.amount, [user_id for user_id in member_ids if user_id in draft.participant_ids]
     )
+    record_activity(session, group, user.id, "expense_added", detail=_expense_label(expense))
     return _save_expense(session, expense, shares)
+
+
+def _expense_label(expense: GroupExpense) -> str:
+    return f"{expense.description}, {Money(expense.amount_minor, expense.currency)}"
 
 
 def _save_expense(session: Session, expense: GroupExpense, shares: dict[int, int]) -> GroupExpense:
@@ -198,7 +204,7 @@ def list_expenses(
 
 def delete_expense(session: Session, user_id: int, group_id: int, expense_id: int) -> None:
     """Người ghi, người trả hoặc trưởng nhóm xóa được. Xóa một lần trả nợ thì món nợ trở lại."""
-    get_group(session, user_id, group_id, for_update=True)
+    group = get_group(session, user_id, group_id, for_update=True)
     expense = session.exec(
         select(GroupExpense).where(GroupExpense.id == expense_id, GroupExpense.group_id == group_id)
     ).first()
@@ -207,6 +213,7 @@ def delete_expense(session: Session, user_id: int, group_id: int, expense_id: in
     lead = list_members(session, user_id, group_id)[0]
     if user_id not in (expense.user_id, expense.recorded_by, lead.user_id):
         raise GroupLeadRequiredError
+    record_activity(session, group, user_id, "expense_deleted", detail=_expense_label(expense))
     session.delete(expense)
     session.commit()
 
@@ -286,7 +293,7 @@ def settle(
     Chỉ nhận đúng một dòng đang được gợi ý, tính lại trong lúc khóa nhóm. Nhờ vậy hai người cùng bấm
     thì chỉ lần đầu được ghi.
     """
-    get_group(session, user.id, group_id, for_update=True)
+    group = get_group(session, user.id, group_id, for_update=True)
     if user.id not in (payer_id, receiver_id):
         raise SettlementOutdatedError
     transfers = suggest_transfers(list_balances(session, user.id, group_id))
@@ -304,5 +311,13 @@ def settle(
         description="Trả nợ",
         spent_on=logical_today_for(user, now),
         is_settlement=True,
+    )
+    record_activity(
+        session,
+        group,
+        user.id,
+        "debt_paid" if user.id == payer_id else "debt_received",
+        people_ids=[receiver_id if user.id == payer_id else payer_id],
+        detail=str(amount),
     )
     return _save_expense(session, expense, {receiver_id: amount.amount_minor})

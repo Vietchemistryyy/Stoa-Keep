@@ -75,13 +75,13 @@ htmx.onLoad((content) => {
     else location.assign("/groups");
   });
 
-  // Bấm một tin đã ghim: tin đang có trên trang thì cuộn tới, không thì đường dẫn mở trang có tin đó
+  // Bấm một tin đã ghim, hay "Xem tin" ở dòng báo: tin đang có trên trang thì cuộn tới, không thì đường dẫn mở trang có tin đó
   conversation.addEventListener("click", (event) => {
     const link = event.target.closest("[data-shows-message]");
     const message = link && document.getElementById(link.dataset.showsMessage);
     if (!message) return;
     event.preventDefault();
-    link.closest("details").open = false;
+    link.closest("details")?.removeAttribute("open");
     followsLatest = false;
     message.scrollIntoView({ block: "center" });
     message.classList.remove("is-found");

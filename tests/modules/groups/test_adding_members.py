@@ -37,6 +37,7 @@ def bodies(session, user, group_id):
     return [
         message.body
         for message in service.read_older_messages(session, user.id, group_id, 1000).messages
+        if not message.is_activity
     ]
 
 
@@ -50,10 +51,10 @@ def test_newcomer_reads_only_the_shared_history(
     lead = logged_in_client.user
     service.add_members(db_session, lead.id, group_id, [newcomer.id], shared_days, now=NOON)
     assert bodies(db_session, newcomer, group_id) == expected
-    assert conversations.list_conversations(db_session, newcomer.id)[0].unread_count == len(
-        expected
-    )
-    assert len(conversations.unread_notifications(db_session, newcomer)) == bool(expected)
+    # Tin cũ được chia sẻ không tính là chưa đọc, chỉ có dòng báo mình vừa được thêm
+    assert conversations.list_conversations(db_session, newcomer.id)[0].unread_count == 1
+    [notification] = conversations.unread_notifications(db_session, newcomer)
+    assert (notification.detail, notification.count) == ("Bạn vừa được thêm vào nhóm", 1)
     service.send_message(db_session, lead.id, group_id, "Chào bạn mới")
     assert bodies(db_session, newcomer, group_id) == [*expected, "Chào bạn mới"]
 
@@ -62,13 +63,16 @@ def test_unshared_message_is_unreachable_in_every_way(
     db_session, logged_in_client, group_id, newcomer
 ):
     lead = logged_in_client.user
-    old = service.read_older_messages(db_session, lead.id, group_id, 1000).messages[0]
+    old = service.read_older_messages(db_session, lead.id, group_id, 1000).messages[1]
     service.add_members(db_session, lead.id, group_id, [newcomer.id], 0)
 
     # Cảm xúc làm tin cũ "vừa thay đổi", tin bị xóa cũng vậy: người mới vẫn không được biết
     service.toggle_reaction(db_session, lead.id, group_id, old.id, "yêu")
     changes = service.list_changes(db_session, newcomer.id, group_id, 0)
-    assert changes and not (changes.new_messages or changes.changed_messages)
+    assert [message.body_parts for message in changes.new_messages] == [
+        [f"{lead.shown_name} đã thêm bạn, không chia sẻ tin cũ"]
+    ]
+    assert changes.changed_messages == []
     for action in [
         lambda: service.toggle_reaction(db_session, newcomer.id, group_id, old.id, "yêu"),
         lambda: service.get_image(db_session, newcomer.id, group_id, old.image.id),

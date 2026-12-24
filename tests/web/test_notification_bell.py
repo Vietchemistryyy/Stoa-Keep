@@ -16,6 +16,7 @@ def sender(make_user):
 def group_id(db_session, logged_in_client, sender) -> int:
     group_id = groups.create_group(db_session, sender.id, "Nhà mình").id
     groups.add_members(db_session, sender.id, group_id, [logged_in_client.user.id], None)
+    logged_in_client.get(f"/groups/{group_id}")  # đã đọc dòng báo mình vừa được thêm vào nhóm
     return group_id
 
 

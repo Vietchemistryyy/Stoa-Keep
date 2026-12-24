@@ -101,8 +101,8 @@ def test_removed_member_loses_access_but_their_messages_stay(db_session, lead, m
         with pytest.raises(service.GroupNotFoundError):
             action()
     assert conversations.list_conversations(db_session, member.id) == []
-    page = service.read_latest_messages(db_session, lead.id, group_id, 1)
-    assert [message.body for message in page.messages] == ["Chào cả nhà"]
+    page = service.read_latest_messages(db_session, lead.id, group_id, 100)
+    assert [message.body for message in page.messages if not message.is_activity] == ["Chào cả nhà"]
 
 
 def test_longest_standing_member_becomes_lead_when_lead_leaves(db_session, lead, member, group_id):
@@ -167,7 +167,7 @@ def test_changes_do_not_repeat_when_a_sender_account_was_deleted(
     db_session.delete(member)
     db_session.commit()
     changes = service.list_changes(db_session, lead.id, group_id, 0)
-    assert changes.new_messages == []
+    assert all(message.is_activity for message in changes.new_messages)
     assert service.list_changes(db_session, lead.id, group_id, changes.revision) is None
 
 
@@ -183,6 +183,8 @@ def test_deleted_message_leaves_no_text_in_database(db_session, lead, member, gr
 
 
 def test_unread_count_ignores_own_and_deleted_messages(db_session, lead, member, group_id):
+    revision = service.get_group(db_session, member.id, group_id).last_revision
+    service.read_latest_messages(db_session, member.id, group_id, revision)
     service.send_message(db_session, member.id, group_id, "Của mình")
     service.send_message(db_session, lead.id, group_id, "Chưa đọc")
     deleted = service.send_message(db_session, lead.id, group_id, "Đã xóa")
@@ -201,7 +203,8 @@ def test_older_messages_continue_from_the_first_shown_message(db_session, lead, 
     for number in range(60):
         moment = NOON + timedelta(minutes=number)
         service.send_message(db_session, lead.id, group_id, str(number), now=moment)
-    latest = service.read_latest_messages(db_session, member.id, group_id, 60)
+    revision = service.get_group(db_session, member.id, group_id).last_revision
+    latest = service.read_latest_messages(db_session, member.id, group_id, revision)
     assert ([latest.messages[0].body, latest.messages[-1].body], latest.has_older) == (
         ["10", "59"],
         True,
@@ -209,7 +212,9 @@ def test_older_messages_continue_from_the_first_shown_message(db_session, lead, 
     older = service.read_older_messages(
         db_session, member.id, group_id, before_id=latest.messages[0].id
     )
-    assert [message.body for message in older.messages] == [str(number) for number in range(10)]
+    assert [message.body for message in older.messages if not message.is_activity] == [
+        str(number) for number in range(10)
+    ]
     assert not older.has_older
 
 

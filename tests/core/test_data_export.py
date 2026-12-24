@@ -43,6 +43,7 @@ EXPORTED_AS = {
     "group_emoji": "added_emoji",
     "group_expense": "group_expenses",
     "group_expense_share": "group_expenses",
+    "group_activity_person": None,  # dòng báo của nhóm, không phải nội dung người này viết
     "message_reaction": None,  # không có nghĩa khi thiếu tin của người khác
     "push_device": None,  # khóa của trình duyệt, chỉ có nghĩa với app
     "user_session": None,  # bảo mật

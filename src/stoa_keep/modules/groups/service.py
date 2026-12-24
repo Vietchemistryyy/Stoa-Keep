@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import cast
 
-from sqlalchemy import ColumnElement
+from sqlalchemy import ColumnElement, or_
 from sqlalchemy.orm import QueryableAttribute, defer
 from sqlmodel import Session, col, delete, func, select, update
 from sqlmodel.sql.expression import Select
@@ -21,6 +21,7 @@ from stoa_keep.core.clock import as_utc, utc_now
 from stoa_keep.core.people import Person, find_people
 from stoa_keep.core.pictures import InvalidPictureError
 from stoa_keep.core.users import User, get_user_by_email
+from stoa_keep.modules.groups.activity import describe_activities, record_activity
 from stoa_keep.modules.groups.images import prepare_emoji, prepare_group_image
 from stoa_keep.modules.groups.models import (
     GroupEmoji,
@@ -149,6 +150,7 @@ def create_group(session: Session, user_id: int, name: str) -> UserGroup:
     session.add(group)
     session.flush()  # để có group.id
     session.add(GroupMembership(user_id=user_id, group_id=group.id))
+    record_activity(session, group, user_id, "group_created")
     session.commit()
     session.refresh(group)
     return group
@@ -190,6 +192,7 @@ def add_members(
     """Trưởng nhóm thêm một hay nhiều tài khoản có sẵn; một người không thêm được thì không thêm ai.
 
     `shared_days` là số ngày tin cũ mà người mới đọc được: 0 là không chia sẻ, None là toàn bộ.
+    Tin cũ được chia sẻ không tính là chưa đọc.
     """
     now = now or utc_now()
     group = get_group(session, user_id, group_id, for_update=True)
@@ -214,12 +217,25 @@ def add_members(
     else:
         shared_since = None if shared_days is None else now - timedelta(days=shared_days)
         hidden_up_to = _hidden_up_to(session, group, shared_since)
-    for new_user in sorted(new_users, key=lambda user: new_user_ids.index(user.id)):
+    new_users = sorted(new_users, key=lambda user: new_user_ids.index(user.id))
+    for new_user in new_users:
         session.add(
             GroupMembership(
-                user_id=new_user.id, group_id=group.id, hidden_up_to_revision=hidden_up_to
+                user_id=new_user.id,
+                group_id=group.id,
+                hidden_up_to_revision=hidden_up_to,
+                last_read_revision=group.last_revision,
             )
         )
+    record_activity(
+        session,
+        group,
+        user_id,
+        "members_added",
+        people_ids=[new_user.id for new_user in new_users],
+        detail="all" if shared_days is None else str(shared_days),
+        now=now,
+    )
     session.commit()
 
 
@@ -249,7 +265,16 @@ def remove_member(session: Session, user_id: int, group_id: int, member_user_id:
     ).first()
     if membership is None:
         raise MemberNotFoundError
-    session.delete(group if len(members) == 1 else membership)
+    if len(members) == 1:
+        session.delete(group)
+    else:
+        session.delete(membership)
+        if member_user_id != user_id:
+            record_activity(session, group, user_id, "member_removed", people_ids=[member_user_id])
+        else:
+            was_lead = members[0].user_id == user_id
+            new_lead_ids = [members[1].user_id] if was_lead else []
+            record_activity(session, group, user_id, "member_left", people_ids=new_lead_ids)
     session.commit()
 
 
@@ -326,7 +351,7 @@ def add_emoji(session: Session, user_id: int, group_id: int, name: str, image_fi
     except InvalidPictureError as error:
         raise EmojiNotAddedError(str(error)) from error
 
-    get_group(session, user_id, group_id, for_update=True)
+    group = get_group(session, user_id, group_id, for_update=True)
     existing = list_emoji(session, user_id, group_id)
     if any(emoji.name == name for emoji in existing):
         raise EmojiNotAddedError(f"Nhóm đã có emoji tên {name}")
@@ -344,6 +369,7 @@ def add_emoji(session: Session, user_id: int, group_id: int, name: str, image_fi
             byte_size=len(image.content),
         )
     )
+    record_activity(session, group, user_id, "emoji_added", detail=name)
     session.commit()
 
 
@@ -362,7 +388,7 @@ def delete_emoji(session: Session, user_id: int, group_id: int, emoji_id: int) -
 
     Trang đang mở của người khác chỉ thấy thay đổi khi tải lại.
     """
-    get_group(session, user_id, group_id, for_update=True)
+    group = get_group(session, user_id, group_id, for_update=True)
     emoji = get_emoji(session, user_id, group_id, emoji_id)
     if user_id not in (emoji.user_id, list_members(session, user_id, group_id)[0].user_id):
         raise GroupLeadRequiredError
@@ -374,6 +400,7 @@ def delete_emoji(session: Session, user_id: int, group_id: int, emoji_id: int) -
             ),
         )
     )
+    record_activity(session, group, user_id, "emoji_deleted", detail=emoji.name)
     session.delete(emoji)
     session.commit()
 
@@ -413,6 +440,8 @@ class MessageView:
     image: MessageImage | None
     is_pinned: bool
     reactions: list[ReactionView]
+    is_activity: bool  # dòng báo: `body_parts` là cả câu, không có gì để ghim, xóa hay thả cảm xúc
+    about_message_id: int | None  # tin mà dòng báo nói tới, khi người xem còn đọc được tin đó
 
 
 @dataclass(frozen=True)
@@ -483,6 +512,23 @@ def _list_reactions(
     return reactions
 
 
+def _readable_ids(
+    session: Session, user_id: int, group_id: int, message_ids: list[int]
+) -> set[int]:
+    if not message_ids:
+        return set()
+    return set(
+        session.exec(
+            select(GroupMessage.id).where(
+                col(GroupMessage.id).in_(message_ids),
+                GroupMessage.group_id == group_id,
+                col(GroupMessage.deleted_at).is_(None),
+                _is_shared_with(user_id, group_id),
+            )
+        ).all()
+    )
+
+
 def _message_views(
     session: Session, user_id: int, group_id: int, rows: Sequence[MessageRow]
 ) -> list[MessageView]:
@@ -493,11 +539,14 @@ def _message_views(
     reactions = _list_reactions(
         session, user_id, [message.id for message, *_ in rows], {item.name: item for item in emoji}
     )
+    sentences = describe_activities(session, user_id, [row[:2] for row in rows])
+    about_ids = [message.about_message_id for message, *_ in rows if message.about_message_id]
+    readable_ids = _readable_ids(session, user_id, group_id, about_ids)
     return [
         MessageView(
             id=message.id,
             body=message.body,
-            body_parts=split_emoji(message.body, emoji_by_code),
+            body_parts=split_emoji(sentences.get(message.id, message.body), emoji_by_code),
             author_id=author.id,
             author_name=author.shown_name,
             is_mine=author.id == user_id,
@@ -505,6 +554,10 @@ def _message_views(
             image=MessageImage(image.id, image.width, image.height) if image else None,
             is_pinned=message.pinned_at is not None,
             reactions=reactions.get(message.id, []),
+            is_activity=message.activity is not None,
+            about_message_id=message.about_message_id
+            if message.about_message_id in readable_ids
+            else None,
         )
         for message, author, image in rows
     ]
@@ -594,15 +647,19 @@ def list_changes(
     return changes
 
 
-def _check_sending_speed(session: Session, user_id: int, now: datetime) -> None:
+def _is_too_fast(session: Session, user_id: int, now: datetime) -> bool:
+    """Đã gửi, ghim và bỏ ghim đủ 20 lần trong một phút."""
     sent_last_minute = session.exec(
         select(func.count()).where(
             GroupMessage.user_id == user_id,
             col(GroupMessage.created_at) > now - timedelta(minutes=1),
+            or_(
+                col(GroupMessage.activity).is_(None),
+                col(GroupMessage.activity).in_(["message_pinned", "message_unpinned"]),
+            ),
         )
     ).one()
-    if sent_last_minute >= 20:
-        raise MessageNotSentError("Bạn gửi hơi nhanh. Hãy chờ một phút rồi gửi tiếp")
+    return sent_last_minute >= 20
 
 
 def send_message(
@@ -622,7 +679,8 @@ def send_message(
         raise MessageNotSentError("Bạn chưa viết gì")
     if len(body) > 2000:
         raise MessageNotSentError(f"Tin dài {len(body)} ký tự, tối đa 2.000 ký tự")
-    _check_sending_speed(session, user_id, now)
+    if _is_too_fast(session, user_id, now):
+        raise MessageNotSentError("Bạn gửi hơi nhanh. Hãy chờ một phút rồi gửi tiếp")
     # Xử lý ảnh trước khi khóa nhóm: việc này lâu, người khác vẫn phải nhắn tin được
     try:
         image = prepare_group_image(image_file) if image_file is not None else None
@@ -677,11 +735,13 @@ def get_image(session: Session, user_id: int, group_id: int, image_id: int) -> G
 
 
 def _get_message(session: Session, user_id: int, group_id: int, message_id: int) -> GroupMessage:
+    """Một tin đọc được; dòng báo thì coi như không tìm thấy."""
     message = session.exec(
         select(GroupMessage).where(
             GroupMessage.id == message_id,
             GroupMessage.group_id == group_id,
             col(GroupMessage.deleted_at).is_(None),
+            col(GroupMessage.activity).is_(None),
             _is_shared_with(user_id, group_id),
         )
     ).first()
@@ -705,8 +765,11 @@ def toggle_pin(
     session: Session, user_id: int, group_id: int, message_id: int, now: datetime | None = None
 ) -> None:
     """Ghim một tin, hoặc bỏ ghim nếu tin đang được ghim. Thành viên nào cũng làm được."""
+    now = now or utc_now()
     group = get_group(session, user_id, group_id, for_update=True)
     message = _get_message(session, user_id, group_id, message_id)
+    if _is_too_fast(session, user_id, now):
+        raise MessageNotPinnedError("Bạn thao tác hơi nhanh. Hãy chờ một phút rồi thử lại")
     if message.pinned_at is None:
         pinned_count = session.exec(
             select(func.count()).where(
@@ -715,10 +778,18 @@ def toggle_pin(
         ).one()
         if pinned_count >= 20:
             raise MessageNotPinnedError("Đã ghim 20 tin, là mức tối đa. Hãy bỏ ghim bớt")
-    message.pinned_at = (now or utc_now()) if message.pinned_at is None else None
+    message.pinned_at = now if message.pinned_at is None else None
     group.last_revision += 1
     message.changed_revision = group.last_revision
     session.add_all([group, message])
+    record_activity(
+        session,
+        group,
+        user_id,
+        "message_pinned" if message.pinned_at else "message_unpinned",
+        about_message_id=message.id,
+        now=now,
+    )
     session.commit()
 
 
@@ -762,6 +833,7 @@ def delete_message(
             GroupMessage.group_id == group_id,
             GroupMessage.user_id == user_id,
             col(GroupMessage.deleted_at).is_(None),
+            col(GroupMessage.activity).is_(None),
         )
     ).first()
     if message is None:

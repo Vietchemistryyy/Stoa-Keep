@@ -79,7 +79,7 @@ def test_unsuitable_files_are_refused(content, reason):
 
 def test_message_can_be_only_an_image(db_session, user, group_id):
     service.send_message(db_session, user.id, group_id, " ", picture_file())
-    [message] = service.list_changes(db_session, user.id, group_id, 0).new_messages
+    [*_, message] = service.list_changes(db_session, user.id, group_id, 0).new_messages
     assert message.body == ""
     assert (message.image.width, message.image.height) == (60, 40)
 
@@ -92,7 +92,7 @@ def test_deleting_the_message_deletes_the_image(db_session, user, group_id):
 
 def test_image_is_only_for_members_of_its_own_group(db_session, user, group_id, make_user):
     service.send_message(db_session, user.id, group_id, "", picture_file())
-    image_id = service.list_changes(db_session, user.id, group_id, 0).new_messages[0].image.id
+    image_id = service.list_changes(db_session, user.id, group_id, 0).new_messages[-1].image.id
     assert service.get_image(db_session, user.id, group_id, image_id).content_type == "image/webp"
 
     # Người ngoài có nhóm riêng cũng không mượn được đường dẫn của nhóm mình để lấy ảnh nhóm khác

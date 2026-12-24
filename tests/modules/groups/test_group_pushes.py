@@ -63,6 +63,7 @@ def test_sending_from_the_page_pushes_to_the_others(
 
 def test_muted_conversation_stays_quiet_but_still_counts(db_session, binh, lan, group_id):
     assert conversations.toggle_mute(db_session, lan.id, group_id)
+    service.list_changes(db_session, lan.id, group_id, 0)  # đã đọc dòng báo được thêm vào nhóm
     message = service.send_message(db_session, binh.id, group_id, "Chào")
     assert new_message_push(db_session, binh, message)[0] == []
     assert [item.count for item in conversations.unread_notifications(db_session, lan)] == [1]

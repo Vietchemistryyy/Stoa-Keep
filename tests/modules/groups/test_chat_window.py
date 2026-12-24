@@ -10,7 +10,7 @@ def friend(make_user):
 
 @pytest.fixture
 def group_id(db_session, logged_in_client, friend) -> int:
-    """Nhóm có một tin mà người đang đăng nhập chưa đọc."""
+    """Người đang đăng nhập vừa được thêm vào nhóm và có một tin chưa đọc."""
     group_id = service.create_group(db_session, friend.id, "Nhà mình").id
     service.add_members(db_session, friend.id, group_id, [logged_in_client.user.id], None)
     service.send_message(db_session, friend.id, group_id, "Tối nay ăn gì?")
@@ -29,7 +29,7 @@ def test_other_pages_have_the_chat_window_but_the_chat_page_does_not(logged_in_c
 def test_window_lists_groups_without_marking_messages_read(logged_in_client, group_id):
     for _ in range(2):
         groups = logged_in_client.get("/groups/partials/window").text
-        assert "Nhà mình" in groups and 'class="unread-count">1<' in groups
+        assert "Nhà mình" in groups and 'class="unread-count">2<' in groups
 
 
 def test_opening_a_group_in_the_window_marks_its_messages_read(logged_in_client, group_id):

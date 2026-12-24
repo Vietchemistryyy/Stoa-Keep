@@ -32,3 +32,4 @@ Tên file: số thứ tự 4 chữ số (để xếp theo thời gian) + chủ �
 | [0024](0024-personal-data-export.md) | Phần dữ liệu nào thuộc về người xuất, cách tạo file | Đề xuất |
 | [0025](0025-personal-appearance.md) | Giao diện tự chọn, chế độ tối và chủ đề của admin | Đề xuất |
 | [0027](0027-web-push-notifications.md) | Thông báo ngoài trang bằng Web Push | Đề xuất |
+| [0028](0028-group-activity-lines.md) | Dòng báo trong cuộc trò chuyện là tin nhắn có loại | Đề xuất |

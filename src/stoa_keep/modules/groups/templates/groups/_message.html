@@ -1,6 +1,12 @@
 {# Một tin nhắn. Cần biến: message (MessageView), group_id, today, to_viewer_time. #}
 {% from "groups/_emoji_image.html" import emoji_image %}
 {% set sent_at = to_viewer_time(message.sent_at) %}
+{% if message.is_activity %}
+<li id="message-{{ message.id }}" class="message-activity"><time datetime="{{ sent_at.isoformat() }}" title="{{ sent_at|time_and_date }}">{{ sent_at.strftime("%H:%M") if sent_at.date() == today else sent_at|time_and_date }}</time>
+  {% for part in message.body_parts %}{% if part is string %}{{ part }}{% else %}{{ emoji_image(part, group_id) }}{% endif %}{% endfor %}
+  {% if message.about_message_id %}<a href="/groups/{{ group_id }}?before={{ message.about_message_id + 1 }}#message-{{ message.about_message_id }}" data-shows-message="message-{{ message.about_message_id }}">Xem tin</a>{% endif %}
+</li>
+{% else %}
 <li id="message-{{ message.id }}" class="message{{ ' is-mine' if message.is_mine }}" data-author="{{ message.author_id }}" data-sent-at="{{ message.sent_at.timestamp()|int }}">
   {% if not message.is_mine %}<span class="avatar" aria-hidden="true">{{ message.author_name[0]|upper }}</span>{% endif %}
   <div class="message-content" tabindex="-1">
@@ -28,3 +34,4 @@
     </div>
   </div>
 </li>
+{% endif %}
