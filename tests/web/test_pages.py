@@ -61,7 +61,7 @@ def test_home_page_has_every_closing_quote_ready_to_rotate(logged_in_client):
 def test_closing_quote_never_asks_to_be_pressed(logged_in_client):
     page = logged_in_client.get("/").text
     closing_quote = page[
-        page.index('<div class="closing-quote">') : page.index('<div class="notice"')
+        page.index('<div class="closing-quote">') : page.index('<aside id="chat-window"')
     ]
     assert "Nhấn" not in closing_quote
     assert "<a" not in closing_quote
