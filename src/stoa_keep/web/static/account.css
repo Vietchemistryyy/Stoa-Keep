@@ -4,14 +4,15 @@
 
 /* Nút mở menu nằm thẳng trên cảnh nền như logo ở phía đối diện; chỉ bảng xổ xuống mới có nền */
 /* z-index: trên điện thoại hàng menu nằm ngay dưới, bảng xổ xuống phải nằm trên nó */
-.account-menu { --panel-overhang: 0.75rem; position: relative; z-index: 1; grid-column: 3; justify-self: end; max-width: 100%; }
-.account-menu summary { display: flex; gap: 0.65rem; align-items: center; border-radius: 999px; font-weight: 600; list-style: none; cursor: pointer; }
-.account-menu summary::-webkit-details-marker { display: none; }
+.header-tools { --panel-overhang: 0.75rem; position: relative; z-index: 1; display: flex; gap: 0.9rem; align-items: center; grid-column: 3; justify-self: end; max-width: 100%; }
+.account-menu { position: relative; min-width: 0; }
+.header-menu summary { display: flex; gap: 0.65rem; align-items: center; border-radius: 999px; font-weight: 600; list-style: none; cursor: pointer; }
+.header-menu summary::-webkit-details-marker { display: none; }
 .account-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .account-arrow { flex: none; width: 0.75rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: rotate 0.15s; }
 .account-menu[open] .account-arrow { rotate: 180deg; }
 .account-menu summary:hover .avatar { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
-.account-panel { position: absolute; top: calc(100% + 0.7rem); right: calc(-1 * var(--panel-overhang)); display: grid; width: 15.5rem; padding: 0.5rem; border-radius: 18px; background: var(--surface); box-shadow: 0 18px 44px rgb(60 46 22 / 32%); color: var(--ink); }
+.header-panel { position: absolute; top: calc(100% + 0.7rem); right: calc(-1 * var(--panel-overhang)); display: grid; width: 15.5rem; padding: 0.5rem; border-radius: 18px; background: var(--surface); box-shadow: 0 18px 44px rgb(60 46 22 / 32%); color: var(--ink); }
 .account-panel form { margin: 0; }
 .account-owner { display: grid; margin: 0 0 0.4rem; line-height: 1.4; padding: 0.65rem 0.7rem 0.9rem; border-bottom: 1px solid var(--line); }
 .account-owner :is(strong, span) { overflow-wrap: anywhere; }
@@ -42,10 +43,10 @@ input[type="file"]:focus-visible + .button { outline: 3px solid var(--accent); o
 /* Tài khoản lùi ra sát góc phải hơn logo ở góc trái: 6rem khi còn chỗ, và luôn cách mép màn hình ít nhất
    2rem. Bảng xổ xuống vươn thêm qua mũi tên, cách mép ít nhất 1rem. */
 @media (min-width: 861px) {
-  .account-menu { --shift: min(6rem, var(--header-gutter) - 2rem); --panel-overhang: min(2.5rem, var(--header-gutter) - var(--shift) - 1rem); left: var(--shift); }
+  .header-tools { --shift: min(6rem, var(--header-gutter) - 2rem); --panel-overhang: min(2.5rem, var(--header-gutter) - var(--shift) - 1rem); left: var(--shift); }
 }
 @media (min-width: 861px) and (max-width: 1280px) { .account-name { display: none; } }
 @media (max-width: 860px) {
-  .account-menu { grid-column: 2; }
+  .header-tools { grid-column: 2; }
   .account-name { display: none; }
 }

@@ -1,14 +1,14 @@
 {# Menu tài khoản ở đầu trang: bấm vào ảnh đại diện thì xổ xuống. Dùng <details> nên không có JavaScript
-   vẫn mở được; account-menu.js chỉ lo việc đóng lại. Trang hồ sơ thay phần này sau khi lưu tên. #}
+   vẫn mở được; header-menus.js chỉ lo việc đóng lại. Trang hồ sơ thay phần này sau khi lưu tên. #}
 {% from "_avatar.html" import avatar with context %}
 {% set user = request.state.user %}
-<details class="account-menu" id="account-menu"{% if request.url.path == "/profile" %} data-live{% endif %}>
+<details class="header-menu account-menu" id="account-menu"{% if request.url.path == "/profile" %} data-live{% endif %}>
   <summary aria-label="Tài khoản của {{ user.shown_name }}">
     {{ avatar(user) }}
     <span class="account-name">{{ user.shown_name }}</span>
     <svg class="account-arrow" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5"/></svg>
   </summary>
-  <div class="account-panel">
+  <div class="header-panel account-panel">
     <p class="account-owner"><strong>{{ user.shown_name }}</strong><span>{{ user.email }}</span></p>
     {% if not user.must_change_password %}
     <a href="/profile" class="menu-item"{% if request.url.path == "/profile" %} aria-current="page"{% endif %}>

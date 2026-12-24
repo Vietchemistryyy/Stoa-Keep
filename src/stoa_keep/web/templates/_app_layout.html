@@ -3,10 +3,12 @@
 {% extends "base.html" %}
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', path='evening.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', path='account.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', path='notifications.css') }}">
   <script src="{{ url_for('static', path='scene-clock.js') }}" defer blocking="render"></script>
   <script src="{{ url_for('static', path='in-place.js') }}" defer></script>
   <script src="{{ url_for('static', path='site-nav.js') }}" defer></script>
-  <script src="{{ url_for('static', path='account-menu.js') }}" defer></script>
+  <script src="{{ url_for('static', path='header-menus.js') }}" defer></script>
+  <script src="{{ url_for('static', path='notifications.js') }}" defer></script>
   <script src="{{ url_for('static', path='select-list.js') }}" defer></script>{% endblock %}
 {% block body_class %}app-page{% endblock %}
 {% block header %}
@@ -29,7 +31,10 @@
       {% endif %}
     </nav>
     {% endif %}
-    {% include "_account_menu.html" %}
+    <div class="header-tools">
+      {% if not request.state.user.must_change_password %}{% include "_notification_menu.html" %}{% endif %}
+      {% include "_account_menu.html" %}
+    </div>
   </header>
 {% endblock %}
 {% block content %}

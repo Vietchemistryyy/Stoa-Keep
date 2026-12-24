@@ -121,6 +121,17 @@ route partial của mục đó, rồi đăng ký trong `register_module_hooks()`
 `is_in_scene` đặt mục vào cảnh đầu trang (hiên đèn của việc trong ngày) thay vì một ô bên dưới.
 Mỗi mục tự tải bằng HTMX nên lỗi ở mục nào chỉ hiện ở mục đó (ADR-0009).
 
+## Thông báo trên chuông
+
+Module muốn báo điều gì mới thì viết một hàm nhận `(session, user)` và trả danh sách `Notification`
+(`core/notifications.py`), rồi đăng ký trong `register_module_hooks()` ở `main.py`. Không sửa chuông ở đầu
+trang. Hàm chạy mỗi lần mở trang và mỗi lần trình duyệt hỏi lại nên chỉ được đọc rất ít dòng, và phải tự
+kiểm tra người nhận (ví dụ `user.is_admin`). Thông báo hết khi dữ liệu gốc đổi, không có nút "đã đọc"
+(ADR-0020).
+
+Script của trang vừa làm số thay đổi thì phát `notifications-stale` trên `document` để chuông hỏi lại ngay;
+muốn biết khi nào có số mới thì nghe `notifications-updated`.
+
 ## Trang lỗi
 
 `web/error_pages.py` đổi lỗi thành trang HTML khi trình duyệt mở trang (`Accept: text/html`), còn client
