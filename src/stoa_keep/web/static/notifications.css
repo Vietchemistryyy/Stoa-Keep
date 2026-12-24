@@ -21,6 +21,7 @@ html:not([data-push="denied"]) [data-push-state="denied"],
 html:not([data-push="needs-install"]) [data-push-state="needs-install"],
 html:not([data-push="unsupported"]) [data-push-state="unsupported"] { display: none; }
 .notification-settings { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--line); scroll-margin-top: 2rem; }
+.notification-settings > [data-push-state] { margin-top: 1rem; }
 .sound-choice { margin-top: 1rem; }
 .sound-choice label { display: inline-flex; gap: 0.6rem; align-items: center; min-height: 2.75rem; font-weight: 500; cursor: pointer; }
 .app-page .sound-choice input[type="checkbox"] { width: 1.2rem; height: 1.2rem; margin: 0; accent-color: var(--accent); }
