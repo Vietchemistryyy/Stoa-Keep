@@ -104,6 +104,7 @@ Mức ưu tiên dùng **MoSCoW**: *Must* (thiếu thì không ra mắt), *Should
 | CORE-11 | Người dùng đổi tên hiển thị và ảnh đại diện tại `/profile`, lưu cả hai bằng một nút; ảnh cắt được trước khi lưu, chỉ chủ tài khoản xem được. Bấm vào ảnh ở đầu trang để mở menu tài khoản (ADR-0012) | Should |
 | CORE-12 | Giới hạn thử mật khẩu ở trang đăng nhập trong 15 phút: 5 lần mỗi IP; 10 lần mỗi email từ thiết bị lạ; thiết bị từng đăng nhập đúng tài khoản đó có 5 lần riêng (ADR-0014) | Must |
 | CORE-13 | Bỏ không dùng app quá 14 ngày thì thiết bị đó tự đăng xuất; mỗi lần dùng thì đếm lại từ đầu, đổi được bằng `STOA_SESSION_DAYS` | Must |
+| CORE-14 | Người dùng gửi góp ý (ý tưởng, báo lỗi, chuyện khác) tại `/feedback`, xem lại góp ý của mình và biết cái nào đã xử lý; tối đa 20 góp ý trong 24 giờ. Admin đọc và đánh dấu tại `/admin/feedback` (#88) | Should |
 | CORE-06 | Người dùng tự xóa tài khoản và toàn bộ dữ liệu của mình | Won't (khi có nhiều user) |
 
 ## 4. Yêu cầu phi chức năng

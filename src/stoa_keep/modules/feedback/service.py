@@ -1,0 +1,102 @@
+"""Logic nghiệp vụ của module góp ý. Không biết gì về HTTP.
+
+Góp ý là dữ liệu người dùng chủ động gửi cho admin. Vì vậy các hàm dành cho admin ở cuối file đọc
+được góp ý của mọi người, và chỉ route đòi `CurrentAdmin` được gọi chúng (ADR-0010).
+"""
+
+from datetime import datetime, timedelta
+
+from sqlmodel import Session, col, func, select
+
+from stoa_keep.core.clock import utc_now
+from stoa_keep.core.users import User
+from stoa_keep.modules.feedback.models import FeedbackMessage
+from stoa_keep.modules.feedback.schemas import FeedbackDraft
+
+
+class FeedbackError(ValueError):
+    """Lỗi nghiệp vụ của module góp ý; thông báo viết cho người dùng đọc."""
+
+
+class TooMuchFeedbackError(FeedbackError):
+    def __init__(self) -> None:
+        super().__init__("Bạn đã gửi 20 góp ý trong 24 giờ qua. Hãy thử lại sau.")
+
+
+class FeedbackNotFoundError(FeedbackError):
+    def __init__(self) -> None:
+        super().__init__("Không tìm thấy góp ý này")
+
+
+def send_feedback(
+    session: Session, user_id: int, draft: FeedbackDraft, now: datetime | None = None
+) -> FeedbackMessage:
+    """Mỗi người gửi tối đa 20 góp ý trong 24 giờ, để không ai làm ngập trang của admin."""
+    now = now or utc_now()
+    sent_count = session.exec(
+        select(func.count())
+        .select_from(FeedbackMessage)
+        .where(
+            FeedbackMessage.user_id == user_id,
+            col(FeedbackMessage.created_at) > now - timedelta(days=1),
+        )
+    ).one()
+    if sent_count >= 20:
+        raise TooMuchFeedbackError()
+    message = FeedbackMessage(
+        user_id=user_id, kind=draft.kind, content=draft.content, created_at=now
+    )
+    session.add(message)
+    session.commit()
+    session.refresh(message)
+    return message
+
+
+def list_sent_feedback(session: Session, user_id: int) -> list[FeedbackMessage]:
+    """20 góp ý gần nhất của một người, mới nhất trước."""
+    return list(
+        session.exec(
+            select(FeedbackMessage)
+            .where(FeedbackMessage.user_id == user_id)
+            .order_by(col(FeedbackMessage.created_at).desc(), col(FeedbackMessage.id).desc())
+            .limit(20)
+        ).all()
+    )
+
+
+# ---------- Dành cho admin ----------
+
+
+def count_waiting_feedback(session: Session) -> int:
+    return session.exec(
+        select(func.count())
+        .select_from(FeedbackMessage)
+        .where(col(FeedbackMessage.handled_at).is_(None))
+    ).one()
+
+
+def list_feedback_with_senders(
+    session: Session, is_handled: bool
+) -> list[tuple[FeedbackMessage, User]]:
+    """50 góp ý gần nhất của mọi người kèm người gửi, mới nhất trước."""
+    handled_at = col(FeedbackMessage.handled_at)
+    return list(
+        session.exec(
+            select(FeedbackMessage, User)
+            .join(User, col(User.id) == col(FeedbackMessage.user_id))
+            .where(handled_at.is_not(None) if is_handled else handled_at.is_(None))
+            .order_by(col(FeedbackMessage.created_at).desc(), col(FeedbackMessage.id).desc())
+            .limit(50)
+        ).all()
+    )
+
+
+def set_feedback_handled(
+    session: Session, feedback_id: int, is_handled: bool, now: datetime | None = None
+) -> None:
+    message = session.get(FeedbackMessage, feedback_id)
+    if message is None:
+        raise FeedbackNotFoundError()
+    message.handled_at = (now or utc_now()) if is_handled else None
+    session.add(message)
+    session.commit()

@@ -16,6 +16,7 @@ from stoa_keep.core.users import register_user_created_hook
 from stoa_keep.core.web_security import SecuredApp
 from stoa_keep.modules.expenses import router as expenses_router
 from stoa_keep.modules.expenses import service as expenses_service
+from stoa_keep.modules.feedback import router as feedback_router
 from stoa_keep.modules.reflection import router as reflection_router
 from stoa_keep.modules.reflection import service as reflection_service
 from stoa_keep.modules.schedule import router as schedule_router
@@ -76,6 +77,7 @@ def create_app() -> FastAPI:
     app.include_router(admin_scenes.router)
     # Router của các module nghiệp vụ (stoa_keep.modules.*) đăng ký tại đây.
     app.include_router(expenses_router.router)
+    app.include_router(feedback_router.router)
     app.include_router(reflection_router.router)
     app.include_router(schedule_router.router)
     error_pages.register_error_pages(app)

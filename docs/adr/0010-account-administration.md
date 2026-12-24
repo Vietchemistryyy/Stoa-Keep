@@ -33,6 +33,8 @@ tiêu và nhật ký của người khác (ADR-0007).
 - Không có trang nào cho admin xem dữ liệu riêng, nhưng admin biết mật khẩu tạm nên về kỹ thuật vẫn có
   thể đăng nhập thay người dùng. Việc này để lại dấu vết: thao tác nằm trong nhật ký, và mật khẩu cũ của
   người dùng không còn dùng được. Người có quyền vào database cũng đọc được dữ liệu như trước.
+- Ngoại lệ duy nhất là góp ý ở `/feedback`: người dùng chủ động gửi cho admin, và trang gửi nói rõ admin thấy
+  nội dung, tên và email người gửi (CORE-14).
 - Nhật ký giữ lại email của tài khoản đã xóa.
 - Admin duy nhất mà quên mật khẩu thì không tự đặt lại được trên web; phải tạo tài khoản mới rồi nâng
   quyền bằng lệnh trên máy chủ.

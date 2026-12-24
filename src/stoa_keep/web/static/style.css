@@ -632,6 +632,8 @@ dialog p:last-child { margin-bottom: 0; }
 .plain-list form { margin: 0; }
 .plain-list + .muted { margin-top: 1rem; }
 .account-label { min-width: 0; overflow-wrap: anywhere; }
+.feedback-content { margin: 0.25rem 0; white-space: pre-line; }
+.sent-feedback { justify-self: center; width: min(100%, 35rem); }
 .row-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .page-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; align-items: start; }
 .page-pair > .signup-switch { height: 100%; }

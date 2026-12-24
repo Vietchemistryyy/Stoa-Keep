@@ -1,0 +1,45 @@
+{% extends "_app_layout.html" %}
+{% from "_field_message.html" import field_message, form_message, message_attributes %}
+{% block title %}Góp ý - Stoa Keep{% endblock %}
+{% block page %}
+<section class="panel focus-panel">
+  {% include "_garland.html" %}
+  <h1>Góp ý</h1>
+  <p class="muted">Bạn thấy thiếu gì, vướng ở đâu, hay muốn app làm thêm điều gì? Admin sẽ thấy nội dung này cùng tên và email của bạn.</p>
+  <form method="post" action="/feedback" class="stacked-form" data-inline-messages data-in-place data-saved-message="Đã gửi góp ý. Cảm ơn bạn.">
+    <fieldset class="day-choices">
+      <legend>Loại góp ý</legend>
+      {% for value, label in feedback_kinds.items() %}
+      <label><input type="radio" name="kind" value="{{ value }}"{% if kind == value %} checked{% endif %}><span>{{ label }}</span></label>
+      {% endfor %}
+    </fieldset>
+    <div class="field">
+      <label for="content-text">Nội dung</label>
+      <textarea id="content-text" name="content" rows="5" maxlength="2000" required placeholder="Báo lỗi thì kể giúp bạn đang làm gì lúc gặp lỗi." {{ message_attributes("content-text", errors.content) }}>
+{{ content }}</textarea>
+      {{ field_message("content-text", errors.content) }}
+    </div>
+    <button type="submit">Gửi góp ý</button>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {{ form_message(errors.form) }}
+  </form>
+</section>
+<section class="panel sent-feedback" id="sent-feedback" data-live aria-labelledby="sent-feedback-title">
+  <h2 id="sent-feedback-title">Góp ý bạn đã gửi</h2>
+  {% if sent_messages %}
+  <ul class="plain-list">
+    {% for message in sent_messages %}
+    <li id="feedback-{{ message.id }}">
+      <div class="account-label">
+        <p class="feedback-content">{{ message.content }}</p>
+        <span class="hint">{{ feedback_kinds[message.kind] }}, gửi lúc {{ local_time(message.created_at)|time_and_date }}</span>
+      </div>
+      <span class="badge">{{ "Đã xử lý" if message.handled_at else "Đang chờ" }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty-state">Bạn chưa gửi góp ý nào.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -5,7 +5,7 @@ function showMessage(form, message, text) {
   message.hidden = !text;
   if (!message.id) return; // thông báo chung dưới nút, không gắn với ô nào
   const field = form.querySelector(`[aria-describedby~="${message.id}"]`);
-  if (!field.matches("input, select")) return;
+  if (!field.matches("input, select, textarea")) return;
   if (text) field.setAttribute("aria-invalid", "true");
   else field.removeAttribute("aria-invalid");
 }

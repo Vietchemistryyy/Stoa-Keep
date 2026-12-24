@@ -136,6 +136,7 @@ erDiagram
     user ||--o{ reflection_entry : "viết"
     user ||--o{ schedule_task : "sở hữu"
     user ||--o{ schedule_event : "sở hữu"
+    user ||--o{ feedback_message : "gửi"
     schedule_event ||--o{ schedule_event_exception : "ngoại lệ của lần lặp"
 
     user {
@@ -229,6 +230,13 @@ erDiagram
         date due_on "hạn chót, có thể trống"
         date planned_for "ngày định làm, có thể trống"
         timestamptz completed_at
+    }
+    feedback_message {
+        bigint id PK
+        bigint user_id FK
+        text kind "idea, problem, other"
+        text content "tối đa 2.000 ký tự"
+        timestamptz handled_at "trống là admin chưa xử lý"
     }
     schedule_event {
         bigint id PK
@@ -652,6 +660,9 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 | expenses | `GET /expenses/{id}/edit`, `PUT /expenses/{id}`, `DELETE /expenses/{id}`, `POST /expenses/restore` | Sửa, xóa, hoàn tác xóa |
 | expenses | `GET /expenses/categories`, `POST /expenses/categories`, `PUT /expenses/categories/{id}`, `GET`, `POST /expenses/categories/{id}/delete` | Quản lý danh mục |
 | expenses | `GET /expenses/partials/daily-summary?date=` | Mục trên trang tổng kết |
+| feedback | `GET /feedback`, `POST /feedback` | Gửi góp ý, xem lại góp ý của mình (CORE-14) |
+| feedback | `GET /admin/feedback`, `POST /admin/feedback/{feedback_id}/handled` | Đọc góp ý của mọi người, đánh dấu đã xử lý, chỉ admin (CORE-14) |
+| feedback | `GET /feedback/partials/waiting-count` | Số góp ý đang chờ trên trang quản trị, chỉ admin |
 | reflection | `GET /reflection`, `GET /reflection/{date}`, `POST /reflection/{date}` | Xem, lưu bài khi không có JavaScript |
 | reflection | `GET`, `PUT /reflection/partials/editor?date=` | Mục trên trang tổng kết; tự lưu khi đang gõ |
 | schedule | `GET /schedule/tasks`, `POST /schedule/tasks`, `POST /schedule/tasks/{id}/edit` | Xem, thêm, sửa việc; `?edit={id}` mở form sửa tại dòng |
