@@ -1,0 +1,14 @@
+{# Các tin đang được ghim, ở đầu cuộc trò chuyện. group-chat.js cuộn tới tin khi tin đang có trên trang. Cần
+   biến: pinned_messages, group_id; is_changed khi gửi kèm trong _message_changes.html. #}
+{% from "groups/_emoji_image.html" import emoji_image %}
+{% macro content(message) %}<strong>{{ "Bạn" if message.is_mine else message.author_name }}:</strong> {% for part in message.body_parts %}{% if part is string %}{{ part }}{% else %}{{ emoji_image(part, group_id) }}{% endif %}{% else %}Ảnh{% endfor %}{% endmacro %}
+<details id="pinned-messages" class="pinned-messages"{% if not pinned_messages %} hidden{% endif %}{% if is_changed %} hx-swap-oob="true"{% endif %}>
+  {% if pinned_messages %}
+  <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/></svg><span class="pinned-text">{{ content(pinned_messages[0]) }}</span><span class="pinned-count">{{ pinned_messages|length }} tin ghim</span></summary>
+  <ul>
+    {% for message in pinned_messages %}
+    <li><a href="/groups/{{ group_id }}?before={{ message.id + 1 }}#message-{{ message.id }}" data-shows-message="message-{{ message.id }}">{{ content(message) }}</a></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</details>

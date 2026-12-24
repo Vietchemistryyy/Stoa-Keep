@@ -19,8 +19,8 @@ from stoa_keep.modules.expenses import router as expenses_router
 from stoa_keep.modules.expenses import service as expenses_service
 from stoa_keep.modules.feedback import router as feedback_router
 from stoa_keep.modules.feedback import service as feedback_service
+from stoa_keep.modules.groups import conversations as groups_conversations
 from stoa_keep.modules.groups import router as groups_router
-from stoa_keep.modules.groups import service as groups_service
 from stoa_keep.modules.reflection import router as reflection_router
 from stoa_keep.modules.reflection import service as reflection_service
 from stoa_keep.modules.schedule import event_router as schedule_event_router
@@ -49,8 +49,8 @@ def register_module_hooks() -> None:
     register_home_card(expenses_service.home_card)
     register_home_card(reflection_service.home_card)
     register_home_card(schedule_service.home_card)
-    register_home_card(groups_service.home_card)
-    register_notification_source(groups_service.unread_notifications)
+    register_home_card(groups_conversations.home_card)
+    register_notification_source(groups_conversations.unread_notifications)
     register_notification_source(feedback_service.waiting_notifications)
     for section in (
         expenses_service.REVIEW_SECTION,

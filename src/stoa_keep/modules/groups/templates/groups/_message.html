@@ -1,26 +1,30 @@
 {# Một tin nhắn. Cần biến: message (MessageView), group_id, today, to_viewer_time. #}
 {% from "groups/_emoji_image.html" import emoji_image %}
 {% set sent_at = to_viewer_time(message.sent_at) %}
-<li id="message-{{ message.id }}" class="message{{ ' is-mine' if message.is_mine }}">
+<li id="message-{{ message.id }}" class="message{{ ' is-mine' if message.is_mine }}" data-author="{{ message.author_id }}" data-sent-at="{{ message.sent_at.timestamp()|int }}">
   {% if not message.is_mine %}<span class="avatar" aria-hidden="true">{{ message.author_name[0]|upper }}</span>{% endif %}
-  <div class="message-content">
+  <div class="message-content" tabindex="-1">
     <p class="message-about"><strong{% if message.is_mine %} class="visually-hidden"{% endif %}>{{ "Bạn" if message.is_mine else message.author_name }}</strong>
-      <time datetime="{{ sent_at.isoformat() }}" title="{{ sent_at|time_and_date }}">{{ sent_at.strftime("%H:%M") if sent_at.date() == today else sent_at|time_and_date }}</time>
-      <button type="button" class="emoji-button" data-reacts-to="reactions-{{ message.id }}" aria-label="Thả cảm xúc"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9 10v.5M15 10v.5M8.5 14.2c1.8 2.4 5.2 2.4 7 0"/></svg></button></p>
+      <time datetime="{{ sent_at.isoformat() }}" title="{{ sent_at|time_and_date }}">{{ sent_at.strftime("%H:%M") if sent_at.date() == today else sent_at|time_and_date }}</time></p>
     {% if message.image %}
     <a href="/groups/{{ group_id }}/images/{{ message.image.id }}" class="message-image" target="_blank"><img src="/groups/{{ group_id }}/images/{{ message.image.id }}" width="{{ message.image.width }}" height="{{ message.image.height }}" style="--image-width: {{ message.image.width }}; --image-ratio: {{ message.image.width / message.image.height }}" loading="lazy" alt="Ảnh {{ 'bạn' if message.is_mine else message.author_name }} gửi, mở trong thẻ mới"></a>
     {% endif %}
     {% if message.body %}<p class="message-body">{% for part in message.body_parts %}{% if part is string %}{{ part }}{% else %}{{ emoji_image(part, group_id) }}{% endif %}{% endfor %}</p>{% endif %}
     {% include "groups/_reactions.html" %}
-    {% if message.is_mine %}
-    <details class="delete-task">
-      <summary class="message-delete">Xóa<span class="visually-hidden"> tin này</span></summary>
-      <form method="post" action="/groups/{{ group_id }}/messages/{{ message.id }}/delete" hx-post="/groups/{{ group_id }}/messages/{{ message.id }}/delete" hx-target="#message-{{ message.id }}" hx-swap="delete">
-        <span>Xóa với cả nhóm?</span>
-        <button type="submit" class="pill is-risky">Xóa hẳn</button>
-        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-      </form>
-    </details>
-    {% endif %}
+    {# Nổi lên khi đưa chuột vào hoặc chạm vào tin #}
+    <div class="message-tools">
+      <button type="button" class="emoji-button message-tool" data-reacts-to="reactions-{{ message.id }}" aria-label="Thả cảm xúc"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9 10v.5M15 10v.5M8.5 14.2c1.8 2.4 5.2 2.4 7 0"/></svg></button>
+      {% include "groups/_pin_button.html" %}
+      {% if message.is_mine %}
+      <details class="delete-task">
+        <summary class="message-tool" aria-label="Xóa tin này" title="Xóa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4.5h4V7M7 7l.8 12.5h8.4L17 7M10.3 10.5v5.5M13.7 10.5v5.5"/></svg></summary>
+        <form method="post" action="/groups/{{ group_id }}/messages/{{ message.id }}/delete" hx-post="/groups/{{ group_id }}/messages/{{ message.id }}/delete" hx-target="#message-{{ message.id }}" hx-swap="delete">
+          <span>Xóa với mọi người?</span>
+          <button type="submit" class="pill is-risky">Xóa hẳn</button>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        </form>
+      </details>
+      {% endif %}
+    </div>
   </div>
 </li>

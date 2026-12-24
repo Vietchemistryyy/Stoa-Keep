@@ -1,0 +1,269 @@
+"""Danh sách cuộc trò chuyện của một người: nhóm và chat riêng, kèm tin cuối và số chưa đọc.
+
+Chat riêng là một `UserGroup` có đúng hai thành viên, nên gửi tin, ảnh, emoji và tin mới dùng
+chung mọi thứ với nhóm ở `service.py` (ADR-0022).
+"""
+
+from dataclasses import dataclass
+from datetime import datetime
+
+from sqlalchemy.exc import IntegrityError
+from sqlmodel import Session, col, func, select
+
+from stoa_keep.core.clock import as_utc
+from stoa_keep.core.home_cards import HomeCard
+from stoa_keep.core.notifications import Notification
+from stoa_keep.core.people import Person, find_people, list_people, without_accents
+from stoa_keep.core.users import User
+from stoa_keep.modules.groups import service
+from stoa_keep.modules.groups.models import (
+    GroupEmoji,
+    GroupMembership,
+    GroupMessage,
+    UserGroup,
+)
+from stoa_keep.modules.groups.service import BUILTIN_EMOJI, Emoji, split_emoji
+
+
+@dataclass(frozen=True)
+class LastMessage:
+    author_name: str
+    is_mine: bool
+    body_parts: list[str | Emoji]  # rỗng khi tin chỉ có ảnh
+
+
+@dataclass(frozen=True)
+class Conversation:
+    id: int
+    name: str
+    is_direct: bool
+    other_user_id: int | None  # người kia trong chat riêng; None nếu là nhóm hoặc tài khoản đã xóa
+    is_favorite: bool
+    unread_count: int
+    last_message: LastMessage | None
+    last_active_at: datetime
+
+
+def _others_in_direct_chats(
+    session: Session, user_id: int, group_ids: list[int]
+) -> dict[int, User]:
+    rows = session.exec(
+        select(GroupMembership.group_id, User)
+        .join(User, col(User.id) == col(GroupMembership.user_id))
+        .where(col(GroupMembership.group_id).in_(group_ids), GroupMembership.user_id != user_id)
+    ).all()
+    return dict(rows)
+
+
+def _direct_name(other: User | None) -> str:
+    return other.shown_name if other else "Tài khoản đã xóa"
+
+
+def conversation_name(session: Session, user_id: int, group: UserGroup) -> str:
+    """Tên nhóm; với chat riêng là tên người kia."""
+    if group.direct_key is None:
+        return group.name
+    return _direct_name(_others_in_direct_chats(session, user_id, [group.id]).get(group.id))
+
+
+def _last_messages(
+    session: Session, user_id: int, message_ids: list[int], group_ids: list[int]
+) -> dict[int, tuple[LastMessage, datetime]]:
+    """Tin cuối của từng nhóm và giờ gửi, theo id nhóm."""
+    emoji_by_group = {
+        group_id: {f":{emoji.name}:": emoji for emoji in BUILTIN_EMOJI} for group_id in group_ids
+    }
+    for name, emoji_id, group_id in session.exec(
+        select(GroupEmoji.name, GroupEmoji.id, GroupEmoji.group_id).where(
+            col(GroupEmoji.group_id).in_(group_ids)
+        )
+    ).all():
+        emoji_by_group[group_id][f":{name}:"] = Emoji(name, id=emoji_id)
+    rows = session.exec(
+        select(GroupMessage, User)
+        .join(User, col(User.id) == col(GroupMessage.user_id))
+        .where(col(GroupMessage.id).in_(message_ids))
+    ).all()
+    return {
+        message.group_id: (
+            LastMessage(
+                author.shown_name,
+                author.id == user_id,
+                split_emoji(message.body, emoji_by_group[message.group_id]),
+            ),
+            as_utc(message.created_at),
+        )
+        for message, author in rows
+    }
+
+
+def list_conversations(
+    session: Session, user_id: int, current_id: int | None = None
+) -> list[Conversation]:
+    """Mới có tin nhất đứng trước. Tin của chính mình không tính là chưa đọc.
+
+    Chat riêng chưa có tin nào thì ẩn, trừ khi đang mở (`current_id`): bấm vào một người rồi thôi
+    thì không để lại dòng trống ở danh sách của cả hai.
+    """
+    readable_message = (
+        GroupMessage.group_id == UserGroup.id,
+        col(GroupMessage.deleted_at).is_(None),
+        col(GroupMessage.created_revision) > col(GroupMembership.hidden_up_to_revision),
+    )
+    unread_count = (
+        select(func.count())
+        .where(
+            *readable_message,
+            GroupMessage.user_id != user_id,
+            col(GroupMessage.created_revision) > col(GroupMembership.last_read_revision),
+        )
+        .correlate(UserGroup, GroupMembership)
+        .scalar_subquery()
+    )
+    last_message_id = (
+        select(func.max(col(GroupMessage.id)))
+        .where(*readable_message)
+        .correlate(UserGroup, GroupMembership)
+        .scalar_subquery()
+    )
+    rows = session.exec(
+        select(UserGroup, GroupMembership.is_favorite, unread_count, last_message_id)
+        .join(GroupMembership, col(GroupMembership.group_id) == col(UserGroup.id))
+        .where(GroupMembership.user_id == user_id)
+    ).all()
+    group_ids = [group.id for group, *_ in rows]
+    others = _others_in_direct_chats(
+        session, user_id, [group.id for group, *_ in rows if group.direct_key]
+    )
+    last_messages = _last_messages(
+        session, user_id, [message_id for *_, message_id in rows if message_id], group_ids
+    )
+    conversations = []
+    for group, is_favorite, unread, _ in rows:
+        last_message, last_active_at = last_messages.get(group.id, (None, as_utc(group.created_at)))
+        if group.direct_key and last_message is None and group.id != current_id:
+            continue
+        other = others.get(group.id)
+        conversations.append(
+            Conversation(
+                id=group.id,
+                name=_direct_name(other) if group.direct_key else group.name,
+                is_direct=group.direct_key is not None,
+                other_user_id=other.id if other else None,
+                is_favorite=is_favorite,
+                unread_count=unread,
+                last_message=last_message,
+                last_active_at=last_active_at,
+            )
+        )
+    return sorted(conversations, key=lambda item: item.last_active_at, reverse=True)
+
+
+def find_conversations(
+    session: Session, user_id: int, query: str, current_id: int | None = None
+) -> tuple[list[Conversation], list[Person]]:
+    """Cuộc trò chuyện có tên khớp, và những người khác trong app để bắt đầu chat riêng."""
+    wanted = without_accents(query).strip()
+    conversations = [
+        conversation
+        for conversation in list_conversations(session, user_id, current_id)
+        if wanted in without_accents(conversation.name)
+    ]
+    already_listed = {item.other_user_id for item in conversations if item.other_user_id}
+    return conversations, find_people(session, query, excluded_ids={user_id, *already_listed})
+
+
+def open_direct_chat(session: Session, user_id: int, other_user_id: int) -> int:
+    """`id` cuộc chat riêng với một người, tạo mới nếu chưa có."""
+    if other_user_id == user_id or not list_people(session, [other_user_id]):
+        raise service.MemberNotFoundError
+    first_id, second_id = sorted((user_id, other_user_id))
+    existing = select(UserGroup.id).where(UserGroup.direct_key == f"{first_id}-{second_id}")
+    if group_id := session.exec(existing).first():
+        return group_id
+    group = UserGroup(name="Chat riêng", direct_key=f"{first_id}-{second_id}")
+    session.add(group)
+    try:
+        session.flush()  # để có group.id
+    except IntegrityError:  # người kia vừa mở cùng lúc
+        session.rollback()
+        return session.exec(existing).one()
+    session.add_all(
+        GroupMembership(user_id=member_id, group_id=group.id) for member_id in (first_id, second_id)
+    )
+    session.commit()
+    return group.id
+
+
+def is_favorite(session: Session, user_id: int, group_id: int) -> bool:
+    return _membership(session, user_id, group_id).is_favorite
+
+
+def toggle_favorite(session: Session, user_id: int, group_id: int) -> bool:
+    """Chỉ đổi danh sách của user này. Trả trạng thái sau khi đổi."""
+    membership = _membership(session, user_id, group_id)
+    membership.is_favorite = not membership.is_favorite
+    session.add(membership)
+    session.commit()
+    return membership.is_favorite
+
+
+def _membership(session: Session, user_id: int, group_id: int) -> GroupMembership:
+    membership = session.exec(
+        select(GroupMembership).where(
+            GroupMembership.user_id == user_id, GroupMembership.group_id == group_id
+        )
+    ).first()
+    if membership is None:
+        raise service.GroupNotFoundError
+    return membership
+
+
+def home_card(session: Session, user: User) -> HomeCard:
+    """Thẻ chat trên trang chủ, đăng ký trong main.py."""
+    conversations = list_conversations(session, user.id)
+    group_count = sum(not conversation.is_direct for conversation in conversations)
+    unread_count = sum(conversation.unread_count for conversation in conversations)
+    return HomeCard(
+        title="Chat",
+        tagline="Chuyện chung, nói với nhau một chỗ.",
+        path="/groups",
+        figures=[
+            ("Đang tham gia", f"{group_count} nhóm" if group_count else "Chưa có"),
+            ("Tin chưa đọc", str(unread_count) if unread_count else "Không có"),
+        ],
+    )
+
+
+def unread_notifications(session: Session, user: User) -> list[Notification]:
+    """Mỗi nhóm hay chat riêng có tin chưa đọc là một thông báo, đăng ký trong main.py."""
+    unread_count = func.count(col(GroupMessage.id))
+    rows = session.exec(
+        select(UserGroup.id, UserGroup.name, UserGroup.direct_key, unread_count)
+        .join(GroupMembership, col(GroupMembership.group_id) == col(UserGroup.id))
+        .join(GroupMessage, col(GroupMessage.group_id) == col(UserGroup.id))
+        .where(
+            GroupMembership.user_id == user.id,
+            GroupMessage.user_id != user.id,
+            col(GroupMessage.deleted_at).is_(None),
+            col(GroupMessage.created_revision) > col(GroupMembership.last_read_revision),
+            col(GroupMessage.created_revision) > col(GroupMembership.hidden_up_to_revision),
+            # Luôn đúng khi dòng trên đúng; có index nên không phải đọc lại các tin cũ của nhóm
+            col(GroupMessage.changed_revision) > col(GroupMembership.last_read_revision),
+        )
+        .group_by(col(UserGroup.id), col(UserGroup.name), col(UserGroup.direct_key))
+        .order_by(col(UserGroup.id))
+    ).all()
+    others = _others_in_direct_chats(
+        session, user.id, [group_id for group_id, _, direct_key, _ in rows if direct_key]
+    )
+    return [
+        Notification(
+            key=f"group-{group_id}",
+            title=_direct_name(others.get(group_id)) if direct_key else name,
+            detail=f"{count} tin chưa đọc",
+            path=f"/groups/{group_id}",
+            count=count,
+        )
+        for group_id, name, direct_key, count in rows
+    ]

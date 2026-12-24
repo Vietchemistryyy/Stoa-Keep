@@ -1,0 +1,20 @@
+{# Khung hai cột của trang Chat: danh sách bên trái, phần bên phải do trang con viết. Trang này đã có danh
+   sách và cuộc trò chuyện lớn nên không có khung chat nhỏ. Cần các biến của _chat_list.html. #}
+{% extends "_app_layout.html" %}
+{% block head %}{{ super() }}
+  <script src="{{ url_for('static', path='add-members.js') }}" defer></script>{% endblock %}
+{% block hero_class %}chat-hero{% endblock %}
+{% block hero_columns %}{% endblock %}
+{% block page %}
+<div class="chat-page {% block chat_page_class %}{% endblock %}">
+  <section class="chat-page-list" aria-labelledby="chat-title">
+    <div class="chat-page-title">
+      <h1 id="chat-title">Chat</h1>
+      <a href="/groups#new-group" class="pill">Tạo nhóm</a>
+    </div>
+    {% include "groups/_chat_list.html" %}
+  </section>
+  {% block chat_main %}{% endblock %}
+</div>
+{% endblock %}
+{% block chat_window %}{% endblock %}

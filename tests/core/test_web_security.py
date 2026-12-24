@@ -80,7 +80,9 @@ def test_templates_follow_the_content_security_policy(path):
 
 @pytest.mark.parametrize("path", TEMPLATES, ids=lambda path: path.name)
 def test_every_post_form_carries_a_csrf_token(path):
-    forms = re.findall(r"<form\b.*?</form>", path.read_text(encoding="utf-8"), flags=re.DOTALL)
+    """Form GET không cần mã, và mã nằm trong địa chỉ thì dễ lộ."""
+    html = path.read_text(encoding="utf-8")
+    forms = re.findall(r'<form\b(?! method="get").*?</form>', html, flags=re.DOTALL)
     for form in forms:
         assert 'name="csrf_token" value="{{ csrf_token }}"' in form, form.splitlines()[0]
 

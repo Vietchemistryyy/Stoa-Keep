@@ -32,7 +32,7 @@
       <a href="/schedule/tasks" {% if path.startswith("/schedule/tasks") %}aria-current="page"{% endif %}>Việc cần làm</a>
       <a href="/schedule/calendar" {% if path.startswith(("/schedule/calendar", "/schedule/events")) %}aria-current="page"{% endif %}>Lịch</a>
       <a href="/review" {% if path.startswith("/review") %}aria-current="page"{% endif %}>Tổng kết</a>
-      <a href="/groups" {% if path.startswith("/groups") %}aria-current="page"{% endif %}>Nhóm</a>
+      <a href="/groups" {% if path.startswith("/groups") %}aria-current="page"{% endif %}>Chat</a>
       {% if request.state.user.is_admin %}
       <a href="/admin" {% if path.startswith("/admin") %}aria-current="page"{% endif %}>Quản trị</a>
       {% endif %}

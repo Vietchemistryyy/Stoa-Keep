@@ -2,9 +2,10 @@
    id="conversation". Cần biến: page, group_id, revision, emoji_choices, is_older_page, message,
    message_error và các biến của _message.html. #}
 {% from "_field_message.html" import field_message, message_attributes %}
+{% include "groups/_pinned_messages.html" %}
 <div class="message-scroll" role="log" tabindex="0" aria-label="Các tin nhắn">
   <ol class="message-list" id="message-list">
-    <li class="no-messages">Chưa có tin nào. Hãy chào cả nhóm một câu.</li>
+    <li class="no-messages">{{ "Chưa có tin nào. Hãy nhắn câu đầu tiên." if is_direct else "Chưa có tin nào. Hãy chào cả nhóm một câu." }}</li>
     {% include "groups/_messages.html" %}
   </ol>
 </div>

@@ -1,17 +1,13 @@
-/* Các trang của nhóm: danh sách nhóm, cuộc trò chuyện, thành viên. Màu và khối chung nằm ở style.css */
+/* Trang Chat, khung chat nhỏ và các trang của nhóm. Màu và khối chung nằm ở style.css */
+/* Màu đồng cho nhóm, tin ghim và sao yêu thích: giữ nguyên ở mọi chủ đề, không lẫn với màu báo xóa */
+:root { --bronze: #80633a; }
 .groups-page { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 1.5rem; align-items: start; margin-top: -4rem; }
-.group-list, .member-list, .message-list { margin: 0; padding: 0; list-style: none; }
-.group-list a { display: flex; gap: 1rem; align-items: center; margin: 0 -0.9rem; padding: 0.75rem 0.9rem; border-radius: 18px; color: var(--ink); text-decoration: none; }
-.group-list a:hover { background: color-mix(in oklab, var(--page) 38%, var(--surface)); }
-.group-label { display: grid; flex: 1; min-width: 0; line-height: 1.4; overflow-wrap: anywhere; }
-.group-label span { color: var(--muted); font-size: 0.9rem; }
+.member-list, .message-list { margin: 0; padding: 0; list-style: none; }
 .unread-count { flex: none; padding: 0.15rem 0.7rem; border-radius: 999px; background: var(--button); color: var(--button-ink); font-size: 0.875rem; font-weight: 600; }
 
 .group-breadcrumb { margin: 0.35rem 0 0; }
 .group-breadcrumb a { margin-right: 0.6rem; color: var(--ink); }
-.group-page { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 1.5rem; align-items: start; margin-top: -4rem; }
-.conversation { display: flex; flex-direction: column; gap: 0.75rem; height: min(46rem, 100svh - 4rem); min-height: 26rem; }
-.app-page .conversation { padding-bottom: 1.25rem; }
+.conversation { display: flex; flex: 1; flex-direction: column; gap: 0.75rem; min-height: 0; padding: 0.75rem 1.25rem 1rem; }
 /* position: chữ ẩn cho trình đọc màn hình nằm trong khung cuộn, không kéo dài cả trang */
 .message-scroll { position: relative; flex: 1; min-height: 0; margin: 0 -0.75rem; padding: 0 0.75rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .message-list { display: flex; flex-direction: column; gap: 0.9rem; justify-content: flex-end; min-height: 100%; }
@@ -25,11 +21,40 @@
 .is-mine .message-content { display: grid; justify-items: end; }
 .message-about { margin: 0 0 0.15rem; padding: 0 0.3rem; font-size: 0.9rem; }
 .message-about time { margin-left: 0.35rem; color: var(--muted); font-size: 0.82rem; }
+.message-content { position: relative; outline: none; }
+.message-tools { position: absolute; top: -0.5rem; left: calc(100% - 2.5rem); z-index: 1; display: flex; padding: 0.15rem; border-radius: 999px; background: var(--field); box-shadow: 0 0 0 1px var(--line), 0 6px 16px rgb(60 46 22 / 18%); opacity: 0; pointer-events: none; transition: opacity 0.12s; }
+.is-mine .message-tools { right: calc(100% - 2.5rem); left: auto; }
+.is-continued .message-tools { top: -1.25rem; }
+.message:is(:hover, :focus-within) .message-tools, .message-tools:has([open]) { z-index: 2; opacity: 1; pointer-events: auto; }
+/* Trên màn chạm, cú chạm làm hiện nút không được bấm luôn vào nút vừa hiện dưới ngón tay */
+@media (hover: none) { .message:is(:hover, :focus-within) .message-tools { animation: message-tools-wait 0.4s; } }
+@keyframes message-tools-wait { from, 99% { pointer-events: none; } }
+.message-tools .delete-task[open] .message-tool { display: inline-grid; margin: 0; }
+.message-tool { display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); list-style: none; cursor: pointer; }
+.message-tool:hover { background: var(--accent-soft); color: var(--accent-strong); }
+.message-tool svg, .pinned-messages summary svg { flex: none; width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.message-tool[aria-pressed="true"] { color: var(--bronze); }
+.message-tool[aria-pressed="true"] svg { fill: color-mix(in oklab, currentColor 35%, transparent); }
+.message.is-found .message-body, .message.is-found .message-image { animation: found-message 1.8s ease-out; }
+@keyframes found-message { 0%, 45% { outline: 3px solid var(--glow); outline-offset: 2px; } 100% { outline: 3px solid transparent; outline-offset: 2px; } }
+.pinned-messages { flex: none; border-radius: 14px; background: var(--field); box-shadow: inset 0 0 0 1px var(--line); font-size: 0.9rem; }
+.pinned-messages summary { display: flex; gap: 0.6rem; align-items: center; min-height: 2.75rem; padding: 0.3rem 0.9rem; list-style: none; cursor: pointer; }
+.pinned-messages summary::-webkit-details-marker { display: none; }
+.pinned-messages summary svg { color: var(--bronze); }
+.pinned-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pinned-messages[open] .pinned-text { visibility: hidden; }
+.pinned-count { flex: none; color: var(--muted); }
+.pinned-messages ul { max-height: 12rem; margin: 0; padding: 0 0.4rem 0.4rem; overflow-y: auto; list-style: none; }
+.pinned-messages li a { display: block; padding: 0.45rem 0.6rem; border-radius: 10px; color: var(--ink); overflow-wrap: anywhere; text-decoration: none; }
+.pinned-messages li a:hover { background: var(--accent-soft); }
+.message.is-continued { margin-top: -0.65rem; }
+.is-continued :is(.message-about, .avatar) { display: none; }
+.message.is-continued:not(.is-mine) { padding-left: 2.8rem; }
 .message-body { width: fit-content; max-width: 100%; margin: 0; padding: 0.55rem 0.95rem; border-radius: 6px 18px 18px; background: var(--field); box-shadow: inset 0 0 0 1px var(--line); overflow-wrap: anywhere; white-space: pre-wrap; }
 .is-mine .message-body { border-radius: 18px 6px 18px 18px; background: var(--accent-soft); box-shadow: none; }
 .message-delete { padding: 0.15rem 0.3rem; color: var(--muted); font-size: 0.82rem; list-style: none; cursor: pointer; }
 .message-delete:hover { color: var(--danger); text-decoration: underline; }
-.message .delete-task form { justify-content: flex-end; margin-top: 0.4rem; }
+.message .delete-task form { position: absolute; top: calc(100% + 0.3rem); right: 0; z-index: 2; justify-content: flex-end; width: max-content; padding: 0.7rem 0.9rem; border-radius: 16px; background: var(--field); box-shadow: 0 0 0 1px var(--line), 0 12px 30px rgb(60 46 22 / 28%); }
 .message .delete-task form span { flex-basis: 100%; text-align: right; }
 .message-form { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.4rem 0.6rem; align-items: end; }
 .message-form :is(textarea, .message-editor) { min-height: 3rem; max-height: 10rem; padding: 0.7rem 0.95rem; border: 1px solid var(--field-line); border-radius: 18px; background: var(--field); line-height: 1.5; resize: none; }
@@ -110,8 +135,6 @@
 .history-choices label { display: flex; gap: 0.6rem; align-items: center; min-height: 2.6rem; cursor: pointer; }
 :is(.people-choices, .history-choices) :is([type="checkbox"], [type="radio"]) { flex: none; width: 1.2rem; height: 1.2rem; accent-color: var(--button); }
 .history-choices [type="number"] { width: 4.2rem; min-height: 0; padding: 0.2rem 0.4rem; text-align: center; }
-.group-emoji-link { margin: 0; }
-.group-emoji-link a { color: var(--ink); }
 .image-preview { grid-column: 1 / -1; display: flex; gap: 0.9rem; align-items: center; }
 .image-preview canvas { max-width: 7rem; max-height: 7rem; border-radius: 12px; }
 .image-size { flex: 1; color: var(--muted); font-size: 0.875rem; line-height: 1.4; }
@@ -121,12 +144,15 @@
 .message-image img { display: block; width: min(var(--image-width) * 1px, 22rem, 55vw, 20rem * var(--image-ratio)); height: auto; aspect-ratio: var(--image-ratio); border-radius: 14px; background: var(--field); }
 #updates-paused, .back-to-latest { margin: 0; text-align: center; }
 
-.group-members { display: grid; gap: 1.25rem; }
-.page-body .group-members h2 { margin: 0; }
 .member-list { display: grid; gap: 0.75rem; }
 .member-list li { display: flex; flex-wrap: wrap; gap: 0.35rem 0.7rem; align-items: center; }
 .member-list .avatar { width: 2.1rem; height: 2.1rem; font-size: 0.95rem; }
 .member-name { flex: 1; min-width: 6rem; overflow-wrap: anywhere; }
+.group-links { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; }
+.add-people summary { width: max-content; list-style: none; }
+.add-people form { margin-top: 1rem; }
+.group-members { display: grid; gap: 1.1rem; min-width: 0; }
+.page-body .group-members h2 { margin: 0; font-family: inherit; font-size: 1.05rem; font-weight: 600; }
 .group-members .pill { padding: 0.2rem 0.8rem; font-size: 0.875rem; }
 .group-members details[open] { flex-basis: 100%; }
 .group-members summary { width: max-content; list-style: none; }
@@ -134,12 +160,70 @@
 :is(.message, .group-members, .emoji-list) summary::-webkit-details-marker { display: none; }
 
 @media (max-width: 1080px) {
-  .groups-page, .group-page { grid-template-columns: minmax(0, 1fr); }
+  .groups-page { grid-template-columns: minmax(0, 1fr); }
   .new-shared-expense { order: -1; }
 }
 @media (max-width: 860px) {
-  .groups-page, .group-page { margin-top: -3rem; }
-  .conversation { height: calc(100svh - 2rem); }
+  .groups-page { margin-top: -3rem; }
+}
+
+/* Trang Chat: ba cột vừa một màn hình, từng cột tự cuộn */
+.page-hero.chat-hero { --steps: 48px; min-height: 9.5rem; padding-bottom: 0; }
+.page-body:has(.chat-page) { padding-bottom: 1.25rem; }
+/* Phần đầu trang thấp nên cây và đồi nằm ngay sau chữ của menu */
+@media (min-width: 861px) { .chat-hero .page-scene > svg { display: none; } }
+.chat-page { position: relative; display: grid; grid-template-columns: 20.5rem minmax(0, 1fr); height: calc(100svh - 7.75rem); min-height: 28rem; margin-top: -5.25rem; overflow: hidden; border-radius: var(--radius-soft); background: var(--surface); box-shadow: 0 0 0 1px var(--line), var(--shadow); }
+.chat-page.has-info { grid-template-columns: 20.5rem minmax(0, 1fr) 18.5rem; }
+.chat-page-list { display: flex; flex-direction: column; min-height: 0; padding: 1.1rem 0.75rem 0; border-right: 1px solid var(--line); }
+.chat-page-title { display: flex; justify-content: space-between; align-items: center; padding: 0 0.6rem 0.8rem; }
+.chat-page-title h1 { margin: 0; font-size: 1.75rem; line-height: 1.2; }
+.chat-page-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.chat-page-info { padding: 1.25rem; overflow-y: auto; scrollbar-width: thin; }
+aside.chat-page-info { border-left: 1px solid var(--line); background: color-mix(in oklab, var(--page) 22%, var(--surface)); }
+.chat-start { gap: 0.75rem; padding: clamp(1.25rem, 4vw, 3rem); overflow-y: auto; }
+.page-body .chat-start > * { width: 100%; max-width: 30rem; margin-inline: auto; }
+.conversation-header { display: flex; flex: none; gap: 0.6rem; align-items: center; min-height: 4rem; padding: 0.5rem 1rem 0.5rem 1.25rem; border-bottom: 1px solid var(--line); }
+.conversation-header .avatar { width: 2.3rem; height: 2.3rem; font-size: 1rem; }
+.page-body .conversation-header h2 { flex: 1; min-width: 0; margin: 0; overflow: hidden; font-family: inherit; font-size: 1.1rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.avatar.is-group { border-radius: 30%; background: var(--bronze); }
+.favorite-form { margin: 0; }
+.favorite-form [aria-pressed="true"] svg { fill: var(--glow); stroke: var(--bronze); }
+.chat-find { margin: 0 0.25rem 0.5rem; }
+.chat-find input[type="search"] { width: 100%; min-height: 2.75rem; padding: 0.4rem 1rem; border: 1px solid var(--field-line); border-radius: 999px; background: var(--field); }
+.chat-list-choices { min-height: 0; padding-bottom: 1rem; }
+.chat-page-list .chat-list-choices { flex: 1; overflow-y: auto; scrollbar-width: thin; }
+.chat-list-choices h2 { margin: 0.75rem 0.75rem 0.2rem; color: var(--muted); font-family: inherit; font-size: 0.875rem; font-weight: 600; }
+.chat-list-choices ul { margin: 0; padding: 0; list-style: none; }
+.chat-list-choices p { margin: 0.75rem; }
+.chat-row, .chat-row:hover { display: flex; gap: 0.75rem; align-items: center; width: 100%; padding: 0.55rem 0.7rem; border: 0; border-radius: 16px; background: none; color: var(--ink); font: inherit; line-height: 1.4; text-align: left; text-decoration: none; cursor: pointer; }
+.chat-row:hover { background: color-mix(in oklab, var(--accent-soft) 50%, transparent); }
+.chat-row[aria-current] { background: var(--accent-soft); }
+.chat-row:focus-visible { outline-offset: -3px; }
+.chat-row-text { display: grid; flex: 1; min-width: 0; }
+.chat-row-text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-row-text > strong { font-weight: 600; }
+.chat-row-text > span { color: var(--muted); font-size: 0.9rem; }
+.is-unread .chat-row-text > * { color: var(--ink); font-weight: 700; }
+.chat-row-side { display: grid; flex: none; gap: 0.15rem; justify-items: end; color: var(--muted); font-size: 0.8125rem; }
+.chat-row .unread-count { min-width: 1.4rem; padding: 0 0.4rem; background: var(--danger); font-size: 0.75rem; line-height: 1.4rem; text-align: center; }
+.conversation-header .chat-back { display: none; }
+@media (min-width: 1281px) { .has-info .opens-info { display: none; } }
+@media (max-width: 1280px) {
+  .chat-page.has-info { grid-template-columns: 20.5rem minmax(0, 1fr); }
+  aside.chat-page-info { display: none; }
+}
+/* Điện thoại: mỗi lúc một phần. Danh sách ở /groups, cuộc trò chuyện ở /groups/{id} */
+@media (max-width: 860px) {
+  .page-hero.chat-hero { min-height: 11rem; }
+  .page-body:has(.chat-page) { padding: 1rem 0 0; }
+  .chat-page, .chat-page.has-info { grid-template-columns: minmax(0, 1fr); height: calc(100svh - 8.5rem); margin-top: -3.75rem; border-radius: var(--radius-soft) var(--radius-soft) 0 0; }
+  .chat-page:not(.has-conversation) { height: auto; min-height: calc(100svh - 8.5rem); }
+  .chat-page-list { border-right: 0; }
+  .has-conversation .chat-page-list, .chat-start > p { display: none; }
+  .message { max-width: 78%; }
+  .conversation-header { padding-left: 0.5rem; }
+  .conversation-header .chat-back { display: grid; }
+  .chat-start { border-top: 1px solid var(--line); }
 }
 
 /* Khung chat nhỏ ở góc dưới mọi trang. z-index thấp hơn .notice để vẫn thấy thông báo lỗi */
@@ -158,9 +242,8 @@
 .chat-window-button:hover { background: color-mix(in oklab, var(--accent) 22%, transparent); }
 .chat-window-button svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .chat-window-collapse { position: absolute; top: 0.4rem; right: 0.6rem; }
-.chat-window-groups { flex: 1; padding: 0.75rem 1.4rem 1.25rem; overflow-y: auto; }
-.chat-window-groups > .pill { margin-top: 0.75rem; }
-.chat-window .conversation { flex: 1; height: auto; min-height: 0; padding: 0.75rem 1rem 0.75rem; }
+.chat-window-groups { flex: 1; padding: 0.85rem 0.85rem 1.25rem; overflow-y: auto; }
+.chat-window .conversation { padding: 0.75rem 1rem; }
 .chat-window .message-image img { width: min(var(--image-width) * 1px, 15rem, 16rem * var(--image-ratio)); }
 .chat-window .message-form :is(.field-message, .hint) { padding-inline: 0.5rem; font-size: 0.8125rem; }
 @media (max-width: 860px) {

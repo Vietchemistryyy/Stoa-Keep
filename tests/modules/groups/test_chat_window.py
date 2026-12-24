@@ -17,9 +17,9 @@ def group_id(db_session, logged_in_client, friend) -> int:
     return group_id
 
 
-def test_other_pages_have_the_chat_window_but_the_group_page_does_not(logged_in_client, group_id):
-    """Trang của nhóm đã có cuộc trò chuyện lớn; thêm khung nhỏ thì trùng id."""
-    for path in ["/", "/expenses", "/groups", f"/groups/{group_id}/emoji"]:
+def test_other_pages_have_the_chat_window_but_the_chat_page_does_not(logged_in_client, group_id):
+    """Trang Chat đã có cuộc trò chuyện lớn; thêm khung nhỏ thì trùng id."""
+    for path in ["/", "/expenses", f"/groups/{group_id}/emoji"]:
         assert 'id="chat-window"' in logged_in_client.get(path).text
     page = logged_in_client.get(f"/groups/{group_id}").text
     assert 'id="chat-window"' not in page
@@ -29,17 +29,17 @@ def test_other_pages_have_the_chat_window_but_the_group_page_does_not(logged_in_
 def test_window_lists_groups_without_marking_messages_read(logged_in_client, group_id):
     for _ in range(2):
         groups = logged_in_client.get("/groups/partials/window").text
-        assert "Nhà mình" in groups and "1 tin mới" in groups
+        assert "Nhà mình" in groups and 'class="unread-count">1<' in groups
 
 
 def test_opening_a_group_in_the_window_marks_its_messages_read(logged_in_client, group_id):
     conversation = logged_in_client.get(f"/groups/{group_id}/partials/window").text
     assert "Tối nay ăn gì?" in conversation
     assert 'id="message-form"' in conversation and "<html" not in conversation
-    assert "tin mới" not in logged_in_client.get("/groups/partials/window").text
+    assert "unread-count" not in logged_in_client.get("/groups/partials/window").text
 
 
-def test_window_without_any_group_offers_to_create_one(logged_in_client):
+def test_window_without_any_conversation_offers_to_create_a_group(logged_in_client):
     assert "Tạo nhóm" in logged_in_client.get("/groups/partials/window").text
 
 
