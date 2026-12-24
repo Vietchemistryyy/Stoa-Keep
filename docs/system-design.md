@@ -164,6 +164,18 @@ erDiagram
         timestamptz last_active_at
         text display_name "trống thì dùng phần trước @ của email"
         text avatar_version "SHA-256 của ảnh, trống là chưa có ảnh"
+        timestamptz email_verified_at "trống là chưa xác minh, vẫn đăng nhập được (ADR-0019)"
+    }
+    pending_signup {
+        bigint id PK
+        bytea token_hash UK "SHA-256 của token trong cookie"
+        text email "chưa phải tài khoản, nên nhiều dòng trùng email được"
+        text password_hash
+        bytea code_hash "HMAC của mã 6 số"
+        timestamptz code_sent_at "mã hết hạn sau 15 phút"
+        int sent_code_count
+        int wrong_code_count
+        timestamptz created_at "quá một giờ thì hết tác dụng"
     }
     user_avatar {
         bigint user_id PK, FK
@@ -474,7 +486,8 @@ bản cũ và ghi đè mất phần vừa viết (*lost update*).
 **Chọn: khóa lạc quan cho `reflection_entry`.** Form gửi kèm `version` đang có. Lệnh lưu là
 `UPDATE ... SET ..., version = version + 1 WHERE id = :id AND user_id = :user_id AND version = :version`.
 Không dòng nào được cập nhật nghĩa là đã có bản mới hơn: trả về 409 và hiện cả hai bản để người dùng
-chọn. Khoản chi và việc cần làm ngắn, sửa nhanh, nên dùng "bản sau thắng" là đủ.
+chọn. Trang viết trả `Cache-Control: no-store` và form đặt `autocomplete="off"`: nếu trình duyệt tự điền lại
+chữ cũ vào trang mang `version` mới thì khóa này không phát hiện được. Khoản chi và việc cần làm ngắn, sửa nhanh, nên dùng "bản sau thắng" là đủ.
 
 > **Kiến thức: kiểm tra và ghi trong một câu lệnh.** Nếu đọc `version` lên kiểm tra trong Python rồi mới
 > `UPDATE`, giữa hai bước một request khác vẫn chen vào được (*race condition*). Đặt điều kiện ngay
@@ -677,6 +690,7 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 |---|---|---|
 | core | `GET /login`, `POST /login`, `POST /logout` | Đăng nhập (#17) |
 | core | `GET /signup`, `POST /signup` | Tự tạo tài khoản (CORE-07) |
+| core | `GET`, `POST /signup/verify`, `POST /signup/resend` | Nhập mã xác minh email, gửi lại mã (CORE-15) |
 | core | `GET /password`, `POST /password` | Đổi mật khẩu (CORE-09) |
 | web | `GET /profile`, `POST /profile` | Hồ sơ, lưu tên hiển thị và ảnh đại diện trong một lần, kể cả bỏ ảnh (CORE-11) |
 | web | `GET /profile/avatar/{version}` | Xem ảnh đại diện của chính mình (CORE-11) |
@@ -691,7 +705,8 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 | feedback | `GET /feedback`, `POST /feedback` | Gửi góp ý, xem lại góp ý của mình (CORE-14) |
 | feedback | `GET /admin/feedback`, `POST /admin/feedback/{feedback_id}/handled` | Đọc góp ý của mọi người, đánh dấu đã xử lý, chỉ admin (CORE-14) |
 | feedback | `GET /feedback/partials/waiting-count` | Số góp ý đang chờ trên trang quản trị, chỉ admin |
-| reflection | `GET /reflection`, `GET /reflection/{date}`, `POST /reflection/{date}` | Xem, lưu bài khi không có JavaScript |
+| reflection | `GET /reflection`, `GET /reflection/{date}`, `POST /reflection/{date}` | Xem, lưu bài khi không có JavaScript; kèm bài của ngày này các năm trước (REF-04) |
+| reflection | `GET /reflection/calendar?date=` | Lịch của tháng chứa ngày đó, mặc định tháng này (REF-04) |
 | reflection | `GET`, `PUT /reflection/partials/editor?date=` | Mục trên trang tổng kết; tự lưu khi đang gõ |
 | schedule | `GET /schedule/tasks`, `POST /schedule/tasks`, `POST /schedule/tasks/{id}/edit` | Xem, thêm, sửa việc; `?edit={id}` mở form sửa tại dòng |
 | schedule | `POST /schedule/tasks/{id}/status`, `POST /schedule/tasks/{id}/delete` | Xong, bỏ, làm lại, xóa hẳn |

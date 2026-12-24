@@ -93,6 +93,23 @@ dải trong `render.yaml` dựa trên cách các app khác quan sát được, n
 3. IP đầu dòng phải là IP của điện thoại. Nếu là IP `10.x`, `172.64.x` hay một IP lạ thì chưa đúng: thêm dải
    chứa IP đó vào `STOA_FORWARDED_ALLOW_IPS`, chỉ khi nó thuộc Render hoặc Cloudflare. Không dùng `*`.
 
+### 7. Gửi thư qua Brevo
+
+Chưa làm mục này thì app không gửi thư nào và ai cũng đăng ký được bằng email không có thật (ADR-0019).
+
+1. Đăng ký gói miễn phí ở [brevo.com](https://www.brevo.com).
+2. Vào **Settings > Senders, Domains, IPs > Senders**, bấm **Add a sender**, điền tên `Stoa Keep` và địa chỉ
+   email dùng để gửi. Brevo gửi mã 6 số tới địa chỉ đó để xác nhận.
+3. Trong Settings, mở trang API key và tạo một khóa mới. Khóa chỉ hiện một lần.
+4. Vào **Settings > Security > Authorized IPs**, dòng **API keys**: nếu đang **Activated** thì bấm **Deactivate
+   for API**. IP của Render Free thay đổi được, mà Brevo tự bật chặn IP lạ sau 30 ngày không thấy IP mới. Nên xem
+   lại mục này sau khoảng một tháng.
+5. Trên Render, mở service > **Environment**, thêm **cả hai** biến trong một lần lưu: `STOA_EMAIL_API_KEY` là khóa
+   vừa tạo, `STOA_EMAIL_SENDER_ADDRESS` là địa chỉ ở bước 2. Thiếu một trong hai thì app không khởi động.
+6. Đăng ký thử bằng một email khác của mình. Phải nhận được mã, rồi nhận thư chào mừng; xem cả mục Thư rác.
+
+Không gửi được thư thì tìm `Brevo` trong **Logs** của service. Mã 401 là khóa sai hoặc IP bị chặn.
+
 ## Đưa bản mới lên
 
 Merge PR vào `main`. Khi CI trên `main` xanh, job `deploy-staging` tự đưa đúng bản đó lên `staging`. Không có bước
@@ -153,6 +170,8 @@ unset RESTORE_URL
 
 ## Giới hạn của gói miễn phí
 
+- Brevo gửi 300 thư mỗi ngày, mỗi người đăng ký mới dùng ít nhất hai thư. Hết lượt thì trang đăng ký báo chưa gửi
+  được thư.
 - App ngủ sau 15 phút không ai dùng; lần mở sau đó mất khoảng 1 phút.
 - Các service trong cùng workspace dùng chung 750 giờ chạy mỗi tháng. Hết giờ thì tất cả dừng tới đầu tháng sau.
 - Neon cho mỗi project 1 GB dữ liệu, 5 GB truyền ra và 100 CU-giờ mỗi tháng, tức khoảng 400 giờ chạy ở mức nhỏ

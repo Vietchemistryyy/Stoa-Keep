@@ -5,10 +5,10 @@ Xem `.env.example` để biết danh sách biến.
 """
 
 from functools import lru_cache
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
@@ -64,6 +64,11 @@ class Settings(BaseSettings):
     ai_model: str | None = None
     ai_api_key: SecretStr | None = None
 
+    # Gửi thư qua Brevo (ADR-0019). Chưa đặt cả hai thì app không gửi thư nào, và đăng ký không cần
+    # xác minh email.
+    email_api_key: SecretStr | None = None
+    email_sender_address: str | None = None
+
     # Địa chỉ gửi lỗi về Sentry. App chưa gửi gì; có giá trị ở đây cũng chưa có tác dụng.
     sentry_dsn: SecretStr | None = None
 
@@ -98,6 +103,17 @@ class Settings(BaseSettings):
             message = f"Múi giờ không hợp lệ (cần tên IANA như Asia/Ho_Chi_Minh): {value!r}"
             raise ValueError(message) from error
         return value
+
+    @model_validator(mode="after")
+    def email_settings_must_come_together(self) -> Self:
+        """Thiếu một nửa mà vẫn chạy thì email giả lại đăng ký được mà không ai hay."""
+        if bool(self.email_api_key) != bool(self.email_sender_address):
+            raise ValueError("STOA_EMAIL_API_KEY và STOA_EMAIL_SENDER_ADDRESS phải đặt cùng nhau")
+        return self
+
+    @property
+    def sends_email(self) -> bool:
+        return bool(self.email_api_key)
 
     @property
     def allows_signup(self) -> bool:

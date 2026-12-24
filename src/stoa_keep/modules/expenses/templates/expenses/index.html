@@ -1,6 +1,7 @@
 {% extends "_app_layout.html" %}
 {% from "_field_message.html" import form_message %}
 {% from "expenses/_category_icon.html" import category_icon %}
+{% set previous_name = ("tháng " if statistics.is_whole_month else "cùng kỳ tháng ") ~ previous.first_day.month %}
 {% block title %}Chi tiêu tháng {{ summary.first_day.strftime("%m/%Y") }} - Stoa Keep{% endblock %}
 {% block hero_class %}has-colonnade{% endblock %}
 {% block hero %}
@@ -12,7 +13,6 @@
 <section class="month-summary" id="month-summary" data-live aria-label="Tổng tháng">
   <p class="month-total">{% with totals=summary.totals %}{% include "expenses/_totals.html" %}{% endwith %}</p>
   {% if statistics.difference is not none %}
-  {% set previous_name = "tháng " ~ previous.first_day.month if statistics.is_whole_month else "cùng kỳ tháng " ~ previous.first_day.month %}
   <p class="month-difference">
     {% if statistics.difference.amount_minor > 0 %}Nhiều hơn {{ previous_name }} <strong>{{ statistics.difference|money }}</strong>
     {% elif statistics.difference.amount_minor < 0 %}Ít hơn {{ previous_name }} <strong>{{ (-statistics.difference)|money }}</strong>
@@ -68,6 +68,7 @@
   <section class="category-shares panel" aria-labelledby="shares-title">
     {% include "_garland.html" %}
     <h2 id="shares-title">Theo danh mục</h2>
+    {% if statistics.difference is not none %}<p class="shares-comparison">So với {{ previous_name }}</p>{% endif %}
     <ul>
       {% for share in statistics.shares %}
       <li style="--category: {{ category_icons[share.icon].color }}">
@@ -75,6 +76,14 @@
         <span class="share-name">{{ share.name }}</span>
         <span class="share-total">{{ share.total|money }}</span>
         <span class="share-percent">{{ share.percent }}%</span>
+        {% if share.difference is not none %}
+        <span class="share-difference">
+          {% if share.difference == share.total %}Mới có
+          {% elif share.difference.amount_minor > 0 %}Nhiều hơn {{ share.difference|money }}
+          {% elif share.difference.amount_minor < 0 %}Ít hơn {{ (-share.difference)|money }}
+          {% else %}Không đổi{% endif %}
+        </span>
+        {% endif %}
       </li>
       {% endfor %}
     </ul>

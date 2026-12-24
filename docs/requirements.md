@@ -25,7 +25,7 @@ tối nhanh hơn, nhẹ hơn, thật hơn không?
 | Vai trò | Mô tả | Giai đoạn |
 |---|---|---|
 | Chủ app | Một người, dùng chủ yếu trên điện thoại buổi tối và trên laptop ban ngày | Từ Sprint 1 |
-| Người dùng khác | Người tự tạo tài khoản khi đăng ký được bật, dữ liệu tách biệt hoàn toàn, trừ những gì họ gửi vào nhóm mình tham gia (GRP-01) | Đã đăng ký và đổi mật khẩu được; quên mật khẩu hoặc muốn xóa tài khoản thì nhờ admin; chưa có xác minh email |
+| Người dùng khác | Người tự tạo tài khoản khi đăng ký được bật, dữ liệu tách biệt hoàn toàn, trừ những gì họ gửi vào nhóm mình tham gia (GRP-01) | Đã đăng ký và đổi mật khẩu được; quên mật khẩu hoặc muốn xóa tài khoản thì nhờ admin; đăng ký phải nhập mã gửi qua email (CORE-15) |
 | Admin | Tài khoản được nâng quyền bằng lệnh trên máy chủ, đăng nhập như bình thường. Quản lý tài khoản và việc đăng ký; không có trang nào cho xem dữ liệu của người khác | Từ Sprint 1 |
 
 Hệ quả thiết kế quan trọng nhất của bảng này: dù chỉ có một user, **mọi dữ liệu nghiệp vụ đều thuộc
@@ -115,6 +115,7 @@ Mức ưu tiên dùng **MoSCoW**: *Must* (thiếu thì không ra mắt), *Should
 | CORE-12 | Giới hạn thử mật khẩu ở trang đăng nhập trong 15 phút: 5 lần mỗi IP; 10 lần mỗi email từ thiết bị lạ; thiết bị từng đăng nhập đúng tài khoản đó có 5 lần riêng (ADR-0014) | Must |
 | CORE-13 | Bỏ không dùng app quá 14 ngày thì thiết bị đó tự đăng xuất; mỗi lần dùng thì đếm lại từ đầu, đổi được bằng `STOA_SESSION_DAYS` | Must |
 | CORE-14 | Người dùng gửi góp ý (ý tưởng, báo lỗi, chuyện khác) tại `/feedback`, xem lại góp ý của mình và biết cái nào đã xử lý; tối đa 20 góp ý trong 24 giờ. Admin đọc và đánh dấu tại `/admin/feedback` (#88) | Should |
+| CORE-15 | Đăng ký phải nhập mã 6 số gửi tới email rồi tài khoản mới được tạo; tạo xong thì nhận thư chào mừng. Mã dùng được 15 phút, tối đa 5 mã mỗi email mỗi giờ. Máy chủ chưa cấu hình gửi thư thì bỏ qua bước này (ADR-0019) | Must |
 | CORE-06 | Người dùng tự xóa tài khoản và toàn bộ dữ liệu của mình | Won't (khi có nhiều user) |
 
 ## 4. Yêu cầu phi chức năng
