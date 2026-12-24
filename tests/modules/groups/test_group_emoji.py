@@ -49,6 +49,8 @@ def test_emoji_picture_is_shrunk_and_heavy_gif_is_refused():
         prepare_emoji(picture_file((257, 10), "GIF"))
     with pytest.raises(InvalidPictureError, match="tối đa 128 KB"):
         prepare_emoji(picture_file(file_format="GIF") + b"x" * 128 * 1024)
+    with pytest.raises(InvalidPictureError, match="nặng 501 KB, tối đa 500 KB"):
+        prepare_emoji(picture_file() + b"x" * 500 * 1024)
 
 
 def test_any_member_can_add_emoji_and_name_is_tidied(db_session, group_id, friend):
