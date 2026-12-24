@@ -5,8 +5,8 @@ from sqlmodel import select
 
 from stoa_keep.core.money import Money
 from stoa_keep.core.users import User
+from stoa_keep.modules.groups import conversations, service
 from stoa_keep.modules.groups import expense_service as expenses
-from stoa_keep.modules.groups import service
 from stoa_keep.modules.groups.models import GroupExpense, GroupExpenseShare
 
 
@@ -238,3 +238,86 @@ def test_older_expenses_are_on_their_own_page(logged_in_client, db_session, lead
     oldest_shown = expenses.list_expenses(db_session, lead.id, group_id).expenses[-1].id
     page = logged_in_client.get(f"/groups/{group_id}/expenses", params={"before": oldest_shown})
     assert "Khoản 0." in page.text and "Khoản 50." not in page.text
+
+
+# ---------- Trong cuộc trò chuyện ----------
+
+
+def test_conversation_shows_what_the_viewer_owes(logged_in_client, db_session, lead, group_id, lan):
+    for path in [f"/groups/{group_id}", f"/groups/{group_id}/partials/window"]:
+        assert "Không ai nợ ai" in logged_in_client.get(path).text
+    expenses.record_expense(db_session, lan, group_id, draft(lan, [lead, lan], 100_000))
+    for path in [f"/groups/{group_id}", f"/groups/{group_id}/partials/window"]:
+        page = logged_in_client.get(path).text
+        assert f"Bạn cần trả {lan.shown_name} <strong>50.000 ₫</strong>" in page
+
+
+def test_conversation_adds_up_what_several_people_owe(
+    logged_in_client, db_session, lead, group_id, lan, minh
+):
+    expenses.record_expense(db_session, lead, group_id, draft(lead, [lead, lan, minh], 300_000))
+    page = logged_in_client.get(f"/groups/{group_id}").text
+    assert "2 người cần trả bạn <strong>200.000 ₫</strong>" in page
+
+
+def test_direct_chat_has_no_expense_strip(logged_in_client, db_session, lead, lan):
+    direct_id = conversations.open_direct_chat(db_session, lead.id, lan.id)
+    for path in [f"/groups/{direct_id}", f"/groups/{direct_id}/partials/window"]:
+        assert 'id="group-expense-strip"' not in logged_in_client.get(path).text
+
+
+def test_recording_in_the_conversation_returns_the_new_debts(logged_in_client, lead, group_id, lan):
+    response = logged_in_client.post(
+        f"/groups/{group_id}/partials/expenses",
+        data={
+            "amount": "100k",
+            "description": "Mua rau",
+            "payer": lead.id,
+            "participants": [lead.id, lan.id],
+        },
+    )
+    assert response.status_code == 200
+    assert response.headers["HX-Trigger"] == "expense-recorded"
+    assert f"{lan.shown_name} cần trả bạn <strong>50.000 ₫</strong>" in response.text
+    assert "Mua rau" in response.text and "<html" not in response.text
+
+
+def test_unsuitable_expense_in_the_conversation_keeps_what_was_typed(
+    logged_in_client, db_session, lead, group_id, lan
+):
+    response = logged_in_client.post(
+        f"/groups/{group_id}/partials/expenses",
+        data={
+            "amount": "nhiều",
+            "description": "Mua rau",
+            "payer": lan.id,
+            "participants": [lan.id],
+        },
+    )
+    assert response.status_code == 400 and "HX-Trigger" not in response.headers
+    assert 'value="Mua rau"' in response.text and "Viết số tiền như" in response.text
+    assert f'<option value="{lan.id}" selected>' in response.text
+    assert db_session.exec(select(GroupExpense)).all() == []
+
+
+def test_settling_in_the_conversation_works_once(logged_in_client, db_session, lead, group_id, lan):
+    expenses.record_expense(db_session, lead, group_id, draft(lead, [lead, lan], 100_000))
+    payment = {"payer": lan.id, "receiver": lead.id, "amount_minor": 50_000}
+    address = f"/groups/{group_id}/partials/settlements"
+    assert "Không ai nợ ai" in logged_in_client.post(address, data=payment).text
+    repeated = logged_in_client.post(address, data=payment)
+    assert repeated.status_code == 400 and "Số nợ vừa thay đổi" in repeated.text
+
+
+def test_only_expense_activity_refreshes_the_debts(
+    logged_in_client, db_session, lead, group_id, lan
+):
+    address = f"/groups/{group_id}/partials/changes"
+    before_message = service.get_group(db_session, lead.id, group_id).last_revision
+    service.send_message(db_session, lan.id, group_id, "Tối nay ăn gì?")
+    response = logged_in_client.get(address, params={"after": before_message})
+    assert response.status_code == 200 and "HX-Trigger" not in response.headers
+    expenses.record_expense(db_session, lan, group_id, draft(lan, [lead, lan]))
+    response = logged_in_client.get(address, params={"after": before_message + 1})
+    assert response.headers["HX-Trigger"] == "expenses-changed"
+    assert "data-opens-expenses" in response.text

@@ -5,6 +5,7 @@
 <li id="message-{{ message.id }}" class="message-activity"><time datetime="{{ sent_at.isoformat() }}" title="{{ sent_at|time_and_date }}">{{ sent_at.strftime("%H:%M") if sent_at.date() == today else sent_at|time_and_date }}</time>
   {{ message_text(message.body_parts, group_id) }}
   {% if message.about_message_id %}<a href="/groups/{{ group_id }}?before={{ message.about_message_id + 1 }}#message-{{ message.about_message_id }}" data-shows-message="message-{{ message.about_message_id }}">Xem tin</a>{% endif %}
+  {% if message.is_about_expense %}<a href="/groups/{{ group_id }}/expenses" data-opens-expenses>Xem số nợ</a>{% endif %}
 </li>
 {% else %}
 <li id="message-{{ message.id }}" class="message{{ ' is-mine' if message.is_mine }}{{ ' mentions-me' if message.mentions_me }}" data-author="{{ message.author_id }}" data-sent-at="{{ message.sent_at.timestamp()|int }}">

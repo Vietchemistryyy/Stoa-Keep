@@ -34,7 +34,7 @@ def group_id(db_session, lead, lan) -> int:
 
 
 def activity_lines(session, viewer, group_id):
-    page = service.read_older_messages(session, viewer.id, group_id, 1000)
+    page = service.read_older_messages(session, viewer.id, group_id, 10**9)
     return [message for message in page.messages if message.is_activity]
 
 

@@ -499,6 +499,7 @@ class MessageView:
     reactions: list[ReactionView]
     mentions_me: bool
     is_activity: bool  # dòng báo: `body_parts` là cả câu, không có gì để ghim, xóa hay thả cảm xúc
+    is_about_expense: bool  # dòng báo làm số nợ của nhóm thay đổi
     # Tin mà dòng báo nói tới hoặc tin này trả lời; None khi người xem không đọc được tin đó
     about_message_id: int | None
     is_reply: bool
@@ -638,6 +639,8 @@ def _message_views(
             reactions=reactions.get(message.id, []),
             mentions_me=user_id in mentions.get(message.id, {}),
             is_activity=message.activity is not None,
+            is_about_expense=message.activity
+            in ("expense_added", "expense_deleted", "debt_paid", "debt_received"),
             about_message_id=message.about_message_id
             if message.about_message_id in about_messages
             else None,

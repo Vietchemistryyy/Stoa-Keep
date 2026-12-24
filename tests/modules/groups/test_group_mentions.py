@@ -34,7 +34,7 @@ def group_id(db_session, viet, lan, lan_anh) -> int:
 
 
 def last_message(session, viewer, group_id):
-    return service.read_older_messages(session, viewer.id, group_id, 1000).messages[-1]
+    return service.read_older_messages(session, viewer.id, group_id, 10**9).messages[-1]
 
 
 @pytest.mark.parametrize(

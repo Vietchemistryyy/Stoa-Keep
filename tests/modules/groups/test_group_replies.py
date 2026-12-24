@@ -26,7 +26,7 @@ def group_id(db_session, lead, lan) -> int:
 
 
 def last_message(session, viewer, group_id):
-    return service.read_older_messages(session, viewer.id, group_id, 1000).messages[-1]
+    return service.read_older_messages(session, viewer.id, group_id, 10**9).messages[-1]
 
 
 def unread_details(session, viewer):
@@ -96,7 +96,7 @@ def test_quote_of_unshared_history_stays_hidden_from_new_member(db_session, lead
 def test_cannot_reply_to_a_message_of_another_group_or_an_activity_line(db_session, lead, group_id):
     other_group_id = service.create_group(db_session, lead.id, "Nhóm khác").id
     elsewhere = service.send_message(db_session, lead.id, other_group_id, "Ở nơi khác")
-    activity_line = service.read_older_messages(db_session, lead.id, group_id, 1000).messages[0]
+    activity_line = service.read_older_messages(db_session, lead.id, group_id, 10**9).messages[0]
     for message_id in (elsewhere.id, activity_line.id):
         with pytest.raises(service.MessageNotSentError):
             service.send_message(db_session, lead.id, group_id, "Hả", reply_to_id=message_id)
