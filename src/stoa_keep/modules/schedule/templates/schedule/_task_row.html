@@ -4,7 +4,7 @@
 <li id="task-{{ task.id }}" class="task is-edited">{% include "schedule/_task_edit.html" %}</li>
 {% else %}
 <li id="task-{{ task.id }}" class="task">
-  <form method="post" action="/schedule/tasks/{{ task.id }}/status">
+  <form method="post" action="/schedule/tasks/{{ task.id }}/status" data-saved-message="Đã xong: {{ task.title }}" data-undo-status="todo">
     <button type="submit" name="status" value="done" class="lamp" id="task-{{ task.id }}-check" title="Xong" aria-label="Đánh dấu xong: {{ task.title }}">{% include "_lamp.html" %}</button>
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
   </form>
@@ -20,7 +20,7 @@
   </div>
   <div class="task-actions">
     {% for label, day in [("Làm hôm nay", today), ("Để mai", tomorrow)] if day == today or place == "later" %}
-    <form method="post" action="/schedule/tasks/{{ task.id }}/plan">
+    <form method="post" action="/schedule/tasks/{{ task.id }}/plan" data-saved-message="{{ 'Đã chuyển sang hôm nay' if day == today else 'Đã để sang ngày mai' }}: {{ task.title }}">
       <button type="submit" name="planned_for" value="{{ day }}" class="pill" id="task-{{ task.id }}-plan-{{ loop.index }}">{{ label }}</button>
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     </form>

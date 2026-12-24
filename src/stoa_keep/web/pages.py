@@ -14,9 +14,7 @@ router = APIRouter()
 
 
 @router.get("/", response_class=HTMLResponse)
-def home(
-    request: Request, user: OptionalUser, session: DatabaseSession, quote: int = 0
-) -> HTMLResponse:
+def home(request: Request, user: OptionalUser, session: DatabaseSession) -> HTMLResponse:
     """Khách thấy trang mở đầu; đã đăng nhập thì thấy trang chủ của mình."""
     if user is None:
         return templates.TemplateResponse(
@@ -31,7 +29,5 @@ def home(
             "today": logical_today_for(user),
             "cards": build_home_cards(session, user),
             "quotes": CLOSING_QUOTES,
-            "quote_number": quote % len(CLOSING_QUOTES),
-            "next_quote_number": (quote + 1) % len(CLOSING_QUOTES),
         },
     )

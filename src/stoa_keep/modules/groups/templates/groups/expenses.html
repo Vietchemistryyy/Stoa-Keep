@@ -20,7 +20,7 @@
           <span class="transfer-people"><strong>{{ "Bạn" if transfer.payer.user_id == viewer_id else transfer.payer.name }}</strong> trả <strong>{{ "bạn" if transfer.receiver.user_id == viewer_id else transfer.receiver.name }}</strong></span>
           <span class="shared-amount">{{ transfer.amount|money }}</span>
           {% if viewer_id in (transfer.payer.user_id, transfer.receiver.user_id) %}
-          <form method="post" action="/groups/{{ group_id }}/settlements">
+          <form method="post" action="/groups/{{ group_id }}/settlements" data-saved-message="Đã ghi nhận, số nợ đã được tính lại.">
             <input type="hidden" name="payer" value="{{ transfer.payer.user_id }}">
             <input type="hidden" name="receiver" value="{{ transfer.receiver.user_id }}">
             <input type="hidden" name="amount_minor" value="{{ transfer.amount.amount_minor }}">
@@ -67,7 +67,7 @@
           {% if expense.can_delete %}
           <details class="delete-task">
             <summary class="message-delete" aria-label="Xóa khoản {{ expense.description }} {{ expense.amount|money }}">Xóa</summary>
-            <form method="post" action="/groups/{{ group_id }}/expenses/{{ expense.id }}/delete">
+            <form method="post" action="/groups/{{ group_id }}/expenses/{{ expense.id }}/delete" data-saved-message="Đã xóa, số nợ đã được tính lại.">
               <span>Số nợ của cả nhóm sẽ được tính lại.</span>
               <button type="submit" class="pill is-risky">Xóa hẳn</button>
               <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -91,7 +91,7 @@
 
   <section class="panel new-shared-expense" aria-labelledby="new-shared-expense-title">
     <h2 id="new-shared-expense-title">Ghi một khoản</h2>
-    <form method="post" action="/groups/{{ group_id }}/expenses" class="stacked-form" novalidate hx-disabled-elt="find button[type=submit]">
+    <form method="post" action="/groups/{{ group_id }}/expenses" class="stacked-form" data-saved-message="Đã ghi khoản chi của nhóm." novalidate hx-disabled-elt="find button[type=submit]">
       <div class="field">
         <label for="amount">Số tiền</label>
         <input id="amount" name="amount" value="{{ form.amount }}" inputmode="decimal" autocomplete="off" placeholder="50.000 hoặc 50k" {{ message_attributes("amount", form.errors.amount) }}>
