@@ -124,7 +124,14 @@ Chưa làm mục này thì trang đăng nhập không hiện nút Google (ADR-00
 3. Chép **Client ID** và **Client secret**. Secret chỉ hiện một lần.
 4. Trên Render, mở service > **Environment**, thêm **cả hai** biến trong một lần lưu: `STOA_GOOGLE_CLIENT_ID` và
    `STOA_GOOGLE_CLIENT_SECRET`. Thiếu một trong hai thì app không khởi động.
-5. Ở [Audience](https://console.cloud.google.com/auth/audience), bấm **Publish app**.
+5. Mở [Branding](https://console.cloud.google.com/auth/branding), điền rồi lưu. Thiếu các link này thì nút
+   **Publish app** bị xám:
+   - Application home page: `https://stoa-keep-trial.onrender.com/`
+   - Application privacy policy link: `https://stoa-keep-trial.onrender.com/privacy`
+   - Application terms of service link: `https://stoa-keep-trial.onrender.com/terms`
+   - Authorized domains: `stoa-keep-trial.onrender.com`
+
+   Rồi ở [Audience](https://console.cloud.google.com/auth/audience), bấm **Publish app**.
 6. Mở trang đăng nhập, bấm **Tiếp tục với Google** và vào thử.
 
 Google báo `redirect_uri_mismatch` là địa chỉ ở bước 2 chưa khớp; sửa xong có thể phải chờ từ 5 phút tới vài giờ.

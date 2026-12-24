@@ -279,6 +279,15 @@ cite { font-style: italic; }
 .landing-features h2 { margin: 0 0 0.4rem; font-size: 1.2rem; }
 .landing-features p { max-width: 24rem; margin: 0; color: #bdb9a4; }
 .landing-features .badge { background: rgb(230 189 124 / 16%); color: var(--glow); }
+.landing-footer { display: flex; gap: 0.75rem; padding: 0 var(--gutter) 2.5rem; }
+
+/* Quyền riêng tư, điều khoản */
+.document-page main { display: grid; gap: 1.5rem; justify-items: center; padding: 1.5rem var(--gutter) 4rem; }
+.document-header { padding: 1.25rem var(--gutter); background: var(--night); color: #fbf6e8; text-align: center; }
+.document { width: min(100%, 48rem); }
+.document h2 { margin: 2rem 0 0.5rem; font-size: 1.4rem; }
+.document li + li { margin-top: 0.4rem; }
+.document-links { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: center; margin: 0; }
 
 /* Đăng nhập, đăng ký */
 .auth-layout { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-rows: auto 1fr; gap: 1rem; min-height: 100vh; min-height: 100svh; padding: 1.25rem var(--gutter) 2.5rem; background: var(--night); color: #fbf6e8; }
