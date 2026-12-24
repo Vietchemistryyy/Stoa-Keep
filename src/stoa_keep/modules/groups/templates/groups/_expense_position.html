@@ -1,0 +1,11 @@
+{# Một câu cho biết người đang xem nợ ai hay ai nợ mình, nằm trong _expense_strip.html. Có khoản mới thì tự
+   thay. Cần các biến của balance_context, thêm is_changed khi gửi kèm nội dung khác. #}
+{% set is_payer = own_transfers and own_transfers[0].payer.user_id == viewer_id %}
+<span id="group-expense-position" class="expense-position{{ '' if not own_transfers else ' is-owing' if is_payer else ' is-owed' }}" hx-get="/groups/{{ group_id }}/partials/expenses" hx-trigger="expenses-changed from:body" hx-swap="none"{% if is_changed %} hx-swap-oob="true"{% endif %}>
+  {%- if own_transfers|length == 1 and is_payer %}Bạn cần trả {{ own_transfers[0].receiver.name }} <strong>{{ own_transfers[0].amount|money }}</strong>
+  {%- elif own_transfers|length == 1 %}{{ own_transfers[0].payer.name }} cần trả bạn <strong>{{ own_transfers[0].amount|money }}</strong>
+  {%- elif is_payer %}Bạn cần trả {{ own_transfers|length }} người <strong>{{ own_total|money }}</strong>
+  {%- elif own_transfers %}{{ own_transfers|length }} người cần trả bạn <strong>{{ own_total|money }}</strong>
+  {%- elif transfers %}Bạn không nợ ai
+  {%- else %}Không ai nợ ai{% endif -%}
+</span>

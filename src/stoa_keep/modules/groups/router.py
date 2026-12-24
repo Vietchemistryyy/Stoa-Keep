@@ -91,10 +91,12 @@ def _conversation_context(
     """Biến mà `_conversation.html` cần. Không có `before` thì đọc tin mới nhất và đánh dấu đọc."""
     group = service.get_group(session, user.id, group_id)
     revision = group.last_revision
+    is_direct = group.direct_key is not None
     return {
+        **({} if is_direct else expense_router.balance_context(session, user, group_id)),
         "group_id": group_id,
         "group_name": conversations.conversation_name(session, user.id, group),
-        "is_direct": group.direct_key is not None,
+        "is_direct": is_direct,
         "is_favorite": conversations.is_favorite(session, user.id, group_id),
         "revision": revision,
         "page": service.read_older_messages(session, user.id, group_id, before)
@@ -200,6 +202,10 @@ def _changes_partial(
             "pinned_messages": service.list_pinned_messages(session, user.id, group_id),
             **_message_context(user),
         },
+        # Dải số nợ và bảng chi tiêu đang mở nghe sự kiện này để lấy số mới
+        headers={"HX-Trigger": "expenses-changed"}
+        if any(message.is_about_expense for message in changes.new_messages)
+        else None,
     )
 
 

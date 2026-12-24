@@ -121,6 +121,54 @@
 :is(.shared-expense-label, .shared-expense-numbers) > span:not(.shared-amount) { color: var(--muted); font-size: 0.9rem; }
 .shared-expense-list details[open] { flex-basis: 100%; }
 .shared-expense-list summary::-webkit-details-marker { display: none; }
+
+/* Dải số nợ dưới tên nhóm, và bảng chi tiêu mở đè lên cuộc trò chuyện */
+.expense-strip { display: flex; flex: none; gap: 0.6rem; align-items: center; min-height: 2.75rem; padding: 0.35rem 1.25rem; border-bottom: 1px solid var(--line); background: var(--field); color: var(--ink); font-size: 0.9375rem; line-height: 1.35; text-decoration: none; }
+.expense-strip:hover { background: var(--accent-soft); color: var(--ink); }
+.expense-strip:focus-visible { outline-offset: -3px; }
+.expense-strip svg { flex: none; width: 1.35rem; height: 1.35rem; fill: none; stroke: var(--bronze); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.expense-strip .expense-strip-arrow { width: 1.1rem; height: 1.1rem; stroke: var(--muted); stroke-width: 2; transition: transform 0.15s; }
+.expense-strip[aria-expanded="true"] .expense-strip-arrow { transform: rotate(180deg); }
+.expense-position { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.expense-position strong { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.expense-position.is-owing strong, .balance-bars .is-owing .balance-amount { color: var(--danger); }
+.expense-position.is-owed strong, .balance-bars .is-owed .balance-amount { color: var(--accent-strong); }
+.conversation { position: relative; }
+.expense-sheet-place:empty { display: none; }
+.expense-sheet-place { position: absolute; inset: 0; z-index: 3; background: var(--surface); }
+/* Ẩn mà vẫn giữ chỗ, để đóng bảng thì cuộc trò chuyện còn đúng chỗ đang đọc */
+.expense-sheet-place:not(:empty) ~ * { visibility: hidden; }
+.expense-sheet { display: flex; flex-direction: column; height: 100%; outline: none; }
+.expense-sheet > header { display: flex; flex: none; align-items: center; padding: 0.35rem 0.6rem 0 1.25rem; }
+.page-body .expense-sheet h3, .expense-sheet h3 { flex: 1; margin: 0; font-family: inherit; font-size: 1.05rem; font-weight: 600; }
+.expense-sheet h4 { margin: 1.1rem 0 0.2rem; color: var(--muted); font-size: 0.875rem; font-weight: 600; }
+.expense-sheet h4:first-child { margin-top: 0.25rem; }
+.expense-sheet-body { flex: 1; min-height: 0; padding: 0 1.25rem 1rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.expense-sheet .transfer-list .is-own { margin-bottom: 0.4rem; padding: 0.6rem 0.8rem; border: 0; border-radius: 14px; background: var(--accent-soft); }
+.balance-bars { display: grid; grid-template-columns: minmax(3rem, auto) minmax(4rem, 1fr) auto; gap: 0.35rem 0.75rem; margin: 0; padding: 0; font-size: 0.9375rem; list-style: none; }
+.balance-bars li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; }
+.balance-name { max-width: 9rem; overflow-wrap: anywhere; }
+.balance-amount { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+/* Vạch giữa là số 0: được nhận lại thì thanh sang phải, còn phải trả thì sang trái */
+.balance-bar { position: relative; height: 1.25rem; background: linear-gradient(var(--field-line), var(--field-line)) center / 1px 100% no-repeat; }
+.balance-bar::before { content: ""; position: absolute; top: 0.3rem; bottom: 0.3rem; width: calc(var(--share) * 50%); }
+.is-owed .balance-bar::before { left: 50%; border-radius: 0 4px 4px 0; background: var(--accent); }
+.is-owing .balance-bar::before { right: 50%; border-radius: 4px 0 0 4px; background: var(--danger); }
+.quick-expense { display: grid; flex: none; gap: 0.4rem; max-height: 75%; margin: 0; padding: 0.6rem 1.25rem 1rem; border-top: 1px solid var(--line); overflow-y: auto; scrollbar-width: thin; }
+.quick-expense summary { display: flex; gap: 0.5rem; justify-content: space-between; align-items: center; min-height: 2.25rem; font-size: 0.9375rem; list-style: none; cursor: pointer; }
+.quick-expense summary::-webkit-details-marker { display: none; }
+.quick-expense-change { color: var(--accent-strong); font-weight: 600; text-decoration: underline; }
+.quick-expense details > label { display: block; padding: 0.3rem 0; font-weight: 600; }
+.quick-expense .participant-choices { margin: 0.6rem 0; }
+.quick-expense .participant-choices legend, .quick-expense .participant-choices label { padding-left: 0; }
+.quick-expense-fields { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) auto; gap: 0.5rem; }
+/* Màn rộng: bảng nằm ở cột bên phải, vừa xem số nợ vừa nhắn tin */
+@media (min-width: 1281px) {
+  .chat-page.has-info:has(.expense-sheet) { grid-template-columns: 20.5rem minmax(0, 1fr) 24rem; }
+  .chat-page .conversation { position: static; }
+  .chat-page .expense-sheet-place { inset: 0 0 0 auto; width: 24rem; border-left: 1px solid var(--line); }
+  .chat-page .expense-sheet-place ~ * { visibility: visible; }
+}
 .participant-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: 0.2rem 0.9rem; min-width: 0; margin: 0; padding: 0; border: 0; }
 .participant-choices legend { padding: 0 0 0.35rem calc(0.85rem + 1px); font-weight: 600; }
 .participant-choices label { display: flex; gap: 0.6rem; align-items: center; min-height: 2.5rem; padding-left: 0.85rem; overflow-wrap: anywhere; cursor: pointer; }

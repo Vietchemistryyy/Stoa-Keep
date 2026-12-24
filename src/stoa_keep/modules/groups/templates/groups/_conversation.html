@@ -13,7 +13,7 @@
 <p class="back-to-latest"><a href="/groups/{{ group_id }}" class="button button-quiet">Về tin mới nhất</a></p>
 {% else %}
 {# group-chat.js phát sự kiện check-messages đều đặn khi trang đang được dùng #}
-<div id="message-check" hx-get="/groups/{{ group_id }}/partials/changes" hx-trigger="check-messages" hx-include="#message-cursor" hx-target="#message-list" hx-swap="beforeend" hx-sync="#conversation:drop"></div>
+<div id="message-check" hx-get="/groups/{{ group_id }}/partials/changes" hx-trigger="check-messages, expense-recorded from:body" hx-include="#message-cursor" hx-target="#message-list" hx-swap="beforeend" hx-sync="#conversation:drop"></div>
 <p class="hint" id="updates-paused" role="status" hidden>Đang tạm dừng nhận tin mới. Chạm vào trang để nhận tiếp.</p>
 <form method="post" action="/groups/{{ group_id }}/messages" enctype="multipart/form-data" class="message-form" id="message-form" hx-post="/groups/{{ group_id }}/partials/changes" hx-target="#message-list" hx-swap="beforeend" hx-sync="#conversation:replace" hx-disabled-elt="find button[type=submit]" hx-encoding="multipart/form-data">
   {# Khung xem trước chỉ dùng được khi có JavaScript #}
