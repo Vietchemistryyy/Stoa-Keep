@@ -260,15 +260,18 @@ erDiagram
         date end_date
         text timezone "múi giờ để tính lần lặp"
         text recurrence_rule "RRULE theo RFC 5545"
-        timestamptz recurrence_ends_at "tính sẵn để lọc nhanh"
+        date recurrence_ends_on "tính sẵn để lọc nhanh"
     }
     schedule_event_exception {
         bigint id PK
         bigint event_id FK
-        timestamptz original_start "UNIQUE theo event"
+        date original_date "UNIQUE theo event"
         boolean is_cancelled
-        timestamptz new_starts_at
-        timestamptz new_ends_at
+        text title "tên riêng của lần này"
+        timestamptz starts_at
+        timestamptz ends_at
+        date start_date
+        date end_date
     }
 ```
 
@@ -427,8 +430,8 @@ người dùng hay viết tổng kết lúc 0h30, khi đó theo lịch đã sang
 
 **Chọn: B** ([ADR-0008](adr/0008-recurring-events.md)). Quy tắc theo [RFC 5545](https://datatracker.ietf.org/doc/html/rfc5545)
 (ví dụ `FREQ=WEEKLY;BYDAY=MO`), tính bằng `dateutil.rrule` trong múi giờ của sự kiện. Ngoại lệ (hủy
-hoặc dời một lần) lưu ở `schedule_event_exception`, nhận diện bằng thời điểm bắt đầu gốc của lần đó.
-Cột `recurrence_ends_at` tính sẵn từ `UNTIL`/`COUNT` để truy vấn lọc nhanh những chuỗi còn hiệu lực.
+hoặc dời một lần) lưu ở `schedule_event_exception`, nhận diện bằng ngày gốc của lần đó.
+Cột `recurrence_ends_on` tính sẵn từ `UNTIL`/`COUNT` để truy vấn lọc nhanh những chuỗi còn hiệu lực.
 Với khoảng 1 sự kiện/ngày, tính một tuần mất dưới 1 ms, nên phương án C chưa cần.
 
 ### 5.6. Phiên đăng nhập
@@ -658,12 +661,13 @@ xóa sau khi server xác nhận đã lưu.
 
 1. Truy vấn các sự kiện có thể chạm vào tuần đang xem:
    sự kiện một lần nằm trong tuần, hoặc chuỗi lặp bắt đầu trước cuối tuần và
-   `recurrence_ends_at` trống hoặc sau đầu tuần.
+   `recurrence_ends_on` trống hoặc sau đầu tuần.
 2. Với mỗi chuỗi lặp: đổi `starts_at` về giờ địa phương theo `timezone` của sự kiện, cho `rrule` sinh
    các lần lặp trong tuần theo giờ địa phương, rồi đổi từng lần về UTC. Làm theo giờ địa phương để
    "9h sáng" vẫn là 9h sáng sau khi đổi giờ mùa hè.
 3. Lấy ngoại lệ của các chuỗi đó trong tuần, bỏ các lần bị hủy, thay giờ các lần bị dời.
-4. Gộp với sự kiện một lần, sắp theo giờ, trả về partial.
+   Lần đã dời được tìm theo ngày giờ mới, vì có thể dời từ tuần khác tới.
+4. Gộp với sự kiện một lần, sắp theo giờ.
 
 ## 7. Danh sách route dự kiến
 
@@ -693,7 +697,8 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 | schedule | `POST /schedule/tasks/{id}/status`, `POST /schedule/tasks/{id}/delete` | Xong, bỏ, làm lại, xóa hẳn |
 | schedule | `POST /schedule/tasks/{id}/plan` | Chọn ngày làm (SCH-02, SCH-03) |
 | schedule | `GET /schedule/calendar?day=` | Tuần chứa ngày đang chọn và chi tiết của ngày đó; `&edit={event_id}` mở form sửa (SCH-04) |
-| schedule | `POST /schedule/events`, `POST /schedule/events/{event_id}/edit`, `POST /schedule/events/{event_id}/delete` | Thêm, sửa, xóa sự kiện |
+| schedule | `POST /schedule/events`, `POST /schedule/events/{event_id}/edit`, `POST /schedule/events/{event_id}/delete` | Thêm, sửa, xóa sự kiện; sự kiện lặp thì là cả chuỗi |
+| schedule | `POST /schedule/events/{event_id}/occurrences/{original_date}/edit`, `.../cancel` | Sửa, bỏ riêng một lần lặp; mở form bằng `&edit={event_id}&on={original_date}` (SCH-05) |
 | schedule | `GET /schedule/partials/daily-summary?date=`, `GET`, `POST /schedule/partials/plan-tomorrow` | Mục trên trang tổng kết |
 | groups | `GET /groups`, `POST /groups`, `GET /groups/{group_id}` | Danh sách, tạo nhóm, trang của nhóm (GRP-01) |
 | groups | `POST /groups/{group_id}/members`, `POST /groups/{group_id}/members/{user_id}/remove` | Thêm người, mời ra hoặc tự rời |

@@ -44,11 +44,12 @@
     {% if selected.occurrences %}
     <ul class="agenda">
       {% for occurrence in selected.occurrences %}
-      <li{% if occurrence.event_id == edited_id %} class="is-edited"{% endif %}>
+      <li{% if edited and occurrence.event_id == edited.id and edited_date in (none, occurrence.original_date) %} class="is-edited"{% endif %}>
         <span class="event-time">{{ occurrence.time_label(selected.day) }}</span>
         <span class="event-label"><span class="event-title">{{ occurrence.title }}</span>
-          {% if occurrence.first_day != occurrence.last_day %}<span class="muted">{{ occurrence.first_day|date }} - {{ occurrence.last_day|date }}</span>{% endif %}</span>
-        <a href="/schedule/calendar?day={{ selected.day }}&amp;edit={{ occurrence.event_id }}" class="pill" id="event-{{ occurrence.event_id }}-edit" aria-label="Sửa: {{ occurrence.title }}">Sửa</a>
+          {% if occurrence.first_day != occurrence.last_day %}<span class="muted">{{ occurrence.first_day|date }} - {{ occurrence.last_day|date }}</span>{% endif %}
+          {% if occurrence.repeat_label %}<span class="muted">{{ occurrence.repeat_label }}</span>{% endif %}</span>
+        <a href="/schedule/calendar?day={{ selected.day }}&amp;edit={{ occurrence.event_id }}{% if occurrence.original_date %}&amp;on={{ occurrence.original_date }}{% endif %}" class="pill" id="event-{{ occurrence.event_id }}-edit" aria-label="Sửa: {{ occurrence.title }}">Sửa</a>
       </li>
       {% endfor %}
     </ul>
@@ -59,7 +60,7 @@
 
   <section class="panel" aria-labelledby="event-form-title">
     {% include "_garland.html" %}
-    <h2 id="event-form-title">{{ "Sửa sự kiện" if edited_id else "Thêm sự kiện" }}</h2>
+    <h2 id="event-form-title">{% if edited_date %}Sửa riêng lần này{% elif edited and edited.recurrence_rule %}Sửa cả chuỗi{% elif edited %}Sửa sự kiện{% else %}Thêm sự kiện{% endif %}</h2>
     {% include "schedule/_event_form.html" %}
   </section>
 </div>
