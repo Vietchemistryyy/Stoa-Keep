@@ -154,7 +154,8 @@ erDiagram
     user {
         bigint id PK
         text email UK
-        text password_hash
+        text password_hash "chuỗi rỗng là chưa có mật khẩu"
+        text google_subject UK "mã tài khoản Google đã nối, trống là chưa nối (ADR-0033)"
         text timezone "IANA, ví dụ Asia/Ho_Chi_Minh"
         smallint day_start_hour "giờ cắt ngày logic, mặc định 4"
         char3 default_currency "ISO 4217, mặc định VND"

@@ -10,7 +10,7 @@ from datetime import date, datetime
 from typing import Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from sqlalchemy import CheckConstraint, DateTime, String, UniqueConstraint, false, true
+from sqlalchemy import CheckConstraint, DateTime, Index, String, UniqueConstraint, false, true
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Field, Session, col, select
 
@@ -39,11 +39,15 @@ class User(TimestampedModel, table=True):
         CheckConstraint("day_start_hour BETWEEN 0 AND 23", name="user_day_start_hour_range"),
         CheckConstraint("email = lower(email)", name="user_email_lowercase"),
         UniqueConstraint("email", name="user_email_key"),
+        Index("user_google_subject_key", "google_subject", unique=True),
     )
 
     id: int = id_field()
     email: str = Field(nullable=False, max_length=EMAIL_MAX_LENGTH)
+    # Chuỗi rỗng là chưa có mật khẩu: tài khoản tạo bằng Google (ADR-0033)
     password_hash: str = Field(nullable=False)
+    # Mã cố định của tài khoản Google đã nối; None là chưa nối
+    google_subject: str | None = Field(default=None, max_length=255)
     timezone: str = Field(nullable=False, default="Asia/Ho_Chi_Minh")
     day_start_hour: int = Field(nullable=False, default=4)
     default_currency: str = Field(nullable=False, default="VND", sa_type=String(3))
@@ -93,6 +97,10 @@ class User(TimestampedModel, table=True):
     )
     # Tạm im tới lúc này; số trên chuông vẫn đếm
     push_paused_until: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
+
+    @property
+    def has_password(self) -> bool:
+        return bool(self.password_hash)
 
     @property
     def shown_name(self) -> str:
@@ -211,6 +219,7 @@ def create_user_with_password_hash(
     day_start_hour: int | None = None,
     default_currency: str = "VND",
     email_verified_at: datetime | None = None,
+    google_subject: str | None = None,
 ) -> User:
     """Tạo user và dữ liệu mặc định của user trong một transaction: lỗi ở đâu thì không tạo gì.
 
@@ -239,6 +248,7 @@ def create_user_with_password_hash(
         day_start_hour=day_start_hour,
         default_currency=default_currency,
         email_verified_at=email_verified_at,
+        google_subject=google_subject,
     )
     session.add(user)
     try:
@@ -297,7 +307,7 @@ def authenticate(session: Session, email: str, password: str) -> User | None:
     Chỉ người gõ đúng mật khẩu mới được biết tài khoản đang bị khóa (`AccountLockedError`).
     """
     user = get_user_by_email(session, email)
-    if user is None:
+    if user is None or not user.has_password:
         verify_password(DUMMY_PASSWORD_HASH, password)
         return None
     if not verify_password(user.password_hash, password):

@@ -61,6 +61,16 @@ def test_broken_message_encryption_key_is_refused_without_showing_it():
     assert "khoa-chep-thieu" not in str(caught.value)
 
 
+def test_google_needs_both_id_and_secret():
+    assert not Settings().allows_google_sign_in
+    secret = SecretStr("google-secret-value")
+    assert Settings(google_client_id="id", google_client_secret=secret).allows_google_sign_in
+    with pytest.raises(ValidationError):
+        Settings(google_client_id="id", google_client_secret=SecretStr(""))
+    with pytest.raises(ValidationError):
+        Settings(google_client_id="", google_client_secret=secret)
+
+
 @pytest.fixture
 def staging_environment(monkeypatch):
     monkeypatch.setenv("STOA_ENV", "staging")

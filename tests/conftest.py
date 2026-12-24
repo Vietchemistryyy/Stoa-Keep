@@ -34,6 +34,8 @@ def test_settings(database_url, monkeypatch):
     monkeypatch.setenv("STOA_EMAIL_SENDER_ADDRESS", "")
     # Mọi test chạy với tin nhắn được mã hóa, như trên server
     monkeypatch.setenv("STOA_MESSAGE_ENCRYPTION_KEY", Fernet.generate_key().decode())
+    monkeypatch.setenv("STOA_GOOGLE_CLIENT_ID", "")
+    monkeypatch.setenv("STOA_GOOGLE_CLIENT_SECRET", "")
     monkeypatch.setenv("STOA_TIMEZONE", "Asia/Ho_Chi_Minh")
     monkeypatch.setenv("STOA_DAY_START_HOUR", "4")
     get_settings.cache_clear()
