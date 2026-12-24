@@ -17,6 +17,7 @@ from stoa_keep.core.users import User, logical_today_for
 from stoa_keep.modules.reflection import service
 from stoa_keep.modules.reflection.models import ReflectionEntry
 from stoa_keep.modules.reflection.schemas import EntryContent, EntryForm
+from stoa_keep.modules.reflection.search import search_entries
 from stoa_keep.modules.reflection.templating import templates
 
 router = APIRouter(prefix="/reflection", tags=["reflection"])
@@ -93,6 +94,27 @@ def calendar_page(
             "next_month": first_day + timedelta(days=31),
             "month": service.month_of(session, user.id, first_day),
         },
+    )
+
+
+@router.get("/search", response_class=HTMLResponse)
+def search_page(request: Request, user: CurrentUser) -> HTMLResponse:
+    return templates.TemplateResponse(request, "reflection/search.html", {"query": ""})
+
+
+@router.post("/search", response_class=HTMLResponse)
+def search(
+    request: Request,
+    user: CurrentUser,
+    session: DatabaseSession,
+    query: Annotated[str, Form(max_length=100)] = "",
+) -> HTMLResponse:
+    """Tìm trong các bài cũ (REF-06). Dùng `POST` để chữ cần tìm không nằm trong đường dẫn, vì log
+    của máy chủ ghi lại cả đường dẫn (NFR-05)."""
+    return templates.TemplateResponse(
+        request,
+        "reflection/search.html",
+        {"query": query.strip(), "results": search_entries(session, user.id, query)},
     )
 
 

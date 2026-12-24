@@ -28,3 +28,4 @@ Tên file: số thứ tự 4 chữ số (để xếp theo thời gian) + chủ �
 | [0020](0020-in-app-notifications.md) | Thông báo trong app tính từ dữ liệu có sẵn, trình duyệt tự hỏi lại | Đề xuất |
 | [0021](0021-people-search-and-shared-history.md) | Tìm người trong app và lịch sử chat được chia sẻ | Đề xuất |
 | [0022](0022-direct-chats-favorites-and-pins.md) | Chat riêng là nhóm hai người; yêu thích và ghim tin | Đề xuất |
+| [0023](0023-reflection-search.md) | Tìm bài suy ngẫm bằng cách so chữ trong Python | Đề xuất |
