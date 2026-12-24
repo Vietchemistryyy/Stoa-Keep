@@ -30,10 +30,22 @@
 .message-delete { padding: 0.15rem 0.3rem; color: var(--muted); font-size: 0.82rem; list-style: none; cursor: pointer; }
 .message-delete:hover { color: var(--danger); text-decoration: underline; }
 .message .delete-task form { margin-top: 0.4rem; }
-.message-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.4rem 0.6rem; align-items: end; }
+.message-form { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.4rem 0.6rem; align-items: end; }
 .message-form textarea { min-height: 3rem; max-height: 10rem; padding: 0.7rem 0.95rem; border: 1px solid var(--field-line); border-radius: 18px; background: var(--field); line-height: 1.5; resize: none; }
 .message-form button { height: 3rem; border-radius: 999px; }
 .message-form .field-message { grid-column: 1 / -1; padding-inline: 1rem; }
+.image-picker { position: relative; }
+.image-picker input { position: absolute; width: 100%; height: 100%; padding: 0; opacity: 0; cursor: pointer; }
+.image-picker label { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%; background: var(--accent-soft); color: var(--accent-strong); cursor: pointer; }
+.image-picker:hover label { background: color-mix(in oklab, var(--accent) 30%, var(--surface)); }
+.image-picker input:focus-visible + label { outline: 3px solid var(--accent); outline-offset: 2px; }
+.image-picker svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.image-preview { grid-column: 1 / -1; display: flex; gap: 0.9rem; align-items: center; }
+.image-preview canvas { max-width: 9rem; max-height: 7rem; border-radius: 12px; }
+.message-form .image-preview button { height: auto; }
+.message-image { display: block; margin-bottom: 0.3rem; }
+/* Giữ sẵn đúng chỗ trước khi ảnh tải xong, để khung tin nhắn không bị đẩy đi */
+.message-image img { display: block; width: min(var(--image-width) * 1px, 22rem, 55vw, 20rem * var(--image-ratio)); height: auto; aspect-ratio: var(--image-ratio); border-radius: 14px; background: var(--field); }
 #updates-paused, .back-to-latest { margin: 0; text-align: center; }
 
 .group-members { display: grid; gap: 1.25rem; }

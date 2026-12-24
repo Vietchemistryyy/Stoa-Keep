@@ -6,7 +6,7 @@
 
 from datetime import datetime
 
-from sqlalchemy import BigInteger, DateTime, Index, Text, UniqueConstraint
+from sqlalchemy import BigInteger, DateTime, Index, LargeBinary, String, Text, UniqueConstraint
 from sqlmodel import Field
 
 from stoa_keep.core.db import BigIntegerId, TimestampedModel, id_field, user_id_field
@@ -64,3 +64,27 @@ class GroupMessage(TimestampedModel, table=True):
     created_revision: int = Field(nullable=False, sa_type=BigInteger)
     changed_revision: int = Field(nullable=False, sa_type=BigInteger)
     deleted_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
+
+
+class GroupImage(TimestampedModel, table=True):
+    """Ảnh của một tin nhắn, lưu ngay trong database (ADR-0017).
+
+    Tách khỏi `group_message` để đọc danh sách tin không phải đọc theo nội dung ảnh.
+    """
+
+    __tablename__ = "group_image"
+    __table_args__ = (
+        UniqueConstraint("message_id", name="group_image_message_id_key"),
+        Index("group_image_user_id_idx", "user_id"),
+    )
+
+    id: int = id_field()
+    user_id: int = user_id_field()
+    message_id: int = Field(
+        foreign_key="group_message.id", ondelete="CASCADE", nullable=False, sa_type=BigIntegerId
+    )
+    content: bytes = Field(sa_type=LargeBinary, nullable=False)
+    content_type: str = Field(sa_type=String(20), nullable=False)
+    byte_size: int = Field(nullable=False)
+    width: int = Field(nullable=False)
+    height: int = Field(nullable=False)

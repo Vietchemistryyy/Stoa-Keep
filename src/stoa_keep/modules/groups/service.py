@@ -7,14 +7,19 @@ nhóm không (ADR-0016). Người ngoài nhận `GroupNotFoundError`, như thể
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from typing import cast
 
 from sqlalchemy import ColumnElement
-from sqlmodel import Session, col, func, select, update
+from sqlalchemy.orm import QueryableAttribute, defer
+from sqlmodel import Session, col, delete, func, select, update
+from sqlmodel.sql.expression import Select
 
 from stoa_keep.core.clock import as_utc, utc_now
 from stoa_keep.core.home_cards import HomeCard
+from stoa_keep.core.pictures import InvalidPictureError
 from stoa_keep.core.users import User, get_user_by_email
-from stoa_keep.modules.groups.models import GroupMembership, GroupMessage, UserGroup
+from stoa_keep.modules.groups.images import prepare_group_image
+from stoa_keep.modules.groups.models import GroupImage, GroupMembership, GroupMessage, UserGroup
 
 
 class GroupError(ValueError):
@@ -202,12 +207,20 @@ def remove_member(session: Session, user_id: int, group_id: int, member_user_id:
 
 
 @dataclass(frozen=True)
+class MessageImage:
+    id: int
+    width: int
+    height: int
+
+
+@dataclass(frozen=True)
 class MessageView:
     id: int
     body: str
     author_name: str
     is_mine: bool
     sent_at: datetime
+    image: MessageImage | None
 
 
 @dataclass(frozen=True)
@@ -225,7 +238,21 @@ class MessageChanges:
     revision: int
 
 
-def _message_views(rows: Sequence[tuple[GroupMessage, User]], user_id: int) -> list[MessageView]:
+type MessageRow = tuple[GroupMessage, User, GroupImage]
+
+
+def _select_messages(group_id: int) -> Select[GroupMessage, User, GroupImage]:
+    """Tin của nhóm kèm người gửi và ảnh; nội dung ảnh để trình duyệt tải riêng."""
+    return (
+        select(GroupMessage, User, GroupImage)
+        .join(User, col(User.id) == col(GroupMessage.user_id))
+        .outerjoin(GroupImage, col(GroupImage.message_id) == col(GroupMessage.id))
+        .where(GroupMessage.group_id == group_id)
+        .options(defer(cast(QueryableAttribute[bytes], GroupImage.content)))
+    )
+
+
+def _message_views(rows: Sequence[MessageRow], user_id: int) -> list[MessageView]:
     return [
         MessageView(
             id=message.id,
@@ -233,8 +260,9 @@ def _message_views(rows: Sequence[tuple[GroupMessage, User]], user_id: int) -> l
             author_name=author.shown_name,
             is_mine=author.id == user_id,
             sent_at=as_utc(message.created_at),
+            image=MessageImage(image.id, image.width, image.height) if image else None,
         )
-        for message, author in rows
+        for message, author, image in rows
     ]
 
 
@@ -256,11 +284,8 @@ def _message_page(
 ) -> MessagePage:
     """50 tin mới nhất trong số các tin thỏa điều kiện `limited_to`."""
     rows = session.exec(
-        select(GroupMessage, User)
-        .join(User, col(User.id) == col(GroupMessage.user_id))
-        .where(
-            GroupMessage.group_id == group_id, col(GroupMessage.deleted_at).is_(None), limited_to
-        )
+        _select_messages(group_id)
+        .where(col(GroupMessage.deleted_at).is_(None), limited_to)
         .order_by(col(GroupMessage.id).desc())
         .limit(51)
     ).all()
@@ -294,9 +319,8 @@ def list_changes(
         return None
     latest_revision = group.last_revision
     rows = session.exec(
-        select(GroupMessage, User)
-        .join(User, col(User.id) == col(GroupMessage.user_id))
-        .where(GroupMessage.group_id == group_id, col(GroupMessage.changed_revision) > after)
+        _select_messages(group_id)
+        .where(col(GroupMessage.changed_revision) > after)
         .order_by(col(GroupMessage.changed_revision))
         .limit(200)
     ).all()
@@ -313,7 +337,7 @@ def list_changes(
         ),
         deleted_ids=[
             message.id
-            for message, _ in rows
+            for message, *_ in rows
             if message.deleted_at is not None and message.created_revision <= after
         ],
         revision=latest_revision,
@@ -322,17 +346,7 @@ def list_changes(
     return changes
 
 
-def send_message(
-    session: Session, user_id: int, group_id: int, body: str, now: datetime | None = None
-) -> GroupMessage:
-    now = now or utc_now()
-    # Trình duyệt gửi xuống dòng thành \r\n; Postgres không lưu được ký tự \0
-    body = body.replace("\r\n", "\n").replace("\0", "").strip()
-    group = get_group(session, user_id, group_id, for_update=True)
-    if not body:
-        raise MessageNotSentError("Bạn chưa viết gì")
-    if len(body) > 2000:
-        raise MessageNotSentError(f"Tin dài {len(body)} ký tự, tối đa 2.000 ký tự")
+def _check_sending_speed(session: Session, user_id: int, now: datetime) -> None:
     sent_last_minute = session.exec(
         select(func.count()).where(
             GroupMessage.user_id == user_id,
@@ -341,6 +355,47 @@ def send_message(
     ).one()
     if sent_last_minute >= 20:
         raise MessageNotSentError("Bạn gửi hơi nhanh. Hãy chờ một phút rồi gửi tiếp")
+
+
+def _check_image_storage(session: Session, user_id: int, added_bytes: int) -> None:
+    """Database miễn phí chỉ có 1 GB cho cả app, nên ảnh có mức trần riêng (ADR-0017)."""
+    total = func.coalesce(func.sum(col(GroupImage.byte_size)), 0)
+    own_bytes = session.exec(select(total).where(GroupImage.user_id == user_id)).one()
+    if own_bytes + added_bytes > 30 * 1024 * 1024:
+        raise MessageNotSentError(
+            "Bạn đã gửi đủ 30 MB ảnh, là mức tối đa. Hãy xóa bớt tin có ảnh cũ của bạn"
+        )
+    if session.exec(select(total)).one() + added_bytes > 300 * 1024 * 1024:
+        raise MessageNotSentError("Kho ảnh chung của app đã đầy. Hãy báo người quản trị")
+
+
+def send_message(
+    session: Session,
+    user_id: int,
+    group_id: int,
+    body: str,
+    image_file: bytes | None = None,
+    now: datetime | None = None,
+) -> GroupMessage:
+    """Gửi một tin có chữ, có ảnh, hoặc cả hai."""
+    now = now or utc_now()
+    # Trình duyệt gửi xuống dòng thành \r\n; Postgres không lưu được ký tự \0
+    body = body.replace("\r\n", "\n").replace("\0", "").strip()
+    get_group(session, user_id, group_id)
+    if not body and image_file is None:
+        raise MessageNotSentError("Bạn chưa viết gì")
+    if len(body) > 2000:
+        raise MessageNotSentError(f"Tin dài {len(body)} ký tự, tối đa 2.000 ký tự")
+    _check_sending_speed(session, user_id, now)
+    # Xử lý ảnh trước khi khóa nhóm: việc này lâu, người khác vẫn phải nhắn tin được
+    try:
+        image = prepare_group_image(image_file) if image_file is not None else None
+    except InvalidPictureError as error:
+        raise MessageNotSentError(str(error)) from error
+
+    group = get_group(session, user_id, group_id, for_update=True)
+    if image is not None:
+        _check_image_storage(session, user_id, len(image.content))
     group.last_revision += 1
     message = GroupMessage(
         user_id=user_id,
@@ -351,9 +406,34 @@ def send_message(
         created_at=now,
     )
     session.add_all([group, message])
+    if image is not None:
+        session.flush()  # để có message.id
+        session.add(
+            GroupImage(
+                user_id=user_id,
+                message_id=message.id,
+                content=image.content,
+                content_type=image.content_type,
+                byte_size=len(image.content),
+                width=image.width,
+                height=image.height,
+            )
+        )
     session.commit()
     session.refresh(message)
     return message
+
+
+def get_image(session: Session, user_id: int, group_id: int, image_id: int) -> GroupImage:
+    get_group(session, user_id, group_id)
+    image = session.exec(
+        select(GroupImage)
+        .join(GroupMessage, col(GroupMessage.id) == col(GroupImage.message_id))
+        .where(GroupImage.id == image_id, GroupMessage.group_id == group_id)
+    ).first()
+    if image is None:
+        raise MessageNotFoundError
+    return image
 
 
 def delete_message(
@@ -376,6 +456,7 @@ def delete_message(
     message.deleted_at = now or utc_now()
     message.changed_revision = group.last_revision
     session.add_all([group, message])
+    session.exec(delete(GroupImage).where(col(GroupImage.message_id) == message.id))
     session.commit()
 
 

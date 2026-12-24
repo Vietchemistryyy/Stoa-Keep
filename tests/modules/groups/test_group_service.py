@@ -129,11 +129,13 @@ def test_line_break_from_browser_counts_as_one_character(db_session, lead, group
 
 def test_user_can_send_20_messages_per_minute(db_session, lead, member, group_id):
     for number in range(20):
-        service.send_message(db_session, lead.id, group_id, f"Tin {number}", NOON)
+        service.send_message(db_session, lead.id, group_id, f"Tin {number}", now=NOON)
     with pytest.raises(service.MessageNotSentError):
-        service.send_message(db_session, lead.id, group_id, "Tin thừa", NOON)
-    service.send_message(db_session, member.id, group_id, "Người khác vẫn gửi được", NOON)
-    service.send_message(db_session, lead.id, group_id, "Một phút sau", NOON + timedelta(minutes=1))
+        service.send_message(db_session, lead.id, group_id, "Tin thừa", now=NOON)
+    service.send_message(db_session, member.id, group_id, "Người khác vẫn gửi được", now=NOON)
+    service.send_message(
+        db_session, lead.id, group_id, "Một phút sau", now=NOON + timedelta(minutes=1)
+    )
 
 
 def test_changes_contain_only_what_happened_after_the_given_revision(
@@ -196,7 +198,7 @@ def test_unread_count_ignores_own_and_deleted_messages(db_session, lead, member,
 def test_older_messages_continue_from_the_first_shown_message(db_session, lead, member, group_id):
     for number in range(60):
         moment = NOON + timedelta(minutes=number)
-        service.send_message(db_session, lead.id, group_id, str(number), moment)
+        service.send_message(db_session, lead.id, group_id, str(number), now=moment)
     latest = service.read_latest_messages(db_session, member.id, group_id, 60)
     assert ([latest.messages[0].body, latest.messages[-1].body], latest.has_older) == (
         ["10", "59"],

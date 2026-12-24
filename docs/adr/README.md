@@ -22,3 +22,4 @@ Tên file: số thứ tự 4 chữ số (để xếp theo thời gian) + chủ �
 | [0013](0013-staging-auto-deploy.md) | Merge vào `main` tự lên staging, production tách riêng | Đề xuất |
 | [0014](0014-login-attempt-limits.md) | Giới hạn đăng nhập theo IP và theo tài khoản, nhận ra thiết bị quen | Đề xuất |
 | [0016](0016-shared-group-data.md) | Dữ liệu dùng chung của nhóm và cách cập nhật tin nhắn | Đề xuất |
+| [0017](0017-group-image-storage.md) | Lưu ảnh và GIF của nhóm trong database, có mức trần | Đề xuất |

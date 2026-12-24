@@ -6,7 +6,7 @@ Mọi route đều kiểm tra người gọi có trong nhóm không, qua service
 from collections.abc import Iterator
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi import APIRouter, Depends, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlmodel import Session
 
@@ -101,6 +101,11 @@ def _group_page(
     )
 
 
+def _file_content(file: UploadFile | None) -> bytes | None:
+    """Không chọn file thì trình duyệt vẫn gửi một file không tên, không nội dung."""
+    return file.file.read() if file and file.filename else None
+
+
 def _changes_partial(
     request: Request, session: Session, user: User, group_id: int, after: int
 ) -> Response:
@@ -183,10 +188,11 @@ def send_message(
     user: CurrentUser,
     session: DatabaseSession,
     message: Annotated[str, Form()] = "",
+    image: UploadFile | None = None,
 ) -> Response:
     """Gửi khi không có JavaScript."""
     try:
-        service.send_message(session, user.id, group_id, message)
+        service.send_message(session, user.id, group_id, message, _file_content(image))
     except service.MessageNotSentError as error:
         return _group_page(
             request, session, user, group_id, message=message, message_error=str(error)
@@ -200,6 +206,19 @@ def delete_message(
 ) -> RedirectResponse:
     service.delete_message(session, user.id, group_id, message_id)
     return RedirectResponse(f"/groups/{group_id}", status_code=303)
+
+
+@router.get("/{group_id}/images/{image_id}")
+def group_image(
+    group_id: int, image_id: int, user: CurrentUser, session: DatabaseSession
+) -> Response:
+    """Ảnh của một tin. Nội dung không bao giờ đổi nên trình duyệt chỉ cần tải một lần."""
+    image = service.get_image(session, user.id, group_id, image_id)
+    return Response(
+        image.content,
+        media_type=image.content_type,
+        headers={"Cache-Control": "private, max-age=31536000, immutable"},
+    )
 
 
 # ---------- Mảnh HTML cho HTMX ----------
@@ -221,10 +240,11 @@ def send_message_in_place(
     session: DatabaseSession,
     after: Annotated[int, Form()],
     message: Annotated[str, Form()] = "",
+    image: UploadFile | None = None,
 ) -> Response:
     """Gửi tin rồi trả mọi thay đổi sau `after`, gồm tin vừa gửi và tin người khác gửi xen vào."""
     try:
-        service.send_message(session, user.id, group_id, message)
+        service.send_message(session, user.id, group_id, message, _file_content(image))
     except service.MessageNotSentError as error:
         return templates.TemplateResponse(
             request, "groups/_message_problem.html", {"message_error": str(error)}, status_code=400
