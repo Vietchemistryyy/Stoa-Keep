@@ -11,26 +11,33 @@ from stoa_keep.core import health
 from stoa_keep.core.auth import LoginRequiredError, PasswordChangeRequiredError
 from stoa_keep.core.config import get_settings
 from stoa_keep.core.daily_review import register_section
+from stoa_keep.core.data_export import register_export_table
 from stoa_keep.core.home_cards import register_home_card
 from stoa_keep.core.notifications import register_notification_source
 from stoa_keep.core.users import register_user_created_hook
 from stoa_keep.core.web_security import SecuredApp
+from stoa_keep.modules.expenses import export as expenses_export
 from stoa_keep.modules.expenses import router as expenses_router
 from stoa_keep.modules.expenses import service as expenses_service
+from stoa_keep.modules.feedback import export as feedback_export
 from stoa_keep.modules.feedback import router as feedback_router
 from stoa_keep.modules.feedback import service as feedback_service
 from stoa_keep.modules.groups import conversations as groups_conversations
+from stoa_keep.modules.groups import export as groups_export
 from stoa_keep.modules.groups import router as groups_router
+from stoa_keep.modules.reflection import export as reflection_export
 from stoa_keep.modules.reflection import router as reflection_router
 from stoa_keep.modules.reflection import service as reflection_service
 from stoa_keep.modules.schedule import event_router as schedule_event_router
 from stoa_keep.modules.schedule import event_service as schedule_event_service
+from stoa_keep.modules.schedule import export as schedule_export
 from stoa_keep.modules.schedule import router as schedule_router
 from stoa_keep.modules.schedule import service as schedule_service
 from stoa_keep.web import (
     admin,
     admin_scenes,
     auth,
+    data_export,
     error_pages,
     notifications,
     pages,
@@ -59,6 +66,14 @@ def register_module_hooks() -> None:
         reflection_service.REVIEW_SECTION,
     ):
         register_section(section)
+    for table in (
+        *expenses_export.EXPORT_TABLES,
+        *reflection_export.EXPORT_TABLES,
+        *schedule_export.EXPORT_TABLES,
+        *groups_export.EXPORT_TABLES,
+        *feedback_export.EXPORT_TABLES,
+    ):
+        register_export_table(table)
 
 
 async def redirect_to_login(request: Request, error: LoginRequiredError) -> RedirectResponse:
@@ -92,6 +107,7 @@ def create_app() -> FastAPI:
     app.include_router(pages.router)
     app.include_router(notifications.router)
     app.include_router(profile.router)
+    app.include_router(data_export.router)
     app.include_router(review.router)
     app.include_router(admin.router)
     app.include_router(admin_scenes.router)

@@ -696,7 +696,7 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 | web | `GET /profile/avatar/{version}` | Xem ảnh đại diện của chính mình (CORE-11) |
 | web | `GET /admin`, `POST /admin/signup` | Trang quản trị, bật tắt đăng ký, chỉ admin (CORE-08) |
 | web | `GET`, `POST /admin/accounts/{user_id}/{operation}` | Đặt lại mật khẩu, khóa, mở khóa, xóa tài khoản (CORE-08) |
-| core | `GET /export` | Xuất dữ liệu (CORE-04) |
+| web | `GET /export` | Tải file zip chứa dữ liệu của mình (CORE-04) |
 | web | `GET /review`, `GET /review/{date}` | Trang tổng kết, mặc định ngày logic hôm nay |
 | expenses | `GET /expenses`, `POST /expenses` | Danh sách theo tháng, ghi khoản chi |
 | expenses | `GET /expenses/{id}/edit`, `PUT /expenses/{id}`, `DELETE /expenses/{id}`, `POST /expenses/restore` | Sửa, xóa, hoàn tác xóa |

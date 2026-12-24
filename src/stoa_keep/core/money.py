@@ -128,6 +128,11 @@ def format_money(money: Money) -> str:
     return f"{format_amount(money)} {CURRENCY_SYMBOLS[money.currency]}"
 
 
+def format_plain_amount(money: Money) -> str:
+    """Số trơn cho máy đọc, không dấu hàng nghìn, dấu thập phân là dấu chấm: `50000`, `1234.50`."""
+    return format_amount(money).replace(THOUSANDS_SEPARATOR, "").replace(DECIMAL_SEPARATOR, ".")
+
+
 def format_short_money(money: Money) -> str:
     """Số tiền đồng rút gọn cho chỗ hẹp như nhãn biểu đồ: `607k`, `2,15 tr`, `1,2 tỷ`. Loại tiền
     khác giữ nguyên. Chỉ dùng khi số đầy đủ cũng có trên trang."""
