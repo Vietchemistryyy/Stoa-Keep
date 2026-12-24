@@ -1,9 +1,9 @@
 // Ảnh gửi trong nhóm: chọn hoặc dán ảnh, xem trước, thu nhỏ trước khi gửi để đỡ tốn mạng và đỡ việc cho máy
 // chủ. Máy chủ vẫn kiểm tra và mã hóa lại từ đầu. Không có JavaScript thì chỉ gửi được file tới 500 KB.
-(() => {
-  const form = document.getElementById("message-form");
+htmx.onLoad((content) => {
+  const form = content.querySelector("#message-form");
   if (!form) return;
-  const fileInput = document.getElementById("image");
+  const fileInput = document.getElementById("message-image");
   const preview = document.getElementById("image-preview");
   const message = document.getElementById("message-message");
   const sendButton = form.querySelector("[type=submit]");
@@ -113,4 +113,4 @@
     setFile(image);
     prepareImage();
   });
-})();
+});

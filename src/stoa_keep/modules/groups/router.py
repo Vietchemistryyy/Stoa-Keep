@@ -65,6 +65,25 @@ def _groups_page(
     )
 
 
+def _conversation_context(
+    session: Session, user: User, group_id: int, before: int | None = None
+) -> dict[str, object]:
+    """Biến mà `_conversation.html` cần. Không có `before` thì đọc tin mới nhất và đánh dấu đọc."""
+    group = service.get_group(session, user.id, group_id)
+    group_name, revision = group.name, group.last_revision
+    return {
+        "group_id": group_id,
+        "group_name": group_name,
+        "revision": revision,
+        "page": service.read_older_messages(session, user.id, group_id, before)
+        if before
+        else service.read_latest_messages(session, user.id, group_id, revision),
+        "is_older_page": bool(before),
+        "emoji_choices": service.list_emoji(session, user.id, group_id),
+        **_message_context(user),
+    }
+
+
 def _group_page(
     request: Request,
     session: Session,
@@ -77,29 +96,19 @@ def _group_page(
     email: str = "",
     email_error: str | None = None,
 ) -> HTMLResponse:
-    group = service.get_group(session, user.id, group_id)
-    group_name, revision = group.name, group.last_revision
     members = service.list_members(session, user.id, group_id)
     return templates.TemplateResponse(
         request,
         "groups/group.html",
         {
-            "group_id": group_id,
-            "group_name": group_name,
-            "revision": revision,
+            **_conversation_context(session, user, group_id, before),
             "members": members,
             "viewer_id": user.id,
             "is_lead": members[0].user_id == user.id,
-            "page": service.read_older_messages(session, user.id, group_id, before)
-            if before
-            else service.read_latest_messages(session, user.id, group_id, revision),
-            "is_older_page": bool(before),
-            "emoji_choices": service.list_emoji(session, user.id, group_id),
             "message": message,
             "message_error": message_error,
             "email": email,
             "email_error": email_error,
-            **_message_context(user),
         },
         status_code=400 if message_error or email_error else 200,
     )
@@ -308,6 +317,28 @@ def delete_emoji(
 
 
 # ---------- Mảnh HTML cho HTMX ----------
+
+
+@router.get("/partials/window", response_class=HTMLResponse)
+def chat_window_groups(
+    request: Request, user: CurrentUser, session: DatabaseSession
+) -> HTMLResponse:
+    """Khung chat nhỏ lúc chọn nhóm."""
+    return templates.TemplateResponse(
+        request, "groups/_window_groups.html", {"groups": service.list_groups(session, user.id)}
+    )
+
+
+@router.get("/{group_id}/partials/window", response_class=HTMLResponse)
+def chat_window_conversation(
+    request: Request, group_id: int, user: CurrentUser, session: DatabaseSession
+) -> HTMLResponse:
+    """Khung chat nhỏ lúc đang ở trong một nhóm."""
+    return templates.TemplateResponse(
+        request,
+        "groups/_window_conversation.html",
+        _conversation_context(session, user, group_id),
+    )
 
 
 @router.get("/{group_id}/partials/changes", response_class=HTMLResponse)

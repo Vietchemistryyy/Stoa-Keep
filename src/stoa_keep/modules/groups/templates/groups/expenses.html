@@ -2,8 +2,6 @@
 {% from "_field_message.html" import field_message, message_attributes %}
 {% from "_date_field.html" import date_field %}
 {% block title %}Chi tiêu của {{ group_name }} - Stoa Keep{% endblock %}
-{% block head %}{{ super() }}
-  <link rel="stylesheet" href="{{ url_for('static', path='groups.css') }}">{% endblock %}
 {% block hero %}
 <h1>Chi tiêu nhóm</h1>
 <p class="group-breadcrumb"><a href="/groups/{{ group_id }}">Về {{ group_name }}</a> <span class="badge">Thử nghiệm</span></p>

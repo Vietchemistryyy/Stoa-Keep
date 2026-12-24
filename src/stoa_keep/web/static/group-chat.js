@@ -1,18 +1,32 @@
-// Trang của một nhóm: hỏi máy chủ tin mới đều đặn, gửi bằng phím Enter, giữ chỗ đang đọc. HTMX lo việc gửi
+// Cuộc trò chuyện của một nhóm, trên trang của nhóm hoặc trong khung chat nhỏ: hỏi máy chủ tin mới đều đặn, gửi bằng phím Enter, giữ chỗ đang đọc. HTMX lo việc gửi
 // và thay nội dung. Không có JavaScript thì form vẫn gửi được, muốn thấy tin mới thì tải lại trang.
-(() => {
-  const form = document.getElementById("message-form");
-  if (!form) return; // đang xem lại các tin cũ
+let stopFollowing = () => {};
+htmx.onLoad((content) => {
+  const form = content.querySelector("#message-form");
+  if (!form) return; // không có cuộc trò chuyện, hoặc đang xem lại các tin cũ
+  stopFollowing(); // thôi hỏi tin của cuộc trò chuyện trước
+  const conversation = document.getElementById("conversation");
+  const isInWindow = form.closest("#chat-window") !== null;
   const field = document.getElementById("message");
   const editor = document.getElementById("message-editor");
   const checker = document.getElementById("message-check");
   const pausedNotice = document.getElementById("updates-paused");
   const scroller = document.querySelector(".message-scroll");
 
+  // Đang đọc tin cũ thì tin mới không kéo trang xuống
+  let followsLatest = true;
   const scrollToLatest = () => { scroller.scrollTop = scroller.scrollHeight; };
+  const noteReadingPlace = () => {
+    if (!scroller.clientHeight) return; // khung chat đang thu lại
+    followsLatest = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 80;
+  };
   scrollToLatest();
   // Mở trang là thấy ngay ô viết, dù cảnh đầu trang cao
-  document.getElementById("conversation").scrollIntoView({ block: "end", behavior: "instant" });
+  if (!isInWindow) conversation.scrollIntoView({ block: "end", behavior: "instant" });
+  // Mở lại khung chat, bàn phím điện thoại bật lên hay ô viết cao thêm thì tin mới nhất vẫn phải thấy
+  scroller.addEventListener("scroll", noteReadingPlace, { passive: true });
+  const heightWatcher = new ResizeObserver(() => { if (followsLatest) scrollToLatest(); });
+  heightWatcher.observe(scroller);
 
   // Hỏi mỗi 4 giây khi trang đang được dùng, chậm lại sau 2 phút, dừng hẳn sau 10 phút không ai đụng tới
   // và không có tin mới. Dừng thì máy chủ và database miễn phí mới được ngủ.
@@ -23,7 +37,9 @@
     lastCheck = Date.now();
     htmx.trigger(checker, "check-messages");
   };
-  setInterval(() => {
+  const timer = setInterval(() => {
+    if (!form.isConnected) return stopFollowing();
+    if (!scroller.clientHeight) return; // khung chat đang thu lại: không hỏi, nên cũng không đánh dấu đã đọc
     const quietMinutes = (Date.now() - lastActivity) / 60000;
     pausedNotice.hidden = quietMinutes < 10;
     if (document.hidden || quietMinutes >= 10) return;
@@ -31,37 +47,43 @@
   }, 1000);
 
   const noteActivity = () => {
+    if (!scroller.clientHeight) return;
     const wasPaused = !pausedNotice.hidden;
     lastActivity = Date.now();
     pausedNotice.hidden = true;
     if (wasPaused) check();
   };
+  const listening = new AbortController();
+  stopFollowing = () => {
+    clearInterval(timer);
+    heightWatcher.disconnect();
+    listening.abort();
+  };
   for (const name of ["pointerdown", "pointermove", "keydown", "scroll"]) {
-    document.addEventListener(name, noteActivity, { passive: true, capture: true });
+    document.addEventListener(name, noteActivity, { passive: true, capture: true, signal: listening.signal });
   }
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) return;
+    if (document.hidden || !scroller.clientHeight) return;
     noteActivity();
     check();
-  });
+  }, { signal: listening.signal });
 
   // Mất mạng vài giây thì lần hỏi sau tự bù, nên không hiện thông báo lỗi chung. Còn 404 là không ở trong
   // nhóm nữa.
   checker.addEventListener("htmx:afterRequest", (event) => {
     event.stopPropagation();
-    if (event.detail.xhr.status === 404) location.assign("/groups");
+    if (event.detail.xhr.status !== 404) return;
+    if (isInWindow) document.getElementById("chat-window-back").click();
+    else location.assign("/groups");
   });
 
-  // Đang đọc tin cũ thì tin mới không kéo trang xuống
-  let followsLatest = true;
-  document.addEventListener("htmx:beforeSwap", () => {
-    followsLatest = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 80;
-  });
-  document.addEventListener("htmx:afterSwap", (event) => {
+  conversation.addEventListener("htmx:beforeSwap", noteReadingPlace);
+  conversation.addEventListener("htmx:afterSwap", (event) => {
     // Cảm xúc hiện thêm một dòng dưới tin cuối cũng không được khuất
     if (event.detail.target.matches(".reactions") && followsLatest) scrollToLatest();
     if (event.detail.target.id !== "message-list") return;
     if (event.detail.requestConfig.elt === checker) lastActivity = Date.now();
+    document.dispatchEvent(new Event("notifications-stale")); // vừa đọc tin mới, chuông phải bớt số ngay
     if (followsLatest || event.detail.requestConfig.elt === form) scrollToLatest();
   });
 
@@ -83,4 +105,4 @@
     event.preventDefault();
     if (!form.querySelector("[type=submit]").disabled) form.requestSubmit();
   });
-})();
+});

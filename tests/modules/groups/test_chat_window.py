@@ -1,0 +1,57 @@
+import pytest
+
+from stoa_keep.modules.groups import service
+
+
+@pytest.fixture
+def friend(make_user):
+    return make_user("ban@example.com")
+
+
+@pytest.fixture
+def group_id(db_session, logged_in_client, friend) -> int:
+    """Nhóm có một tin mà người đang đăng nhập chưa đọc."""
+    group_id = service.create_group(db_session, friend.id, "Nhà mình").id
+    service.add_member(db_session, friend.id, group_id, logged_in_client.user.email)
+    service.send_message(db_session, friend.id, group_id, "Tối nay ăn gì?")
+    return group_id
+
+
+def test_other_pages_have_the_chat_window_but_the_group_page_does_not(logged_in_client, group_id):
+    """Trang của nhóm đã có cuộc trò chuyện lớn; thêm khung nhỏ thì trùng id."""
+    for path in ["/", "/expenses", "/groups", f"/groups/{group_id}/emoji"]:
+        assert 'id="chat-window"' in logged_in_client.get(path).text
+    page = logged_in_client.get(f"/groups/{group_id}").text
+    assert 'id="chat-window"' not in page
+    assert f'data-shrinks-chat="/groups/{group_id}/partials/window"' in page
+
+
+def test_window_lists_groups_without_marking_messages_read(logged_in_client, group_id):
+    for _ in range(2):
+        groups = logged_in_client.get("/groups/partials/window").text
+        assert "Nhà mình" in groups and "1 tin mới" in groups
+
+
+def test_opening_a_group_in_the_window_marks_its_messages_read(logged_in_client, group_id):
+    conversation = logged_in_client.get(f"/groups/{group_id}/partials/window").text
+    assert "Tối nay ăn gì?" in conversation
+    assert 'id="message-form"' in conversation and "<html" not in conversation
+    assert "tin mới" not in logged_in_client.get("/groups/partials/window").text
+
+
+def test_window_without_any_group_offers_to_create_one(logged_in_client):
+    assert "Tạo nhóm" in logged_in_client.get("/groups/partials/window").text
+
+
+def test_outsider_cannot_open_a_group_in_the_window(logged_in_client, db_session, friend):
+    other_group = service.create_group(db_session, friend.id, "Nhóm riêng")
+    response = logged_in_client.get(f"/groups/{other_group.id}/partials/window")
+    assert response.status_code == 404 and "Nhóm riêng" not in response.text
+
+
+def test_temporary_password_hides_the_chat_window(logged_in_client, db_session):
+    user = logged_in_client.user
+    user.must_change_password = True
+    db_session.add(user)
+    db_session.commit()
+    assert 'id="chat-window"' not in logged_in_client.get("/password").text

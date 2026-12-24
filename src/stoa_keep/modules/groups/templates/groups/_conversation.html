@@ -1,0 +1,40 @@
+{# Các tin nhắn và ô viết, dùng chung cho trang của nhóm và khung chat nhỏ. Phần bao ngoài phải có
+   id="conversation". Cần biến: page, group_id, revision, emoji_choices, is_older_page, message,
+   message_error và các biến của _message.html. #}
+{% from "_field_message.html" import field_message, message_attributes %}
+<div class="message-scroll" role="log" tabindex="0" aria-label="Các tin nhắn">
+  <ol class="message-list" id="message-list">
+    <li class="no-messages">Chưa có tin nào. Hãy chào cả nhóm một câu.</li>
+    {% include "groups/_messages.html" %}
+  </ol>
+</div>
+{% if is_older_page %}
+<p class="back-to-latest"><a href="/groups/{{ group_id }}" class="button button-quiet">Về tin mới nhất</a></p>
+{% else %}
+{# group-chat.js phát sự kiện check-messages đều đặn khi trang đang được dùng #}
+<div id="message-check" hx-get="/groups/{{ group_id }}/partials/changes" hx-trigger="check-messages" hx-include="#message-cursor" hx-target="#message-list" hx-swap="beforeend" hx-sync="#conversation:drop"></div>
+<p class="hint" id="updates-paused" role="status" hidden>Đang tạm dừng nhận tin mới. Chạm vào trang để nhận tiếp.</p>
+<form method="post" action="/groups/{{ group_id }}/messages" enctype="multipart/form-data" class="message-form" id="message-form" hx-post="/groups/{{ group_id }}/partials/changes" hx-target="#message-list" hx-swap="beforeend" hx-sync="#conversation:replace" hx-disabled-elt="find button[type=submit]" hx-encoding="multipart/form-data">
+  {# Khung xem trước chỉ dùng được khi có JavaScript #}
+  <div class="image-preview" id="image-preview" hidden>
+    <canvas role="img" aria-label="Ảnh sẽ gửi"></canvas>
+    <span class="image-size" role="status"></span>
+    <button type="button" class="pill">Bỏ ảnh</button>
+  </div>
+  <div class="image-picker">
+    <input type="file" id="message-image" name="image" accept="image/jpeg,image/png,image/webp,image/gif" aria-label="Chọn ảnh hoặc GIF" aria-describedby="message-image-hint">
+    <label for="message-image" title="Gửi ảnh hoặc GIF"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><circle cx="8.5" cy="10" r="1.7"/><path d="M4 17.5l5-4.5 3.5 3 3.5-4 4.5 4.5"/></svg></label>
+  </div>
+  <label for="message" class="visually-hidden">Tin nhắn</label>
+  <textarea id="message" name="message" rows="1" maxlength="2000" placeholder="Nhắn tin" {{ message_attributes("message", message_error) }}>{{ message }}</textarea>
+  {# group-editor.js hiện khung này thay ô chữ ở trên, để emoji là hình chứ không phải :tên: #}
+  <div id="message-editor" class="message-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Tin nhắn" aria-describedby="message-message" data-placeholder="Nhắn tin" hidden></div>
+  <button type="button" class="emoji-button" data-writes-to="message-editor" aria-label="Chèn emoji"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9 10v.5M15 10v.5M8.5 14.2c1.8 2.4 5.2 2.4 7 0"/></svg></button>
+  <button type="submit">Gửi</button>
+  {{ field_message("message", message_error) }}
+  <p class="hint" id="message-image-hint">Ảnh, GIF tối đa 500 KB. Ảnh tự thu nhỏ.</p>
+  <input type="hidden" id="message-cursor" name="after" autocomplete="off" value="{{ revision }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+</form>
+{% endif %}
+{% include "groups/_emoji_picker.html" %}

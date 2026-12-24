@@ -1,0 +1,9 @@
+{# Khung chat nhỏ lúc đang ở trong một nhóm. Cần biến: group_name và các biến của _conversation.html. #}
+<header class="chat-window-header">
+  <a href="/groups" class="chat-window-button" id="chat-window-back" hx-get="/groups/partials/window" hx-target="#chat-window-content" aria-label="Chọn nhóm khác" title="Chọn nhóm khác"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></a>
+  <h2>{{ group_name }}</h2>
+  <a href="/groups/{{ group_id }}" class="chat-window-button" aria-label="Mở trang của nhóm" title="Mở trang của nhóm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h5v5M19 5l-6 6M10 19H5v-5M5 19l6-6"/></svg></a>
+</header>
+<div class="conversation" id="conversation">
+  {% include "groups/_conversation.html" %}
+</div>

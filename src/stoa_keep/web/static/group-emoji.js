@@ -1,16 +1,19 @@
 // Bảng chọn emoji của nhóm: thả vào một tin, hoặc chèn vào ô viết. Bảng ở yên để chọn nhiều cái liền nhau.
 // Không có JavaScript thì vẫn bấm được cảm xúc đã có và gõ được `:tên:`; các nút mở bảng chỉ hiện khi file
 // này chạy.
-(() => {
-  const picker = document.getElementById("emoji-picker");
+let stopPicking = new AbortController();
+htmx.onLoad((content) => {
+  const picker = content.querySelector("#emoji-picker");
   if (!picker?.showPopover) return;
+  stopPicking.abort(); // thôi nghe thay cho cuộc trò chuyện trước
+  stopPicking = new AbortController();
   document.getElementById("conversation").classList.add("has-emoji-picker");
   const choices = [...picker.querySelectorAll("[data-emoji]")];
   let openedBy = null;
 
   // Bấm ra ngoài thì trình duyệt tự đóng bảng trước khi có sự kiện click, nên phải nhớ từ lúc nhấn xuống
   let openWhenPressed = false;
-  document.addEventListener("pointerdown", () => { openWhenPressed = picker.matches(":popover-open"); }, true);
+  document.addEventListener("pointerdown", () => { openWhenPressed = picker.matches(":popover-open"); }, { capture: true, signal: stopPicking.signal });
 
   // Tô những emoji mình đã thả vào tin đang chọn
   function showOwnReactions() {
@@ -37,7 +40,7 @@
     picker.style.top = `${above >= 8 ? above : below}px`;
     picker.style.left = `${Math.max(8, Math.min(anchor.left, innerWidth - picker.offsetWidth - 8))}px`;
     choices[0].focus({ preventScroll: true });
-  });
+  }, { signal: stopPicking.signal });
 
   // Mỗi lần thả thì máy chủ trả form mới, nên gửi lần lượt và tìm lại form trước mỗi lần gửi
   let lastReaction = Promise.resolve();
@@ -71,4 +74,4 @@
     choice.setAttribute("aria-pressed", choice.getAttribute("aria-pressed") !== "true");
     react(openedBy.dataset.reactsTo, choice.dataset.emoji);
   });
-})();
+});

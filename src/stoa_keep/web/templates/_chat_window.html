@@ -1,0 +1,13 @@
+{# Khung chat nhỏ ở góc dưới mọi trang. chat-window.js hiện nút, mở khung và nhờ HTMX tải nội dung từ module
+   nhóm. Không có JavaScript thì cả phần này ẩn, vào nhóm bằng mục "Nhóm" ở đầu trang. #}
+<aside id="chat-window" class="chat-window" aria-label="Chat nhóm">
+  <button type="button" id="chat-toggle" class="chat-toggle" aria-expanded="false" aria-controls="chat-window-panel" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4c-5 0-8.7 3.2-8.7 7.4 0 2.3 1.1 4.3 3 5.7l-.5 3.1 3.3-1.7c.9.2 1.9.3 2.9.3 5 0 8.7-3.2 8.7-7.4S17 4 12 4z"/><path d="M8.3 11.4h.01M12 11.4h.01M15.7 11.4h.01"/></svg>
+    <span class="visually-hidden">Mở chat nhóm</span>
+    <span id="chat-unread" class="chat-unread" hidden><span></span><span class="visually-hidden"> tin chưa đọc</span></span>
+  </button>
+  <div id="chat-window-panel" class="chat-window-panel" tabindex="-1" hidden>
+    <div id="chat-window-content" class="chat-window-content"></div>
+    <button type="button" class="chat-window-button chat-window-collapse" data-collapses-chat aria-label="Thu nhỏ khung chat" title="Thu nhỏ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button>
+  </div>
+</aside>

@@ -4,13 +4,19 @@
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', path='evening.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', path='account.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', path='notifications.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', path='groups.css') }}">
   <script src="{{ url_for('static', path='scene-clock.js') }}" defer blocking="render"></script>
   <script src="{{ url_for('static', path='in-place.js') }}" defer></script>
   <script src="{{ url_for('static', path='site-nav.js') }}" defer></script>
   <script src="{{ url_for('static', path='header-menus.js') }}" defer></script>
   <script src="{{ url_for('static', path='notifications.js') }}" defer></script>
   <script src="{{ url_for('static', path='delete-confirm.js') }}" defer></script>
-  <script src="{{ url_for('static', path='select-list.js') }}" defer></script>{% endblock %}
+  <script src="{{ url_for('static', path='select-list.js') }}" defer></script>
+  <script src="{{ url_for('static', path='chat-window.js') }}" defer></script>
+  <script src="{{ url_for('static', path='group-editor.js') }}" defer></script>
+  <script src="{{ url_for('static', path='group-chat.js') }}" defer></script>
+  <script src="{{ url_for('static', path='group-images.js') }}" defer></script>
+  <script src="{{ url_for('static', path='group-emoji.js') }}" defer></script>{% endblock %}
 {% block body_class %}app-page{% endblock %}
 {% block header %}
   <header class="site-header">
@@ -52,4 +58,5 @@
 </section>
 <div class="page-body">{% block page %}{% endblock %}</div>
 <div class="notice" role="status" data-notice></div>
+{% block chat_window %}{% if not request.state.user.must_change_password %}{% include "_chat_window.html" %}{% endif %}{% endblock %}
 {% endblock %}

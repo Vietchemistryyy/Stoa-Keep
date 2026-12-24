@@ -1,0 +1,18 @@
+{# Khung chat nhỏ lúc chọn nhóm. Cần biến: groups. #}
+<header class="chat-window-header"><h2>Nhóm của bạn</h2></header>
+<div class="chat-window-groups">
+  {% if groups %}
+  <ul class="group-list">
+    {% for group in groups %}
+    <li><a href="/groups/{{ group.id }}" hx-get="/groups/{{ group.id }}/partials/window" hx-target="#chat-window-content">
+      <span class="avatar" aria-hidden="true">{{ group.name[0]|upper }}</span>
+      <span class="group-label"><strong>{{ group.name }}</strong><span>{{ group.member_count }} người</span></span>
+      {% if group.unread_count %}<span class="unread-count">{{ group.unread_count }} tin mới</span>{% endif %}
+    </a></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty-state">Bạn chưa ở trong nhóm nào.</p>
+  {% endif %}
+  <a href="/groups" class="pill">{{ "Mọi nhóm" if groups else "Tạo nhóm" }}</a>
+</div>
