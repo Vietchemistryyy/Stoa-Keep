@@ -1,0 +1,15 @@
+{# Phần bên trong chuông thông báo. Cần biến: notifications #}
+{% set total = notifications|sum(attribute="count") %}
+<summary id="notification-toggle" aria-label="Thông báo, {{ total ~ ' mục chưa xem' if total else 'không có gì mới' }}">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a5.8 5.8 0 0 0-5.8 5.8c0 4.8-1.9 6.4-1.9 7.9h15.4c0-1.5-1.9-3.1-1.9-7.9A5.8 5.8 0 0 0 12 3.5zM9.7 20a2.5 2.5 0 0 0 4.6 0"/></svg>
+  {% if total %}<span class="notification-total" aria-hidden="true">{{ "99+" if total > 99 else total }}</span>{% endif %}
+</summary>
+<div class="header-panel notification-panel">
+  <p class="notification-heading">Thông báo</p>
+  {% for item in notifications %}
+  <a href="{{ item.path }}" class="menu-item" data-notification="{{ item.key }}" data-count="{{ item.count }}"><span><strong>{{ item.title }}</strong><span>{{ item.detail }}</span></span></a>
+  {% else %}
+  <p class="no-notifications">Không có gì mới.</p>
+  {% endfor %}
+</div>
+<input type="hidden" id="notifications-version" name="version" autocomplete="off" value="{{ notifications_version(notifications) }}">

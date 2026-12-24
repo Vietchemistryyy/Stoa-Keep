@@ -1,0 +1,14 @@
+/* Chuông thông báo ở đầu trang. Kiểu chung với menu tài khoản nằm trong account.css */
+/* Bảng xổ xuống canh theo cả khung .header-tools để không tràn mép trái trên điện thoại */
+.notification-menu summary { position: relative; justify-content: center; width: 2.75rem; height: 2.75rem; }
+.notification-menu summary svg { width: 1.65rem; height: 1.65rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.notification-menu summary:hover, .notification-menu[open] summary { background: color-mix(in oklab, var(--surface) 75%, transparent); }
+.notification-total { position: absolute; top: 0; left: 1.45rem; min-width: 1.25rem; padding: 0 0.3rem; border-radius: 999px; background: var(--danger); box-shadow: 0 0 0 2px var(--surface); color: #fff; font-size: 0.75rem; font-weight: 700; line-height: 1.25rem; text-align: center; }
+.notification-panel { width: min(20rem, 100vw - 2rem); max-height: min(26rem, 70vh); overflow-y: auto; }
+.notification-heading { margin: 0 0 0.4rem; padding: 0.5rem 0.7rem 0.7rem; border-bottom: 1px solid var(--line); font-weight: 700; }
+.notification-panel .menu-item > span { display: grid; line-height: 1.4; overflow-wrap: anywhere; }
+.notification-panel .menu-item span span, .no-notifications { color: var(--muted); font-size: 0.875rem; }
+.no-notifications { margin: 0; padding: 0.5rem 0.7rem 0.7rem; }
+@media (max-width: 860px) { .header-tools { gap: 0.6rem; } }
+/* Điện thoại hẹp nhất không đủ chỗ cho cả logo, chuông, ảnh đại diện và mũi tên */
+@media (max-width: 350px) { .header-tools { gap: 0.3rem; } .account-arrow { display: none; } }

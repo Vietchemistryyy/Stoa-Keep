@@ -209,3 +209,31 @@ def test_older_messages_continue_from_the_first_shown_message(db_session, lead, 
     )
     assert [message.body for message in older.messages] == [str(number) for number in range(10)]
     assert not older.has_older
+
+
+def test_notifications_match_unread_counts_and_skip_read_groups(db_session, lead, member, group_id):
+    service.create_group(db_session, member.id, "Nhóm không có tin")
+    first = service.send_message(db_session, lead.id, group_id, "Tin một")
+    revision = service.get_group(db_session, member.id, group_id).last_revision
+    service.read_latest_messages(db_session, member.id, group_id, revision)
+    assert service.unread_notifications(db_session, member) == []
+
+    # Tin đã đọc mà có cảm xúc mới thì không thành tin chưa đọc
+    service.toggle_reaction(db_session, lead.id, group_id, first.id, "thích")
+    service.send_message(db_session, member.id, group_id, "Của mình")
+    service.send_message(db_session, lead.id, group_id, "Tin hai")
+    deleted = service.send_message(db_session, lead.id, group_id, "Tin ba")
+    service.delete_message(db_session, lead.id, group_id, deleted.id)
+    [notification] = service.unread_notifications(db_session, member)
+    assert (notification.title, notification.path, notification.count) == (
+        "Nhà mình",
+        f"/groups/{group_id}",
+        1,
+    )
+    assert service.list_groups(db_session, member.id)[0].unread_count == 1
+
+
+def test_leaving_a_group_ends_its_notifications(db_session, lead, member, group_id):
+    service.send_message(db_session, lead.id, group_id, "Chưa đọc")
+    service.remove_member(db_session, member.id, group_id, member.id)
+    assert service.unread_notifications(db_session, member) == []
