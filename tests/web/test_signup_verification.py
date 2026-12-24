@@ -74,7 +74,7 @@ def test_code_is_useless_in_another_browser(client, sent_emails, password, db_se
     post_signup(client, password)
     client.cookies.delete("stoa_pending_signup")
     response = post_code(client, code_in(sent_emails[0]))
-    assert response.headers["location"] == "/signup"
+    assert response.headers["location"] == "/signup?expired=true"
     assert client.get("/signup/verify", follow_redirects=False).headers["location"] == "/signup"
     assert db_session.exec(select(User)).all() == []
 
