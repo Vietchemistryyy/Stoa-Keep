@@ -306,7 +306,7 @@ Các cột `created_at`, `updated_at` có ở mọi bảng nhưng không vẽ đ
 
 **`schedule_event`**
 - Sự kiện có giờ dùng `starts_at`, `ends_at`; sự kiện cả ngày dùng `start_date`, `end_date`. Một
-  `CHECK` bảo đảm đúng một trong hai cặp có giá trị. Lý do ở mục 5.4.
+  `CHECK` bảo đảm đúng một trong hai cặp có giá trị. Lý do ở mục 5.4. `end_date` tính cả ngày đó.
 - Sự kiện lặp: xem [ADR-0008](adr/0008-recurring-events.md) và mục 6.5.
 
 **`user_group`, `group_membership`, `group_message`** (thử nghiệm, [ADR-0016](adr/0016-shared-group-data.md))
@@ -692,7 +692,8 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 | schedule | `GET /schedule/tasks`, `POST /schedule/tasks`, `POST /schedule/tasks/{id}/edit` | Xem, thêm, sửa việc; `?edit={id}` mở form sửa tại dòng |
 | schedule | `POST /schedule/tasks/{id}/status`, `POST /schedule/tasks/{id}/delete` | Xong, bỏ, làm lại, xóa hẳn |
 | schedule | `POST /schedule/tasks/{id}/plan` | Chọn ngày làm (SCH-02, SCH-03) |
-| schedule | `GET /schedule/week?start=`, `POST /schedule/events`, `PUT /schedule/events/{id}` | Lịch và sự kiện |
+| schedule | `GET /schedule/calendar?day=` | Tuần chứa ngày đang chọn và chi tiết của ngày đó; `&edit={event_id}` mở form sửa (SCH-04) |
+| schedule | `POST /schedule/events`, `POST /schedule/events/{event_id}/edit`, `POST /schedule/events/{event_id}/delete` | Thêm, sửa, xóa sự kiện |
 | schedule | `GET /schedule/partials/daily-summary?date=`, `GET`, `POST /schedule/partials/plan-tomorrow` | Mục trên trang tổng kết |
 | groups | `GET /groups`, `POST /groups`, `GET /groups/{group_id}` | Danh sách, tạo nhóm, trang của nhóm (GRP-01) |
 | groups | `POST /groups/{group_id}/members`, `POST /groups/{group_id}/members/{user_id}/remove` | Thêm người, mời ra hoặc tự rời |

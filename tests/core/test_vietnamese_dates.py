@@ -1,4 +1,4 @@
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, time
 
 import pytest
 
@@ -7,6 +7,7 @@ from stoa_keep.core.vietnamese_dates import (
     format_time_and_date,
     format_weekday,
     parse_date,
+    parse_time,
 )
 
 
@@ -29,3 +30,19 @@ def test_parse_date_reads_day_first(text):
 def test_parse_date_rejects_wrong_dates(text):
     with pytest.raises(ValueError):
         parse_date(text)
+
+
+@pytest.mark.parametrize("text", ["8:30", "08:30", "8h30", "8.30", "830", " 0830 "])
+def test_parse_time_accepts_common_ways_of_writing(text):
+    assert parse_time(text) == time(8, 30)
+
+
+@pytest.mark.parametrize("text", ["14", "14h", "14H", "14:00", "1400"])
+def test_parse_time_without_minutes_is_on_the_hour(text):
+    assert parse_time(text) == time(14)
+
+
+@pytest.mark.parametrize("text", ["", "24:00", "8:60", "8:3", "sáng", "8:30 PM"])
+def test_parse_time_rejects_wrong_times(text):
+    with pytest.raises(ValueError):
+        parse_time(text)

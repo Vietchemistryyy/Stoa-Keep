@@ -1,0 +1,39 @@
+{# Form thêm hoặc sửa một sự kiện. Cần biến: form, errors, edited_id (trống là thêm mới), selected, today. #}
+{% from "_field_message.html" import field_message, message_attributes %}
+{% from "_date_field.html" import date_field %}
+{% macro time_field(name, label, value, message, placeholder) %}
+<div class="field event-time-field">
+  <label for="{{ name }}">{{ label }}</label>
+  <input id="{{ name }}" name="{{ name }}" value="{{ value }}" maxlength="5" inputmode="numeric" autocomplete="off" placeholder="{{ placeholder }}" {{ message_attributes(name, message) }}>
+  {{ field_message(name, message) }}
+</div>
+{% endmacro %}
+<form method="post" action="/schedule/events{% if edited_id %}/{{ edited_id }}/edit{% endif %}" class="task-form event-form" novalidate>
+  <div class="field">
+    <label for="title">Sự kiện</label>
+    <input id="title" name="title" value="{{ form.title }}" maxlength="200" autocomplete="off" placeholder="Họp nhóm, khám răng, sinh nhật mẹ"{% if edited_id and not errors %} autofocus{% endif %} {{ message_attributes("title", errors.title) }}>
+    {{ field_message("title", errors.title) }}
+  </div>
+  <label class="all-day-choice"><input type="checkbox" name="is_all_day" value="true"{% if form.is_all_day %} checked{% endif %}> <span>Cả ngày</span></label>
+  {{ time_field("start_time", "Bắt đầu", form.start_time, errors.start_time, "8:30") }}
+  {{ time_field("end_time", "Kết thúc", form.end_time, errors.end_time, "sau một tiếng") }}
+  {{ date_field("first_day", "Ngày", form.first_day, today, errors.first_day) }}
+  {{ date_field("last_day", "Đến ngày", form.last_day, today, errors.last_day) }}
+  <div class="actions">
+    <button type="submit" id="{{ 'event-' ~ edited_id ~ '-edit' if edited_id else 'add-event' }}">{{ "Lưu" if edited_id else "Thêm sự kiện" }}</button>
+    {% if edited_id %}<a href="/schedule/calendar?day={{ selected.day }}" class="button button-quiet">Thôi</a>{% endif %}
+  </div>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+</form>
+{% if edited_id %}
+<div class="task-actions">
+  <details class="delete-task">
+    <summary class="pill is-risky">Xóa sự kiện</summary>
+    <form method="post" action="/schedule/events/{{ edited_id }}/delete">
+      <span>Xóa rồi không lấy lại được.</span>
+      <button type="submit" class="pill is-risky">Xóa</button>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    </form>
+  </details>
+</div>
+{% endif %}

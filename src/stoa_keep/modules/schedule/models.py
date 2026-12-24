@@ -38,3 +38,35 @@ class ScheduleTask(TimestampedModel, table=True):
     due_on: date | None = Field(default=None)
     planned_for: date | None = Field(default=None)
     completed_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
+
+
+class ScheduleEvent(TimestampedModel, table=True):
+    """Một sự kiện: có giờ (`starts_at`, `ends_at`) hoặc cả ngày (`start_date`, `end_date`).
+
+    Cả ngày lưu bằng `date`, không lưu nửa đêm UTC (ADR-0006); `end_date` tính cả ngày đó.
+    `timezone` là múi giờ lúc ghi, cần để tính sự kiện lặp theo giờ địa phương (ADR-0008).
+    """
+
+    __tablename__ = "schedule_event"
+    __table_args__ = (
+        CheckConstraint(
+            "(starts_at IS NOT NULL AND ends_at IS NOT NULL"
+            " AND start_date IS NULL AND end_date IS NULL)"
+            " OR (starts_at IS NULL AND ends_at IS NULL"
+            " AND start_date IS NOT NULL AND end_date IS NOT NULL)",
+            name="schedule_event_timed_or_all_day",
+        ),
+        CheckConstraint("ends_at > starts_at", name="schedule_event_ends_after_start"),
+        CheckConstraint("end_date >= start_date", name="schedule_event_end_date_after_start"),
+        Index("schedule_event_user_id_starts_at_idx", "user_id", "starts_at"),
+        Index("schedule_event_user_id_start_date_idx", "user_id", "start_date"),
+    )
+
+    id: int = id_field()
+    user_id: int = user_id_field()
+    title: str = Field(max_length=200, nullable=False)
+    starts_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
+    ends_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
+    start_date: date | None = Field(default=None)
+    end_date: date | None = Field(default=None)
+    timezone: str = Field(nullable=False)
