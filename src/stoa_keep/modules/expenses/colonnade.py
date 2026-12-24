@@ -24,12 +24,14 @@ def build_colonnade(
     Ít hơn 7 thì thêm bệ đá của các danh mục chưa chi cho đủ hàng, để tháng mới bắt đầu vẫn ra dáng
     một hàng cột đang chờ dựng.
     """
-    bars = [(share.name, share.icon, share.total) for share in shares]
+    bars = [
+        (share.name, share.icon, share.total) for share in shares if share.total.amount_minor > 0
+    ]
     if len(bars) > 9:
         rest = [total for _, _, total in bars[8:]]
         bars = [*bars[:8], ("Còn lại", "other", sum_money(rest, rest[0].currency))]
     tallest = max((total.amount_minor for _, _, total in bars), default=1)
-    spent_names = {share.name for share in shares}
+    spent_names = {share.name for share in shares if share.total.amount_minor > 0}
     waiting = [category for category in active_categories if category.name not in spent_names]
     return [
         Column(name, icon, total, round(total.amount_minor * 100 / tallest, 1))
