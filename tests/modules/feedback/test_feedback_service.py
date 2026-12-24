@@ -74,3 +74,11 @@ def test_only_admin_is_notified_until_feedback_is_handled(db_session, make_user)
     assert [item.count for item in service.waiting_notifications(db_session, admin)] == [1]
     service.set_feedback_handled(db_session, message.id, True, NOW)
     assert service.waiting_notifications(db_session, admin) == []
+
+
+def test_new_feedback_is_pushed_to_other_admins_only(db_session, make_user):
+    sender, admin = make_user("sender@example.com"), make_user("admin@example.com")
+    sender.is_admin = admin.is_admin = True
+    make_user("other@example.com")
+    recipient_ids, message = service.new_feedback_push(db_session, sender)
+    assert (recipient_ids, message.path) == ([admin.id], "/admin/feedback")

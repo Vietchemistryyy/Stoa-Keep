@@ -6,7 +6,16 @@ Mọi route đều kiểm tra người gọi có trong nhóm không, qua service
 from collections.abc import Iterator
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request, UploadFile
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    Form,
+    HTTPException,
+    Query,
+    Request,
+    UploadFile,
+)
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlmodel import Session
 
@@ -14,8 +23,10 @@ from stoa_keep.core.auth import CurrentUser, DatabaseSession
 from stoa_keep.core.clock import to_local, utc_now
 from stoa_keep.core.login_throttle import LoginThrottle
 from stoa_keep.core.people import list_people
+from stoa_keep.core.push import send_push
 from stoa_keep.core.users import User
 from stoa_keep.modules.groups import conversations, expense_router, expense_service, service
+from stoa_keep.modules.groups.message_push import new_message_push
 from stoa_keep.modules.groups.templating import templates
 
 
@@ -316,16 +327,18 @@ def send_message(
     group_id: int,
     user: CurrentUser,
     session: DatabaseSession,
+    background: BackgroundTasks,
     message: Annotated[str, Form()] = "",
     image: UploadFile | None = None,
 ) -> Response:
     """Gửi khi không có JavaScript."""
     try:
-        service.send_message(session, user.id, group_id, message, _file_content(image))
+        sent = service.send_message(session, user.id, group_id, message, _file_content(image))
     except service.MessageNotSentError as error:
         return _group_page(
             request, session, user, group_id, message=message, message_error=str(error)
         )
+    background.add_task(send_push, *new_message_push(session, user, sent))
     return RedirectResponse(f"/groups/{group_id}#message", status_code=303)
 
 
@@ -544,17 +557,19 @@ def send_message_in_place(
     group_id: int,
     user: CurrentUser,
     session: DatabaseSession,
+    background: BackgroundTasks,
     after: Annotated[int, Form()],
     message: Annotated[str, Form()] = "",
     image: UploadFile | None = None,
 ) -> Response:
     """Gửi tin rồi trả mọi thay đổi sau `after`, gồm tin vừa gửi và tin người khác gửi xen vào."""
     try:
-        service.send_message(session, user.id, group_id, message, _file_content(image))
+        sent = service.send_message(session, user.id, group_id, message, _file_content(image))
     except service.MessageNotSentError as error:
         return templates.TemplateResponse(
             request, "groups/_message_problem.html", {"message_error": str(error)}, status_code=400
         )
+    background.add_task(send_push, *new_message_push(session, user, sent))
     return _changes_partial(request, session, user, group_id, after)
 
 

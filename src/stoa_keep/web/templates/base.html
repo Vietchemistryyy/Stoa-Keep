@@ -7,6 +7,9 @@
   <meta name="theme-color" content="#1f2b2a">
   <title>{% block title %}Stoa Keep{% endblock %}</title>
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', path='icon.svg') }}">
+  {# iPhone chỉ nhận thông báo khi app được thêm vào màn hình chính, nên cần hai dòng này #}
+  <link rel="apple-touch-icon" href="{{ url_for('static', path='app-icon-192.png') }}">
+  <link rel="manifest" href="{{ url_for('static', path='manifest.json') }}">
   <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', path='scene-themes.css') }}">
   <script src="{{ url_for('static', path='form-messages.js') }}" defer></script>

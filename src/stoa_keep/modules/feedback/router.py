@@ -2,12 +2,13 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Form, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlmodel import Session
 
 from stoa_keep.core.auth import CurrentAdmin, CurrentUser, DatabaseSession
 from stoa_keep.core.clock import as_utc, to_local
+from stoa_keep.core.push import send_push
 from stoa_keep.core.users import User
 from stoa_keep.modules.feedback import service
 from stoa_keep.modules.feedback.schemas import FeedbackDraft, FeedbackKind
@@ -50,6 +51,7 @@ def send_feedback(
     request: Request,
     user: CurrentUser,
     session: DatabaseSession,
+    background: BackgroundTasks,
     kind: Annotated[FeedbackKind, Form()] = "idea",
     content: Annotated[str, Form()] = "",
 ) -> Response:
@@ -62,6 +64,7 @@ def send_feedback(
         service.send_feedback(session, user.id, FeedbackDraft(kind=kind, content=content))
     except service.TooMuchFeedbackError as error:
         return _feedback_page(request, session, user, kind, content, {"form": str(error)}, 429)
+    background.add_task(send_push, *service.new_feedback_push(session, user))
     return RedirectResponse("/feedback", status_code=303)
 
 

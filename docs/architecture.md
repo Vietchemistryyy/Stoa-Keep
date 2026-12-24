@@ -141,6 +141,10 @@ kiểm tra người nhận (ví dụ `user.is_admin`). Thông báo hết khi d�
 Script của trang vừa làm số thay đổi thì phát `notifications-stale` trên `document` để chuông hỏi lại ngay;
 muốn biết khi nào có số mới thì nghe `notifications-updated`.
 
+Việc đáng báo cả khi người nhận không mở trang thì gửi thêm Web Push (ADR-0027): route gọi
+`background.add_task(send_push, user_ids, PushMessage(...))` sau khi lưu xong. `key` phải trùng `key` của
+`Notification` trên chuông, vì thông báo tự đóng khi mục đó không còn trên chuông.
+
 ## Khung chat nhỏ
 
 `_app_layout.html` đặt khung chat ở góc dưới mọi trang (`_chat_window.html`, `chat-window.js`). `web/` không biết

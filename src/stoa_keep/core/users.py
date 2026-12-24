@@ -9,7 +9,7 @@ from collections.abc import Callable
 from datetime import date, datetime
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from sqlalchemy import CheckConstraint, DateTime, String, UniqueConstraint, false
+from sqlalchemy import CheckConstraint, DateTime, String, UniqueConstraint, false, true
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Field, Session, col, select
 
@@ -62,6 +62,11 @@ class User(TimestampedModel, table=True):
     # None là chưa ai chứng minh email này có thật: tài khoản có từ trước khi app gửi được thư
     # (ADR-0019), hoặc tạo bằng lệnh. Tài khoản đó vẫn đăng nhập bình thường
     email_verified_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
+
+    # Máy nào nhận thông báo thì lưu ở `push_device`; có kêu hay không là chung cho mọi máy
+    plays_notification_sound: bool = Field(
+        nullable=False, default=True, sa_column_kwargs={"server_default": true()}
+    )
 
     @property
     def shown_name(self) -> str:
