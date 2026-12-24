@@ -521,11 +521,11 @@ Kiểm tra ở cả ba tầng, mỗi tầng một mục đích:
 > (route, script, migration). Ràng buộc trong database là thứ duy nhất áp dụng cho mọi đường. Quy tắc
 > "khoản chi phải lớn hơn 0" mà chỉ nằm trong Pydantic thì một script import sai vẫn ghi được số âm.
 
-### 5.10. Tìm kiếm tiếng Việt (REF-06, làm sau)
+### 5.10. Tìm kiếm tiếng Việt (REF-06)
 
-Postgres có full-text search nhưng không có bộ tách từ tiếng Việt. Hướng dự kiến: cấu hình `simple`
-kết hợp extension `unaccent` để gõ "tam trang" vẫn ra "tâm trạng", hoặc `pg_trgm` để tìm theo cụm ký
-tự. Sẽ đo trên dữ liệu thật rồi chọn, ghi thành ADR khi làm.
+App đọc các bài của user rồi so từng chữ trong Python, không dùng full-text search của Postgres
+([ADR-0023](adr/0023-reflection-search.md)). Gõ "tam trang" ra "tâm trạng"; gõ có dấu thì chỉ khớp đúng dấu đó.
+Chữ cần tìm gửi bằng `POST`, vì log của máy chủ ghi lại cả đường dẫn (NFR-05).
 
 ## 6. Các luồng chính
 
@@ -707,6 +707,7 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 | feedback | `GET /feedback/partials/waiting-count` | Số góp ý đang chờ trên trang quản trị, chỉ admin |
 | reflection | `GET /reflection`, `GET /reflection/{date}`, `POST /reflection/{date}` | Xem, lưu bài khi không có JavaScript; kèm bài của ngày này các năm trước (REF-04) |
 | reflection | `GET /reflection/calendar?date=` | Lịch của tháng chứa ngày đó, mặc định tháng này (REF-04) |
+| reflection | `GET`, `POST /reflection/search` | Tìm trong các bài cũ, gõ không dấu cũng được (REF-06) |
 | reflection | `GET`, `PUT /reflection/partials/editor?date=` | Mục trên trang tổng kết; tự lưu khi đang gõ |
 | schedule | `GET /schedule/tasks`, `POST /schedule/tasks`, `POST /schedule/tasks/{id}/edit` | Xem, thêm, sửa việc; `?edit={id}` mở form sửa tại dòng |
 | schedule | `POST /schedule/tasks/{id}/status`, `POST /schedule/tasks/{id}/delete` | Xong, bỏ, làm lại, xóa hẳn |
