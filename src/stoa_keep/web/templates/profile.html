@@ -6,7 +6,8 @@
 {# blocking="render": script đổi ô chọn file thành nút trước khi trang hiện ra, để không bị nháy #}
 {% block head %}{{ super() }}
   <script src="{{ url_for('static', path='avatar-crop.js') }}" defer blocking="render"></script>
-  <script src="{{ url_for('static', path='appearance.js') }}" defer></script>{% endblock %}
+  <script src="{{ url_for('static', path='appearance.js') }}" defer></script>
+  <script src="{{ url_for('static', path='own-corner.js') }}" defer></script>{% endblock %}
 {% block page %}
 <div class="profile-page">
 <section class="panel profile-card">
@@ -51,5 +52,6 @@
   </div>
 </section>
 {% include "_appearance_form.html" %}
+{% include "_own_corner.html" %}
 </div>
 {% endblock %}

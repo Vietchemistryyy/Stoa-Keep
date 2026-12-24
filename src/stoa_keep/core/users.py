@@ -80,6 +80,8 @@ class User(TimestampedModel, table=True):
     has_still_scene: bool = Field(
         nullable=False, default=False, sa_column_kwargs={"server_default": false()}
     )
+    # Câu tự khắc lên cảnh nền, thay lời chào của chủ đề
+    own_inscription: str | None = Field(default=None, max_length=24)
 
     @property
     def shown_name(self) -> str:

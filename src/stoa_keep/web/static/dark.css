@@ -32,6 +32,8 @@
   --step-edge: #7d7668;
 }
 
+.app-page #inscription { --inscription: #f3e6c6; }
+
 /* Cảnh đầu trang lúc trời đêm: mặt trời thành trăng, đồi tối lại, hình của chủ đề dịu xuống */
 :root .app-page .page-hero {
   --scene-sky: linear-gradient(var(--night-1, #111b20), var(--night-2, #26383c) 58%, var(--night-3, #46564f) 95%);
