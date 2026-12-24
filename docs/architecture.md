@@ -59,6 +59,9 @@ Thêm một module:
 - Trang đăng nhập đếm số lần thử mật khẩu theo IP và theo email trong database
   (`core/login_attempts.py`, ADR-0014). Đổi `STOA_SECRET_KEY` thì các bộ đếm và cookie nhận ra thiết bị quen
   đều hết tác dụng.
+- Thư cho người dùng gửi bằng `send_email` trong `core/email.py`, nội dung nằm ở `web/templates/emails/`
+  (ADR-0019). Không đưa chi tiêu hay nhật ký vào thư, và chỉ gửi thư định kỳ tới tài khoản có
+  `email_verified_at`.
 - Mỗi request chỉ được gửi lên tối đa 10 MB, vượt quá thì trả 413. File người dùng gửi phải được kiểm tra
   theo nội dung bằng `open_picture` trong `core/pictures.py` và mã hóa lại trước khi lưu (ADR-0012). Riêng GIF
   giữ file gốc sau khi kiểm tra (ADR-0017).

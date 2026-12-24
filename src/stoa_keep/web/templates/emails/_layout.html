@@ -1,0 +1,23 @@
+{# Khung chung của mọi thư. Ứng dụng đọc thư bỏ qua file CSS nên kiểu dáng viết ngay trên thẻ. #}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body style="margin: 0; padding: 24px 12px; background-color: #ece4cf;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 520px; background-color: #fbf6e8; border-top: 4px solid #e6bd7c; border-radius: 12px;">
+          <tr>
+            <td style="padding: 32px 28px; color: #1f2b2a; font-family: Georgia, 'Times New Roman', serif; font-size: 17px; line-height: 1.6;">
+              {% block content %}{% endblock %}
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

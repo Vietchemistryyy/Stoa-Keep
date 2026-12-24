@@ -1,6 +1,6 @@
 {# Form viết suy ngẫm, tự lưu khi ngừng gõ 2 giây. Cần biến: content, user_id và các biến của
    _save_status.html. reflection-draft.js giữ bản nháp trong trình duyệt tới khi máy chủ báo đã lưu. #}
-<form method="post" action="/reflection/{{ day }}" class="reflection-form" aria-label="Suy ngẫm"
+<form method="post" action="/reflection/{{ day }}" class="reflection-form" aria-label="Suy ngẫm" autocomplete="off"
       hx-put="/reflection/partials/editor?date={{ day }}{{ "&shows_week=true" if week }}" hx-trigger="submit, input delay:2s" hx-target="find .save-status"
       x-data="reflectionDraft" data-draft-key="stoa-reflection-{{ user_id }}-{{ day }}" x-on:input="noteChange"
       x-on:htmx:before-request="noteSending" x-on:htmx:after-request="noteAnswer">

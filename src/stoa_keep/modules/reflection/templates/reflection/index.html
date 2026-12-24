@@ -11,10 +11,24 @@
   {% if day < today %}<a href="/reflection/{{ next_day }}" aria-label="Ngày sau"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6l6 6-6 6"/></svg></a>{% endif %}
 </nav>
 <p class="hero-lead">Viết vài dòng là đèn của đêm đó sáng. Bấm vào một ngọn đèn để đọc lại hoặc viết bù.</p>
+<a href="/reflection/calendar?date={{ day }}" class="pill">Xem cả tháng</a>
 {% endblock %}
 {% block hero_columns %}{% include "reflection/_week.html" %}{% endblock %}
 {% block page %}
 <section class="writing-sheet reflection-page" aria-label="Suy ngẫm">
   {% include "reflection/_editor.html" %}
 </section>
+{% if past_entries %}
+<section class="past-years" aria-labelledby="past-years-title">
+  <h2 id="past-years-title">Ngày này năm trước</h2>
+  {% for entry in past_entries %}
+  <article class="panel past-entry is-lit"{% if entry.mood %} style="--flame: {{ moods[entry.mood].color }}"{% endif %}>
+    <span class="lamp">{% include "_lamp.html" %}</span>
+    <h3><a href="/reflection/{{ entry.entry_date }}">{{ entry.entry_date|weekday }}, {{ entry.entry_date|date }}</a></h3>
+    <p class="muted">{{ day.year - entry.entry_date.year }} năm trước{% if entry.mood %}, {{ moods[entry.mood].name|lower }}{% endif %}</p>
+    <dl>{% with shown=entry %}{% include "reflection/_answers.html" %}{% endwith %}</dl>
+  </article>
+  {% endfor %}
+</section>
+{% endif %}
 {% endblock %}

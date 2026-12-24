@@ -1,0 +1,13 @@
+{# Một đêm trong hiên của _week.html và calendar.html. Viết rồi thì đèn sáng, màu lửa là tâm trạng.
+   Cần biến: item (ngày và bài), today, current_day (ngày được đánh dấu), title, note (có thể trống). #}
+{% set is_written = item.entry is not none %}
+{% set mood = moods[item.entry.mood] if is_written and item.entry.mood else none %}
+<li class="bay{{ ' is-lit' if is_written }}{{ ' is-empty' if item.day > today }}" id="night-{{ item.day }}"{% if mood %} style="--flame: {{ mood.color }}"{% endif %}>
+  <span class="column" aria-hidden="true"></span>
+  {% if scene_theme %}<svg class="bay-hanging" viewBox="0 0 140 60" aria-hidden="true"><use href="#theme-hanging"/></svg>{% endif %}
+  {% if item.day <= today %}<a href="/reflection/{{ item.day }}"{% if item.day == current_day %} aria-current="date"{% endif %}><span class="lamp">{% include "_lamp.html" %}</span>{% else %}<span class="bay-hook" aria-hidden="true"></span>{% endif %}
+    <span class="bay-label"><span class="bay-title">{{ title }}</span>
+      {% if note %}<span>{{ note }}</span>{% endif %}
+      <span class="visually-hidden">{{ "chưa tới" if item.day > today else mood.name if mood else "đã viết" if is_written else "chưa viết" }}</span></span>
+  {% if item.day <= today %}</a>{% endif %}
+</li>

@@ -59,6 +59,9 @@ class User(TimestampedModel, table=True):
     # Mã SHA-256 của ảnh đại diện, là một phần địa chỉ ảnh; None là chưa có ảnh. Nằm ở đây để đầu
     # trang nào cũng dựng được mà không phải đọc bảng `user_avatar`
     avatar_version: str | None = Field(default=None, max_length=64)
+    # None là chưa ai chứng minh email này có thật: tài khoản có từ trước khi app gửi được thư
+    # (ADR-0019), hoặc tạo bằng lệnh. Tài khoản đó vẫn đăng nhập bình thường
+    email_verified_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
 
     @property
     def shown_name(self) -> str:
@@ -155,14 +158,38 @@ def create_user(
     day_start_hour: int | None = None,
     default_currency: str = "VND",
 ) -> User:
-    """Tạo user và dữ liệu mặc định của user trong một transaction: lỗi ở đâu thì không tạo gì."""
+    """Tạo user từ mật khẩu vừa gõ."""
+    validate_email(email)
+    validate_password(password)
+    return create_user_with_password_hash(
+        session,
+        email,
+        hash_password(password),
+        timezone=timezone,
+        day_start_hour=day_start_hour,
+        default_currency=default_currency,
+    )
+
+
+def create_user_with_password_hash(
+    session: Session,
+    email: str,
+    password_hash: str,
+    *,
+    timezone: str | None = None,
+    day_start_hour: int | None = None,
+    default_currency: str = "VND",
+    email_verified_at: datetime | None = None,
+) -> User:
+    """Tạo user và dữ liệu mặc định của user trong một transaction: lỗi ở đâu thì không tạo gì.
+
+    Người gọi phải kiểm tra email và mật khẩu từ trước.
+    """
     settings = get_settings()
     email = normalize_email(email)
     timezone = timezone or settings.timezone
     day_start_hour = settings.day_start_hour if day_start_hour is None else day_start_hour
 
-    validate_email(email)
-    validate_password(password)
     try:
         ZoneInfo(timezone)
     except (ZoneInfoNotFoundError, ValueError) as error:
@@ -176,10 +203,11 @@ def create_user(
 
     user = User(
         email=email,
-        password_hash=hash_password(password),
+        password_hash=password_hash,
         timezone=timezone,
         day_start_hour=day_start_hour,
         default_currency=default_currency,
+        email_verified_at=email_verified_at,
     )
     session.add(user)
     try:
