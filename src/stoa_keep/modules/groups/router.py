@@ -26,7 +26,7 @@ from stoa_keep.core.people import list_people
 from stoa_keep.core.push import send_push
 from stoa_keep.core.users import User
 from stoa_keep.modules.groups import conversations, expense_router, expense_service, service
-from stoa_keep.modules.groups.pushes import added_to_group_push, new_message_push
+from stoa_keep.modules.groups.pushes import added_to_group_push, new_message_pushes
 from stoa_keep.modules.groups.templating import templates
 
 
@@ -115,6 +115,16 @@ def _conversation_context(
         "is_older_page": bool(before),
         "pinned_messages": service.list_pinned_messages(session, user.id, group_id),
         "emoji_choices": service.list_emoji(session, user.id, group_id),
+        "mention_choices": []
+        if group.direct_key
+        else [
+            "mọi người",
+            *(
+                member.name
+                for member in service.list_members(session, user.id, group_id)
+                if member.user_id != user.id
+            ),
+        ],
         **_message_context(user),
     }
 
@@ -358,7 +368,8 @@ def send_message(
         return _group_page(
             request, session, user, group_id, message=message, message_error=str(error)
         )
-    background.add_task(send_push, *new_message_push(session, user, sent))
+    for push in new_message_pushes(session, user, sent):
+        background.add_task(send_push, *push)
     return RedirectResponse(f"/groups/{group_id}#message", status_code=303)
 
 
@@ -599,7 +610,8 @@ def send_message_in_place(
         return templates.TemplateResponse(
             request, "groups/_message_problem.html", {"message_error": str(error)}, status_code=400
         )
-    background.add_task(send_push, *new_message_push(session, user, sent))
+    for push in new_message_pushes(session, user, sent):
+        background.add_task(send_push, *push)
     return _changes_partial(request, session, user, group_id, after)
 
 

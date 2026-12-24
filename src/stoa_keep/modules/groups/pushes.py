@@ -1,13 +1,17 @@
 """Soạn thông báo ngoài trang cho những việc vừa xảy ra trong nhóm, và chọn người nhận.
 
-Không ai nhận thông báo về việc do chính mình làm, và ai đã tắt cuộc trò chuyện thì không nhận.
+Không ai nhận thông báo về việc do chính mình làm. Ai đã tắt cuộc trò chuyện thì chỉ còn nhận khi
+được nhắc tên.
 """
+
+from dataclasses import replace
 
 from sqlmodel import Session, col, select
 
 from stoa_keep.core.money import Money
 from stoa_keep.core.push import PushMessage
 from stoa_keep.core.users import User
+from stoa_keep.modules.groups.mentions import list_mentions
 from stoa_keep.modules.groups.models import (
     GroupExpense,
     GroupExpenseShare,
@@ -29,21 +33,31 @@ def _listeners(session: Session, group_id: int, actor: User) -> list[int]:
     )
 
 
-def new_message_push(
+def new_message_pushes(
     session: Session, sender: User, message: GroupMessage
-) -> tuple[list[int], PushMessage]:
-    """Chat riêng lấy tên người gửi làm tiêu đề."""
+) -> list[tuple[list[int], PushMessage]]:
+    """Người được nhắc tên nhận câu riêng. Chat riêng lấy tên người gửi làm tiêu đề."""
     group = session.get_one(UserGroup, message.group_id)
     text = " ".join(message.body.split()) or "Đã gửi một ảnh"
     preview = text if len(text) <= 140 else f"{text[:139]}…"
     is_direct = group.direct_key is not None
-    return _listeners(session, group.id, sender), PushMessage(
+    push = PushMessage(
         key=f"group-{group.id}",
         title=sender.shown_name if is_direct else group.name,
         body=preview if is_direct else f"{sender.shown_name}: {preview}",
         discreet_body="Có tin nhắn mới",
         path=f"/groups/{group.id}",
     )
+    mentioned_ids = list(list_mentions(session, [message.id]).get(message.id, {}))
+    if not mentioned_ids:
+        return [(_listeners(session, group.id, sender), push)]
+    mention_push = replace(
+        push,
+        body=f"{sender.shown_name} nhắc tới bạn: {preview}",
+        discreet_body="Có người nhắc tới bạn",
+    )
+    others = set(_listeners(session, group.id, sender)) - set(mentioned_ids)
+    return [(mentioned_ids, mention_push), (sorted(others), push)]
 
 
 def added_to_group_push(session: Session, actor: User, group_id: int) -> PushMessage:
