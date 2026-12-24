@@ -42,7 +42,7 @@
       <div class="field">
         <label for="image">Ảnh hoặc GIF</label>
         <input type="file" id="image" name="image" accept="image/jpeg,image/png,image/webp,image/gif" required aria-describedby="image-hint">
-        <span id="image-hint" class="hint">Ảnh vuông nền trong suốt là đẹp nhất. GIF tối đa 128 KB, 256 x 256 điểm.</span>
+        <span id="image-hint" class="hint">Ảnh tối đa 500 KB, đẹp nhất là ảnh vuông nền trong suốt. GIF tối đa 128 KB, 256 x 256 điểm.</span>
       </div>
       <button type="submit">Thêm vào nhóm</button>
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">

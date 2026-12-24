@@ -60,13 +60,14 @@ def test_gif_keeps_its_animation():
     [
         (gif_file((801, 10)), "tối đa 800 x 800"),
         (gif_file((8, 8), frame_count=301), "tối đa 300 khung hình"),
-        (gif_file(comment=b"x" * 1024 * 1024), "tối đa 1 MB"),
+        (gif_file() + b"x" * 500 * 1024, "nặng 501 KB, tối đa 500 KB"),
+        (picture_file() + b"x" * 2 * 1024 * 1024, "nặng 2,0 MB, tối đa 500 KB"),
         (picture_file((5000, 5000), mode="1"), "tối đa 12,5 triệu điểm ảnh"),
         (b"<svg xmlns='http://www.w3.org/2000/svg'/>", "JPEG, PNG, WebP hoặc GIF"),
         (gif_file()[:40], "Không đọc được ảnh này"),
         (b"", "Không đọc được ảnh này"),
     ],
-    ids=["gif lớn", "gif dài", "gif nặng", "quá nhiều điểm", "svg", "gif hỏng", "rỗng"],
+    ids=["gif lớn", "gif dài", "gif nặng", "ảnh nặng", "quá nhiều điểm", "svg", "gif hỏng", "rỗng"],
 )
 def test_unsuitable_files_are_refused(content, reason):
     with pytest.raises(InvalidPictureError, match=reason):
