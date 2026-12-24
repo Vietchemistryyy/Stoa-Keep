@@ -7,18 +7,14 @@ giữ lại.
 
 import hashlib
 from io import BytesIO
-from threading import Lock
 
 from PIL import Image, ImageOps
 from sqlalchemy import Column, ForeignKey, LargeBinary
 from sqlmodel import Field, Session
 
 from stoa_keep.core.db import BigIntegerId, TimestampedModel
+from stoa_keep.core.pictures import InvalidPictureError, open_picture
 from stoa_keep.core.users import User, UserError
-
-# Mỗi lần chỉ giải mã một ảnh, vì máy chủ chỉ có 512 MB cho cả app. Tốn nhất là WebP: thư viện giữ
-# vài bản đầy đủ cùng lúc, ảnh 12 triệu điểm cần thêm 190 tới 260 MB (ADR-0012)
-_decoding_lock = Lock()
 
 
 class UserAvatar(TimestampedModel, table=True):
@@ -41,22 +37,14 @@ class InvalidAvatarError(UserError):
     pass
 
 
-class AvatarTooLargeError(InvalidAvatarError):
-    """Quá nhiều điểm ảnh, dù file có thể rất nhẹ."""
-
-
-def _draw_square(content: bytes) -> bytes:
-    """Giải mã, xoay theo hướng chụp, cắt phần giữa và mã hóa lại thành WebP vuông 384 điểm.
+def _draw_square(picture: Image.Image) -> bytes:
+    """Xoay theo hướng chụp, cắt phần giữa và mã hóa lại thành WebP vuông 384 điểm.
 
     Ảnh mới được vẽ từ đầu nên không mang theo dữ liệu nào khác của file gốc.
     """
-    with Image.open(BytesIO(content), formats=("JPEG", "PNG", "WEBP")) as picture:
-        # Vừa đủ cho ảnh 4032 x 3024 của điện thoại khi trình duyệt không cắt trước được
-        if picture.width * picture.height > 12_500_000:
-            raise AvatarTooLargeError
-        # Thu nhỏ trước khi đổi hệ màu, để không phải giữ thêm một bản đầy đủ trong bộ nhớ
-        picture.thumbnail((1536, 1536))
-        visible = ImageOps.fit(ImageOps.exif_transpose(picture).convert("RGBA"), (384, 384))
+    # Thu nhỏ trước khi đổi hệ màu, để không phải giữ thêm một bản đầy đủ trong bộ nhớ
+    picture.thumbnail((1536, 1536))
+    visible = ImageOps.fit(ImageOps.exif_transpose(picture).convert("RGBA"), (384, 384))
     square = Image.new("RGB", visible.size, "#f1ebdc")  # chỗ trong suốt thành màu giấy
     square.paste(visible, mask=visible)
     encoded = BytesIO()
@@ -66,19 +54,11 @@ def _draw_square(content: bytes) -> bytes:
 
 def prepare_avatar(content: bytes) -> bytes:
     """Đổi file người dùng gửi lên thành ảnh sẵn sàng để lưu, hoặc báo `InvalidAvatarError`."""
-    if len(content) > 8 * 1024 * 1024:
-        raise InvalidAvatarError("Ảnh nặng quá, tối đa 8 MB")
     try:
-        with _decoding_lock:
-            return _draw_square(content)
-    except (AvatarTooLargeError, Image.DecompressionBombError) as error:
-        raise AvatarTooLargeError(
-            "Ảnh quá lớn, tối đa 12,5 triệu điểm ảnh. Hãy thu nhỏ ảnh rồi thử lại"
-        ) from error
-    except (OSError, SyntaxError, ValueError) as error:  # các lỗi Pillow báo khi file hỏng
-        raise InvalidAvatarError(
-            "Không đọc được ảnh này. Hãy chọn ảnh JPEG, PNG hoặc WebP"
-        ) from error
+        with open_picture(content) as picture:
+            return _draw_square(picture)
+    except InvalidPictureError as error:
+        raise InvalidAvatarError(str(error)) from error
 
 
 def replace_avatar(session: Session, user: User, image: bytes | None) -> None:

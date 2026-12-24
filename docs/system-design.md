@@ -140,6 +140,7 @@ erDiagram
     user_group ||--o{ group_membership : "gồm"
     user_group ||--o{ group_message : "chứa"
     user ||--o{ group_message : "gửi"
+    group_message ||--o| group_image : "kèm ảnh"
     user ||--o{ feedback_message : "gửi"
     schedule_event ||--o{ schedule_event_exception : "ngoại lệ của lần lặp"
 
@@ -305,6 +306,8 @@ Các cột `created_at`, `updated_at` có ở mọi bảng nhưng không vẽ đ
 - Dữ liệu dùng chung: quyền đọc theo `group_membership`, không theo `user_id` của dòng.
 - `last_revision` của nhóm tăng theo mỗi lần gửi hoặc xóa tin; mỗi tin giữ số lúc tạo và số lúc đổi gần
   nhất, để trình duyệt hỏi đúng phần thay đổi sau lần trước.
+- `group_image` tách riêng để đọc danh sách tin không kéo theo nội dung ảnh; `byte_size` để tính mức trần
+  ([ADR-0017](adr/0017-group-image-storage.md)).
 
 > **Kiến thức: partial index.** Index chỉ chứa những dòng thỏa điều kiện `WHERE`. Việc đã xong chiếm
 > phần lớn bảng theo thời gian nhưng hiếm khi được truy vấn theo hạn chót, nên bỏ chúng khỏi index
@@ -683,6 +686,7 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 | groups | `POST /groups/{group_id}/members`, `POST /groups/{group_id}/members/{user_id}/remove` | Thêm người, mời ra hoặc tự rời |
 | groups | `POST /groups/{group_id}/messages`, `POST /groups/{group_id}/messages/{message_id}/delete` | Gửi khi không có JavaScript, xóa tin (GRP-02) |
 | groups | `GET`, `POST /groups/{group_id}/partials/changes`, `GET /groups/{group_id}/partials/older-messages?before=` | Tin mới sau số thứ tự `after`, gửi tại chỗ, tin cũ hơn |
+| groups | `GET /groups/{group_id}/images/{image_id}` | Ảnh của một tin (GRP-03) |
 
 Dùng `PUT`, `DELETE` qua HTMX (`hx-put`, `hx-delete`) dù form HTML thuần chỉ có `GET`, `POST`: route
 đúng ngữ nghĩa HTTP, và API dùng lại được nếu sau này có app mobile. Chưa có HTMX (#18) thì sửa và xóa là

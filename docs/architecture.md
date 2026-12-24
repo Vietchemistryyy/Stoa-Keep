@@ -60,7 +60,8 @@ Thêm một module:
   (`core/login_attempts.py`, ADR-0014). Đổi `STOA_SECRET_KEY` thì các bộ đếm và cookie nhận ra thiết bị quen
   đều hết tác dụng.
 - Mỗi request chỉ được gửi lên tối đa 10 MB, vượt quá thì trả 413. File người dùng gửi phải được kiểm tra
-  theo nội dung và mã hóa lại trước khi lưu, như `core/avatars.py` (ADR-0012).
+  theo nội dung bằng `open_picture` trong `core/pictures.py` và mã hóa lại trước khi lưu (ADR-0012). Riêng GIF
+  giữ file gốc sau khi kiểm tra (ADR-0017).
 - Ngoài `development`: bắt buộc đặt `STOA_ALLOWED_HOSTS`, `STOA_SECRET_KEY` và `STOA_DATABASE_URL`, log ra
   dạng JSON (`core/json_logging.py`), HTTP bị chuyển sang HTTPS, và app chỉ tin
   `X-Forwarded-*` từ IP trong `STOA_FORWARDED_ALLOW_IPS`. `/health` không bị chuyển hướng hay kiểm tra

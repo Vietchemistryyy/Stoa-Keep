@@ -68,6 +68,7 @@
     if (event.target !== form || !event.detail.successful) return;
     if (field.value === sentText) field.value = ""; // chưa gõ thêm gì trong lúc chờ gửi
     document.getElementById("message-message").hidden = true;
+    form.dispatchEvent(new CustomEvent("message-sent"));
     field.focus();
   });
 
@@ -77,6 +78,6 @@
     if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
     if (matchMedia("(pointer: coarse)").matches) return;
     event.preventDefault();
-    if (!form.querySelector("button").disabled) form.requestSubmit();
+    if (!form.querySelector("[type=submit]").disabled) form.requestSubmit();
   });
 })();

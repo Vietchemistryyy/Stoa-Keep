@@ -95,16 +95,16 @@ def test_pictures_sent_at_the_same_time_are_decoded_one_by_one(monkeypatch):
     running = []
     most_running = []
 
-    def slow_draw(content: bytes) -> bytes:
-        running.append(content)
+    def slow_draw(picture: Image.Image) -> bytes:
+        running.append(picture)
         most_running.append(len(running))
         sleep(0.02)
-        running.remove(content)
-        return content
+        running.remove(picture)
+        return b""
 
     monkeypatch.setattr(avatars, "_draw_square", slow_draw)
     with ThreadPoolExecutor(4) as pool:
-        assert len(list(pool.map(prepare_avatar, [b"1", b"2", b"3", b"4"]))) == 4
+        assert len(list(pool.map(prepare_avatar, [picture_file()] * 4))) == 4
     assert max(most_running) == 1
 
 

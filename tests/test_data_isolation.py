@@ -10,8 +10,10 @@ Thêm route mới có tham số id: khai báo cách lấy id đó trong `ID_PROV
 
 import re
 from datetime import date
+from io import BytesIO
 
 import pytest
+from PIL import Image
 
 from stoa_keep.core.money import Money
 from stoa_keep.main import create_app
@@ -37,6 +39,7 @@ ID_PROVIDERS = {
     "task_id": lambda victim_data: victim_data["task"].id,
     "group_id": lambda victim_data: victim_data["group_id"],
     "message_id": lambda victim_data: victim_data["message_id"],
+    "image_id": lambda victim_data: victim_data["image_id"],
     "feedback_id": lambda victim_data: victim_data["feedback"].id,
 }
 
@@ -71,7 +74,12 @@ def victim_data(db_session, make_user):
     )
     task = schedule.create_task(db_session, victim.id, TaskDraft(title=SECRET_TASK))
     group_id = groups.create_group(db_session, victim.id, SECRET_GROUP).id
-    message_id = groups.send_message(db_session, victim.id, group_id, SECRET_MESSAGE).id
+    picture = BytesIO()
+    Image.new("RGB", (8, 8)).save(picture, "PNG")
+    message_id = groups.send_message(
+        db_session, victim.id, group_id, SECRET_MESSAGE, picture.getvalue()
+    ).id
+    [group_message] = groups.list_changes(db_session, victim.id, group_id, 0).new_messages
     message = feedback.send_feedback(
         db_session, victim.id, FeedbackDraft(kind="idea", content=SECRET_FEEDBACK)
     )
@@ -82,6 +90,7 @@ def victim_data(db_session, make_user):
         "task": task,
         "group_id": group_id,
         "message_id": message_id,
+        "image_id": group_message.image.id,
         "feedback": message,
     }
 

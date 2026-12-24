@@ -5,7 +5,10 @@
   <div class="message-content">
     <p class="message-about"><strong{% if message.is_mine %} class="visually-hidden"{% endif %}>{{ "Bạn" if message.is_mine else message.author_name }}</strong>
       <time datetime="{{ sent_at.isoformat() }}" title="{{ sent_at|time_and_date }}">{{ sent_at.strftime("%H:%M") if sent_at.date() == today else sent_at|time_and_date }}</time></p>
-    <p class="message-body">{{ message.body }}</p>
+    {% if message.image %}
+    <a href="/groups/{{ group_id }}/images/{{ message.image.id }}" class="message-image" target="_blank"><img src="/groups/{{ group_id }}/images/{{ message.image.id }}" width="{{ message.image.width }}" height="{{ message.image.height }}" style="--image-width: {{ message.image.width }}; --image-ratio: {{ message.image.width / message.image.height }}" loading="lazy" alt="Ảnh {{ 'bạn' if message.is_mine else message.author_name }} gửi, mở trong thẻ mới"></a>
+    {% endif %}
+    {% if message.body %}<p class="message-body">{{ message.body }}</p>{% endif %}
     {% if message.is_mine %}
     <details class="delete-task">
       <summary class="message-delete">Xóa<span class="visually-hidden"> tin này</span></summary>
