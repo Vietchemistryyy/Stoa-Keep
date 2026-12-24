@@ -135,3 +135,16 @@ def test_every_delete_question_can_be_dismissed(logged_in_client):
     # Không có JavaScript thì chỉ đóng được bằng cách bấm lại vào nút đã mở câu hỏi
     styles = logged_in_client.get("/static/evening.css").text
     assert not re.search(r"\.delete-task\[open\] summary \{[^}]*display: none", styles)
+
+
+@pytest.mark.parametrize("path", ["/", "/login", "/signup"])
+def test_visitor_pages_can_report_results(client, path):
+    page = client.get(path).text
+    assert "data-notice" in page
+    assert "data-connection-notice" in page
+
+
+def test_app_pages_have_one_place_for_notices(logged_in_client):
+    page = logged_in_client.get("/expenses").text
+    assert page.count(" data-notice>") == 1
+    assert page.index("notice.js") < page.index("form-messages.js") < page.index("in-place.js")
