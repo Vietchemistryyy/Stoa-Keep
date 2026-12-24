@@ -10,6 +10,7 @@ from sqlmodel import Session, col, func, select
 
 from stoa_keep.core.clock import utc_now
 from stoa_keep.core.notifications import Notification
+from stoa_keep.core.push import PushMessage
 from stoa_keep.core.users import User
 from stoa_keep.modules.feedback.models import FeedbackMessage
 from stoa_keep.modules.feedback.schemas import FeedbackDraft
@@ -90,6 +91,19 @@ def waiting_notifications(session: Session, user: User) -> list[Notification]:
             count=waiting_count,
         )
     ]
+
+
+def new_feedback_push(session: Session, sender: User) -> tuple[list[int], PushMessage]:
+    """Thông báo đẩy cho các admin khác người gửi."""
+    admin_ids = session.exec(
+        select(User.id).where(col(User.is_admin).is_(True), User.id != sender.id)
+    ).all()
+    return list(admin_ids), PushMessage(
+        key="feedback",
+        title="Góp ý mới",
+        body=f"{sender.shown_name} vừa gửi một góp ý",
+        path="/admin/feedback",
+    )
 
 
 def list_feedback_with_senders(

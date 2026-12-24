@@ -44,6 +44,7 @@ EXPORTED_AS = {
     "group_expense": "group_expenses",
     "group_expense_share": "group_expenses",
     "message_reaction": None,  # không có nghĩa khi thiếu tin của người khác
+    "push_device": None,  # khóa của trình duyệt, chỉ có nghĩa với app
     "user_session": None,  # bảo mật
     "login_attempt_counter": None,  # bảo mật
     "pending_signup": None,  # chưa thành tài khoản

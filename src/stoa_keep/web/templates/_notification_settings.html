@@ -1,0 +1,32 @@
+{# Mục "Thông báo" trên trang hồ sơ. push-notifications.js đặt trạng thái của trình duyệt này lên thẻ <html>,
+   CSS chỉ hiện phần có data-push-state khớp. #}
+<section class="notification-settings" id="notifications" aria-labelledby="notification-settings-title">
+  <h2 id="notification-settings-title">Thông báo</h2>
+  <p class="muted">Tin nhắn mới bật ra ngay trên màn hình, kể cả khi bạn đang ở thẻ khác hoặc đã đóng trang này, miễn là trình duyệt còn chạy.</p>
+  <div data-push-state="off">
+    <button type="button" data-push-enable>Bật trên máy này</button>
+    <p class="hint">Trình duyệt sẽ hỏi quyền, bạn chọn "Cho phép".</p>
+  </div>
+  <div data-push-state="on">
+    <p><strong>Đang bật trên máy này.</strong></p>
+    <div class="form-buttons">
+      <button type="button" class="button-quiet" data-push-test>Gửi thử</button>
+      <button type="button" class="button-quiet" data-push-disable>Tắt trên máy này</button>
+    </div>
+    <p class="hint">Gửi thử mà không thấy gì thì xem chế độ Không làm phiền, hoặc quyền thông báo của trình duyệt trong cài đặt máy.</p>
+  </div>
+  <div data-push-state="denied">
+    <p><strong>Trình duyệt đang chặn thông báo của trang này.</strong></p>
+    <p class="hint">Bấm biểu tượng bên trái địa chỉ trang, tìm mục Thông báo, chọn Cho phép rồi tải lại trang.</p>
+  </div>
+  <div data-push-state="needs-install">
+    <p><strong>Trên iPhone và iPad cần thêm một bước.</strong></p>
+    <p class="hint">Mở trang này bằng Safari, bấm nút Chia sẻ, chọn "Thêm vào MH chính", rồi mở Stoa Keep từ màn hình chính và quay lại đây.</p>
+  </div>
+  <p class="hint" data-push-state="unsupported">Trình duyệt này không nhận được thông báo ngoài trang. Bạn vẫn thấy số trên chuông và trên tiêu đề thẻ.</p>
+  <form method="post" action="/notifications/sound" class="sound-choice" data-saved-message="Đã lưu lựa chọn tiếng thông báo." hx-post="/notifications/sound" hx-trigger="change" hx-swap="none">
+    <label><input type="checkbox" name="plays_sound" value="true"{% if request.state.user.plays_notification_sound %} checked{% endif %}> Kêu khi có thông báo</label>
+    <noscript><button type="submit" class="button-quiet">Lưu</button></noscript>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  </form>
+</section>

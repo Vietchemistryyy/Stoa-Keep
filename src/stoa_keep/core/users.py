@@ -10,7 +10,7 @@ from datetime import date, datetime
 from typing import Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from sqlalchemy import CheckConstraint, DateTime, String, UniqueConstraint, false
+from sqlalchemy import CheckConstraint, DateTime, String, UniqueConstraint, false, true
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Field, Session, col, select
 
@@ -82,6 +82,11 @@ class User(TimestampedModel, table=True):
     )
     # Câu tự khắc lên cảnh nền, thay lời chào của chủ đề
     own_inscription: str | None = Field(default=None, max_length=24)
+
+    # Máy nào nhận thông báo thì lưu ở `push_device`; có kêu hay không là chung cho mọi máy
+    plays_notification_sound: bool = Field(
+        nullable=False, default=True, sa_column_kwargs={"server_default": true()}
+    )
 
     @property
     def shown_name(self) -> str:
