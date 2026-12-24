@@ -69,7 +69,7 @@ DEVICE_COOKIE_NAME = "stoa_known_device"
 PENDING_SIGNUP_COOKIE_NAME = "stoa_pending_signup"
 
 
-def _client_key(request: Request) -> str:
+def client_key(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
@@ -90,6 +90,7 @@ def _login_page(
             "errors": errors or {},
             "email": email,
             "allows_signup": is_signup_allowed(session),
+            "can_recover_password": get_settings().sends_email,
             # Đăng xuất thì cookie bị xóa, nên còn cookie mà phải vào đây là phiên đã hết
             "has_expired_session": SESSION_COOKIE_NAME in request.cookies,
         },
@@ -127,7 +128,7 @@ def _password_page(
     )
 
 
-def _start_session(session: DatabaseSession, user: User, next_path: str) -> RedirectResponse:
+def start_session(session: DatabaseSession, user: User, next_path: str) -> RedirectResponse:
     """Tạo phiên đăng nhập, gắn cookie và chuyển tới trang tiếp theo."""
     token = create_session(session, user)
     settings = get_settings()
@@ -183,24 +184,24 @@ def login(
     if errors:
         return _login_page(request, session, next_path, errors, email, status=400)
 
-    client_key = _client_key(request)
+    visitor_key = client_key(request)
     device_token = request.cookies.get(DEVICE_COOKIE_NAME)
     try:
-        register_login_attempt(session, client_key, email, device_token)
+        register_login_attempt(session, visitor_key, email, device_token)
         user = authenticate(session, email, password)
     except TooManyLoginAttemptsError as error:
         return _login_page(request, session, next_path, {"form": f"{error}."}, email, status=429)
     except AccountLockedError as error:
         # Chỉ người gõ đúng mật khẩu mới tới đây, nên không tính là một lần dò
-        forget_login_attempts(session, client_key, email, device_token)
+        forget_login_attempts(session, visitor_key, email, device_token)
         return _login_page(request, session, next_path, {"form": f"{error}."}, email, status=403)
     if user is None:
         # Đặt dưới ô mật khẩu cho dễ thấy, nhưng câu chữ vẫn không nói sai ở ô nào
         errors = {"password": LOGIN_FAILED_MESSAGE}
         return _login_page(request, session, next_path, errors, email, status=400)
 
-    forget_login_attempts(session, client_key, email, device_token)
-    return _start_session(session, user, next_path)
+    forget_login_attempts(session, visitor_key, email, device_token)
+    return start_session(session, user, next_path)
 
 
 def _require_signup_enabled(session: DatabaseSession) -> None:
@@ -222,8 +223,8 @@ def signup_form(
     return _signup_page(request, errors)
 
 
-def _new_password_errors(password: str, password_confirmation: str) -> dict[str, str]:
-    """Kiểm tra ô mật khẩu mới và ô nhập lại, dùng chung cho đăng ký và đổi mật khẩu."""
+def new_password_errors(password: str, password_confirmation: str) -> dict[str, str]:
+    """Kiểm tra ô mật khẩu mới và ô nhập lại, dùng chung cho đăng ký, đổi và đặt lại mật khẩu."""
     errors = {}
     try:
         validate_password(password)
@@ -238,7 +239,7 @@ def _new_password_errors(password: str, password_confirmation: str) -> dict[str,
 
 def _signup_errors(email: str, password: str, password_confirmation: str) -> dict[str, str]:
     """Kiểm tra mọi ô cùng lúc, để người dùng sửa một lần thay vì gặp từng lỗi một."""
-    errors = _new_password_errors(password, password_confirmation)
+    errors = new_password_errors(password, password_confirmation)
     try:
         validate_email(email)
     except InvalidEmailError as error:
@@ -259,8 +260,8 @@ def signup(
     App chưa cấu hình gửi thư thì tạo tài khoản và đăng nhập luôn.
     """
     _require_signup_enabled(session)
-    client_key = _client_key(request)
-    if signup_throttle.is_locked(client_key):
+    visitor_key = client_key(request)
+    if signup_throttle.is_locked(visitor_key):
         errors = {"form": "Bạn đã thử đăng ký quá nhiều lần. Hãy thử lại sau 15 phút."}
         return _signup_page(request, errors, email, status=429)
 
@@ -268,7 +269,7 @@ def signup(
     if errors:
         return _signup_page(request, errors, email, status=400)
     # Chỉ tính những lần chạm tới database: gõ sai định dạng thì không bị khóa
-    signup_throttle.record_failure(client_key)
+    signup_throttle.record_failure(visitor_key)
     try:
         if get_settings().sends_email:
             return _send_first_code(session, email, password)
@@ -281,7 +282,7 @@ def signup(
     except EmailDeliveryError:
         errors["form"] = "Chưa gửi được thư tới email này. Hãy kiểm tra lại email rồi thử lại."
         return _signup_page(request, errors, email, status=502)
-    return _start_session(session, user, "/")
+    return start_session(session, user, "/")
 
 
 def _send_first_code(session: DatabaseSession, email: str, password: str) -> RedirectResponse:
@@ -354,7 +355,7 @@ def verify_signup(
         return _verification_page(request, pending, {"code": f"{error}."}, status=400)
     # Gửi sau khi đã trả lời trình duyệt, để người dùng không phải chờ
     background_tasks.add_task(send_welcome_email, user.email, str(request.base_url))
-    response = _start_session(session, user, "/")
+    response = start_session(session, user, "/")
     response.delete_cookie(PENDING_SIGNUP_COOKIE_NAME, path="/signup")
     return response
 
@@ -398,7 +399,7 @@ def update_password(
         errors = {"form": "Bạn đã nhập sai mật khẩu quá nhiều lần. Hãy thử lại sau 15 phút."}
         return _password_page(request, user, errors, status=429)
 
-    errors = _new_password_errors(password, password_confirmation)
+    errors = new_password_errors(password, password_confirmation)
     if not current_password:
         errors |= {"current_password": "Bạn chưa nhập mật khẩu hiện tại."}
     if errors:
@@ -412,7 +413,7 @@ def update_password(
     except InvalidPasswordError as error:
         return _password_page(request, user, {"password": f"{error}."}, status=400)
     password_check_throttle.reset(throttle_key)
-    return _start_session(session, user, "/")
+    return start_session(session, user, "/")
 
 
 @router.post("/logout")

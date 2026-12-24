@@ -12,6 +12,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from stoa_keep.core.appearance import Appearance, SceneThemeUnavailableError, save_appearance
 from stoa_keep.core.auth import AuthenticatedUser, CurrentUser, DatabaseSession
 from stoa_keep.core.avatars import get_avatar
+from stoa_keep.core.config import get_settings
 from stoa_keep.core.journey import build_journey
 from stoa_keep.core.own_corner import (
     InvalidDayStartHourError,
@@ -56,6 +57,7 @@ def _profile_page(
             "day_start_hours": sorted({*range(9), corner.day_start_hour}),
             "journey": build_journey(session, user),
             "user": user,
+            "can_verify_email": get_settings().sends_email and user.email_verified_at is None,
             "errors": errors or {},
             "display_name": user.display_name if display_name is None else display_name,
             "themes": themes,

@@ -1,0 +1,26 @@
+{% extends "_app_layout.html" %}
+{% from "_field_message.html" import field_message, form_message, message_attributes %}
+{% block title %}Xác minh email - Stoa Keep{% endblock %}
+{% block page %}
+<section class="panel focus-panel">
+  {% include "_garland.html" %}
+<h1>Xác minh email</h1>
+<p class="muted">Nhập mã trong thư gửi tới <strong>{{ user.email }}</strong>. Không thấy thư thì xem cả mục Thư rác.</p>
+<form method="post" action="/profile/email" class="stacked-form" data-inline-messages data-saved-path="/profile" data-saved-message="Đã xác minh email. Quên mật khẩu thì bạn tự đặt lại được.">
+  <div class="field">
+    <label for="code">Mã trong thư</label>
+    <input type="text" id="code" name="code" class="account-code" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" required {{ message_attributes("code", errors.code, has_hint=true) }} {% if not errors %}autofocus{% endif %}>
+    {{ field_message("code", errors.code) }}
+    <span id="code-hint" class="hint">Mã có 8 ký tự, dùng được trong 15 phút.</span>
+  </div>
+  <button type="submit">Xác minh</button>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  {{ form_message(none) }}
+</form>
+<form method="post" action="/profile/email/code" class="resend-code" data-inline-messages data-saved-path="/profile/email" data-saved-message="Đã gửi mã tới email của bạn.">
+  <button type="submit" class="button-quiet">Gửi lại mã</button>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  {{ form_message(errors.resend) }}
+</form>
+</section>
+{% endblock %}

@@ -118,6 +118,7 @@ Mức ưu tiên dùng **MoSCoW**: *Must* (thiếu thì không ra mắt), *Should
 | CORE-15 | Đăng ký phải nhập mã 6 số gửi tới email rồi tài khoản mới được tạo; tạo xong thì nhận thư chào mừng. Mã dùng được 15 phút, tối đa 5 mã mỗi email mỗi giờ. Máy chủ chưa cấu hình gửi thư thì bỏ qua bước này (ADR-0019) | Must |
 | CORE-16 | Người dùng chọn giao diện sáng, tối hoặc theo máy, chủ đề cảnh nền riêng, chữ lớn và cảnh đứng yên tại `/profile`; tự lưu và theo tài khoản (ADR-0025) | Should |
 | CORE-17 | Góc riêng tại `/profile`: tự khắc một câu tối đa 24 ký tự lên cảnh nền, xem chặng đường của mình cùng app, chọn giờ bắt đầu ngày mới (#148) | Could |
+| CORE-18 | Quên mật khẩu thì tự đặt lại tại `/forgot-password` bằng mã gửi qua email, dùng được khi email đã xác minh. Tài khoản có từ trước xác minh email tại `/profile`. Trang không để lộ email nào có tài khoản (ADR-0032, #169) | Should |
 | CORE-06 | Người dùng tự xóa tài khoản và toàn bộ dữ liệu của mình | Won't (khi có nhiều user) |
 
 ## 4. Yêu cầu phi chức năng

@@ -36,6 +36,7 @@ from stoa_keep.modules.schedule import export as schedule_export
 from stoa_keep.modules.schedule import router as schedule_router
 from stoa_keep.modules.schedule import service as schedule_service
 from stoa_keep.web import (
+    account_codes,
     admin,
     admin_scenes,
     auth,
@@ -123,6 +124,7 @@ def create_app() -> FastAPI:
     app.exception_handler(PasswordChangeRequiredError)(redirect_to_password_change)
     app.include_router(health.router)
     app.include_router(auth.router)
+    app.include_router(account_codes.router)
     app.include_router(pages.router)
     app.include_router(notifications.router)
     app.include_router(profile.router)
