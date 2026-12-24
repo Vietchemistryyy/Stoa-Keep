@@ -714,7 +714,7 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 | schedule | `GET /schedule/calendar?day=` | Tuần chứa ngày đang chọn và chi tiết của ngày đó; `&edit={event_id}` mở form sửa (SCH-04) |
 | schedule | `POST /schedule/events`, `POST /schedule/events/{event_id}/edit`, `POST /schedule/events/{event_id}/delete` | Thêm, sửa, xóa sự kiện; sự kiện lặp thì là cả chuỗi |
 | schedule | `POST /schedule/events/{event_id}/occurrences/{original_date}/edit`, `.../cancel` | Sửa, bỏ riêng một lần lặp; mở form bằng `&edit={event_id}&on={original_date}` (SCH-05) |
-| schedule | `GET /schedule/partials/daily-summary?date=`, `GET`, `POST /schedule/partials/plan-tomorrow` | Mục trên trang tổng kết |
+| schedule | `GET /schedule/partials/daily-summary?date=`, `GET /schedule/partials/daily-events?date=`, `GET`, `POST /schedule/partials/plan-tomorrow` | Mục trên trang tổng kết |
 | groups | `GET /groups`, `POST /groups`, `GET /groups/{group_id}` | Danh sách, tạo nhóm, trang của nhóm (GRP-01) |
 | groups | `POST /groups/{group_id}/members`, `POST /groups/{group_id}/members/{user_id}/remove` | Thêm người, mời ra hoặc tự rời |
 | groups | `POST /groups/{group_id}/messages`, `POST /groups/{group_id}/messages/{message_id}/delete` | Gửi khi không có JavaScript, xóa tin (GRP-02) |

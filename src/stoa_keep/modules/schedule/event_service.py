@@ -12,11 +12,19 @@ from sqlalchemy import ColumnElement, and_, or_
 from sqlmodel import Session, col, select
 
 from stoa_keep.core.clock import as_utc, to_local
+from stoa_keep.core.daily_review import DailyReviewSection
 from stoa_keep.core.users import User
 from stoa_keep.modules.schedule import recurrence
 from stoa_keep.modules.schedule.models import ScheduleEvent, ScheduleEventException
 from stoa_keep.modules.schedule.schemas import EventDraft
 from stoa_keep.modules.schedule.service import ScheduleError
+
+REVIEW_SECTION = DailyReviewSection(
+    key="events",
+    title="Lịch trong ngày",
+    order=15,
+    partial_path="/schedule/partials/daily-events",
+)
 
 
 class EventNotFoundError(ScheduleError):

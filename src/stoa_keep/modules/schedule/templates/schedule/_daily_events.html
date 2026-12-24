@@ -1,0 +1,14 @@
+{# Mục sự kiện trên trang tổng kết. Cần biến: agenda (ngày và các sự kiện của ngày), today. #}
+{% if agenda.occurrences %}
+<ul class="agenda">
+  {% for occurrence in agenda.occurrences %}
+  <li>
+    <span class="event-time">{{ occurrence.time_label(agenda.day) }}</span>
+    <span class="event-label"><span class="event-title">{{ occurrence.title }}</span></span>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="empty-state">{{ "Hôm nay không có sự kiện nào." if agenda.day == today else "Ngày này không có sự kiện nào." }}</p>
+{% endif %}
+<div class="actions review-links"><a href="/schedule/calendar?day={{ agenda.day }}" class="pill">Mở lịch</a></div>
