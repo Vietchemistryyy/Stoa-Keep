@@ -10,8 +10,9 @@ import json
 import logging
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from functools import lru_cache
+from typing import Literal
 from urllib.parse import urlsplit
 
 import http_ece
@@ -20,10 +21,10 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
-from sqlalchemy import Index, Text, UniqueConstraint
+from sqlalchemy import Index, Text, UniqueConstraint, true
 from sqlmodel import Field, Session, col, delete, or_, select
 
-from stoa_keep.core.clock import utc_now
+from stoa_keep.core.clock import as_utc, to_local, utc_now
 from stoa_keep.core.config import get_settings
 from stoa_keep.core.db import BigIntegerId, TimestampedModel, get_engine, id_field, user_id_field
 from stoa_keep.core.sessions import UserSession, hash_token
@@ -58,13 +59,19 @@ class PushDevice(TimestampedModel, table=True):
 
 @dataclass(frozen=True)
 class PushMessage:
-    """`key` trùng `Notification.key`: thông báo mới cùng `key` thay thông báo cũ, và tự đóng khi
-    mục đó không còn trên chuông."""
+    """Thông báo mới cùng `key` thay thông báo cũ.
+
+    `is_on_bell`: `key` trùng một `Notification.key`, nên thông báo tự đóng khi mục đó không còn
+    trên chuông. Không có trên chuông thì đóng khi người dùng mở `path`. `discreet_body` thay cho
+    `body` với người đã chọn không hiện nội dung.
+    """
 
     key: str
     title: str
     body: str
     path: str
+    discreet_body: str | None = None
+    is_on_bell: bool = True
 
 
 class InvalidPushDeviceError(ValueError):
@@ -185,6 +192,38 @@ def remove_push_device(session: Session, token: str) -> None:
     session.commit()
 
 
+# ---------- Tạm im ----------
+
+
+def pause_push(
+    session: Session,
+    user: User,
+    duration: Literal["none", "hour", "morning"],
+    now: datetime | None = None,
+) -> None:
+    """Tạm im trên mọi máy: một giờ, hoặc tới 8 giờ sáng gần nhất theo múi giờ của user."""
+    now = now or utc_now()
+    if duration == "none":
+        user.push_paused_until = None
+    elif duration == "hour":
+        user.push_paused_until = now + timedelta(hours=1)
+    else:
+        local_now = to_local(now, user.timezone)
+        morning = local_now.replace(hour=8, minute=0, second=0, microsecond=0)
+        if morning <= local_now:
+            morning += timedelta(days=1)
+        user.push_paused_until = morning.astimezone(UTC)
+    session.add(user)
+    session.commit()
+
+
+def push_paused_until(user: User, now: datetime | None = None) -> datetime | None:
+    """Giờ hết tạm im theo múi giờ của user; None là không tạm im."""
+    if user.push_paused_until is None or as_utc(user.push_paused_until) <= (now or utc_now()):
+        return None
+    return to_local(as_utc(user.push_paused_until), user.timezone)
+
+
 # ---------- Gửi ----------
 
 
@@ -221,35 +260,51 @@ def _deliver(client: httpx2.Client, device: PushDevice, topic: str, content: str
     return True
 
 
-def send_push(user_ids: Sequence[int], message: PushMessage) -> None:
+def _payload(message: PushMessage, user: User) -> str:
+    hides_body = message.discreet_body is not None and not user.shows_message_preview
+    return json.dumps(
+        {
+            "key": message.key,
+            "title": message.title,
+            "body": message.discreet_body if hides_body else message.body,
+            "path": message.path,
+            "isOnBell": message.is_on_bell,
+            "playsSound": user.plays_notification_sound,
+        }
+    )
+
+
+def send_push(
+    user_ids: Sequence[int], message: PushMessage, *, ignores_pause: bool = False
+) -> None:
     """Gửi tới mọi thiết bị của những người này. Chạy sau khi đã trả lời request (BackgroundTasks),
     và không giữ kết nối database trong lúc gọi mạng."""
     with Session(get_engine()) as session:
+        now = utc_now()
+        is_listening = or_(
+            col(User.push_paused_until).is_(None), col(User.push_paused_until) <= now
+        )
         devices = session.exec(
-            select(PushDevice, User.plays_notification_sound)
+            select(PushDevice, User)
             .join(UserSession, col(UserSession.id) == col(PushDevice.session_id))
             .join(User, col(User.id) == col(PushDevice.user_id))
-            .where(col(PushDevice.user_id).in_(user_ids), col(UserSession.expires_at) > utc_now())
+            .where(
+                col(PushDevice.user_id).in_(user_ids),
+                col(UserSession.expires_at) > now,
+                true() if ignores_pause else is_listening,
+            )
         ).all()
     if not devices:
         return
     with httpx2.Client(timeout=5) as client:
         gone_ids = [
             device.id
-            for device, plays_sound in devices
+            for device, user in devices
             if not _deliver(
                 client,
                 device,
                 message.key,
-                json.dumps(
-                    {
-                        "key": message.key,
-                        "title": message.title,
-                        "body": message.body,
-                        "path": message.path,
-                        "playsSound": plays_sound,
-                    }
-                ),
+                _payload(message, user),
             )
         ]
     if gone_ids:

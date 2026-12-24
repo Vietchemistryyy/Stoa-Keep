@@ -36,12 +36,18 @@ def test_guest_cannot_register(client):
     assert response.headers["location"].startswith("/login")
 
 
-def test_sound_choice_is_remembered(logged_in_client):
-    assert 'value="true" checked' in logged_in_client.get("/profile").text
-    page = logged_in_client.post("/notifications/sound").text  # bỏ chọn thì ô không được gửi
-    assert 'name="plays_sound" value="true">' in page
-    page = logged_in_client.post("/notifications/sound", data={"plays_sound": "true"}).text
-    assert 'value="true" checked' in page
+def test_choices_are_remembered(logged_in_client):
+    assert logged_in_client.get("/profile").text.count('value="true" checked') == 2
+    page = logged_in_client.post("/notifications/choices", data={"plays_sound": "true"}).text
+    assert 'name="plays_sound" value="true" checked' in page
+    assert 'name="shows_preview" value="true">' in page  # bỏ chọn thì ô không được gửi
+
+
+def test_pause_is_shown_and_can_be_lifted(logged_in_client):
+    page = logged_in_client.post("/notifications/pause", data={"duration": "hour"}).text
+    assert "Đang tạm im tới" in page
+    page = logged_in_client.post("/notifications/pause", data={"duration": "none"}).text
+    assert "Đang tạm im tới" not in page
 
 
 def test_service_worker_covers_the_whole_site(client):

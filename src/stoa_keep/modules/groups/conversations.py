@@ -208,6 +208,19 @@ def toggle_favorite(session: Session, user_id: int, group_id: int) -> bool:
     return membership.is_favorite
 
 
+def is_muted(session: Session, user_id: int, group_id: int) -> bool:
+    return _membership(session, user_id, group_id).is_muted
+
+
+def toggle_mute(session: Session, user_id: int, group_id: int) -> bool:
+    """Tắt hoặc bật lại thông báo ngoài trang của riêng user này. Trả trạng thái sau khi đổi."""
+    membership = _membership(session, user_id, group_id)
+    membership.is_muted = not membership.is_muted
+    session.add(membership)
+    session.commit()
+    return membership.is_muted
+
+
 def _membership(session: Session, user_id: int, group_id: int) -> GroupMembership:
     membership = session.exec(
         select(GroupMembership).where(

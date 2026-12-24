@@ -6,7 +6,7 @@ Góp ý là dữ liệu người dùng chủ động gửi cho admin. Vì vậy 
 
 from datetime import datetime, timedelta
 
-from sqlmodel import Session, col, func, select
+from sqlmodel import Session, col, func, select, update
 
 from stoa_keep.core.clock import utc_now
 from stoa_keep.core.notifications import Notification
@@ -52,6 +52,38 @@ def send_feedback(
     session.commit()
     session.refresh(message)
     return message
+
+
+def mark_results_seen(session: Session, user_id: int) -> None:
+    session.exec(
+        update(FeedbackMessage)
+        .where(
+            col(FeedbackMessage.user_id) == user_id,
+            col(FeedbackMessage.has_unseen_result).is_(True),
+        )
+        .values(has_unseen_result=False)
+    )
+    session.commit()
+
+
+def result_notifications(session: Session, user: User) -> list[Notification]:
+    """Báo người gửi khi góp ý đã được xử lý, đăng ký trong main.py. Mở trang góp ý là hết."""
+    count = session.exec(
+        select(func.count())
+        .select_from(FeedbackMessage)
+        .where(FeedbackMessage.user_id == user.id, col(FeedbackMessage.has_unseen_result).is_(True))
+    ).one()
+    if not count:
+        return []
+    return [
+        Notification(
+            key="feedback-result",
+            title="Góp ý của bạn",
+            detail=f"{count} góp ý đã được xử lý",
+            path="/feedback",
+            count=count,
+        )
+    ]
 
 
 def list_sent_feedback(session: Session, user_id: int) -> list[FeedbackMessage]:
@@ -123,11 +155,32 @@ def list_feedback_with_senders(
 
 
 def set_feedback_handled(
-    session: Session, feedback_id: int, is_handled: bool, now: datetime | None = None
-) -> None:
+    session: Session,
+    admin: User,
+    feedback_id: int,
+    is_handled: bool,
+    now: datetime | None = None,
+) -> FeedbackMessage:
+    """Người gửi được báo khi góp ý xử lý xong; mở lại thì thôi báo."""
     message = session.get(FeedbackMessage, feedback_id)
     if message is None:
         raise FeedbackNotFoundError()
     message.handled_at = (now or utc_now()) if is_handled else None
+    message.has_unseen_result = is_handled and message.user_id != admin.id
     session.add(message)
     session.commit()
+    session.refresh(message)
+    return message
+
+
+def feedback_result_push(message: FeedbackMessage) -> tuple[list[int], PushMessage]:
+    """Không báo khi góp ý được mở lại, hoặc khi admin xử lý góp ý của chính mình."""
+    preview = " ".join(message.content.split())
+    preview = preview if len(preview) <= 100 else f"{preview[:99]}…"
+    return [message.user_id] if message.has_unseen_result else [], PushMessage(
+        key="feedback-result",
+        title="Góp ý của bạn đã được xử lý",
+        body=preview,
+        discreet_body="Mở trang góp ý để xem",
+        path="/feedback",
+    )

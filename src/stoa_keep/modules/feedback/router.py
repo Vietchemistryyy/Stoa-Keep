@@ -43,6 +43,7 @@ def _feedback_page(
 
 @router.get("/feedback", response_class=HTMLResponse)
 def feedback_page(request: Request, user: CurrentUser, session: DatabaseSession) -> HTMLResponse:
+    service.mark_results_seen(session, user.id)
     return _feedback_page(request, session, user)
 
 
@@ -102,10 +103,12 @@ def set_feedback_handled(
     feedback_id: int,
     admin: CurrentAdmin,
     session: DatabaseSession,
+    background: BackgroundTasks,
     is_handled: Annotated[bool, Form()],
 ) -> RedirectResponse:
     try:
-        service.set_feedback_handled(session, feedback_id, is_handled)
+        message = service.set_feedback_handled(session, admin, feedback_id, is_handled)
     except service.FeedbackNotFoundError as error:
         raise HTTPException(status_code=404) from error
+    background.add_task(send_push, *service.feedback_result_push(message))
     return RedirectResponse("/admin/feedback", status_code=303)

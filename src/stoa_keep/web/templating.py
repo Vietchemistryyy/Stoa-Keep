@@ -7,7 +7,7 @@ from sqlmodel import Session
 from stoa_keep.core.auth import SESSION_COOKIE_NAME
 from stoa_keep.core.db import get_engine
 from stoa_keep.core.notifications import Notification, list_notifications
-from stoa_keep.core.push import push_public_key
+from stoa_keep.core.push import push_paused_until, push_public_key
 from stoa_keep.core.sessions import hash_token
 from stoa_keep.core.users import User
 from stoa_keep.core.vietnamese_dates import format_date, format_time_and_date, format_weekday
@@ -51,6 +51,7 @@ def create_templates(*directories: Path) -> Jinja2Templates:
     templates.env.globals["notifications_for"] = notifications_for
     templates.env.globals["notifications_version"] = notifications_version
     templates.env.globals["login_marker"] = login_marker
+    templates.env.globals["notifications_paused_until"] = push_paused_until
     templates.env.globals["push_public_key"] = push_public_key
     return templates
 

@@ -160,7 +160,9 @@ muốn biết khi nào có số mới thì nghe `notifications-updated`.
 
 Việc đáng báo cả khi người nhận không mở trang thì gửi thêm Web Push (ADR-0027): route gọi
 `background.add_task(send_push, user_ids, PushMessage(...))` sau khi lưu xong. `key` phải trùng `key` của
-`Notification` trên chuông, vì thông báo tự đóng khi mục đó không còn trên chuông.
+`Notification` trên chuông, vì thông báo tự đóng khi mục đó không còn trên chuông. Việc không có trên chuông thì đặt
+`is_on_bell=False`, thông báo đóng khi người dùng mở `path`. Nội dung riêng tư thì kèm `discreet_body`. Tạm im và ẩn nội
+dung do `send_push` lo; module chỉ chọn người nhận, bỏ người vừa làm việc đó ra.
 
 ## Khung chat nhỏ
 

@@ -32,7 +32,7 @@ async function deliver(message) {
     tag: message.key,
     renotify: true,
     silent: !message.playsSound || Boolean(hasPlayed),
-    data: { key: message.key, path: message.path },
+    data: { key: message.key, path: message.path, isOnBell: message.isOnBell },
   });
 }
 

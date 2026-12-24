@@ -25,6 +25,10 @@ kể cả khi đang ở thẻ khác. Nếu để thẻ bị ẩn hỏi máy ch�
   không hỏi lại được.
 - Tiếng kêu do đúng một cửa sổ phát; không cửa sổ nào phát được thì hệ điều hành kêu. Đang nhìn đúng cuộc trò chuyện
   thì không báo. Đọc ở đâu xong thì thông báo của mục đó tự đóng.
+- Người dùng tự giảm bớt được mà không phải tắt hẳn: tạm im tới một giờ định trước trên mọi máy, tắt riêng từng cuộc
+  trò chuyện, tắt tiếng, hoặc ẩn nội dung tin. Các lựa chọn này chỉ ảnh hưởng thông báo ngoài trang, chuông vẫn đếm đủ.
+  Máy chủ lọc trước khi gửi, nên nội dung bị ẩn không rời khỏi máy chủ.
+- Chỉ báo việc do người khác làm và có liên quan tới người nhận. Khoản chi chung chỉ báo người trả và người có phần.
 
 ## Phương án đã cân nhắc
 

@@ -47,7 +47,7 @@ def test_sent_feedback_appears_with_its_state(logged_in_client, db_session):
     assert "Thêm chế độ tối" in page
     assert "Đang chờ" in page
     sent = service.list_sent_feedback(db_session, logged_in_client.user.id)[0]
-    service.set_feedback_handled(db_session, sent.id, True)
+    service.set_feedback_handled(db_session, logged_in_client.user, sent.id, True)
     assert "Đã xử lý" in logged_in_client.get("/feedback").text
 
 

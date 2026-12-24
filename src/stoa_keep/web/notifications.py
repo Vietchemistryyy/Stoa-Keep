@@ -1,7 +1,7 @@
 """Chuông thông báo, và việc bật tắt thông báo ngoài trang của từng trình duyệt (ADR-0020, 0027)."""
 
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, BackgroundTasks, Form, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
@@ -11,6 +11,7 @@ from stoa_keep.core.notifications import list_notifications
 from stoa_keep.core.push import (
     InvalidPushDeviceError,
     PushMessage,
+    pause_push,
     remove_push_device,
     save_push_device,
     send_push,
@@ -69,16 +70,34 @@ def unregister_device(request: Request, user: CurrentUser, session: DatabaseSess
 def send_test_notification(user: CurrentUser, background: BackgroundTasks) -> None:
     """Gửi thật qua dịch vụ của trình duyệt, để người dùng biết chắc thông báo tới được máy mình."""
     message = PushMessage(
-        "test", "Thông báo đã bật", "Tin mới sẽ hiện như thế này.", "/profile#notifications"
+        "test",
+        "Thông báo đã bật",
+        "Tin mới sẽ hiện như thế này.",
+        "/profile#notifications",
+        is_on_bell=False,
     )
-    background.add_task(send_push, [user.id], message)
+    background.add_task(send_push, [user.id], message, ignores_pause=True)
 
 
-@router.post("/notifications/sound")
-def choose_notification_sound(
-    user: CurrentUser, session: DatabaseSession, plays_sound: Annotated[bool, Form()] = False
+@router.post("/notifications/choices")
+def save_notification_choices(
+    user: CurrentUser,
+    session: DatabaseSession,
+    plays_sound: Annotated[bool, Form()] = False,
+    shows_preview: Annotated[bool, Form()] = False,
 ) -> RedirectResponse:
     user.plays_notification_sound = plays_sound
+    user.shows_message_preview = shows_preview
     session.add(user)
     session.commit()
+    return RedirectResponse("/profile#notifications", status_code=303)
+
+
+@router.post("/notifications/pause")
+def pause_notifications(
+    user: CurrentUser,
+    session: DatabaseSession,
+    duration: Annotated[Literal["none", "hour", "morning"], Form()],
+) -> RedirectResponse:
+    pause_push(session, user, duration)
     return RedirectResponse("/profile#notifications", status_code=303)

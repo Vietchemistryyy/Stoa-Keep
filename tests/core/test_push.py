@@ -1,6 +1,6 @@
 import base64
 import json
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 import http_ece
 import httpx2
@@ -16,6 +16,8 @@ from stoa_keep.core.push import (
     InvalidPushDeviceError,
     PushDevice,
     PushMessage,
+    pause_push,
+    push_paused_until,
     push_public_key,
     remove_push_device,
     save_push_device,
@@ -96,6 +98,7 @@ def test_browser_can_read_and_verify_the_notification(
         "title": "Nhà mình",
         "body": "Bình: Tối nay ăn gì?",
         "path": "/groups/1",
+        "isOnBell": True,
         "playsSound": True,
     }
 
@@ -198,3 +201,57 @@ def test_turning_off_affects_only_this_browser(db_session, make_user, public_key
     remove_push_device(db_session, laptop)
     [device] = db_session.exec(select(PushDevice)).all()
     assert device.endpoint == f"{ENDPOINT}-2"
+
+
+def test_paused_user_gets_nothing_until_the_pause_ends(
+    db_session, make_user, push_service, public_key
+):
+    user = make_user()
+    token = create_session(db_session, user)
+    save_push_device(db_session, token, ENDPOINT, public_key, AUTH_SECRET)
+    pause_push(db_session, user, "hour")
+    send_push([user.id], MESSAGE)
+    assert push_service.requests == []
+    send_push([user.id], MESSAGE, ignores_pause=True)  # nút "Gửi thử"
+    assert len(push_service.requests) == 1
+
+    pause_push(db_session, user, "hour", now=utc_now() - timedelta(hours=2))  # đã hết giờ
+    assert push_paused_until(user) is None
+    send_push([user.id], MESSAGE)
+    pause_push(db_session, user, "none")
+    send_push([user.id], MESSAGE)
+    assert len(push_service.requests) == 3
+
+
+@pytest.mark.parametrize(
+    ("now_hour_utc", "expected_day"),
+    [(15, 25), (18, 25), (1, 25), (0, 24)],  # 22h, 1h sáng hôm sau, 8h, 7h ở Việt Nam
+)
+def test_pause_until_morning_ends_at_the_next_eight_oclock(
+    db_session, make_user, now_hour_utc, expected_day
+):
+    user = make_user()
+    now = datetime(2026, 12, 24, now_hour_utc, tzinfo=UTC)
+    pause_push(db_session, user, "morning", now=now)
+    until = push_paused_until(user, now=now)
+    assert (until.day, until.hour, until.minute) == (expected_day, 8, 0)
+
+
+def test_hidden_preview_keeps_the_text_out(
+    db_session, make_user, push_service, public_key, browser_key
+):
+    user = make_user()
+    user.shows_message_preview = False
+    token = create_session(db_session, user)
+    save_push_device(db_session, token, ENDPOINT, public_key, AUTH_SECRET)
+    send_push(
+        [user.id],
+        PushMessage("group-1", "Nhà mình", "Bí mật", "/groups/1", discreet_body="Có tin nhắn mới"),
+    )
+    content = http_ece.decrypt(
+        push_service.requests[0].content,
+        private_key=browser_key,
+        auth_secret=decode(AUTH_SECRET),
+        version="aes128gcm",
+    )
+    assert json.loads(content)["body"] == "Có tin nhắn mới"

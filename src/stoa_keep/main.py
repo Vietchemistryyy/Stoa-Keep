@@ -64,6 +64,7 @@ def register_module_hooks() -> None:
     register_journey_figure(expenses_service.journey_figure)
     register_notification_source(groups_conversations.unread_notifications)
     register_notification_source(feedback_service.waiting_notifications)
+    register_notification_source(feedback_service.result_notifications)
     for section in (
         expenses_service.REVIEW_SECTION,
         *schedule_service.REVIEW_SECTIONS,
