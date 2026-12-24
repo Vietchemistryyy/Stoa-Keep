@@ -4,7 +4,7 @@ from io import BytesIO
 import pytest
 from PIL import Image
 
-from stoa_keep.modules.groups import service
+from stoa_keep.modules.groups import conversations, service
 
 NOON = datetime(2026, 12, 23, 5, tzinfo=UTC)
 
@@ -50,8 +50,10 @@ def test_newcomer_reads_only_the_shared_history(
     lead = logged_in_client.user
     service.add_members(db_session, lead.id, group_id, [newcomer.id], shared_days, now=NOON)
     assert bodies(db_session, newcomer, group_id) == expected
-    assert service.list_groups(db_session, newcomer.id)[0].unread_count == len(expected)
-    assert len(service.unread_notifications(db_session, newcomer)) == bool(expected)
+    assert conversations.list_conversations(db_session, newcomer.id)[0].unread_count == len(
+        expected
+    )
+    assert len(conversations.unread_notifications(db_session, newcomer)) == bool(expected)
     service.send_message(db_session, lead.id, group_id, "Chào bạn mới")
     assert bodies(db_session, newcomer, group_id) == [*expected, "Chào bạn mới"]
 

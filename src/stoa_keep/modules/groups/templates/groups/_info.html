@@ -1,0 +1,34 @@
+{# Thành viên, các trang khác của nhóm, thêm người và rời nhóm. Không dùng cho chat riêng. Cần biến:
+   members, viewer_id, is_lead, group_id và các biến của _add_members.html. #}
+<section class="group-members" aria-labelledby="members-title">
+  <h2 id="members-title">{{ members|length }} người</h2>
+  <ul class="member-list">
+    {% for member in members %}
+    <li>
+      <span class="avatar" aria-hidden="true">{{ member.name[0]|upper }}</span>
+      <span class="member-name">{{ member.name }}{% if member.user_id == viewer_id %} (bạn){% endif %}</span>
+      {% if member.is_lead %}<span class="badge">Trưởng nhóm</span>{% endif %}
+      {% if is_lead and member.user_id != viewer_id %}
+      <details class="delete-task">
+        <summary class="pill is-risky" aria-label="Mời {{ member.name }} ra khỏi nhóm">Mời ra</summary>
+        <form method="post" action="/groups/{{ group_id }}/members/{{ member.user_id }}/remove">
+          <span>Người này sẽ không đọc được nhóm nữa.</span>
+          <button type="submit" class="pill is-risky">Mời ra</button>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        </form>
+      </details>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% if is_lead %}{% include "groups/_add_members.html" %}{% endif %}
+  <p class="group-links"><a href="/groups/{{ group_id }}/expenses" class="pill">Chi tiêu nhóm</a> <a href="/groups/{{ group_id }}/emoji" class="pill">Emoji của nhóm</a></p>
+  <details class="delete-task leave-group">
+    <summary class="pill is-risky">Rời nhóm</summary>
+    <form method="post" action="/groups/{{ group_id }}/members/{{ viewer_id }}/remove">
+      <span>{% if members|length == 1 %}Bạn là người cuối cùng: rời đi thì nhóm và mọi tin nhắn bị xóa hẳn.{% else %}Tin bạn đã gửi vẫn ở lại. {% if is_lead %}{{ members[1].name }} sẽ là trưởng nhóm.{% else %}Muốn vào lại thì phải nhờ trưởng nhóm.{% endif %}{% endif %}</span>
+      <button type="submit" class="pill is-risky">Rời nhóm</button>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    </form>
+  </details>
+</section>

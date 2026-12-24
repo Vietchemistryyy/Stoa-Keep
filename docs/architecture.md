@@ -142,6 +142,10 @@ của nhóm dùng chung `_conversation.html` với khung nhỏ và bỏ trống 
 chỉ có một cuộc trò chuyện và các `id` không bị trùng. Khung lấy số tin chưa đọc từ chuông thông báo. Sự kiện
 HTMX trong khung không đi ra `document`, trừ lỗi, để không chạm vào script của trang đang xem.
 
+Trang Chat (`/groups`, `/groups/{id}`) và khung nhỏ dùng chung danh sách `_chat_list.html`, dữ liệu lấy từ
+`groups/conversations.py`. Chat riêng là một nhóm đúng hai người (ADR-0022). Danh sách tải lại khi chuông báo có tin
+mới, hoặc khi server hay script phát sự kiện `conversations-changed`.
+
 ## Trang lỗi
 
 `web/error_pages.py` đổi lỗi thành trang HTML khi trình duyệt mở trang (`Accept: text/html`), còn client

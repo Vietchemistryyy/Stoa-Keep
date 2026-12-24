@@ -1,49 +1,12 @@
-{% extends "_app_layout.html" %}
+{% extends "groups/_chat_page.html" %}
 {% block title %}{{ group_name }} - Stoa Keep{% endblock %}
-{% block head %}{{ super() }}
-  <script src="{{ url_for('static', path='add-members.js') }}" defer></script>{% endblock %}
-{% block hero %}
-<h1>{{ group_name }}</h1>
-<p class="group-breadcrumb"><a href="/groups">Mọi nhóm</a> <a href="/groups/{{ group_id }}/expenses">Chi tiêu nhóm</a> <a href="/" class="shrinks-chat" data-shrinks-chat="/groups/{{ group_id }}/partials/window" hidden>Thu nhỏ khung chat</a> <span class="badge">Thử nghiệm</span></p>
-{% endblock %}
-{% block page %}
-<div class="group-page">
-  <section class="panel conversation" id="conversation" aria-label="Tin nhắn của nhóm">
+{% block chat_page_class %}{{ "has-conversation" if is_direct else "has-conversation has-info" }}{% endblock %}
+{% block chat_main %}
+<section class="chat-page-main" aria-label="{{ group_name }}">
+  {% include "groups/_conversation_header.html" %}
+  <div class="conversation" id="conversation">
     {% include "groups/_conversation.html" %}
-  </section>
-
-  <section class="panel group-members" aria-labelledby="members-title">
-    <h2 id="members-title">{{ members|length }} người</h2>
-    <ul class="member-list">
-      {% for member in members %}
-      <li>
-        <span class="avatar" aria-hidden="true">{{ member.name[0]|upper }}</span>
-        <span class="member-name">{{ member.name }}{% if member.user_id == viewer_id %} (bạn){% endif %}</span>
-        {% if member.is_lead %}<span class="badge">Trưởng nhóm</span>{% endif %}
-        {% if is_lead and member.user_id != viewer_id %}
-        <details class="delete-task">
-          <summary class="pill is-risky" aria-label="Mời {{ member.name }} ra khỏi nhóm">Mời ra</summary>
-          <form method="post" action="/groups/{{ group_id }}/members/{{ member.user_id }}/remove">
-            <span>Người này sẽ không đọc được nhóm nữa.</span>
-            <button type="submit" class="pill is-risky">Mời ra</button>
-            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-          </form>
-        </details>
-        {% endif %}
-      </li>
-      {% endfor %}
-    </ul>
-    {% if is_lead %}{% include "groups/_add_members.html" %}{% endif %}
-    <p class="group-emoji-link"><a href="/groups/{{ group_id }}/emoji">Emoji của nhóm</a></p>
-    <details class="delete-task leave-group">
-      <summary class="pill is-risky">Rời nhóm</summary>
-      <form method="post" action="/groups/{{ group_id }}/members/{{ viewer_id }}/remove">
-        <span>{% if members|length == 1 %}Bạn là người cuối cùng: rời đi thì nhóm và mọi tin nhắn bị xóa hẳn.{% else %}Tin bạn đã gửi vẫn ở lại. {% if is_lead %}{{ members[1].name }} sẽ là trưởng nhóm.{% else %}Muốn vào lại thì phải nhờ trưởng nhóm.{% endif %}{% endif %}</span>
-        <button type="submit" class="pill is-risky">Rời nhóm</button>
-        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-      </form>
-    </details>
-  </section>
-</div>
+  </div>
+</section>
+{% if not is_direct %}<aside class="chat-page-info">{% include "groups/_info.html" %}</aside>{% endif %}
 {% endblock %}
-{% block chat_window %}{% endblock %}

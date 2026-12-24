@@ -21,8 +21,6 @@ htmx.onLoad((content) => {
     followsLatest = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 80;
   };
   scrollToLatest();
-  // Mở trang là thấy ngay ô viết, dù cảnh đầu trang cao
-  if (!isInWindow) conversation.scrollIntoView({ block: "end", behavior: "instant" });
   // Mở lại khung chat, bàn phím điện thoại bật lên hay ô viết cao thêm thì tin mới nhất vẫn phải thấy
   scroller.addEventListener("scroll", noteReadingPlace, { passive: true });
   const heightWatcher = new ResizeObserver(() => { if (followsLatest) scrollToLatest(); });
@@ -77,6 +75,19 @@ htmx.onLoad((content) => {
     else location.assign("/groups");
   });
 
+  // Bấm một tin đã ghim: tin đang có trên trang thì cuộn tới, không thì đường dẫn mở trang có tin đó
+  conversation.addEventListener("click", (event) => {
+    const link = event.target.closest("[data-shows-message]");
+    const message = link && document.getElementById(link.dataset.showsMessage);
+    if (!message) return;
+    event.preventDefault();
+    link.closest("details").open = false;
+    followsLatest = false;
+    message.scrollIntoView({ block: "center" });
+    message.classList.remove("is-found");
+    requestAnimationFrame(() => message.classList.add("is-found"));
+  });
+
   conversation.addEventListener("htmx:beforeSwap", noteReadingPlace);
   conversation.addEventListener("htmx:afterSwap", (event) => {
     // Cảm xúc hiện thêm một dòng dưới tin cuối cũng không được khuất
@@ -84,6 +95,7 @@ htmx.onLoad((content) => {
     if (event.detail.target.id !== "message-list") return;
     if (event.detail.requestConfig.elt === checker) lastActivity = Date.now();
     document.dispatchEvent(new Event("notifications-stale")); // vừa đọc tin mới, chuông phải bớt số ngay
+    document.body.dispatchEvent(new Event("conversations-changed")); // tin cuối trong danh sách đã khác
     if (followsLatest || event.detail.requestConfig.elt === form) scrollToLatest();
   });
 
@@ -105,4 +117,22 @@ htmx.onLoad((content) => {
     event.preventDefault();
     if (!form.querySelector("[type=submit]").disabled) form.requestSubmit();
   });
+});
+
+// Nhiều tin liền nhau của một người, cách nhau dưới 5 phút, thì chỉ tin đầu có tên và ảnh đại diện. Tính lại
+// mỗi khi danh sách đổi, vì tin tới từng lúc và tin ở giữa có thể bị xóa.
+htmx.onLoad((content) => {
+  const list = content.querySelector("#message-list");
+  if (!list) return;
+  const joinMessages = () => {
+    let previous = null;
+    for (const message of list.children) {
+      const isContinued = previous?.dataset.author && previous.dataset.author === message.dataset.author
+        && message.dataset.sentAt - previous.dataset.sentAt < 300;
+      message.classList.toggle("is-continued", Boolean(isContinued));
+      previous = message;
+    }
+  };
+  joinMessages();
+  new MutationObserver(joinMessages).observe(list, { childList: true });
 });

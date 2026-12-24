@@ -15,7 +15,7 @@ from stoa_keep.core.clock import to_local, utc_now
 from stoa_keep.core.login_throttle import LoginThrottle
 from stoa_keep.core.people import list_people
 from stoa_keep.core.users import User
-from stoa_keep.modules.groups import expense_router, expense_service, service
+from stoa_keep.modules.groups import conversations, expense_router, expense_service, service
 from stoa_keep.modules.groups.templating import templates
 
 
@@ -55,13 +55,32 @@ def _message_context(user: User) -> dict[str, object]:
     }
 
 
+def _chat_list_context(
+    session: Session, user: User, find: str = "", current_id: int | None = None
+) -> dict[str, object]:
+    """Biến mà `_chat_list.html` cần. `find` là chữ trong ô tìm, `current_id` là cuộc đang mở."""
+    found, people = conversations.find_conversations(session, user.id, find, current_id)
+    return {
+        "conversations": found,
+        "people": people,
+        "find": find,
+        "current_id": current_id,
+        **_message_context(user),
+    }
+
+
 def _groups_page(
-    request: Request, session: Session, user: User, name: str = "", error: str | None = None
+    request: Request,
+    session: Session,
+    user: User,
+    name: str = "",
+    error: str | None = None,
+    find: str = "",
 ) -> HTMLResponse:
     return templates.TemplateResponse(
         request,
         "groups/groups.html",
-        {"groups": service.list_groups(session, user.id), "name": name, "error": error},
+        {"name": name, "error": error, **_chat_list_context(session, user, find)},
         status_code=400 if error else 200,
     )
 
@@ -71,15 +90,18 @@ def _conversation_context(
 ) -> dict[str, object]:
     """Biến mà `_conversation.html` cần. Không có `before` thì đọc tin mới nhất và đánh dấu đọc."""
     group = service.get_group(session, user.id, group_id)
-    group_name, revision = group.name, group.last_revision
+    revision = group.last_revision
     return {
         "group_id": group_id,
-        "group_name": group_name,
+        "group_name": conversations.conversation_name(session, user.id, group),
+        "is_direct": group.direct_key is not None,
+        "is_favorite": conversations.is_favorite(session, user.id, group_id),
         "revision": revision,
         "page": service.read_older_messages(session, user.id, group_id, before)
         if before
         else service.read_latest_messages(session, user.id, group_id, revision),
         "is_older_page": bool(before),
+        "pinned_messages": service.list_pinned_messages(session, user.id, group_id),
         "emoji_choices": service.list_emoji(session, user.id, group_id),
         **_message_context(user),
     }
@@ -109,14 +131,18 @@ def _group_page(
     person: str = "",
     chosen: list[int] | None = None,
     person_error: str | None = None,
+    template: str = "groups/group.html",
 ) -> HTMLResponse:
     members = service.list_members(session, user.id, group_id)
-    is_lead = members[0].user_id == user.id
+    conversation = _conversation_context(session, user, group_id, before)
+    is_lead = members[0].user_id == user.id and not conversation["is_direct"]
     return templates.TemplateResponse(
         request,
-        "groups/group.html",
+        template,
         {
-            **_conversation_context(session, user, group_id, before),
+            **conversation,
+            # Sau phần trên, để cuộc đang mở đã được đánh dấu đã đọc
+            **_chat_list_context(session, user, current_id=group_id),
             "members": members,
             "viewer_id": user.id,
             "is_lead": is_lead,
@@ -168,13 +194,20 @@ def _changes_partial(
     return templates.TemplateResponse(
         request,
         "groups/_message_changes.html",
-        {"group_id": group_id, "changes": changes, **_message_context(user)},
+        {
+            "group_id": group_id,
+            "changes": changes,
+            "pinned_messages": service.list_pinned_messages(session, user.id, group_id),
+            **_message_context(user),
+        },
     )
 
 
 @router.get("", response_class=HTMLResponse)
-def groups_page(request: Request, user: CurrentUser, session: DatabaseSession) -> HTMLResponse:
-    return _groups_page(request, session, user)
+def groups_page(
+    request: Request, user: CurrentUser, session: DatabaseSession, find: str = ""
+) -> HTMLResponse:
+    return _groups_page(request, session, user, find=find)
 
 
 @router.post("")
@@ -191,6 +224,15 @@ def create_group(
     return RedirectResponse(f"/groups/{group.id}", status_code=303)
 
 
+@router.post("/direct")
+def open_direct_chat(
+    user: CurrentUser, session: DatabaseSession, user_id: Annotated[int, Form()]
+) -> RedirectResponse:
+    """Mở cuộc chat riêng với một người, tạo mới nếu chưa có."""
+    group_id = conversations.open_direct_chat(session, user.id, user_id)
+    return RedirectResponse(f"/groups/{group_id}", status_code=303)
+
+
 @router.get("/{group_id}", response_class=HTMLResponse)
 def group_page(
     request: Request,
@@ -201,6 +243,21 @@ def group_page(
 ) -> HTMLResponse:
     """Cuộc trò chuyện và thành viên. `?before=120` xem các tin trước tin số 120."""
     return _group_page(request, session, user, group_id, before=before)
+
+
+@router.get("/{group_id}/info", response_class=HTMLResponse)
+def group_info_page(
+    request: Request, group_id: int, user: CurrentUser, session: DatabaseSession
+) -> HTMLResponse:
+    """Thành viên và các mục khác của nhóm, cho màn hình không đủ chỗ cho cột thứ ba."""
+    return _group_page(request, session, user, group_id, template="groups/info.html")
+
+
+@router.post("/{group_id}/favorite")
+def toggle_favorite(group_id: int, user: CurrentUser, session: DatabaseSession) -> RedirectResponse:
+    """Thêm vào hoặc bỏ khỏi mục Yêu thích khi không có JavaScript."""
+    conversations.toggle_favorite(session, user.id, group_id)
+    return RedirectResponse(f"/groups/{group_id}", status_code=303)
 
 
 @router.post("/{group_id}/members")
@@ -306,6 +363,22 @@ def toggle_reaction(
     return RedirectResponse(f"/groups/{group_id}#message-{message_id}", status_code=303)
 
 
+@router.post("/{group_id}/messages/{message_id}/pin")
+def toggle_pin(
+    request: Request,
+    group_id: int,
+    message_id: int,
+    user: CurrentUser,
+    session: DatabaseSession,
+) -> Response:
+    """Ghim hoặc bỏ ghim khi không có JavaScript, hoặc khi đang xem lại các tin cũ."""
+    try:
+        service.toggle_pin(session, user.id, group_id, message_id)
+    except service.MessageNotPinnedError as error:
+        return _group_page(request, session, user, group_id, message_error=str(error))
+    return RedirectResponse(f"/groups/{group_id}", status_code=303)
+
+
 @router.get("/{group_id}/emoji", response_class=HTMLResponse)
 def emoji_page(
     request: Request, group_id: int, user: CurrentUser, session: DatabaseSession
@@ -357,10 +430,41 @@ def delete_emoji(
 def chat_window_groups(
     request: Request, user: CurrentUser, session: DatabaseSession
 ) -> HTMLResponse:
-    """Khung chat nhỏ lúc chọn nhóm."""
+    """Khung chat nhỏ lúc chọn cuộc trò chuyện."""
     return templates.TemplateResponse(
-        request, "groups/_window_groups.html", {"groups": service.list_groups(session, user.id)}
+        request,
+        "groups/_window_groups.html",
+        {"in_window": True, **_chat_list_context(session, user)},
     )
+
+
+@router.get("/partials/list", response_class=HTMLResponse)
+def chat_list_choices(
+    request: Request,
+    user: CurrentUser,
+    session: DatabaseSession,
+    find: str = "",
+    current_id: int | None = None,
+    in_window: bool = False,
+) -> HTMLResponse:
+    """Danh sách cuộc trò chuyện khi đang gõ ô tìm, hoặc khi có tin mới."""
+    return templates.TemplateResponse(
+        request,
+        "groups/_chat_list_choices.html",
+        {"in_window": in_window, **_chat_list_context(session, user, find, current_id)},
+    )
+
+
+@router.post("/partials/direct", response_class=HTMLResponse)
+def open_direct_chat_in_window(
+    request: Request,
+    user: CurrentUser,
+    session: DatabaseSession,
+    user_id: Annotated[int, Form()],
+) -> HTMLResponse:
+    """Mở chat riêng ngay trong khung chat nhỏ."""
+    group_id = conversations.open_direct_chat(session, user.id, user_id)
+    return chat_window_conversation(request, group_id, user, session)
 
 
 @router.get("/{group_id}/partials/window", response_class=HTMLResponse)
@@ -373,6 +477,40 @@ def chat_window_conversation(
         "groups/_window_conversation.html",
         _conversation_context(session, user, group_id),
     )
+
+
+@router.post("/{group_id}/partials/favorite", response_class=HTMLResponse)
+def toggle_favorite_in_place(
+    request: Request, group_id: int, user: CurrentUser, session: DatabaseSession
+) -> HTMLResponse:
+    return templates.TemplateResponse(
+        request,
+        "groups/_favorite_button.html",
+        {
+            "group_id": group_id,
+            "is_favorite": conversations.toggle_favorite(session, user.id, group_id),
+        },
+        headers={"HX-Trigger": "conversations-changed"},
+    )
+
+
+@router.post("/{group_id}/partials/messages/{message_id}/pin", response_class=HTMLResponse)
+def toggle_pin_in_place(
+    request: Request,
+    group_id: int,
+    message_id: int,
+    user: CurrentUser,
+    session: DatabaseSession,
+    after: Annotated[int, Form()],
+) -> Response:
+    """Ghim hoặc bỏ ghim rồi trả mọi thay đổi sau `after`, như lúc gửi tin."""
+    try:
+        service.toggle_pin(session, user.id, group_id, message_id)
+    except service.MessageNotPinnedError as error:
+        return templates.TemplateResponse(
+            request, "groups/_message_problem.html", {"message_error": str(error)}, status_code=400
+        )
+    return _changes_partial(request, session, user, group_id, after)
 
 
 @router.get("/{group_id}/partials/people", response_class=HTMLResponse)

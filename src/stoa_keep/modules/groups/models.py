@@ -15,6 +15,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    false,
 )
 from sqlmodel import Field
 
@@ -22,15 +23,21 @@ from stoa_keep.core.db import BigIntegerId, TimestampedModel, id_field, user_id_
 
 
 class UserGroup(TimestampedModel, table=True):
-    """Tên bảng không phải `group` vì đó là từ khóa của SQL."""
+    """Một nhóm, hoặc một cuộc chat riêng giữa hai người khi có `direct_key`.
+
+    Tên bảng không phải `group` vì đó là từ khóa của SQL.
+    """
 
     __tablename__ = "user_group"
+    __table_args__ = (Index("user_group_direct_key_idx", "direct_key", unique=True),)
 
     id: int = id_field()
     name: str = Field(max_length=60, nullable=False)
     # Tăng một mỗi khi có tin được gửi hoặc bị xóa. Trình duyệt chỉ cần nhớ số này để hỏi "sau đó
     # có gì mới". Tăng trong lúc khóa dòng của nhóm nên không sót tin khi hai người gửi cùng lúc
     last_revision: int = Field(default=0, nullable=False, sa_type=BigInteger)
+    # Hai `user.id`, số nhỏ trước, dạng "3-17": mỗi cặp chỉ có một cuộc chat riêng
+    direct_key: str | None = Field(default=None, max_length=41)
 
 
 class GroupMembership(TimestampedModel, table=True):
@@ -51,6 +58,9 @@ class GroupMembership(TimestampedModel, table=True):
     # Tin có `created_revision` từ số này trở xuống là tin cũ không được chia sẻ cho người này
     hidden_up_to_revision: int = Field(
         default=0, nullable=False, sa_type=BigInteger, sa_column_kwargs={"server_default": "0"}
+    )
+    is_favorite: bool = Field(
+        default=False, nullable=False, sa_column_kwargs={"server_default": false()}
     )
 
 
@@ -77,6 +87,7 @@ class GroupMessage(TimestampedModel, table=True):
     created_revision: int = Field(nullable=False, sa_type=BigInteger)
     changed_revision: int = Field(nullable=False, sa_type=BigInteger)
     deleted_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
+    pinned_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
 
 
 class GroupImage(TimestampedModel, table=True):

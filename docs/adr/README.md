@@ -27,3 +27,4 @@ Tên file: số thứ tự 4 chữ số (để xếp theo thời gian) + chủ �
 | [0019](0019-email-delivery-and-signup-verification.md) | Gửi thư qua Brevo, xác minh email bằng mã 6 số | Đề xuất |
 | [0020](0020-in-app-notifications.md) | Thông báo trong app tính từ dữ liệu có sẵn, trình duyệt tự hỏi lại | Đề xuất |
 | [0021](0021-people-search-and-shared-history.md) | Tìm người trong app và lịch sử chat được chia sẻ | Đề xuất |
+| [0022](0022-direct-chats-favorites-and-pins.md) | Chat riêng là nhóm hai người; yêu thích và ghim tin | Đề xuất |

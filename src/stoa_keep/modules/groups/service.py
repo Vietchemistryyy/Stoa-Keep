@@ -18,8 +18,6 @@ from sqlmodel import Session, col, delete, func, select, update
 from sqlmodel.sql.expression import Select
 
 from stoa_keep.core.clock import as_utc, utc_now
-from stoa_keep.core.home_cards import HomeCard
-from stoa_keep.core.notifications import Notification
 from stoa_keep.core.people import Person, find_people
 from stoa_keep.core.pictures import InvalidPictureError
 from stoa_keep.core.users import User, get_user_by_email
@@ -83,15 +81,11 @@ class EmojiNotAddedError(GroupError):
     pass
 
 
+class MessageNotPinnedError(GroupError):
+    pass
+
+
 # ---------- Nhóm và thành viên ----------
-
-
-@dataclass(frozen=True)
-class GroupSummary:
-    id: int
-    name: str
-    member_count: int
-    unread_count: int
 
 
 @dataclass(frozen=True)
@@ -118,35 +112,6 @@ def get_group(
     return group
 
 
-def list_groups(session: Session, user_id: int) -> list[GroupSummary]:
-    """Các nhóm của user, nhóm vào sớm nhất trước. Tin của chính mình không tính là chưa đọc."""
-    member_count = (
-        select(func.count())
-        .where(GroupMembership.group_id == UserGroup.id)
-        .correlate(UserGroup)
-        .scalar_subquery()
-    )
-    unread_count = (
-        select(func.count())
-        .where(
-            GroupMessage.group_id == UserGroup.id,
-            GroupMessage.user_id != user_id,
-            col(GroupMessage.deleted_at).is_(None),
-            col(GroupMessage.created_revision) > col(GroupMembership.last_read_revision),
-            col(GroupMessage.created_revision) > col(GroupMembership.hidden_up_to_revision),
-        )
-        .correlate(UserGroup, GroupMembership)
-        .scalar_subquery()
-    )
-    rows = session.exec(
-        select(UserGroup.id, UserGroup.name, member_count, unread_count)
-        .join(GroupMembership, col(GroupMembership.group_id) == col(UserGroup.id))
-        .where(GroupMembership.user_id == user_id)
-        .order_by(col(GroupMembership.id))
-    ).all()
-    return [GroupSummary(*row) for row in rows]
-
-
 def list_members(session: Session, user_id: int, group_id: int) -> list[GroupMember]:
     """Vào sớm nhất trước; người đầu tiên là trưởng nhóm."""
     get_group(session, user_id, group_id)
@@ -163,7 +128,12 @@ def list_members(session: Session, user_id: int, group_id: int) -> list[GroupMem
 
 
 def _count_groups(session: Session, user_id: int) -> int:
-    return session.exec(select(func.count()).where(GroupMembership.user_id == user_id)).one()
+    """Số nhóm đang tham gia, không tính chat riêng."""
+    return session.exec(
+        select(func.count(col(GroupMembership.id)))
+        .join(UserGroup, col(UserGroup.id) == col(GroupMembership.group_id))
+        .where(GroupMembership.user_id == user_id, col(UserGroup.direct_key).is_(None))
+    ).one()
 
 
 def create_group(session: Session, user_id: int, name: str) -> UserGroup:
@@ -185,8 +155,9 @@ def create_group(session: Session, user_id: int, name: str) -> UserGroup:
 
 
 def _list_members_as_lead(session: Session, user_id: int, group_id: int) -> list[GroupMember]:
+    group = get_group(session, user_id, group_id)
     members = list_members(session, user_id, group_id)
-    if members[0].user_id != user_id:
+    if members[0].user_id != user_id or group.direct_key:
         raise GroupLeadRequiredError
     return members
 
@@ -264,11 +235,12 @@ def find_new_member_by_email(session: Session, user_id: int, group_id: int, emai
 def remove_member(session: Session, user_id: int, group_id: int, member_user_id: int) -> None:
     """Tự rời nhóm, hoặc trưởng nhóm mời một người ra. Tin họ đã gửi vẫn ở lại.
 
-    Người cuối cùng rời đi thì xóa cả nhóm, vì không còn ai đọc được nó nữa.
+    Người cuối cùng rời đi thì xóa cả nhóm, vì không còn ai đọc được nó nữa. Chat riêng luôn đủ hai
+    người nên không rời được.
     """
     group = get_group(session, user_id, group_id, for_update=True)
     members = list_members(session, user_id, group_id)
-    if user_id not in (member_user_id, members[0].user_id):
+    if user_id not in (member_user_id, members[0].user_id) or group.direct_key:
         raise GroupLeadRequiredError
     membership = session.exec(
         select(GroupMembership).where(
@@ -406,7 +378,7 @@ def delete_emoji(session: Session, user_id: int, group_id: int, emoji_id: int) -
     session.commit()
 
 
-def _split_emoji(body: str, emoji_by_code: dict[str, Emoji]) -> list[str | Emoji]:
+def split_emoji(body: str, emoji_by_code: dict[str, Emoji]) -> list[str | Emoji]:
     """Tách `tối nay :yêu: nhé` thành chữ và emoji. Tên không có trong nhóm thì giữ là chữ."""
     parts = re.split("(" + "|".join(map(re.escape, emoji_by_code)) + ")", body)
     return [emoji_by_code.get(part, part) for part in parts if part]
@@ -434,10 +406,12 @@ class MessageView:
     id: int
     body: str
     body_parts: list[str | Emoji]
+    author_id: int
     author_name: str
     is_mine: bool
     sent_at: datetime
     image: MessageImage | None
+    is_pinned: bool
     reactions: list[ReactionView]
 
 
@@ -452,7 +426,7 @@ class MessageChanges:
     """Những gì đã đổi sau số thứ tự mà trình duyệt đang có; `revision` là số để hỏi lần sau."""
 
     new_messages: list[MessageView]
-    changed_messages: list[MessageView]  # tin đã có trên trang, vừa được thả hoặc bỏ cảm xúc
+    changed_messages: list[MessageView]  # tin đã có trên trang, vừa đổi cảm xúc hoặc ghim
     deleted_ids: list[int]
     revision: int
 
@@ -523,11 +497,13 @@ def _message_views(
         MessageView(
             id=message.id,
             body=message.body,
-            body_parts=_split_emoji(message.body, emoji_by_code),
+            body_parts=split_emoji(message.body, emoji_by_code),
+            author_id=author.id,
             author_name=author.shown_name,
             is_mine=author.id == user_id,
             sent_at=as_utc(message.created_at),
             image=MessageImage(image.id, image.width, image.height) if image else None,
+            is_pinned=message.pinned_at is not None,
             reactions=reactions.get(message.id, []),
         )
         for message, author, image in rows
@@ -700,11 +676,7 @@ def get_image(session: Session, user_id: int, group_id: int, image_id: int) -> G
     return image
 
 
-def toggle_reaction(
-    session: Session, user_id: int, group_id: int, message_id: int, emoji_name: str
-) -> MessageView:
-    """Thả một emoji vào tin, hoặc bỏ nếu mình đã thả emoji đó. Trả tin sau khi đổi."""
-    group = get_group(session, user_id, group_id, for_update=True)
+def _get_message(session: Session, user_id: int, group_id: int, message_id: int) -> GroupMessage:
     message = session.exec(
         select(GroupMessage).where(
             GroupMessage.id == message_id,
@@ -715,6 +687,47 @@ def toggle_reaction(
     ).first()
     if message is None:
         raise MessageNotFoundError
+    return message
+
+
+def list_pinned_messages(session: Session, user_id: int, group_id: int) -> list[MessageView]:
+    """Tin đang được ghim mà user đọc được, ghim sau cùng đứng trước."""
+    get_group(session, user_id, group_id)
+    rows = session.exec(
+        _select_messages(user_id, group_id)
+        .where(col(GroupMessage.pinned_at).is_not(None))
+        .order_by(col(GroupMessage.pinned_at).desc())
+    ).all()
+    return _message_views(session, user_id, group_id, rows)
+
+
+def toggle_pin(
+    session: Session, user_id: int, group_id: int, message_id: int, now: datetime | None = None
+) -> None:
+    """Ghim một tin, hoặc bỏ ghim nếu tin đang được ghim. Thành viên nào cũng làm được."""
+    group = get_group(session, user_id, group_id, for_update=True)
+    message = _get_message(session, user_id, group_id, message_id)
+    if message.pinned_at is None:
+        pinned_count = session.exec(
+            select(func.count()).where(
+                GroupMessage.group_id == group_id, col(GroupMessage.pinned_at).is_not(None)
+            )
+        ).one()
+        if pinned_count >= 20:
+            raise MessageNotPinnedError("Đã ghim 20 tin, là mức tối đa. Hãy bỏ ghim bớt")
+    message.pinned_at = (now or utc_now()) if message.pinned_at is None else None
+    group.last_revision += 1
+    message.changed_revision = group.last_revision
+    session.add_all([group, message])
+    session.commit()
+
+
+def toggle_reaction(
+    session: Session, user_id: int, group_id: int, message_id: int, emoji_name: str
+) -> MessageView:
+    """Thả một emoji vào tin, hoặc bỏ nếu mình đã thả emoji đó. Trả tin sau khi đổi."""
+    group = get_group(session, user_id, group_id, for_update=True)
+    message = _get_message(session, user_id, group_id, message_id)
     if all(emoji.name != emoji_name for emoji in list_emoji(session, user_id, group_id)):
         raise EmojiNotFoundError
     own_reaction = session.exec(
@@ -756,54 +769,9 @@ def delete_message(
     group.last_revision += 1
     message.body = ""
     message.deleted_at = now or utc_now()
+    message.pinned_at = None
     message.changed_revision = group.last_revision
     session.add_all([group, message])
     session.exec(delete(GroupImage).where(col(GroupImage.message_id) == message.id))
     session.exec(delete(MessageReaction).where(col(MessageReaction.message_id) == message.id))
     session.commit()
-
-
-def home_card(session: Session, user: User) -> HomeCard:
-    """Thẻ nhóm trên trang chủ, đăng ký trong main.py."""
-    groups = list_groups(session, user.id)
-    unread_count = sum(group.unread_count for group in groups)
-    return HomeCard(
-        title="Nhóm",
-        tagline="Chuyện chung, nói với nhau một chỗ.",
-        path="/groups",
-        figures=[
-            ("Đang tham gia", f"{len(groups)} nhóm" if groups else "Chưa có"),
-            ("Tin chưa đọc", str(unread_count) if unread_count else "Không có"),
-        ],
-    )
-
-
-def unread_notifications(session: Session, user: User) -> list[Notification]:
-    """Mỗi nhóm có tin chưa đọc là một thông báo, đăng ký trong main.py."""
-    unread_count = func.count(col(GroupMessage.id))
-    rows = session.exec(
-        select(UserGroup.id, UserGroup.name, unread_count)
-        .join(GroupMembership, col(GroupMembership.group_id) == col(UserGroup.id))
-        .join(GroupMessage, col(GroupMessage.group_id) == col(UserGroup.id))
-        .where(
-            GroupMembership.user_id == user.id,
-            GroupMessage.user_id != user.id,
-            col(GroupMessage.deleted_at).is_(None),
-            col(GroupMessage.created_revision) > col(GroupMembership.last_read_revision),
-            col(GroupMessage.created_revision) > col(GroupMembership.hidden_up_to_revision),
-            # Luôn đúng khi dòng trên đúng; có index nên không phải đọc lại các tin cũ của nhóm
-            col(GroupMessage.changed_revision) > col(GroupMembership.last_read_revision),
-        )
-        .group_by(col(UserGroup.id), col(UserGroup.name))
-        .order_by(col(UserGroup.id))
-    ).all()
-    return [
-        Notification(
-            key=f"group-{group_id}",
-            title=name,
-            detail=f"{count} tin chưa đọc",
-            path=f"/groups/{group_id}",
-            count=count,
-        )
-        for group_id, name, count in rows
-    ]

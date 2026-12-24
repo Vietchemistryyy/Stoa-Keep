@@ -46,7 +46,7 @@
 
   content.addEventListener("htmx:afterSwap", (event) => {
     if (event.detail.target !== content) return;
-    address = event.detail.pathInfo.requestPath;
+    address = content.querySelector("[data-window-address]").dataset.windowAddress;
     remember(address, !panel.hidden);
     if (address !== groupList) document.dispatchEvent(new Event("notifications-stale")); // vừa đọc tin
   });

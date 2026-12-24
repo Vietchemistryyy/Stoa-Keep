@@ -6,7 +6,7 @@ from PIL import Image
 from sqlmodel import select
 
 from stoa_keep.core.pictures import InvalidPictureError
-from stoa_keep.modules.groups import service
+from stoa_keep.modules.groups import conversations, service
 from stoa_keep.modules.groups.images import prepare_emoji
 from stoa_keep.modules.groups.models import MessageReaction
 
@@ -163,7 +163,7 @@ def test_reaction_does_not_make_a_message_unread(db_session, lead, group_id, fri
     message = service.send_message(db_session, lead.id, group_id, "Tin")
     service.list_changes(db_session, friend.id, group_id, 0)
     service.toggle_reaction(db_session, lead.id, group_id, message.id, "haha")
-    assert service.list_groups(db_session, friend.id)[0].unread_count == 0
+    assert conversations.list_conversations(db_session, friend.id)[0].unread_count == 0
 
 
 def test_deleted_message_loses_reactions_and_accepts_no_more(db_session, lead, group_id):

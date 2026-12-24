@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from sqlmodel import select
 
-from stoa_keep.modules.groups import service
+from stoa_keep.modules.groups import conversations, service
 from stoa_keep.modules.groups.models import GroupMembership, GroupMessage, UserGroup
 
 NOON = datetime(2026, 12, 23, 5, tzinfo=UTC)
@@ -100,7 +100,7 @@ def test_removed_member_loses_access_but_their_messages_stay(db_session, lead, m
     for action in actions:
         with pytest.raises(service.GroupNotFoundError):
             action()
-    assert service.list_groups(db_session, member.id) == []
+    assert conversations.list_conversations(db_session, member.id) == []
     page = service.read_latest_messages(db_session, lead.id, group_id, 1)
     assert [message.body for message in page.messages] == ["Chào cả nhà"]
 
@@ -188,13 +188,13 @@ def test_unread_count_ignores_own_and_deleted_messages(db_session, lead, member,
     deleted = service.send_message(db_session, lead.id, group_id, "Đã xóa")
     service.delete_message(db_session, lead.id, group_id, deleted.id)
 
-    [summary] = service.list_groups(db_session, member.id)
-    assert (summary.member_count, summary.unread_count) == (2, 1)
-    assert ("Tin chưa đọc", "1") in service.home_card(db_session, member).figures
+    [summary] = conversations.list_conversations(db_session, member.id)
+    assert summary.unread_count == 1
+    assert ("Tin chưa đọc", "1") in conversations.home_card(db_session, member).figures
 
     revision = service.get_group(db_session, member.id, group_id).last_revision
     service.read_latest_messages(db_session, member.id, group_id, revision)
-    assert service.list_groups(db_session, member.id)[0].unread_count == 0
+    assert conversations.list_conversations(db_session, member.id)[0].unread_count == 0
 
 
 def test_older_messages_continue_from_the_first_shown_message(db_session, lead, member, group_id):
@@ -218,7 +218,7 @@ def test_notifications_match_unread_counts_and_skip_read_groups(db_session, lead
     first = service.send_message(db_session, lead.id, group_id, "Tin một")
     revision = service.get_group(db_session, member.id, group_id).last_revision
     service.read_latest_messages(db_session, member.id, group_id, revision)
-    assert service.unread_notifications(db_session, member) == []
+    assert conversations.unread_notifications(db_session, member) == []
 
     # Tin đã đọc mà có cảm xúc mới thì không thành tin chưa đọc
     service.toggle_reaction(db_session, lead.id, group_id, first.id, "thích")
@@ -226,16 +226,16 @@ def test_notifications_match_unread_counts_and_skip_read_groups(db_session, lead
     service.send_message(db_session, lead.id, group_id, "Tin hai")
     deleted = service.send_message(db_session, lead.id, group_id, "Tin ba")
     service.delete_message(db_session, lead.id, group_id, deleted.id)
-    [notification] = service.unread_notifications(db_session, member)
+    [notification] = conversations.unread_notifications(db_session, member)
     assert (notification.title, notification.path, notification.count) == (
         "Nhà mình",
         f"/groups/{group_id}",
         1,
     )
-    assert service.list_groups(db_session, member.id)[0].unread_count == 1
+    assert conversations.list_conversations(db_session, member.id)[0].unread_count == 1
 
 
 def test_leaving_a_group_ends_its_notifications(db_session, lead, member, group_id):
     service.send_message(db_session, lead.id, group_id, "Chưa đọc")
     service.remove_member(db_session, member.id, group_id, member.id)
-    assert service.unread_notifications(db_session, member) == []
+    assert conversations.unread_notifications(db_session, member) == []
