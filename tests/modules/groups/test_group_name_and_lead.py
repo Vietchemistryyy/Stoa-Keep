@@ -30,7 +30,7 @@ def group_id(db_session, lead, lan, minh) -> int:
 
 
 def last_line(session, viewer, group_id):
-    message = service.read_older_messages(session, viewer.id, group_id, 1000).messages[-1]
+    message = service.read_older_messages(session, viewer.id, group_id, 10**9).messages[-1]
     return "".join(map(str, message.body_parts))
 
 

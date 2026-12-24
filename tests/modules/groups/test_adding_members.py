@@ -36,7 +36,7 @@ def group_id(db_session, logged_in_client) -> int:
 def bodies(session, user, group_id):
     return [
         message.body
-        for message in service.read_older_messages(session, user.id, group_id, 1000).messages
+        for message in service.read_older_messages(session, user.id, group_id, 10**9).messages
         if not message.is_activity
     ]
 
@@ -63,7 +63,7 @@ def test_unshared_message_is_unreachable_in_every_way(
     db_session, logged_in_client, group_id, newcomer
 ):
     lead = logged_in_client.user
-    old = service.read_older_messages(db_session, lead.id, group_id, 1000).messages[1]
+    old = service.read_older_messages(db_session, lead.id, group_id, 10**9).messages[1]
     service.add_members(db_session, lead.id, group_id, [newcomer.id], 0)
 
     # Cảm xúc làm tin cũ "vừa thay đổi", tin bị xóa cũng vậy: người mới vẫn không được biết
