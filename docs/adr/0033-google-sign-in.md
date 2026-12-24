@@ -46,4 +46,6 @@ nên có thể do người khác lập. Tự nối thì chủ thật của email
 - Tài khoản tạo bằng Google chưa đổi được mật khẩu ở `/password`, và nếu là admin thì chưa làm được thao tác đòi
   nhập lại mật khẩu. Muốn có mật khẩu thì nhờ admin khác đặt mật khẩu tạm, hoặc đặt lại mật khẩu qua email khi có.
 - Đổi mật khẩu không gỡ Google. Chưa có chỗ gỡ nối, và chưa nối được tài khoản Google có email khác.
+- Google chỉ cho mở app cho mọi người khi có link trang chủ, quyền riêng tư và điều khoản. App có `/privacy` và
+  `/terms`; đổi cách lưu hay gửi dữ liệu thì phải sửa `/privacy` theo.
 - Đổi `STOA_SECRET_KEY` chỉ làm hỏng những lần đăng nhập Google đang dở.
