@@ -105,7 +105,7 @@
     clearImage();
     fileInput.focus();
   });
-  document.getElementById("message").addEventListener("paste", (event) => {
+  document.getElementById("message-editor").addEventListener("paste", (event) => {
     const image = [...event.clipboardData.files].find((file) => file.type.startsWith("image/"));
     // Dán từ Word hay Excel thì có cả chữ lẫn hình chụp của chữ đó: người dùng cần chữ
     if (!image || event.clipboardData.types.includes("text/plain")) return;

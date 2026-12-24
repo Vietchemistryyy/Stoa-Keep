@@ -1,15 +1,34 @@
-// Bảng chọn emoji của nhóm: thả vào một tin, hoặc chèn `:tên:` vào ô viết. Không có JavaScript thì vẫn bấm
-// được cảm xúc đã có và gõ được `:tên:`; các nút mở bảng chỉ hiện khi file này chạy.
+// Bảng chọn emoji của nhóm: thả vào một tin, hoặc chèn vào ô viết. Bảng ở yên để chọn nhiều cái liền nhau.
+// Không có JavaScript thì vẫn bấm được cảm xúc đã có và gõ được `:tên:`; các nút mở bảng chỉ hiện khi file
+// này chạy.
 (() => {
   const picker = document.getElementById("emoji-picker");
   if (!picker?.showPopover) return;
   document.getElementById("conversation").classList.add("has-emoji-picker");
+  const choices = [...picker.querySelectorAll("[data-emoji]")];
   let openedBy = null;
+
+  // Bấm ra ngoài thì trình duyệt tự đóng bảng trước khi có sự kiện click, nên phải nhớ từ lúc nhấn xuống
+  let openWhenPressed = false;
+  document.addEventListener("pointerdown", () => { openWhenPressed = picker.matches(":popover-open"); }, true);
+
+  // Tô những emoji mình đã thả vào tin đang chọn
+  function showOwnReactions() {
+    const reactions = document.getElementById(openedBy.dataset.reactsTo);
+    const own = [...reactions?.querySelectorAll('[aria-pressed="true"]') ?? []].map((button) => button.value);
+    for (const choice of choices) {
+      if (reactions) choice.setAttribute("aria-pressed", own.includes(choice.dataset.emoji));
+      else choice.removeAttribute("aria-pressed");
+    }
+  }
 
   document.addEventListener("click", (event) => {
     const button = event.target.closest(".emoji-button");
     if (!button) return;
+    const wasOpen = event.detail ? openWhenPressed : picker.matches(":popover-open"); // detail 0: bấm bằng phím
+    if (wasOpen && openedBy === button) return picker.hidePopover();
     openedBy = button;
+    showOwnReactions();
     picker.showPopover();
     // Đặt ngay trên nút, thiếu chỗ thì xuống dưới, và luôn nằm trọn trong màn hình
     const anchor = button.getBoundingClientRect();
@@ -17,23 +36,39 @@
     const below = Math.min(anchor.bottom + 6, innerHeight - picker.offsetHeight - 8);
     picker.style.top = `${above >= 8 ? above : below}px`;
     picker.style.left = `${Math.max(8, Math.min(anchor.left, innerWidth - picker.offsetWidth - 8))}px`;
-    picker.querySelector("button").focus({ preventScroll: true });
+    choices[0].focus({ preventScroll: true });
   });
 
+  // Mỗi lần thả thì máy chủ trả form mới, nên gửi lần lượt và tìm lại form trước mỗi lần gửi
+  let lastReaction = Promise.resolve();
+  let waiting = 0;
+  function react(formId, emoji) {
+    waiting += 1;
+    lastReaction = lastReaction.then(async () => {
+      const form = document.getElementById(formId);
+      if (!form) return; // tin vừa bị xóa
+      await htmx.ajax("POST", form.getAttribute("hx-post"), {
+        source: form, target: form, swap: "outerHTML", values: { emoji },
+      });
+    }).catch((error) => console.error("Không thả được cảm xúc", error)).finally(() => {
+      waiting -= 1;
+      if (!waiting) showOwnReactions();
+    });
+  }
+
   picker.addEventListener("click", (event) => {
-    const emoji = event.target.closest("[data-emoji]")?.dataset.emoji;
-    if (!emoji) return;
-    picker.hidePopover();
+    if (event.target.closest("[data-closes]")) return picker.hidePopover();
+    const choice = event.target.closest("[data-emoji]");
+    if (!choice) return;
     if (openedBy.dataset.writesTo) {
-      const field = document.getElementById(openedBy.dataset.writesTo);
-      field.setRangeText(`:${emoji}: `, field.selectionStart, field.selectionEnd, "end");
-      field.focus();
+      // Chọn bằng chuột thì gõ tiếp được ngay. Trên điện thoại thì không, để bàn phím khỏi bật lên che bảng.
+      const returnsToWriting = event.detail > 0 && matchMedia("(pointer: fine)").matches;
+      document.getElementById(openedBy.dataset.writesTo).dispatchEvent(
+        new CustomEvent("emoji-chosen", { detail: { emoji: choice.dataset.emoji, returnsToWriting } }),
+      );
       return;
     }
-    const form = document.getElementById(openedBy.dataset.reactsTo);
-    if (!form) return; // tin vừa bị xóa
-    htmx.ajax("POST", form.getAttribute("hx-post"), {
-      source: form, target: form, swap: "outerHTML", values: { emoji },
-    });
+    choice.setAttribute("aria-pressed", choice.getAttribute("aria-pressed") !== "true");
+    react(openedBy.dataset.reactsTo, choice.dataset.emoji);
   });
 })();

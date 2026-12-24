@@ -3,6 +3,7 @@
 {% block title %}{{ group_name }} - Stoa Keep{% endblock %}
 {% block head %}{{ super() }}
   <link rel="stylesheet" href="{{ url_for('static', path='groups.css') }}">
+  <script src="{{ url_for('static', path='group-editor.js') }}" defer></script>
   <script src="{{ url_for('static', path='group-chat.js') }}" defer></script>
   <script src="{{ url_for('static', path='group-images.js') }}" defer></script>
   <script src="{{ url_for('static', path='group-emoji.js') }}" defer></script>{% endblock %}
@@ -38,7 +39,9 @@
       </div>
       <label for="message" class="visually-hidden">Tin nhắn</label>
       <textarea id="message" name="message" rows="1" maxlength="2000" placeholder="Nhắn tin" {{ message_attributes("message", message_error) }}>{{ message }}</textarea>
-      <button type="button" class="emoji-button" data-writes-to="message" aria-label="Chèn emoji"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9 10v.5M15 10v.5M8.5 14.2c1.8 2.4 5.2 2.4 7 0"/></svg></button>
+      {# group-editor.js hiện khung này thay ô chữ ở trên, để emoji là hình chứ không phải :tên: #}
+      <div id="message-editor" class="message-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Tin nhắn" aria-describedby="message-message" data-placeholder="Nhắn tin" hidden></div>
+      <button type="button" class="emoji-button" data-writes-to="message-editor" aria-label="Chèn emoji"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9 10v.5M15 10v.5M8.5 14.2c1.8 2.4 5.2 2.4 7 0"/></svg></button>
       <button type="submit">Gửi</button>
       {{ field_message("message", message_error) }}
       <p class="hint" id="image-hint">Ảnh, GIF tối đa 500 KB. Ảnh tự thu nhỏ.</p>
