@@ -110,6 +110,23 @@ Chưa làm mục này thì app không gửi thư nào và ai cũng đăng ký đ
 
 Không gửi được thư thì tìm `Brevo` trong **Logs** của service. Mã 401 là khóa sai hoặc IP bị chặn.
 
+### 8. Mã hóa tin nhắn
+
+Chưa làm mục này thì tin nhắn nằm dạng chữ thường trong database (ADR-0031). **Mất khóa là mất mọi tin nhắn và ảnh
+đã mã hóa**, không ai lấy lại được, nên phải cất bản sao trước rồi mới dùng.
+
+1. Bản app có tính năng này phải đang chạy: đợi deploy xong rồi mới thêm khóa.
+2. Tạo khóa trên máy mình: `openssl rand -base64 32`. Khóa là dòng 44 ký tự, kết thúc bằng dấu `=`.
+3. Lưu khóa vào trình quản lý mật khẩu, đặt tên "Stoa Keep, khóa mã hóa tin nhắn". Mở lại mục vừa lưu và so với dòng
+   trên màn hình. Không cất chung chỗ với bản sao lưu database, không gửi qua chat hay email.
+4. Trên Render, mở service > **Environment**, thêm `STOA_MESSAGE_ENCRYPTION_KEY` bằng cách chép **từ trình quản lý mật
+   khẩu**, rồi lưu. App tự khởi động lại và mã hóa cả tin cũ. Trong khoảng một phút chuyển bản, có thể thấy câu
+   "[Không giải mã được nội dung này]"; tải lại trang là hết.
+5. Trong **Logs**, tìm dòng `Đã mã hóa ... tin nhắn và ảnh cũ`. Mở app xem một tin cũ và gửi một tin mới.
+
+Sau đó không đổi hay xóa biến này. Lỡ đổi thì đặt lại đúng khóa cũ: tin đọc được lại, chỉ mất những tin gửi trong lúc
+dùng khóa khác. App báo `STOA_MESSAGE_ENCRYPTION_KEY phải là 32 byte` và không khởi động là do khóa chép thiếu.
+
 ## Đưa bản mới lên
 
 Merge PR vào `main`. Khi CI trên `main` xanh, job `deploy-staging` tự đưa đúng bản đó lên `staging`. Không có bước
@@ -141,6 +158,9 @@ unset STOA_DATABASE_URL
 Lùi migration thì xóa luôn dữ liệu của bảng, cột mà nó thêm (ví dụ `0013` xóa hết ảnh đại diện), nên sao lưu trước.
 Làm rollback code trước rồi mới lùi migration: bản mới mà khởi động lại thì nó chạy lại migration đó.
 
+Quay lại bản trước ADR-0031 khi đã bật mã hóa thì tin nhắn hiện thành chuỗi `encrypted:v1:...`. Tin không mất, đưa bản
+mới lên lại là đọc được.
+
 ## Sao lưu và khôi phục
 
 Khi đã làm mục 4 ở trên, database `production` được sao lưu lúc khoảng 3 giờ sáng mỗi ngày (thư mục `daily/`). Bản cũ
@@ -166,6 +186,7 @@ unset RESTORE_URL
 
 4. Khởi động lại service trên Render (**Resume**, hoặc **Manual Deploy**) để app chạy các migration còn thiếu, rồi
    đăng nhập và xem khoản chi gần nhất.
+   Tin nhắn trong bản sao lưu chỉ đọc được khi service có đúng `STOA_MESSAGE_ENCRYPTION_KEY` của lúc sao lưu.
 5. Xóa file `.dump` khỏi máy. Thử trên `staging` thì đó là dữ liệu thật, nên xong thì nạp lại dữ liệu thử.
 
 ## Giới hạn của gói miễn phí

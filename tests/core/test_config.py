@@ -44,6 +44,23 @@ def test_email_needs_both_key_and_sender():
         Settings(email_api_key=SecretStr(""), email_sender_address="sender@example.com")
 
 
+@pytest.mark.parametrize("key", ["ab+/" * 10 + "abc=", " " + "ab-_" * 10 + "abc=\n"])
+def test_message_encryption_key_accepts_both_base64_styles(key):
+    settings = Settings(message_encryption_key=SecretStr(key))
+    assert settings.message_encryption_key.get_secret_value() == "ab-_" * 10 + "abc="
+    assert "ab-_" not in repr(settings)
+
+
+def test_empty_message_encryption_key_means_no_encryption():
+    assert Settings(message_encryption_key=SecretStr(" ")).message_encryption_key is None
+
+
+def test_broken_message_encryption_key_is_refused_without_showing_it():
+    with pytest.raises(ValidationError, match="STOA_MESSAGE_ENCRYPTION_KEY") as caught:
+        Settings(message_encryption_key=SecretStr("khoa-chep-thieu"))
+    assert "khoa-chep-thieu" not in str(caught.value)
+
+
 @pytest.fixture
 def staging_environment(monkeypatch):
     monkeypatch.setenv("STOA_ENV", "staging")

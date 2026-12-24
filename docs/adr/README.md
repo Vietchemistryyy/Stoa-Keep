@@ -36,3 +36,4 @@ Tên file: số thứ tự 4 chữ số (để xếp theo thời gian) + chủ �
 | [0028](0028-group-activity-lines.md) | Dòng báo trong cuộc trò chuyện là tin nhắn có loại | Đề xuất |
 | [0029](0029-group-mentions.md) | Nhắc tên bằng chữ thường, máy chủ tìm người lúc gửi | Đề xuất |
 | [0030](0030-group-lead-transfer.md) | Trao vai trò trưởng nhóm bằng một cột, không trao thì theo thứ tự vào | Đề xuất |
+| [0031](0031-message-encryption-at-rest.md) | Mã hóa tin nhắn trước khi lưu, khóa để ngoài database | Đề xuất |

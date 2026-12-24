@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
+from cryptography.fernet import Fernet
 from fastapi.testclient import TestClient
 from sqlalchemy import MetaData
 from sqlmodel import Session
@@ -31,6 +32,8 @@ def test_settings(database_url, monkeypatch):
     monkeypatch.setenv("STOA_AI_PROVIDER", "disabled")
     monkeypatch.setenv("STOA_EMAIL_API_KEY", "")
     monkeypatch.setenv("STOA_EMAIL_SENDER_ADDRESS", "")
+    # Mọi test chạy với tin nhắn được mã hóa, như trên server
+    monkeypatch.setenv("STOA_MESSAGE_ENCRYPTION_KEY", Fernet.generate_key().decode())
     monkeypatch.setenv("STOA_TIMEZONE", "Asia/Ho_Chi_Minh")
     monkeypatch.setenv("STOA_DAY_START_HOUR", "4")
     get_settings.cache_clear()

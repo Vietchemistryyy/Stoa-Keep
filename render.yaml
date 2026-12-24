@@ -45,3 +45,7 @@ services:
         sync: false
       - key: STOA_EMAIL_SENDER_ADDRESS
         sync: false
+      # Mã hóa tin nhắn, xem mục "Mã hóa tin nhắn" trong runbook. Không để Render tự sinh: phải có bản sao
+      # cất ở nơi khác trước khi dùng, vì mất khóa là mất tin
+      - key: STOA_MESSAGE_ENCRYPTION_KEY
+        sync: false
