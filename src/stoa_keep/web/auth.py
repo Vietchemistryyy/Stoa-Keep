@@ -90,6 +90,8 @@ def _login_page(
             "errors": errors or {},
             "email": email,
             "allows_signup": is_signup_allowed(session),
+            # Đăng xuất thì cookie bị xóa, nên còn cookie mà phải vào đây là phiên đã hết
+            "has_expired_session": SESSION_COOKIE_NAME in request.cookies,
         },
         status_code=status,
     )
@@ -208,12 +210,16 @@ def _require_signup_enabled(session: DatabaseSession) -> None:
 
 
 @router.get("/signup", response_class=HTMLResponse)
-def signup_form(request: Request, user: OptionalUser, session: DatabaseSession) -> Response:
-    """Trang tạo tài khoản; đã đăng nhập thì chuyển về trang chủ."""
+def signup_form(
+    request: Request, user: OptionalUser, session: DatabaseSession, expired: bool = False
+) -> Response:
+    """Trang tạo tài khoản; đã đăng nhập thì chuyển về trang chủ. `?expired=true` khi vừa gửi mã
+    mà lần đăng ký đang chờ không còn nữa."""
     _require_signup_enabled(session)
     if user is not None:
         return RedirectResponse("/", status_code=303)
-    return _signup_page(request)
+    errors = {"form": "Lần đăng ký trước đã hết hạn. Hãy đăng ký lại."} if expired else None
+    return _signup_page(request, errors)
 
 
 def _new_password_errors(password: str, password_confirmation: str) -> dict[str, str]:
@@ -341,7 +347,7 @@ def verify_signup(
     _require_signup_enabled(session)
     pending = find_pending_signup(session, request.cookies.get(PENDING_SIGNUP_COOKIE_NAME))
     if pending is None:
-        return RedirectResponse("/signup", status_code=303)
+        return RedirectResponse("/signup?expired=true", status_code=303)
     try:
         user = confirm_signup(session, pending, code)
     except (PendingSignupError, EmailAlreadyRegisteredError) as error:
@@ -359,7 +365,7 @@ def resend_signup_code(request: Request, session: DatabaseSession) -> Response:
     _require_signup_enabled(session)
     pending = find_pending_signup(session, request.cookies.get(PENDING_SIGNUP_COOKIE_NAME))
     if pending is None:
-        return RedirectResponse("/signup", status_code=303)
+        return RedirectResponse("/signup?expired=true", status_code=303)
     try:
         code = renew_signup_code(session, pending)
         send_email(verification_email(pending.email, code))

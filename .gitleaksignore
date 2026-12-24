@@ -1,0 +1,6 @@
+# Các cảnh báo gitleaks báo sai. Mỗi dòng chỉ bỏ qua đúng một commit, file và dòng; bí mật mới vẫn bị chặn.
+# Không thêm bí mật thật vào đây: lộ key thật thì phải thu hồi key đó.
+
+# Khóa giả trong test thông báo đẩy, là base64 của chuỗi "0123456789abcdef"
+bb48b74e7140c5805aed5ff4edeba5f441d1974d:tests/core/test_push.py:generic-api-key:28
+bb48b74e7140c5805aed5ff4edeba5f441d1974d:tests/web/test_push_settings.py:generic-api-key:8

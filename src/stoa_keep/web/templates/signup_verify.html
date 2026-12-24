@@ -4,7 +4,7 @@
 {% block form %}
 <h1>Kiểm tra email</h1>
 <p class="auth-lead">Mã 6 số đã được gửi tới <strong>{{ email }}</strong> lúc {{ code_sent_at.strftime("%H:%M") }}. Không thấy thư thì xem cả mục Thư rác.</p>
-<form method="post" action="/signup/verify" class="stacked-form" data-inline-messages>
+<form method="post" action="/signup/verify" class="stacked-form" data-inline-messages data-saved-path="/" data-saved-message="Đã tạo tài khoản. Chào mừng bạn đến với Stoa Keep.">
   <div class="field">
     <label for="code">Mã xác minh</label>
     <input type="text" id="code" name="code" class="verification-code" inputmode="numeric" autocomplete="one-time-code" required {{ message_attributes("code", errors.code, has_hint=true) }} {% if not errors %}autofocus{% endif %}>
@@ -15,7 +15,7 @@
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
   {{ form_message(none) }}
 </form>
-<form method="post" action="/signup/resend" class="resend-code" data-inline-messages>
+<form method="post" action="/signup/resend" class="resend-code" data-inline-messages data-saved-path="/signup/verify" data-saved-message="Đã gửi mã mới. Mã cũ không dùng được nữa.">
   <button type="submit" class="pill">Gửi lại mã</button>
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
   {{ form_message(errors.resend) }}
