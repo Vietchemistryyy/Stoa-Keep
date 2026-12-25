@@ -22,6 +22,11 @@ from stoa_keep.core.db import BigIntegerId, TimestampedModel, id_field, user_id_
 from stoa_keep.core.encryption import EncryptedBytes, EncryptedText
 
 
+def pair_key_for(user_id: int, other_user_id: int) -> str:
+    """Hai `user.id`, số nhỏ trước, dạng "3-17": cùng một chuỗi dù ai là người bấm."""
+    return "-".join(map(str, sorted((user_id, other_user_id))))
+
+
 class UserGroup(TimestampedModel, table=True):
     """Một nhóm, hoặc một cuộc chat riêng giữa hai người khi có `direct_key`.
 
@@ -36,8 +41,29 @@ class UserGroup(TimestampedModel, table=True):
     # Tăng một mỗi khi có tin được gửi hoặc bị xóa. Trình duyệt chỉ cần nhớ số này để hỏi "sau đó
     # có gì mới". Tăng trong lúc khóa dòng của nhóm nên không sót tin khi hai người gửi cùng lúc
     last_revision: int = Field(default=0, nullable=False, sa_type=BigInteger)
-    # Hai `user.id`, số nhỏ trước, dạng "3-17": mỗi cặp chỉ có một cuộc chat riêng
+    # Lấy từ `pair_key_for`: mỗi cặp chỉ có một cuộc chat riêng
     direct_key: str | None = Field(default=None, max_length=41)
+
+
+class Friendship(TimestampedModel, table=True):
+    """Lời mời kết bạn, và là quan hệ bạn bè khi có `accepted_at`; `user_id` là người gửi.
+
+    Từ chối, rút lời mời hay hủy kết bạn thì xóa dòng này (ADR-0034).
+    """
+
+    __tablename__ = "friendship"
+    __table_args__ = (
+        UniqueConstraint("pair_key", name="friendship_pair_key_key"),
+        Index("friendship_user_id_idx", "user_id"),
+        Index("friendship_receiver_id_idx", "receiver_id"),
+    )
+
+    id: int = id_field()
+    user_id: int = user_id_field()
+    receiver_id: int = user_id_field()
+    # Như `UserGroup.direct_key`: hai người mời nhau cùng lúc cũng chỉ có một dòng
+    pair_key: str = Field(max_length=41, nullable=False)
+    accepted_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
 
 
 class GroupMembership(TimestampedModel, table=True):
