@@ -165,6 +165,7 @@ erDiagram
         boolean must_change_password "đang dùng mật khẩu tạm"
         timestamptz locked_at "có giá trị là đang bị khóa"
         timestamptz last_active_at
+        boolean shows_activity_status "tắt là ẩn trạng thái hoạt động (ADR-0036)"
         text display_name "trống thì dùng phần trước @ của email"
         text avatar_version "SHA-256 của ảnh, trống là chưa có ảnh"
         timestamptz email_verified_at "trống là chưa xác minh, vẫn đăng nhập được (ADR-0019)"
@@ -752,6 +753,7 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 | groups | `POST /groups/{group_id}/messages`, `POST /groups/{group_id}/messages/{message_id}/delete` | Gửi khi không có JavaScript, xóa tin (GRP-02) |
 | groups | `GET`, `POST /groups/{group_id}/partials/changes`, `GET /groups/{group_id}/partials/older-messages?before=` | Tin mới sau số thứ tự `after` và người vừa xem thêm so với `seen`, gửi tại chỗ, tin cũ hơn |
 | web | `POST /activity` | Trang báo đang có người dùng (ADR-0036) |
+| web | `POST /profile/activity-status` | Hiện hoặc ẩn trạng thái hoạt động của mình |
 | groups | `GET /groups/partials/presence` | Trạng thái hoạt động của bạn bè và người cùng trò chuyện, trang đang mở hỏi mỗi phút (ADR-0036) |
 | groups | `GET /groups/{group_id}/images/{image_id}` | Ảnh của một tin (GRP-03) |
 | groups | `POST /groups/{group_id}/messages/{message_id}/reactions`, `POST /groups/{group_id}/partials/messages/{message_id}/reactions` | Thả hoặc bỏ cảm xúc (GRP-04), không và có JavaScript |

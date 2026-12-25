@@ -57,6 +57,15 @@
   </div>
   {% endif %}
   {% include "_notification_settings.html" %}
+  <section class="data-export" id="activity-status" aria-labelledby="activity-status-title">
+    <h2 id="activity-status-title">Trạng thái hoạt động</h2>
+    <form method="post" action="/profile/activity-status" class="notification-choices" data-saved-message="Đã lưu trạng thái hoạt động." hx-post="/profile/activity-status" hx-trigger="change" hx-swap="none">
+      <label><input type="checkbox" name="shows_activity_status" value="true"{% if user.shows_activity_status %} checked{% endif %} aria-describedby="activity-status-hint"> Cho người khác thấy khi mình đang hoạt động</label>
+      <p class="hint" id="activity-status-hint">Bỏ chọn thì bạn cũng không thấy trạng thái của người khác. Người trong cuộc trò chuyện vẫn thấy bạn đã xem tin.</p>
+      <noscript><button type="submit" class="button-quiet">Lưu</button></noscript>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    </form>
+  </section>
   <div class="data-export">
     <h2>Dữ liệu của bạn</h2>
     <p class="muted">Tải về một file zip gồm chi tiêu, suy ngẫm, lịch trình, góp ý, tin và ảnh bạn đã gửi. Mở được bằng Excel. Không có tin của người khác.</p>

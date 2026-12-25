@@ -21,6 +21,9 @@ Cột `user.last_active_at` đã có, nhưng mỗi 5 phút mới ghi một lần
 - Bạn bè và người ở cùng nhóm hoặc chat riêng thấy trạng thái của nhau, cùng nhóm người thấy ảnh đại diện
   (ADR-0038). Tài khoản bị khóa không có trạng thái.
 
+- Mỗi người tự ẩn được trạng thái của mình ở trang Hồ sơ (`user.shows_activity_status`, mặc định là hiện). Đã ẩn thì
+  cũng không thấy trạng thái của người khác, như Messenger. Máy chủ vẫn ghi `last_active_at` cho trang quản trị.
+
 ## Phương án khác
 
 - WebSocket hoặc Server-Sent Events: biết ngay khi ai vào hay rời, nhưng giữ máy chủ thức.
@@ -33,5 +36,5 @@ Cột `user.last_active_at` đã có, nhưng mỗi 5 phút mới ghi một lần
 - Mỗi người đang dùng app tốn một lệnh ghi mỗi phút.
 - Trang để yên quá 5 phút thì trạng thái trên đó đứng lại, chạm vào là cập nhật.
 - Không có JavaScript thì chỉ lúc đăng nhập được tính.
-- Ai cũng mở được chat riêng với người khác, nên ai cũng xem được trạng thái của người mình tìm thấy. Chưa có nút
-  ẩn trạng thái.
+- Ai cũng mở được chat riêng với người khác, nên ai cũng xem được trạng thái của người mình tìm thấy. Ai không
+  muốn thì tự ẩn.

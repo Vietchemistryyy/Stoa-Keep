@@ -130,6 +130,18 @@ def update_own_corner(
     return _profile_page(request, session, user, errors, corner=corner)
 
 
+@router.post("/activity-status")
+def update_activity_status_choice(
+    user: CurrentUser,
+    session: DatabaseSession,
+    shows_activity_status: Annotated[bool, Form()] = False,
+) -> RedirectResponse:
+    user.shows_activity_status = shows_activity_status
+    session.add(user)
+    session.commit()
+    return RedirectResponse("/profile#activity-status", status_code=303)
+
+
 @router.get("/avatar/{version}")
 def avatar_image(version: str, user: AuthenticatedUser, session: DatabaseSession) -> Response:
     """Ảnh của chính người đang đăng nhập; không có đường dẫn nào tới ảnh của người khác.

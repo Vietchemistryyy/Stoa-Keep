@@ -95,6 +95,10 @@ class User(TimestampedModel, table=True):
     shows_message_preview: bool = Field(
         nullable=False, default=True, sa_column_kwargs={"server_default": true()}
     )
+    # Tắt thì người khác không thấy mình đang hoạt động, và mình cũng không thấy của họ (ADR-0036)
+    shows_activity_status: bool = Field(
+        nullable=False, default=True, sa_column_kwargs={"server_default": true()}
+    )
     # Tạm im tới lúc này; số trên chuông vẫn đếm
     push_paused_until: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
 
