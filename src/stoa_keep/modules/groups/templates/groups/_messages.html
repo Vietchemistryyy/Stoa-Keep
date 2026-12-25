@@ -5,4 +5,4 @@
   <a href="/groups/{{ group_id }}?before={{ page.messages[0].id }}" class="pill" hx-get="/groups/{{ group_id }}/partials/older-messages?before={{ page.messages[0].id }}" hx-target="closest li" hx-swap="outerHTML">Xem tin cũ hơn</a>
 </li>
 {% endif %}
-{% for message in page.messages %}{% include "groups/_message.html" %}{% endfor %}
+{% with messages = page.messages %}{% include "groups/_message_run.html" %}{% endwith %}

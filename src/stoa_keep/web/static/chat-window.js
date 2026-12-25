@@ -119,6 +119,15 @@
   // Bấm lại vào nhóm hay nút quay lại trong khung thì con trỏ bàn phím không được rơi ra ngoài
   content.addEventListener("click", (event) => { if (event.target.closest("[hx-get][hx-target]")) wantsFocus = true; });
 
+  // Bấm một tin trên chuông, hay thẻ báo tin mới, thì mở khung ngay tại trang đang xem
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest('a[data-notification^="group-"], a[data-opens-chat]');
+    if (!link || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    link.closest("details")?.removeAttribute("open");
+    (isDetached ? load : open)(`${link.pathname}/partials/window`);
+  });
+
   if (isDetached) {
     followPages();
     return;
@@ -147,15 +156,6 @@
     }
   });
   channel.postMessage("is-anyone-open");
-
-  // Bấm một tin trên chuông thông báo thì mở khung ngay tại trang đang xem
-  document.addEventListener("click", (event) => {
-    const link = event.target.closest('a[data-notification^="group-"]');
-    if (!link || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    event.preventDefault();
-    link.closest("details").open = false;
-    open(`${link.pathname}/partials/window`);
-  });
 
   function showUnread() {
     const counts = [...document.querySelectorAll('[data-notification^="group-"]')].map((item) => Number(item.dataset.count));

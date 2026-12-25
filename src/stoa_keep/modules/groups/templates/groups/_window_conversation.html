@@ -1,6 +1,8 @@
 {# Khung chat nhỏ lúc đang ở trong một nhóm. Cần biến: group_name và các biến của _conversation.html. #}
+{% from "groups/_avatars.html" import conversation_avatar %}
 <header class="chat-window-header" data-window-address="/groups/{{ group_id }}/partials/window">
   <a href="/groups" class="chat-window-button" id="chat-window-back" hx-get="/groups/partials/window" hx-target="#chat-window-content" aria-label="Về danh sách chat" title="Về danh sách chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></a>
+  {{ conversation_avatar(faces, group_name, is_direct) }}
   <h2 id="conversation-name">{{ group_name }}</h2>
   {% include "groups/_mute_button.html" %}
   {% include "groups/_favorite_button.html" %}

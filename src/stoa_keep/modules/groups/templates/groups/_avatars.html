@@ -1,0 +1,14 @@
+{# Ảnh đại diện trong chat; chưa có ảnh thì là chữ cái đầu trên màu riêng của từng người. Tên luôn được ghi ở
+   bên cạnh, nên ảnh không cần chữ thay thế. #}
+{% macro person_avatar(user_id, name, avatar_version=none) -%}
+<span class="person-avatar"><span class="avatar tint-{{ user_id % 6 }}" aria-hidden="true">
+  {%- if avatar_version %}<img src="/groups/avatars/{{ user_id }}/{{ avatar_version }}" alt="" width="384" height="384" loading="lazy">
+  {%- else %}{{ name[0]|upper }}{% endif -%}
+</span></span>
+{%- endmacro %}
+{# Chat riêng là ảnh người kia; nhóm là ảnh hai thành viên. `faces` rỗng khi trong nhóm chỉ còn mình. #}
+{% macro conversation_avatar(faces, name, is_direct) -%}
+{% if faces and (is_direct or faces|length == 1) %}{{ person_avatar(faces[0].user_id, faces[0].name, faces[0].avatar_version) }}
+{%- elif faces %}<span class="avatar-pair" aria-hidden="true">{% for face in faces %}{{ person_avatar(face.user_id, face.name, face.avatar_version) }}{% endfor %}</span>
+{%- else %}<span class="avatar{{ '' if is_direct else ' is-group' }}" aria-hidden="true">{{ name[0]|upper }}</span>{% endif %}
+{%- endmacro %}

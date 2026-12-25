@@ -1,18 +1,19 @@
 {# Một tin nhắn. Cần biến: message (MessageView), group_id, today, to_viewer_time. #}
 {% from "groups/_message_text.html" import message_text %}
+{% from "groups/_avatars.html" import person_avatar %}
 {% set sent_at = to_viewer_time(message.sent_at) %}
 {% if message.is_activity %}
-<li id="message-{{ message.id }}" class="message-activity"><time datetime="{{ sent_at.isoformat() }}" title="{{ sent_at|time_and_date }}">{{ sent_at.strftime("%H:%M") if sent_at.date() == today else sent_at|time_and_date }}</time>
+<li id="message-{{ message.id }}" class="message-activity"><time datetime="{{ sent_at.isoformat() }}" title="{{ sent_at|time_and_date }}">{{ sent_at.strftime("%H:%M") }}</time>
   {{ message_text(message.body_parts, group_id) }}
   {% if message.about_message_id %}<a href="/groups/{{ group_id }}?before={{ message.about_message_id + 1 }}#message-{{ message.about_message_id }}" data-shows-message="message-{{ message.about_message_id }}">Xem tin</a>{% endif %}
   {% if message.is_about_expense %}<a href="/groups/{{ group_id }}/expenses" data-opens-expenses>Xem số nợ</a>{% endif %}
 </li>
 {% else %}
 <li id="message-{{ message.id }}" class="message{{ ' is-mine' if message.is_mine }}{{ ' mentions-me' if message.mentions_me }}" data-author="{{ message.author_id }}" data-sent-at="{{ message.sent_at.timestamp()|int }}">
-  {% if not message.is_mine %}<span class="avatar" aria-hidden="true">{{ message.author_name[0]|upper }}</span>{% endif %}
+  {{ person_avatar(message.author_id, message.author_name, message.author_avatar_version) }}
   <div class="message-content" tabindex="-1">
-    <p class="message-about"><strong{% if message.is_mine %} class="visually-hidden"{% endif %}>{{ "Bạn" if message.is_mine else message.author_name }}</strong>
-      <time datetime="{{ sent_at.isoformat() }}" title="{{ sent_at|time_and_date }}">{{ sent_at.strftime("%H:%M") if sent_at.date() == today else sent_at|time_and_date }}</time></p>
+    <p class="message-about"><strong>{{ message.author_name }}</strong>
+      <time datetime="{{ sent_at.isoformat() }}" title="{{ sent_at|time_and_date }}">{{ sent_at.strftime("%H:%M") }}</time></p>
     {% if message.is_reply %}
     {% if message.quote %}
     <a class="message-quote" href="/groups/{{ group_id }}?before={{ message.quote.id + 1 }}#message-{{ message.quote.id }}" data-shows-message="message-{{ message.quote.id }}" data-quotes="{{ message.quote.id }}"><span class="visually-hidden">Trả lời tin của</span> <strong>{{ "Bạn" if message.quote.is_mine else message.quote.author_name }}</strong> <span class="quoted-text">{{ message_text(message.quote.body_parts, group_id) or "Ảnh" }}</span></a>

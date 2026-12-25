@@ -1,6 +1,6 @@
 {% extends "groups/_chat_page.html" %}
 {% block title %}{{ group_name }} - Stoa Keep{% endblock %}
-{% block chat_page_class %}{{ "has-conversation" if is_direct else "has-conversation has-info" }}{% endblock %}
+{% block chat_page_class %}has-conversation has-info{% endblock %}
 {% block chat_main %}
 <section class="chat-page-main" aria-label="{{ group_name }}">
   {% include "groups/_conversation_header.html" %}
@@ -11,5 +11,5 @@
     {% include "groups/_conversation.html" %}
   </div>
 </section>
-{% if not is_direct %}<aside class="chat-page-info">{% include "groups/_info.html" %}</aside>{% endif %}
+<aside class="chat-page-info" aria-label="Thông tin">{% include "groups/_info.html" %}</aside>
 {% endblock %}

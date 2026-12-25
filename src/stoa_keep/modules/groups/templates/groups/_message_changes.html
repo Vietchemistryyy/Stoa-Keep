@@ -1,6 +1,6 @@
 {# Phần đã đổi của cuộc trò chuyện: tin mới được thêm vào cuối #message-list, tin bị xóa được gỡ, cảm
    xúc vừa đổi được thay, thẻ xem trước của link vừa có được hiện, và số thứ tự cho lần hỏi sau được cập nhật. Tên nhóm có thể vừa đổi. Cần biến: group_name, changes (MessageChanges) và các biến của _message.html. #}
-{% for message in changes.new_messages %}{% include "groups/_message.html" %}{% endfor %}
+{% with messages = changes.new_messages %}{% include "groups/_message_run.html" %}{% endwith %}
 {% for message in changes.changed_messages %}{% with is_changed = true %}{% include "groups/_reactions.html" %}{% include "groups/_pin_button.html" %}{% if message.link_preview %}{% include "groups/_link_preview.html" %}{% endif %}{% endwith %}{% endfor %}
 {% with is_changed = true %}{% include "groups/_pinned_messages.html" %}{% endwith %}
 {% for message_id in changes.deleted_ids %}<li id="message-{{ message_id }}" hx-swap-oob="delete"></li><div hx-swap-oob="innerHTML:[data-quotes='{{ message_id }}']">Tin gốc không còn xem được</div>{% endfor %}

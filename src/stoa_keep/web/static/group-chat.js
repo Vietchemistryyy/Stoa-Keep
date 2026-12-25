@@ -121,17 +121,38 @@ htmx.onLoad((content) => {
   });
 });
 
-// Nhiều tin liền nhau của một người, cách nhau dưới 5 phút, thì chỉ tin đầu có tên và ảnh đại diện. Tính lại
-// mỗi khi danh sách đổi, vì tin tới từng lúc và tin ở giữa có thể bị xóa.
+// Điện thoại: cuộc trò chuyện chiếm cả màn hình, bàn phím bật lên thì chỉ chiếm phần còn thấy được
+const fullScreenChat = document.querySelector(".chat-page.has-conversation");
+if (fullScreenChat) {
+  const fitScreen = () => {
+    if (visualViewport.scale > 1.01) return; // đang phóng to để đọc, khung giữ nguyên cỡ
+    fullScreenChat.style.setProperty("--visible-top", `${visualViewport.offsetTop}px`);
+    fullScreenChat.style.setProperty("--visible-height", `${visualViewport.height}px`);
+  };
+  visualViewport.addEventListener("resize", fitScreen);
+  visualViewport.addEventListener("scroll", fitScreen);
+  fitScreen();
+}
+
+// Nhiều tin liền nhau của một người, cách nhau dưới 5 phút, thì tin đầu có tên và tin cuối có ảnh đại diện. Mỗi
+// ngày chỉ giữ một vạch. Tính lại mỗi khi danh sách đổi, vì tin tới từng lúc và tin ở giữa có thể bị xóa.
 htmx.onLoad((content) => {
   const list = content.querySelector("#message-list");
   if (!list) return;
   const joinMessages = () => {
     let previous = null;
+    let day = null;
     for (const message of list.children) {
+      if (message.dataset.day) {
+        message.hidden = message.dataset.day === day;
+        day = message.dataset.day;
+        if (message.hidden) continue;
+      }
       const isContinued = previous?.dataset.author && previous.dataset.author === message.dataset.author
         && message.dataset.sentAt - previous.dataset.sentAt < 300;
       message.classList.toggle("is-continued", Boolean(isContinued));
+      previous?.classList.toggle("is-followed", Boolean(isContinued));
+      message.classList.remove("is-followed");
       previous = message;
     }
   };
