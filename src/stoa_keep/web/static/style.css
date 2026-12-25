@@ -586,9 +586,9 @@ input:checked ~ .choice-name { font-weight: 700; }
 .is-problem .notice-lamp .lamp-glass { fill: #8c8069; }
 .is-problem .notice-lamp .lamp-flame { display: none; }
 @keyframes notice-lamp-light { from { opacity: 0; transform: scale(0.2); } }
-.notice.has-undo { overflow: hidden; }
-.notice.has-undo::after { content: ""; position: absolute; inset: auto 0 0; height: 4px; background: #e8932c; transform-origin: left; animation: notice-time-left 10s linear forwards; }
-.notice.has-undo:is(:hover, :focus-within)::after { animation: none; }
+.has-undo:is(.notice, .chat-notice) { overflow: hidden; }
+.has-undo:is(.notice, .chat-notice)::after { content: ""; position: absolute; inset: auto 0 0; height: 4px; background: #e8932c; transform-origin: left; animation: notice-time-left 10s linear forwards; }
+.has-undo:is(.notice, .chat-notice):is(:hover, :focus-within)::after { animation: none; }
 @keyframes notice-time-left { to { transform: scaleX(0); } }
 .notice.is-problem { border-left: 6px solid var(--danger); border-radius: 18px; }
 .connection-notice { position: fixed; top: max(0.75rem, env(safe-area-inset-top)); left: 50%; z-index: 6; width: max-content; max-width: calc(100vw - 2rem); margin: 0; padding: 0.6rem 1.25rem; border: 1px solid var(--notice); border-radius: 18px; background: var(--surface); box-shadow: 0 10px 30px rgb(60 46 22 / 35%); color: var(--ink); text-align: center; text-wrap: balance; transform: translateX(-50%); }
