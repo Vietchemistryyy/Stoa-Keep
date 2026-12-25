@@ -1314,18 +1314,49 @@ def delete_message(
     session: Session, user_id: int, group_id: int, message_id: int, now: datetime | None = None
 ) -> None:
     """Người gửi xóa tin của mình. Tin của người khác thì coi như không tìm thấy."""
+    delete_messages(session, user_id, group_id, [message_id], now)
+
+
+def delete_messages(
+    session: Session,
+    user_id: int,
+    group_id: int,
+    message_ids: list[int],
+    now: datetime | None = None,
+) -> None:
+    """Người gửi xóa nhiều tin của mình một lần.
+
+    Tin của người khác hoặc vừa bị xóa ở nơi khác thì bỏ qua; không còn tin nào thì là không tìm
+    thấy.
+    """
+    now = now or utc_now()
     group = get_group(session, user_id, group_id, for_update=True)
-    message = _get_own_message(session, user_id, group_id, message_id)
-    group.last_revision += 1
-    message.body = ""
-    message.deleted_at = now or utc_now()
-    message.pinned_at = None
-    message.changed_revision = group.last_revision
-    session.add_all([group, message])
-    session.exec(delete(GroupImage).where(col(GroupImage.message_id) == message.id))
-    session.exec(delete(GroupLinkPreview).where(col(GroupLinkPreview.message_id) == message.id))
-    session.exec(delete(MessageReaction).where(col(MessageReaction.message_id) == message.id))
+    messages = session.exec(
+        select(GroupMessage)
+        .where(
+            col(GroupMessage.id).in_(message_ids),
+            GroupMessage.group_id == group_id,
+            GroupMessage.user_id == user_id,
+            col(GroupMessage.deleted_at).is_(None),
+            col(GroupMessage.activity).is_(None),
+            is_shared_with(user_id, group_id),
+        )
+        .order_by(col(GroupMessage.id))
+    ).all()
+    if not messages:
+        raise MessageNotFoundError
+    for message in messages:
+        group.last_revision += 1
+        message.body = ""
+        message.deleted_at = now
+        message.pinned_at = None
+        message.changed_revision = group.last_revision
+    session.add_all([group, *messages])
+    deleted_ids = [message.id for message in messages]
+    session.exec(delete(GroupImage).where(col(GroupImage.message_id).in_(deleted_ids)))
+    session.exec(delete(GroupLinkPreview).where(col(GroupLinkPreview.message_id).in_(deleted_ids)))
+    session.exec(delete(MessageReaction).where(col(MessageReaction.message_id).in_(deleted_ids)))
     session.exec(
-        delete(GroupMessageMention).where(col(GroupMessageMention.message_id) == message.id)
+        delete(GroupMessageMention).where(col(GroupMessageMention.message_id).in_(deleted_ids))
     )
     session.commit()

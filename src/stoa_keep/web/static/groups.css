@@ -135,6 +135,18 @@ a.message-quote:hover { color: var(--ink); }
 .message-delete:hover { color: var(--danger); text-decoration: underline; }
 .message .delete-task form { margin: 0; padding: 0.5rem 0.7rem; }
 .message .delete-task form span { flex-basis: 100%; }
+/* Đang chọn nhiều tin để xóa: mỗi tin của mình có ô chọn, tin của người khác mờ đi */
+.selection-bar { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; align-items: center; min-height: 3rem; }
+.selection-bar[hidden], .is-selecting :is(.message-form, .message-tools) { display: none; }
+.selection-bar strong { flex: 1; }
+.selection-bar summary { list-style: none; }
+.selection-bar summary::-webkit-details-marker { display: none; }
+.selection-bar .delete-task form { margin: 0; }
+.selection-bar:has(.delete-task[open]) [data-stops-selecting] { display: none; }
+.message-selector { flex: none; align-self: center; width: 1.35rem; height: 1.35rem; margin: 0 0.25rem; accent-color: var(--button); }
+.is-selecting .message.is-mine { cursor: pointer; }
+.is-selecting .message:not(.is-mine) { opacity: 0.45; }
+.is-selecting .message:has(.message-selector:checked) :is(.message-body, .message-image) { outline: 3px solid var(--glow); outline-offset: 2px; }
 /* Chữ của tin, bản dịch và nhãn đã chỉnh sửa */
 .message-text { display: grid; justify-items: start; max-width: 100%; }
 .is-mine .message-text { justify-items: end; }

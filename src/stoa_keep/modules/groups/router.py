@@ -905,6 +905,20 @@ def edit_message(
     return _changes_partial(request, session, user, group_id, after)
 
 
+@router.post("/{group_id}/partials/messages/delete", response_class=HTMLResponse)
+def delete_messages(
+    request: Request,
+    group_id: int,
+    user: CurrentUser,
+    session: DatabaseSession,
+    after: Annotated[int, Form()],
+    message_ids: Annotated[list[int] | None, Form()] = None,
+) -> Response:
+    """Xóa các tin của mình đang được chọn rồi trả mọi thay đổi sau `after`."""
+    service.delete_messages(session, user.id, group_id, message_ids or [])
+    return _changes_partial(request, session, user, group_id, after)
+
+
 @router.get("/{group_id}/partials/messages/{message_id}/forward", response_class=HTMLResponse)
 def forward_choices(
     request: Request,

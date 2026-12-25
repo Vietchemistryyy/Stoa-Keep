@@ -56,6 +56,19 @@
   <input type="hidden" id="seen-cursor" name="seen" autocomplete="off" value="{{ seen_progress }}">
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 </form>
+{# message-selection.js hiện thanh này thay ô viết khi đang chọn nhiều tin để xóa #}
+<div class="selection-bar" id="selection-bar" hidden>
+  <strong role="status"></strong>
+  <details class="delete-task">
+    <summary class="pill is-risky">Xóa</summary>
+    <form id="selection-form" hx-post="/groups/{{ group_id }}/partials/messages/delete" hx-include="#message-cursor" hx-target="#message-list" hx-swap="beforeend" hx-sync="#conversation:queue all">
+      <span>Xóa với mọi người?</span>
+      <button type="submit" class="pill is-risky">Xóa hẳn</button>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    </form>
+  </details>
+  <button type="button" class="pill" data-stops-selecting>Thôi chọn</button>
+</div>
 {% endif %}
 {% include "groups/_emoji_picker.html" %}
 {% include "groups/_chat_card.html" %}

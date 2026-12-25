@@ -757,6 +757,7 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 | groups | `POST /groups/{group_id}/members`, `POST /groups/{group_id}/members/{user_id}/remove` | Thêm người, mời ra hoặc tự rời |
 | groups | `POST /groups/{group_id}/messages`, `POST /groups/{group_id}/messages/{message_id}/delete` | Gửi khi không có JavaScript, xóa tin (GRP-02) |
 | groups | `POST /groups/{group_id}/partials/messages/{message_id}/edit` | Sửa tin của mình, trả các thay đổi như lúc gửi (ADR-0041) |
+| groups | `POST /groups/{group_id}/partials/messages/delete` | Xóa nhiều tin của mình một lần (GRP-02) |
 | groups | `GET`, `POST /groups/{group_id}/partials/messages/{message_id}/forward` | Chọn nơi nhận, chuyển tiếp tin (ADR-0041) |
 | groups | `GET`, `POST /groups/{group_id}/partials/changes`, `GET /groups/{group_id}/partials/older-messages?before=` | Tin mới sau số thứ tự `after` và người vừa xem thêm so với `seen`, gửi tại chỗ, tin cũ hơn |
 | web | `POST /activity` | Trang báo đang có người dùng (ADR-0036) |
