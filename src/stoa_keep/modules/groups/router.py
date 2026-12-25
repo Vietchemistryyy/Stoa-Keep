@@ -31,6 +31,7 @@ from stoa_keep.modules.groups import (
     friend_router,
     friends,
     person_cards,
+    seen,
     service,
 )
 from stoa_keep.modules.groups.link_preview_jobs import queue_link_preview
@@ -114,6 +115,8 @@ def _conversation_context(
     revision = group.last_revision
     members = service.list_members(session, user.id, group_id)
     is_direct = group.direct_key is not None
+    # Đọc trước danh sách người xem: ai xem chen vào giữa thì lần hỏi sau vẫn báo
+    seen_progress = seen.seen_progress(session, user.id, group_id)
     return {
         **({} if is_direct else expense_router.balance_context(session, user, group_id)),
         "group_id": group_id,
@@ -124,6 +127,8 @@ def _conversation_context(
         "is_favorite": conversations.is_favorite(session, user.id, group_id),
         "is_muted": conversations.is_muted(session, user.id, group_id),
         "revision": revision,
+        "seen_progress": seen_progress,
+        "seen_people": seen.list_seen_by(session, user.id, group_id),
         "page": service.read_older_messages(session, user.id, group_id, before)
         if before
         else service.read_latest_messages(session, user.id, group_id, revision),
@@ -227,11 +232,32 @@ def _file_content(file: UploadFile | None) -> bytes | None:
 
 
 def _changes_partial(
-    request: Request, session: Session, user: User, group_id: int, after: int
+    request: Request,
+    session: Session,
+    user: User,
+    group_id: int,
+    after: int,
+    known_seen_progress: int | None = None,
 ) -> Response:
+    """Các tin đã đổi sau `after`; không có thì ai vừa xem thêm; không có cả hai thì 204.
+
+    Không có `known_seen_progress` thì không báo riêng lượt xem.
+    """
     changes = service.list_changes(session, user.id, group_id, after)
+    seen_progress = seen.seen_progress(session, user.id, group_id)
     if changes is None:
-        return Response(status_code=204)
+        if known_seen_progress in (None, seen_progress):
+            return Response(status_code=204)
+        return templates.TemplateResponse(
+            request,
+            "groups/_seen_changes.html",
+            {
+                "seen_progress": seen_progress,
+                "seen_people": seen.list_seen_by(session, user.id, group_id),
+            },
+            # Không đụng tới danh sách tin, để trang không tưởng là vừa có tin mới
+            headers={"HX-Retarget": "#seen-cursor", "HX-Reswap": "outerHTML"},
+        )
     return templates.TemplateResponse(
         request,
         "groups/_message_changes.html",
@@ -241,6 +267,8 @@ def _changes_partial(
                 session, user.id, service.get_group(session, user.id, group_id)
             ),
             "changes": changes,
+            "seen_progress": seen_progress,
+            "seen_people": seen.list_seen_by(session, user.id, group_id),
             "pinned_messages": service.list_pinned_messages(session, user.id, group_id),
             **message_context(user),
         },
@@ -723,10 +751,15 @@ def people_choices(
 
 @router.get("/{group_id}/partials/changes", response_class=HTMLResponse)
 def message_changes(
-    request: Request, group_id: int, after: int, user: CurrentUser, session: DatabaseSession
+    request: Request,
+    group_id: int,
+    after: int,
+    user: CurrentUser,
+    session: DatabaseSession,
+    known_seen_progress: Annotated[int | None, Query(alias="seen")] = None,
 ) -> Response:
-    """Tin mới, tin bị xóa và cảm xúc vừa đổi sau số thứ tự `after`; 204 khi không có gì mới."""
-    return _changes_partial(request, session, user, group_id, after)
+    """Tin mới, tin bị xóa, cảm xúc và người xem vừa đổi; 204 khi không có gì mới."""
+    return _changes_partial(request, session, user, group_id, after, known_seen_progress)
 
 
 @router.post("/{group_id}/partials/changes", response_class=HTMLResponse)
@@ -766,6 +799,7 @@ def older_messages(
         {
             "group_id": group_id,
             "page": service.read_older_messages(session, user.id, group_id, before),
+            "seen_people": seen.list_seen_by(session, user.id, group_id),
             **message_context(user),
         },
     )

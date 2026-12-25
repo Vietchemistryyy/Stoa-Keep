@@ -1,0 +1,18 @@
+{# Những người có tin này là tin cuối họ đã xem: tối đa ba ảnh nhỏ, bấm vào thì thấy đủ tên. `people` là danh
+   sách Face, rỗng hay không có thì không hiện gì. #}
+{% from "groups/_avatars.html" import person_avatar %}
+{% macro seen_by(message_id, people) -%}
+{% if people %}
+{% set label = people[:3]|map(attribute="name")|join(", ") ~ (" và " ~ (people|length - 3) ~ " người khác" if people|length > 3 else "") ~ " đã xem" %}
+<button type="button" class="seen-by" popovertarget="seen-people-{{ message_id }}" aria-label="{{ label }}" title="{{ label }}">
+  {%- for person in people[:3] %}{{ person_avatar(person.user_id, person.name, person.avatar_version) }}{% endfor %}
+  {%- if people|length > 3 %}<span class="seen-by-rest">+{{ people|length - 3 }}</span>{% endif -%}
+</button>
+<div popover id="seen-people-{{ message_id }}" class="seen-people" role="dialog" aria-label="Người đã xem">
+  <strong>{{ people|length }} người đã xem tới tin này</strong>
+  <ul tabindex="0">
+    {% for person in people %}<li>{{ person_avatar(person.user_id, person.name, person.avatar_version) }}<span>{{ person.name }}</span></li>{% endfor %}
+  </ul>
+</div>
+{% endif %}
+{%- endmacro %}

@@ -1,0 +1,6 @@
+{# Có người vừa xem thêm: gỡ mọi cụm ảnh cũ rồi đặt lại. Tin chưa có trên trang thì htmx bỏ qua. Cần biến:
+   seen_people (theo id tin), seen_progress; is_changed khi gửi kèm trong _message_changes.html. #}
+{% from "groups/_seen_by.html" import seen_by %}
+<div hx-swap-oob="innerHTML:.message-seen"></div>
+{% for message_id, people in seen_people.items() %}<div hx-swap-oob="innerHTML:#seen-{{ message_id }}">{{ seen_by(message_id, people) }}</div>{% endfor %}
+<input type="hidden" id="seen-cursor" name="seen" autocomplete="off" value="{{ seen_progress }}"{% if is_changed %} hx-swap-oob="true"{% endif %}>

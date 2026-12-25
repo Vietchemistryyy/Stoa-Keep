@@ -90,10 +90,16 @@ htmx.onLoad((content) => {
     requestAnimationFrame(() => message.classList.add("is-found"));
   });
 
-  conversation.addEventListener("htmx:beforeSwap", noteReadingPlace);
+  let openPeopleId = null; // danh sách người đã xem đang mở, được thay mới thì mở lại
+  conversation.addEventListener("htmx:beforeSwap", () => {
+    noteReadingPlace();
+    openPeopleId = conversation.querySelector(".seen-people:popover-open")?.id;
+  });
   conversation.addEventListener("htmx:afterSwap", (event) => {
-    // Cảm xúc hiện thêm một dòng dưới tin cuối cũng không được khuất
-    if (event.detail.target.matches(".reactions") && followsLatest) scrollToLatest();
+    const people = openPeopleId && document.getElementById(openPeopleId);
+    if (people && !people.matches(":popover-open")) people.showPopover();
+    // Cảm xúc hay ảnh người đã xem hiện thêm một dòng dưới tin cuối cũng không được khuất
+    if (event.detail.target.matches(".reactions, #seen-cursor") && followsLatest) scrollToLatest();
     if (event.detail.target.id !== "message-list") return;
     if (event.detail.requestConfig.elt === checker) lastActivity = Date.now();
     document.dispatchEvent(new Event("notifications-stale")); // vừa đọc tin mới, chuông phải bớt số ngay
