@@ -5,7 +5,7 @@ from sqlmodel import select
 
 from stoa_keep.core.money import Money
 from stoa_keep.core.users import User
-from stoa_keep.modules.groups import conversations, service
+from stoa_keep.modules.groups import bills, conversations, debts, service
 from stoa_keep.modules.groups import expense_service as expenses
 from stoa_keep.modules.groups.models import GroupExpense, GroupExpenseShare
 
@@ -45,19 +45,36 @@ def draft(payer: User, participants: list[User], amount_minor=90_000, **changes)
     return expenses.SharedExpenseDraft(**(values | changes))
 
 
-def balances_of(db_session, user, group_id) -> dict[int, int]:
+def to_pay(db_session, user, group_id) -> dict[int, int]:
+    """Người này còn phải trả ai bao nhiêu; số âm là được nhận."""
     return {
-        balance.user_id: balance.amount.amount_minor
-        for balance in expenses.list_balances(db_session, user.id, group_id)
+        debt.user_id: debt.to_pay.amount_minor
+        for debt in debts.list_debts(db_session, user.id, group_id)
     }
 
 
-def transfers_of(db_session, user, group_id) -> list[tuple[int, int, int]]:
-    balances = expenses.list_balances(db_session, user.id, group_id)
-    return [
-        (transfer.payer.user_id, transfer.receiver.user_id, transfer.amount.amount_minor)
-        for transfer in expenses.suggest_transfers(balances)
-    ]
+def bill_of(db_session, viewer, group_id, expense_id) -> bills.Bill:
+    return bills.list_bills(db_session, viewer.id, group_id, [expense_id])[expense_id]
+
+
+def bills_in_chat(db_session, viewer, group_id, after=0) -> list[bills.Bill]:
+    changes = service.list_changes(db_session, viewer.id, group_id, after)
+    return [message.bill for message in changes.new_messages if message.bill]
+
+
+def vnd(amount_minor: int) -> Money:
+    return Money(amount_minor, "VND")
+
+
+def items_draft(payer: User, items: dict[int, int], amount_minor: int, method="items"):
+    return expenses.SharedExpenseDraft(
+        vnd(amount_minor),
+        "Cơm trưa",
+        payer.id,
+        frozenset(items),
+        split_method=method,
+        parts={user_id: vnd(item) for user_id, item in items.items()},
+    )
 
 
 # ---------- Chia tiền ----------
@@ -68,15 +85,59 @@ def transfers_of(db_session, user, group_id) -> list[tuple[int, int, int]]:
     [(90_000, [30_000, 30_000, 30_000]), (100_000, [33_334, 33_333, 33_333]), (2, [1, 1, 0])],
 )
 def test_shares_always_add_up_to_the_amount(amount, shares):
-    split = expenses.split_evenly(Money(amount, "VND"), [7, 8, 9])
+    split = bills.split_evenly(Money(amount, "VND"), [7, 8, 9])
     assert list(split.values()) == shares
+
+
+@pytest.mark.parametrize(
+    ("amount", "items", "shares"),
+    [
+        # Hóa đơn 390.000 đồng, sau giảm giá còn 266.600
+        (
+            266_600,
+            [70_000, 58_000, 58_000, 54_000, 96_000, 54_000],
+            [47_851, 39_648, 39_648, 36_914, 65_625, 36_914],
+        ),
+        (110_000, [60_000, 40_000], [66_000, 44_000]),  # có phụ thu
+        (100, [1, 1, 1], [34, 33, 33]),
+    ],
+)
+def test_discount_is_shared_in_proportion_to_the_items(amount, items, shares):
+    split = bills.split_by_items(vnd(amount), dict(enumerate(items)))
+    assert list(split.values()) == shares
+    assert sum(shares) == amount
 
 
 def test_expense_is_split_between_participants_only(db_session, lead, group_id, lan, minh):
     expenses.record_expense(db_session, lead, group_id, draft(lan, [lead, lan], 100_000))
-    assert balances_of(db_session, lead, group_id) == {lead.id: -50_000, lan.id: 50_000, minh.id: 0}
-    [expense] = expenses.list_expenses(db_session, minh.id, group_id).expenses
-    assert (expense.payer_name, expense.own_share) == (lan.shown_name, None)
+    assert to_pay(db_session, lead, group_id) == {lan.id: 50_000}
+    assert to_pay(db_session, minh, group_id) == {}
+    [bill] = expenses.list_expenses(db_session, minh.id, group_id).expenses
+    assert (bill.payer_name, bill.own_share) == (lan.shown_name, None)
+
+
+def test_items_and_exact_parts_are_kept_for_editing(db_session, lead, group_id, lan):
+    items = {lead.id: 60_000, lan.id: 40_000}
+    expense = expenses.record_expense(db_session, lan, group_id, items_draft(lan, items, 80_000))
+    bill = bill_of(db_session, lead, group_id, expense.id)
+    assert [(share.amount, share.item) for share in bill.shares] == [
+        (vnd(48_000), vnd(60_000)),
+        (vnd(32_000), vnd(40_000)),
+    ]
+    assert bill.item_total == vnd(100_000)
+    exact = items_draft(lan, {lead.id: 10_000, lan.id: 70_000}, 80_000, "exact")
+    expense = expenses.record_expense(db_session, lan, group_id, exact)
+    bill = bill_of(db_session, lead, group_id, expense.id)
+    assert [share.amount.amount_minor for share in bill.shares] == [10_000, 70_000]
+
+
+def test_exact_parts_must_add_up_to_the_amount(db_session, lead, group_id, lan):
+    parts = {lead.id: 10_000, lan.id: 60_000}
+    with pytest.raises(expenses.ExpenseNotRecordedError, match=r"thiếu 10\.000") as error:
+        expenses.record_expense(
+            db_session, lead, group_id, items_draft(lan, parts, 80_000, "exact")
+        )
+    assert error.value.field == "participants"
 
 
 def test_expense_without_date_uses_the_logical_day(db_session, lead, group_id):
@@ -110,58 +171,181 @@ def test_unsuitable_expense_is_refused(db_session, lead, group_id, changes, fiel
 # ---------- Ai trả ai ----------
 
 
-def test_debts_are_netted_into_few_transfers(db_session, lead, group_id, lan, minh):
+def test_debts_are_kept_between_the_two_people_involved(db_session, lead, group_id, lan, minh):
     everyone = [lead, lan, minh]
     expenses.record_expense(db_session, lead, group_id, draft(lead, everyone, 300_000))
     expenses.record_expense(db_session, lead, group_id, draft(lan, everyone, 90_000))
-    # Việt được nhận 170.000, Lan còn trả 40.000, Minh còn trả 130.000
-    assert transfers_of(db_session, lead, group_id) == [
-        (minh.id, lead.id, 130_000),
-        (lan.id, lead.id, 40_000),
-    ]
+    # Lan nợ Việt 100.000 và Việt nợ lại 30.000; Minh trả riêng từng người đã trả tiền cho mình
+    assert to_pay(db_session, lan, group_id) == {lead.id: 70_000, minh.id: -30_000}
+    assert to_pay(db_session, minh, group_id) == {lead.id: 100_000, lan.id: 30_000}
+    assert to_pay(db_session, lead, group_id) == {lan.id: -70_000, minh.id: -100_000}
 
 
 def test_settlement_clears_the_debt_once(db_session, lead, group_id, lan):
+    expense = expenses.record_expense(db_session, lead, group_id, draft(lead, [lead, lan], 100_000))
+    assert not bill_of(db_session, lan, group_id, expense.id).is_fully_paid
+    payment = (lan.id, lead.id, vnd(50_000))
+    debts.settle(db_session, lan, group_id, *payment)
+    assert to_pay(db_session, lead, group_id) == {}
+    assert bill_of(db_session, lan, group_id, expense.id).is_fully_paid
+    with pytest.raises(debts.SettlementOutdatedError):  # người nhận bấm ngay sau đó
+        debts.settle(db_session, lead, group_id, *payment)
+
+
+def test_settling_offsets_what_the_other_side_owes(db_session, lead, group_id, lan, minh):
+    lunch = expenses.record_expense(
+        db_session, lead, group_id, draft(lead, [lead, lan, minh], 150_000)
+    )
+    coffee = expenses.record_expense(db_session, lan, group_id, draft(lan, [lead, lan], 60_000))
+    [debt] = [
+        item for item in debts.list_debts(db_session, lan.id, group_id) if item.user_id == lead.id
+    ]
+    assert (debt.own_total, debt.their_total, debt.to_pay) == (
+        vnd(50_000),
+        vnd(30_000),
+        vnd(20_000),
+    )
+    debts.settle(db_session, lan, group_id, lan.id, lead.id, vnd(20_000))
+    assert to_pay(db_session, lan, group_id) == {}
+    assert bill_of(db_session, lead, group_id, coffee.id).is_fully_paid
+    lunch_bill = bill_of(db_session, lead, group_id, lunch.id)
+    assert (lunch_bill.paid_count, lunch_bill.waiting_amount) == (1, vnd(50_000))  # còn Minh
+
+
+def test_settling_in_full_leaves_the_other_direction_open(db_session, lead, group_id, lan):
     expenses.record_expense(db_session, lead, group_id, draft(lead, [lead, lan], 100_000))
-    payment = (lan.id, lead.id, Money(50_000, "VND"))
-    expenses.settle(db_session, lan, group_id, *payment)
-    assert transfers_of(db_session, lead, group_id) == []
-    with pytest.raises(expenses.SettlementOutdatedError):  # người nhận bấm ngay sau đó
-        expenses.settle(db_session, lead, group_id, *payment)
-    assert balances_of(db_session, lead, group_id) == {lead.id: 0, lan.id: 0}
+    coffee = expenses.record_expense(db_session, lan, group_id, draft(lan, [lead, lan], 60_000))
+    debts.settle(db_session, lan, group_id, lan.id, lead.id, vnd(50_000), offsets_debts=False)
+    assert to_pay(db_session, lead, group_id) == {lan.id: 30_000}
+    assert not bill_of(db_session, lead, group_id, coffee.id).is_fully_paid
+
+
+def test_equal_debts_cancel_out_without_a_payment(db_session, lead, group_id, lan):
+    first = expenses.record_expense(db_session, lead, group_id, draft(lead, [lead, lan], 60_000))
+    expenses.record_expense(db_session, lan, group_id, draft(lan, [lead, lan], 60_000))
+    assert to_pay(db_session, lead, group_id) == {lan.id: 0}
+    assert debts.settle(db_session, lead, group_id, lead.id, lan.id, vnd(0)) is None
+    assert to_pay(db_session, lead, group_id) == {}
+    assert bill_of(db_session, lead, group_id, first.id).is_fully_paid
+    assert len(expenses.list_expenses(db_session, lead.id, group_id).expenses) == 2
+    with pytest.raises(debts.SettlementOutdatedError):
+        debts.settle(db_session, lead, group_id, lead.id, lan.id, vnd(0))
 
 
 def test_only_the_two_people_involved_can_settle(db_session, lead, group_id, lan, minh):
     expenses.record_expense(db_session, lead, group_id, draft(lead, [lead, lan], 100_000))
-    with pytest.raises(expenses.SettlementOutdatedError):
-        expenses.settle(db_session, minh, group_id, lan.id, lead.id, Money(50_000, "VND"))
-    with pytest.raises(expenses.SettlementOutdatedError):
-        expenses.settle(db_session, lan, group_id, lan.id, lead.id, Money(1, "VND"))
+    for user, amount in [(minh, 50_000), (lan, 1), (lan, -50_000)]:
+        with pytest.raises(debts.SettlementOutdatedError):
+            debts.settle(db_session, user, group_id, lan.id, lead.id, vnd(amount))
+
+
+def test_deleting_a_settlement_reopens_the_bills_it_paid(db_session, lead, group_id, lan):
+    expense = expenses.record_expense(db_session, lead, group_id, draft(lead, [lead, lan], 100_000))
+    settlement = debts.settle(db_session, lan, group_id, lan.id, lead.id, vnd(50_000))
+    expenses.delete_expense(db_session, lan.id, group_id, settlement.id)
+    assert to_pay(db_session, lan, group_id) == {lead.id: 50_000}
+    assert not bill_of(db_session, lan, group_id, expense.id).is_fully_paid
 
 
 def test_debt_stays_visible_after_someone_leaves(db_session, lead, group_id, lan):
     expenses.record_expense(db_session, lead, group_id, draft(lead, [lead, lan], 100_000))
     service.remove_member(db_session, lan.id, group_id, lan.id)
-    former = expenses.list_balances(db_session, lead.id, group_id)[-1]
-    assert (former.user_id, former.is_member, former.amount.amount_minor) == (
-        lan.id,
-        False,
-        -50_000,
-    )
-    expenses.settle(db_session, lead, group_id, lan.id, lead.id, Money(50_000, "VND"))
-    balances = expenses.list_balances(db_session, lead.id, group_id)
-    assert [balance.user_id for balance in balances] == [lead.id]
+    [debt] = debts.list_debts(db_session, lead.id, group_id)
+    assert (debt.user_id, debt.is_member, debt.to_pay) == (lan.id, False, vnd(-50_000))
+    debts.settle(db_session, lead, group_id, lan.id, lead.id, vnd(50_000))
+    assert debts.list_debts(db_session, lead.id, group_id) == []
 
 
-def test_balances_still_cancel_out_after_an_account_is_deleted(
-    db_session, lead, group_id, lan, minh
-):
+def test_debts_still_match_after_an_account_is_deleted(db_session, lead, group_id, lan, minh):
     expenses.record_expense(db_session, minh, group_id, draft(lead, [lead, lan, minh], 90_000))
     db_session.delete(minh)
     db_session.commit()
     db_session.expire_all()
-    assert balances_of(db_session, lead, group_id) == {lead.id: 30_000, lan.id: -30_000}
+    assert to_pay(db_session, lead, group_id) == {lan.id: -30_000}
     assert db_session.exec(select(GroupExpense)).one().recorded_by is None
+
+
+# ---------- Khoản ghi trước ADR-0047 ----------
+
+
+@pytest.fixture
+def old_expenses(db_session, lead, group_id, lan, minh) -> list[GroupExpense]:
+    """Hai khoản được bù trừ chung cả nhóm: Minh còn trả Việt 130.000, Lan còn trả Việt 40.000."""
+    recorded = [
+        expenses.record_expense(db_session, lead, group_id, draft(payer, [lead, lan, minh], amount))
+        for payer, amount in [(lead, 300_000), (lan, 90_000)]
+    ]
+    for expense in recorded:
+        expense.is_netted_in_group = True
+        db_session.add(expense)
+    db_session.commit()
+    return recorded
+
+
+def test_old_debts_are_still_netted_across_the_group(
+    db_session, lead, group_id, lan, minh, old_expenses
+):
+    assert to_pay(db_session, lead, group_id) == {minh.id: -130_000, lan.id: -40_000}
+    assert to_pay(db_session, minh, group_id) == {lead.id: 130_000}
+    debts.settle(db_session, minh, group_id, minh.id, lead.id, vnd(130_000))
+    assert to_pay(db_session, minh, group_id) == {}
+    assert to_pay(db_session, lan, group_id) == {lead.id: 40_000}
+
+
+def test_old_debts_are_paid_together_with_new_bills(db_session, lead, group_id, lan, old_expenses):
+    expenses.record_expense(db_session, lead, group_id, draft(lead, [lead, lan], 20_000))
+    [debt] = debts.list_debts(db_session, lan.id, group_id)
+    assert (debt.carried, debt.to_pay) == (vnd(40_000), vnd(50_000))
+
+
+# ---------- Sửa ----------
+
+
+def test_editing_a_paid_bill_only_asks_for_the_difference(db_session, lead, group_id, lan, minh):
+    expense = expenses.record_expense(
+        db_session, lead, group_id, draft(lead, [lead, lan, minh], 90_000)
+    )
+    debts.settle(db_session, lan, group_id, lan.id, lead.id, vnd(30_000))
+    expenses.edit_expense(
+        db_session,
+        lead,
+        group_id,
+        expense.id,
+        draft(lead, [lead, lan, minh], 120_000, description="Ăn lẩu, thêm rau"),
+    )
+    assert to_pay(db_session, lan, group_id) == {lead.id: 10_000}
+    bill = bill_of(db_session, lan, group_id, expense.id)
+    assert (bill.description, bill.amount, bill.paid_count) == ("Ăn lẩu, thêm rau", vnd(120_000), 0)
+
+
+def test_renaming_a_bill_keeps_who_has_paid(db_session, lead, group_id, lan):
+    expense = expenses.record_expense(db_session, lead, group_id, draft(lead, [lead, lan]))
+    debts.settle(db_session, lan, group_id, lan.id, lead.id, vnd(45_000))
+    renamed = draft(lead, [lead, lan], description="Ăn nướng")
+    expenses.edit_expense(db_session, lead, group_id, expense.id, renamed)
+    assert bill_of(db_session, lead, group_id, expense.id).is_fully_paid
+
+
+def test_changing_the_payer_moves_the_debt(db_session, lead, group_id, lan):
+    expense = expenses.record_expense(db_session, lead, group_id, draft(lead, [lead, lan], 60_000))
+    expenses.edit_expense(db_session, lead, group_id, expense.id, draft(lan, [lead, lan], 60_000))
+    assert to_pay(db_session, lead, group_id) == {lan.id: 30_000}
+
+
+def test_former_member_stays_in_an_edited_bill(db_session, lead, group_id, lan):
+    expense = expenses.record_expense(db_session, lead, group_id, draft(lead, [lead, lan], 60_000))
+    service.remove_member(db_session, lan.id, group_id, lan.id)
+    expenses.edit_expense(db_session, lead, group_id, expense.id, draft(lead, [lead, lan], 80_000))
+    assert to_pay(db_session, lead, group_id) == {lan.id: -40_000}
+
+
+def test_settlements_and_strangers_bills_cannot_be_edited(db_session, lead, group_id, lan, minh):
+    expense = expenses.record_expense(db_session, lead, group_id, draft(lead, [lead, lan], 60_000))
+    settlement = debts.settle(db_session, lan, group_id, lan.id, lead.id, vnd(30_000))
+    with pytest.raises(expenses.GroupExpenseNotFoundError):
+        expenses.edit_expense(db_session, lead, group_id, settlement.id, draft(lead, [lead]))
+    with pytest.raises(service.GroupLeadRequiredError):
+        expenses.edit_expense(db_session, minh, group_id, expense.id, draft(lead, [lead]))
 
 
 # ---------- Quyền ----------
@@ -173,7 +357,7 @@ def test_recorder_payer_or_lead_can_delete(db_session, lead, group_id, lan, minh
         expenses.delete_expense(db_session, minh.id, group_id, expense.id)
     [seen_by_minh] = expenses.list_expenses(db_session, minh.id, group_id).expenses
     [seen_by_lan] = expenses.list_expenses(db_session, lan.id, group_id).expenses
-    assert (seen_by_minh.can_delete, seen_by_lan.can_delete) == (False, True)
+    assert (seen_by_minh.can_change, seen_by_lan.can_change) == (False, True)
     expenses.delete_expense(db_session, lan.id, group_id, expense.id)
     db_session.expire_all()
     assert db_session.exec(select(GroupExpenseShare)).all() == []
@@ -186,7 +370,7 @@ def test_outsider_cannot_reach_expenses_even_through_own_group(
     outsider = make_user("nguoi-ngoai@example.com")
     own_group_id = service.create_group(db_session, outsider.id, "Nhóm riêng").id
     with pytest.raises(service.GroupNotFoundError):
-        expenses.list_balances(db_session, outsider.id, group_id)
+        debts.list_debts(db_session, outsider.id, group_id)
     with pytest.raises(service.GroupNotFoundError):
         expenses.record_expense(db_session, outsider, group_id, draft(lead, [lead]))
     with pytest.raises(expenses.GroupExpenseNotFoundError):
@@ -203,18 +387,19 @@ def test_expense_is_recorded_settled_and_deleted_through_the_page(
     form = {"amount": "100k", "description": "Ăn <b>lẩu</b>", "payer": lan.id}
     page = logged_in_client.post(url, data=form | {"participants": [lead.id, lan.id]})
     assert page.status_code == 200
-    assert "Ăn &lt;b&gt;lẩu" in page.text and "phần bạn 50.000 ₫" in page.text
-    assert "còn trả 50.000 ₫" in page.text and "Mình đã trả" in page.text
+    assert "Ăn &lt;b&gt;lẩu" in page.text and f"Trả {lan.shown_name}" in page.text
 
+    page = logged_in_client.get(f"/groups/{group_id}/debts/{lan.id}").text
+    assert "Mình đã chuyển" in page and "50.000 ₫" in page
     payment = {"payer": lead.id, "receiver": lan.id, "amount_minor": 50_000}
     page = logged_in_client.post(f"/groups/{group_id}/settlements", data=payment)
-    assert "Không ai nợ ai" in page.text
+    assert "Bạn không nợ ai" in page.text and "Đã trả đủ" in page.text
     page = logged_in_client.post(f"/groups/{group_id}/settlements", data=payment)
     assert page.status_code == 400 and "Số nợ vừa thay đổi" in page.text
 
     for expense in expenses.list_expenses(db_session, lead.id, group_id).expenses:
         page = logged_in_client.post(f"{url}/{expense.id}/delete")
-    assert "Chưa có khoản nào" in page.text
+    assert "Chưa có hóa đơn nào" in page.text
 
 
 def test_form_problems_keep_what_was_typed(logged_in_client, lead, group_id, lan):
@@ -226,6 +411,33 @@ def test_form_problems_keep_what_was_typed(logged_in_client, lead, group_id, lan
     assert 'value="Taxi"' in page.text and f'value="{lan.id}" selected' in page.text
     page = logged_in_client.post(url, data=form | {"amount": "50k", "spent_on": ""})
     assert page.status_code == 400 and "ít nhất một người tham gia" in page.text
+
+
+def test_items_are_typed_edited_and_shown_again_in_the_form(
+    logged_in_client, db_session, lead, group_id, lan, minh
+):
+    url = f"/groups/{group_id}/expenses"
+    form = {
+        "amount": "80k",
+        "description": "Cơm trưa",
+        "payer": lan.id,
+        "split_method": "items",
+        "part_owners": [lead.id, lan.id, minh.id],
+        "parts": ["60k", "40.000", ""],
+    }
+    assert logged_in_client.post(url, data=form).status_code == 200
+    [bill] = expenses.list_expenses(db_session, lead.id, group_id).expenses
+    assert [share.amount.amount_minor for share in bill.shares] == [48_000, 32_000]
+    page = logged_in_client.get(f"{url}/{bill.id}/edit").text
+    assert 'value="60.000"' in page and 'value="items" checked' in page
+
+    problem = logged_in_client.post(f"{url}/{bill.id}/edit", data=form | {"parts": ["x", "1k", ""]})
+    assert problem.status_code == 400 and "Chưa hiểu số tiền x" in problem.text
+    # Để trống tổng thì lấy tổng các món
+    logged_in_client.post(f"{url}/{bill.id}/edit", data=form | {"amount": ""})
+    db_session.expire_all()
+    [bill] = expenses.list_expenses(db_session, lead.id, group_id).expenses
+    assert (bill.amount, bill.own_share.amount) == (vnd(100_000), vnd(60_000))
 
 
 def test_older_expenses_are_on_their_own_page(logged_in_client, db_session, lead, group_id):
@@ -245,7 +457,7 @@ def test_older_expenses_are_on_their_own_page(logged_in_client, db_session, lead
 
 def test_conversation_shows_what_the_viewer_owes(logged_in_client, db_session, lead, group_id, lan):
     for path in [f"/groups/{group_id}", f"/groups/{group_id}/partials/window"]:
-        assert "Không ai nợ ai" in logged_in_client.get(path).text
+        assert "Bạn không nợ ai" in logged_in_client.get(path).text
     expenses.record_expense(db_session, lan, group_id, draft(lan, [lead, lan], 100_000))
     for path in [f"/groups/{group_id}", f"/groups/{group_id}/partials/window"]:
         page = logged_in_client.get(path).text
@@ -260,64 +472,77 @@ def test_conversation_adds_up_what_several_people_owe(
     assert "2 người cần trả bạn <strong>200.000 ₫</strong>" in page
 
 
-def test_direct_chat_has_no_expense_strip(logged_in_client, db_session, lead, lan):
+def test_direct_chat_has_no_bills(logged_in_client, db_session, lead, lan):
     direct_id = conversations.open_direct_chat(db_session, lead.id, lan.id)
     for path in [f"/groups/{direct_id}", f"/groups/{direct_id}/partials/window"]:
-        assert 'id="group-expense-strip"' not in logged_in_client.get(path).text
+        page = logged_in_client.get(path).text
+        assert 'id="group-expense-strip"' not in page and 'class="new-bill"' not in page
 
 
-def test_recording_in_the_conversation_returns_the_new_debts(logged_in_client, lead, group_id, lan):
-    response = logged_in_client.post(
-        f"/groups/{group_id}/partials/expenses",
-        data={
-            "amount": "100k",
-            "description": "Mua rau",
-            "payer": lead.id,
-            "participants": [lead.id, lan.id],
-        },
-    )
-    assert response.status_code == 200
-    assert response.headers["HX-Trigger"] == "expense-recorded"
-    assert f"{lan.shown_name} cần trả bạn <strong>50.000 ₫</strong>" in response.text
-    assert "Mua rau" in response.text and "<html" not in response.text
+def test_dialog_receives_only_the_slip_and_closes_when_saved(logged_in_client, lead, group_id, lan):
+    in_place = {"HX-Request": "true"}
+    for path in ["expenses/new", f"debts/{lan.id}"]:
+        response = logged_in_client.get(f"/groups/{group_id}/{path}", headers=in_place)
+        assert "<html" not in response.text and "data-closes-slip" in response.text
+        assert response.headers["Vary"] == "HX-Request"
+        assert "<html" in logged_in_client.get(f"/groups/{group_id}/{path}").text
+    form = {"amount": "100k", "description": "Rau", "payer": lead.id, "participants": [lead.id]}
+    address = f"/groups/{group_id}/expenses"
+    problem = logged_in_client.post(address, data=form | {"amount": "nhiều"}, headers=in_place)
+    assert problem.status_code == 400 and "HX-Trigger" not in problem.headers
+    assert 'value="Rau"' in problem.text and "<html" not in problem.text
+    saved = logged_in_client.post(address, data=form, headers=in_place)
+    assert (saved.status_code, saved.headers["HX-Trigger"]) == (204, "expense-recorded")
 
 
-def test_unsuitable_expense_in_the_conversation_keeps_what_was_typed(
+def test_bill_appears_in_the_conversation_and_follows_every_change(
     logged_in_client, db_session, lead, group_id, lan
 ):
-    response = logged_in_client.post(
-        f"/groups/{group_id}/partials/expenses",
-        data={
-            "amount": "nhiều",
-            "description": "Mua rau",
-            "payer": lan.id,
-            "participants": [lan.id],
-        },
-    )
-    assert response.status_code == 400 and "HX-Trigger" not in response.headers
-    assert 'value="Mua rau"' in response.text and "Viết số tiền như" in response.text
-    assert f'<option value="{lan.id}" selected>' in response.text
-    assert db_session.exec(select(GroupExpense)).all() == []
+    def changes_after(revision: int) -> str:
+        response = logged_in_client.get(
+            f"/groups/{group_id}/partials/changes", params={"after": revision}
+        )
+        assert response.headers["HX-Trigger"] == "expenses-changed"
+        return response.text
+
+    def revision() -> int:
+        db_session.expire_all()
+        return service.get_group(db_session, lead.id, group_id).last_revision
+
+    start = revision()
+    expense = expenses.record_expense(db_session, lan, group_id, draft(lan, [lead, lan], 60_000))
+    assert "is-printing" in changes_after(start)
+    [bill] = bills_in_chat(db_session, lead, group_id)
+    assert (bill.id, bill.own_share.amount) == (expense.id, vnd(30_000))
+
+    recorded = revision()
+    expenses.edit_expense(db_session, lan, group_id, expense.id, draft(lan, [lead, lan], 80_000))
+    page = changes_after(recorded)
+    assert "is-changed" in page and "is-printing" not in page and "80.000 ₫" in page
+
+    edited = revision()
+    debts.settle(db_session, lead, group_id, lead.id, lan.id, vnd(40_000))
+    assert "Đã trả đủ" in changes_after(edited)
+
+    settled = revision()
+    expenses.delete_expense(db_session, lan.id, group_id, expense.id)
+    page = changes_after(settled)
+    assert "đã ghi khoản chi Ăn lẩu" in page and "slip-stamp" not in page
+    assert bills_in_chat(db_session, lead, group_id) == []
 
 
-def test_settling_in_the_conversation_works_once(logged_in_client, db_session, lead, group_id, lan):
-    expenses.record_expense(db_session, lead, group_id, draft(lead, [lead, lan], 100_000))
-    payment = {"payer": lan.id, "receiver": lead.id, "amount_minor": 50_000}
-    address = f"/groups/{group_id}/partials/settlements"
-    assert "Không ai nợ ai" in logged_in_client.post(address, data=payment).text
-    repeated = logged_in_client.post(address, data=payment)
-    assert repeated.status_code == 400 and "Số nợ vừa thay đổi" in repeated.text
+def test_bill_that_changed_before_it_was_seen_keeps_its_place(db_session, lead, group_id, lan):
+    start = service.get_group(db_session, lead.id, group_id).last_revision
+    expenses.record_expense(db_session, lead, group_id, draft(lead, [lead, lan], 60_000))
+    debts.settle(db_session, lan, group_id, lan.id, lead.id, vnd(30_000))
+    changes = service.list_changes(db_session, lead.id, group_id, start)
+    assert [bool(message.bill) for message in changes.new_messages] == [True, False]
 
 
-def test_only_expense_activity_refreshes_the_debts(
-    logged_in_client, db_session, lead, group_id, lan
-):
-    address = f"/groups/{group_id}/partials/changes"
-    before_message = service.get_group(db_session, lead.id, group_id).last_revision
+def test_only_expense_activity_refreshes_the_debts(logged_in_client, db_session, group_id, lan):
+    before_message = service.get_group(db_session, lan.id, group_id).last_revision
     service.send_message(db_session, lan.id, group_id, "Tối nay ăn gì?")
-    response = logged_in_client.get(address, params={"after": before_message})
+    response = logged_in_client.get(
+        f"/groups/{group_id}/partials/changes", params={"after": before_message}
+    )
     assert response.status_code == 200 and "HX-Trigger" not in response.headers
-    expenses.record_expense(db_session, lan, group_id, draft(lan, [lead, lan]))
-    response = logged_in_client.get(address, params={"after": before_message + 1})
-    assert response.headers["HX-Trigger"] == "expenses-changed"
-    assert "data-opens-expenses" in response.text

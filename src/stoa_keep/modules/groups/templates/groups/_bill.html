@@ -1,0 +1,47 @@
+{# Tờ hóa đơn trong cuộc trò chuyện và trong danh sách. Người còn phải trả thấy phần của mình trước; người trả tiền
+   thấy còn chờ bao nhiêu. Cần biến: bill (Bill), group_id, shows_day (có ghi ngày chi hay không). #}
+{% set is_payer = bill.payer_id == bill.viewer_id %}
+{% set owes = bill.own_share and not is_payer and not bill.own_share.is_paid and not bill.is_netted_in_group %}
+{% macro share_row(share, name, is_own=false) %}
+<li class="slip-line{{ ' is-own' if is_own }}{{ ' is-paid' if share.is_paid and share.user_id != bill.payer_id }}">
+  <span>{% if is_payer and not share.is_paid and share.user_id != bill.payer_id and not bill.is_netted_in_group %}<a href="/groups/{{ group_id }}/debts/{{ share.user_id }}" data-opens-slip>{{ name }}</a>{% else %}{{ name }}{% endif %}</span>
+  <span class="slip-dots" aria-hidden="true"></span>
+  <span class="slip-amount">{{ share.amount|money }}</span>
+  {% if share.is_paid and share.user_id != bill.payer_id %}<svg class="slip-check" viewBox="0 0 24 24" role="img" aria-label="đã trả"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>{% endif %}
+</li>
+{% endmacro %}
+<div class="slip-shadow">
+<article class="slip" aria-label="Hóa đơn {{ bill.description }}">
+  <header class="slip-header">
+    <div>
+      <h3>{{ bill.description }}</h3>
+      <p class="slip-note">{{ "Bạn" if is_payer else bill.payer_name }} trả{% if shows_day %} ngày {{ bill.spent_on|date }}{% endif %}, {{ {"even": "chia đều " ~ bill.shares|length ~ " người", "items": "chia theo món", "exact": "chia theo số tự nhập"}[bill.split_method] }}</p>
+    </div>
+    <p class="slip-total">{{ bill.amount|money }}</p>
+  </header>
+  {% if bill.is_fully_paid %}<p class="slip-stamp">Đã trả đủ</p>{% endif %}
+  {% if bill.own_share and not is_payer %}
+  <ul class="slip-lines">{{ share_row(bill.own_share, "Bạn", is_own=true) }}</ul>
+  {% elif is_payer and bill.waiting_amount.amount_minor and not bill.is_netted_in_group %}
+  <p class="slip-line is-waiting"><span>Còn chờ {{ bill.debtor_shares|length - bill.paid_count }} người</span><span class="slip-dots" aria-hidden="true"></span><span class="slip-amount">{{ bill.waiting_amount|money }}</span></p>
+  {% endif %}
+  <details class="slip-people"{% if owes and bill.shares|length <= 8 %} open{% endif %}>
+    <summary>{% if bill.is_netted_in_group %}Phần của từng người{% elif bill.debtor_shares %}{{ bill.paid_count }} trong {{ bill.debtor_shares|length }} người đã trả{% else %}Không ai phải trả lại{% endif %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></summary>
+    <ul class="slip-lines">
+      {% for share in bill.shares if share.user_id != bill.viewer_id or is_payer %}
+      {{ share_row(share, ("Bạn" if share.user_id == bill.viewer_id else share.name) ~ (" (người trả)" if share.user_id == bill.payer_id else "")) }}
+      {% endfor %}
+      {% if bill.split_method == "items" and bill.item_total != bill.amount %}
+      {% set difference = bill.item_total - bill.amount %}
+      <li class="slip-line slip-note"><span>Tiền món {{ bill.item_total|money }}</span><span class="slip-dots" aria-hidden="true"></span><span>{% if difference.amount_minor > 0 %}giảm {{ difference|money }}{% else %}phụ thu {{ (-difference)|money }}{% endif %}</span></li>
+      {% endif %}
+    </ul>
+  </details>
+  {% if owes or bill.can_change %}
+  <footer class="slip-actions">
+    {% if owes %}<a href="/groups/{{ group_id }}/debts/{{ bill.payer_id }}" class="slip-button" data-opens-slip>Trả {{ bill.payer_name }}</a>{% endif %}
+    {% if bill.can_change %}<a href="/groups/{{ group_id }}/expenses/{{ bill.id }}/edit" class="slip-link" data-opens-slip aria-label="Sửa hóa đơn {{ bill.description }}">Sửa</a>{% endif %}
+  </footer>
+  {% endif %}
+</article>
+</div>

@@ -371,6 +371,9 @@ Các cột `created_at`, `updated_at` có ở mọi bảng nhưng không vẽ đ
   mã hóa ([ADR-0037](adr/0037-link-previews.md)).
 - `group_expense.user_id` là người trả, `recorded_by` là người ghi. Số nợ cộng từ `group_expense_share`, không
   lưu sẵn; lần trả nợ là khoản có `is_settlement` ([ADR-0018](adr/0018-group-expenses.md)).
+- `group_message.expense_id` là khoản chi mà dòng báo hiện thành hóa đơn. `group_expense_share.settlement_id` là lần
+  trả đã bao gồm phần đó. Cả hai không có khóa ngoại. `group_expense.is_netted_in_group` là khoản còn tính nợ kiểu cũ
+  ([ADR-0047](adr/0047-group-bills-in-chat.md)).
 
 > **Kiến thức: partial index.** Index chỉ chứa những dòng thỏa điều kiện `WHERE`. Việc đã xong chiếm
 > phần lớn bảng theo thời gian nhưng hiếm khi được truy vấn theo hạn chót, nên bỏ chúng khỏi index
@@ -779,7 +782,8 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 | groups | `GET /groups/{group_id}/partials/messages/{message_id}/reaction-people` | Ai đã thả cảm xúc vào một tin (GRP-04) |
 | groups | `GET /groups/{group_id}/partials/people/{user_id}`, `POST /groups/{group_id}/partials/people/{user_id}/friend` | Thẻ cá nhân trong chat, kết bạn từ thẻ (GRP-06) |
 | groups | `GET`, `POST /groups/emoji`, `GET /groups/emoji/{emoji_id}`, `POST /groups/emoji/{emoji_id}/delete` | Danh sách, thêm, hình và xóa emoji trong kho chung |
-| groups | `GET`, `POST /groups/{group_id}/expenses`, `POST /groups/{group_id}/expenses/{group_expense_id}/delete`, `POST /groups/{group_id}/settlements` | Chi tiêu nhóm, xóa một khoản, đánh dấu đã trả (GRP-05) |
+| groups | `GET`, `POST /groups/{group_id}/expenses`, `GET /groups/{group_id}/expenses/new`, `GET`, `POST /groups/{group_id}/expenses/{group_expense_id}/edit`, `POST /groups/{group_id}/expenses/{group_expense_id}/delete` | Mọi hóa đơn của nhóm, thêm, sửa, xóa (GRP-05). HTMX mở form thì chỉ nhận phần tờ giấy |
+| groups | `GET /groups/{group_id}/debts/{user_id}`, `POST /groups/{group_id}/settlements` | Mình và một người nợ nhau những gì, đánh dấu đã trả (GRP-05) |
 
 Dùng `PUT`, `DELETE` qua HTMX (`hx-put`, `hx-delete`) dù form HTML thuần chỉ có `GET`, `POST`: route
 đúng ngữ nghĩa HTTP, và API dùng lại được nếu sau này có app mobile. Chưa có HTMX (#18) thì sửa và xóa là

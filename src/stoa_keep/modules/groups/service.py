@@ -8,7 +8,7 @@ import hashlib
 import re
 import unicodedata
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import cast
@@ -25,6 +25,7 @@ from stoa_keep.core.people import Person, find_people
 from stoa_keep.core.pictures import InvalidPictureError
 from stoa_keep.core.users import User, get_user_by_email
 from stoa_keep.modules.groups.activity import describe_activities, record_activity
+from stoa_keep.modules.groups.bills import Bill, list_bills
 from stoa_keep.modules.groups.images import prepare_emoji, prepare_group_image
 from stoa_keep.modules.groups.link_previews import PagePreview
 from stoa_keep.modules.groups.links import Link, first_link, split_links, without_links
@@ -570,6 +571,7 @@ class MessageView:
     mentions_me: bool
     is_activity: bool  # dòng báo: `body_parts` là cả câu, không có gì để ghim, xóa hay thả cảm xúc
     is_about_expense: bool  # dòng báo làm số nợ của nhóm thay đổi
+    bill: Bill | None  # khoản chi vừa ghi thì hiện cả hóa đơn thay cho câu báo
     # Tin mà dòng báo nói tới hoặc tin này trả lời; None khi người xem không đọc được tin đó
     about_message_id: int | None
     is_reply: bool
@@ -715,6 +717,12 @@ def _message_views(
     )
     mentions = list_mentions(session, [*(message.id for message, *_ in rows), *about_messages])
     link_previews = _list_link_previews(session, [message.id for message, *_ in rows])
+    bills = list_bills(
+        session,
+        user_id,
+        group_id,
+        [message.expense_id for message, *_ in rows if message.expense_id],
+    )
 
     def text_parts(message: GroupMessage, text: str) -> list[str | Emoji | Mention]:
         return split_body(text, emoji_by_code, mentions.get(message.id, {}), user_id)
@@ -755,7 +763,15 @@ def _message_views(
             mentions_me=user_id in mentions.get(message.id, {}),
             is_activity=message.activity is not None,
             is_about_expense=message.activity
-            in ("expense_added", "expense_deleted", "debt_paid", "debt_received"),
+            in (
+                "expense_added",
+                "expense_edited",
+                "expense_deleted",
+                "debt_paid",
+                "debt_received",
+                "debts_offset",
+            ),
+            bill=bills.get(message.expense_id) if message.expense_id else None,
             about_message_id=message.about_message_id
             if message.about_message_id in about_messages
             else None,
@@ -764,6 +780,19 @@ def _message_views(
         )
         for message, author, image in rows
     ]
+
+
+def announce_bill_changes(session: Session, group: UserGroup, expense_ids: Collection[int]) -> None:
+    """Báo cho các trang đang mở vẽ lại hóa đơn của những khoản này. Nhóm phải đang được khóa; nơi
+    gọi tự commit cùng việc vừa làm."""
+    for message in session.exec(
+        select(GroupMessage)
+        .where(GroupMessage.group_id == group.id, col(GroupMessage.expense_id).in_(expense_ids))
+        .order_by(col(GroupMessage.id))
+    ).all():
+        group.last_revision += 1
+        message.changed_revision = group.last_revision
+        session.add_all([group, message])
 
 
 def _mark_read(session: Session, user_id: int, group_id: int, revision: int) -> None:
@@ -849,7 +878,10 @@ def list_changes(
     )
     new_ids = {message.id for message, *_ in rows if message.created_revision > after}
     changes = MessageChanges(
-        new_messages=[view for view in views if view.id in new_ids],
+        # Tin mới mà đã kịp đổi thì có số thứ tự sau, nhưng vẫn phải đứng đúng chỗ lúc gửi
+        new_messages=sorted(
+            (view for view in views if view.id in new_ids), key=lambda view: view.id
+        ),
         changed_messages=[view for view in views if view.id not in new_ids],
         deleted_ids=[
             message.id

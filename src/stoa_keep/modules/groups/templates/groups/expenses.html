@@ -1,127 +1,49 @@
 {% extends "_app_layout.html" %}
-{% from "_field_message.html" import field_message, message_attributes %}
-{% from "_date_field.html" import date_field %}
 {% block title %}Chi tiêu của {{ group_name }} - Stoa Keep{% endblock %}
 {% block hero %}
 <h1>Chi tiêu nhóm</h1>
 <p class="group-breadcrumb"><a href="/groups/{{ group_id }}">Về {{ group_name }}</a> <span class="badge">Thử nghiệm</span></p>
 {% endblock %}
 {% block page %}
-{# Gửi form nào xong cũng thay cả vùng này, vì số nợ, danh sách và form liên quan tới nhau #}
-<div class="groups-page" id="group-expenses" hx-boost="true" hx-push-url="false" hx-target="#group-expenses" hx-select="#group-expenses" hx-swap="outerHTML show:none">
-  <div class="expense-column">
-    <section class="panel" aria-labelledby="settle-title">
-      <h2 id="settle-title">Ai trả ai</h2>
-      {% if settlement_error %}<p class="field-message" role="alert">{{ settlement_error }}</p>{% endif %}
-      {% if transfers %}
-      <ul class="transfer-list">
-        {% for transfer in transfers %}
-        <li>
-          <span class="transfer-people"><strong>{{ "Bạn" if transfer.payer.user_id == viewer_id else transfer.payer.name }}</strong> trả <strong>{{ "bạn" if transfer.receiver.user_id == viewer_id else transfer.receiver.name }}</strong></span>
-          <span class="shared-amount">{{ transfer.amount|money }}</span>
-          {% if viewer_id in (transfer.payer.user_id, transfer.receiver.user_id) %}
-          <form method="post" action="/groups/{{ group_id }}/settlements" data-saved-message="Đã ghi nhận, số nợ đã được tính lại.">
-            <input type="hidden" name="payer" value="{{ transfer.payer.user_id }}">
-            <input type="hidden" name="receiver" value="{{ transfer.receiver.user_id }}">
-            <input type="hidden" name="amount_minor" value="{{ transfer.amount.amount_minor }}">
+{# Ghi, sửa, trả hay xóa xong thì thay cả vùng này, vì số nợ và danh sách liên quan tới nhau #}
+<div class="bills-page" id="group-expenses" hx-get="{{ request.url.path }}{% if request.url.query %}?{{ request.url.query }}{% endif %}" hx-trigger="expense-recorded from:body" hx-select="#group-expenses" hx-swap="outerHTML">
+  <section class="panel bills-overview" aria-label="Số nợ của bạn">
+    {% include "groups/_debt_overview.html" %}
+    <p class="debt-actions"><a href="/groups/{{ group_id }}/expenses/new" class="button" data-opens-slip>Thêm hóa đơn</a></p>
+  </section>
+  <section class="bills-list" aria-labelledby="bills-title">
+    <h2 id="bills-title">{{ "Các hóa đơn cũ hơn" if is_older_page else "Mọi hóa đơn" }}</h2>
+    {% if page.expenses %}
+    <ul class="bills">
+      {% for bill in page.expenses %}
+      {% if bill.is_settlement %}
+      <li class="settlement-line">
+        <span>{{ "Bạn" if bill.payer_id == bill.viewer_id else bill.payer_name }} đã trả {{ "bạn" if bill.own_share else bill.shares|map(attribute="name")|first or "một tài khoản đã xóa" }} <strong>{{ bill.amount|money }}</strong>, ngày {{ bill.spent_on|date }}</span>
+        {% if bill.can_change %}
+        <details class="delete-task">
+          <summary class="slip-link">Hoàn tác</summary>
+          <form method="post" action="/groups/{{ group_id }}/expenses/{{ bill.id }}/delete" hx-post="/groups/{{ group_id }}/expenses/{{ bill.id }}/delete" hx-swap="none" data-saved-message="Đã hoàn tác, số nợ đã được tính lại.">
+            <span>Khoản này sẽ trở lại chưa trả.</span>
+            <button type="submit" class="pill is-risky">Hoàn tác</button>
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <button type="submit" class="pill" id="settle-{{ transfer.payer.user_id }}-{{ transfer.receiver.user_id }}">{{ "Mình đã trả" if transfer.payer.user_id == viewer_id else "Đã nhận đủ" }}</button>
           </form>
-          {% endif %}
-        </li>
-        {% endfor %}
-      </ul>
-      <h3>Số dư từng người</h3>
-      <ul class="balance-list">
-        {% for balance in balances %}
-        <li>
-          <span>{{ balance.name }}{% if balance.user_id == viewer_id %} (bạn){% elif not balance.is_member %} (đã rời nhóm){% endif %}</span>
-          {% if balance.amount.amount_minor > 0 %}<span class="is-owed">nhận lại {{ balance.amount|money }}</span>
-          {% elif balance.amount.amount_minor < 0 %}<span class="is-owing">còn trả {{ (-balance.amount)|money }}</span>
-          {% else %}<span>không nợ</span>{% endif %}
-        </li>
-        {% endfor %}
-      </ul>
+        </details>
+        {% endif %}
+      </li>
       {% else %}
-      <p class="empty-state">Không ai nợ ai.</p>
+      <li>{% with shows_day = true %}{% include "groups/_bill.html" %}{% endwith %}</li>
       {% endif %}
-    </section>
-
-    <section class="panel" aria-labelledby="shared-expenses-title">
-      <h2 id="shared-expenses-title">{{ "Các khoản cũ hơn" if is_older_page else "Các khoản đã ghi" }}</h2>
-      {% if page.expenses %}
-      <ul class="shared-expense-list">
-        {% for expense in page.expenses %}
-        <li>
-          <span class="shared-expense-label">
-            {% if expense.is_settlement %}
-            <strong>{{ expense.payer_name }} trả nợ {{ expense.participant_names|join(", ") }}</strong>
-            <span>{{ expense.spent_on|date }}</span>
-            {% else %}
-            <strong>{{ expense.description }}</strong>
-            <span>{{ expense.spent_on|date }}, {{ expense.payer_name }} trả cho {{ expense.participant_names|length }} người: {{ expense.participant_names|join(", ") }}</span>
-            {% endif %}
-          </span>
-          <span class="shared-expense-numbers"><span class="shared-amount">{{ expense.amount|money }}</span>
-            {% if expense.own_share and not expense.is_settlement %}<span>phần bạn {{ expense.own_share|money }}</span>{% endif %}</span>
-          {% if expense.can_delete %}
-          <details class="delete-task">
-            <summary class="message-delete" aria-label="Xóa khoản {{ expense.description }} {{ expense.amount|money }}">Xóa</summary>
-            <form method="post" action="/groups/{{ group_id }}/expenses/{{ expense.id }}/delete" data-saved-message="Đã xóa, số nợ đã được tính lại.">
-              <span>Số nợ của cả nhóm sẽ được tính lại.</span>
-              <button type="submit" class="pill is-risky">Xóa hẳn</button>
-              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            </form>
-          </details>
-          {% endif %}
-        </li>
-        {% endfor %}
-      </ul>
-      {% else %}
-      <p class="empty-state">Chưa có khoản nào. Hãy ghi khoản đầu tiên của nhóm.</p>
-      {% endif %}
-      {% if page.has_older or is_older_page %}
-      <p class="actions" hx-boost="false">
-        {% if is_older_page %}<a href="/groups/{{ group_id }}/expenses" class="pill">Về các khoản mới nhất</a>{% endif %}
-        {% if page.has_older %}<a href="/groups/{{ group_id }}/expenses?before={{ page.expenses[-1].id }}" class="pill">Xem khoản cũ hơn</a>{% endif %}
-      </p>
-      {% endif %}
-    </section>
-  </div>
-
-  <section class="panel new-shared-expense" aria-labelledby="new-shared-expense-title">
-    <h2 id="new-shared-expense-title">Ghi một khoản</h2>
-    <form method="post" action="/groups/{{ group_id }}/expenses" class="stacked-form" data-saved-message="Đã ghi khoản chi của nhóm." novalidate hx-disabled-elt="find button[type=submit]">
-      <div class="field">
-        <label for="amount">Số tiền</label>
-        <input id="amount" name="amount" value="{{ form.amount }}" inputmode="decimal" autocomplete="off" placeholder="50.000 hoặc 50k" {{ message_attributes("amount", form.errors.amount) }}>
-        {{ field_message("amount", form.errors.amount) }}
-      </div>
-      <div class="field">
-        <label for="description">Trả cho việc gì</label>
-        <input id="description" name="description" value="{{ form.description }}" maxlength="200" autocomplete="off" placeholder="Ăn lẩu tối thứ Sáu" {{ message_attributes("description", form.errors.description) }}>
-        {{ field_message("description", form.errors.description) }}
-      </div>
-      <div class="field">
-        <label for="payer">Người trả</label>
-        <select id="payer" name="payer" {{ message_attributes("payer", form.errors.payer) }}>
-          {% for member in members %}<option value="{{ member.user_id }}"{% if member.user_id == form.payer_id %} selected{% endif %}>{{ member.name }}{% if member.user_id == viewer_id %} (bạn){% endif %}</option>{% endfor %}
-        </select>
-        {{ field_message("payer", form.errors.payer) }}
-      </div>
-      {{ date_field("spent_on", "Ngày", form.spent_on, today, form.errors.spent_on) }}
-      <fieldset class="participant-choices" aria-describedby="participants-message participants-hint">
-        <legend>Chia đều cho</legend>
-        {% for member in members %}
-        <label><input type="checkbox" name="participants" value="{{ member.user_id }}"{% if member.user_id in form.participant_ids %} checked{% endif %}> <span>{{ member.name }}</span></label>
-        {% endfor %}
-        {{ field_message("participants", form.errors.participants) }}
-        <p id="participants-hint" class="hint">Bỏ chọn người không tham gia.</p>
-      </fieldset>
-      <button type="submit" id="record-expense">Ghi khoản chi</button>
-      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    </form>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="empty-state">Chưa có hóa đơn nào. Ai vừa trả cho cả nhóm thì thêm hóa đơn đầu tiên.</p>
+    {% endif %}
+    {% if page.has_older or is_older_page %}
+    <p class="actions">
+      {% if is_older_page %}<a href="/groups/{{ group_id }}/expenses" class="pill">Về các hóa đơn mới nhất</a>{% endif %}
+      {% if page.has_older %}<a href="/groups/{{ group_id }}/expenses?before={{ page.expenses[-1].id }}" class="pill">Xem hóa đơn cũ hơn</a>{% endif %}
+    </p>
+    {% endif %}
   </section>
 </div>
-<script src="{{ url_for('static', path='date-picker.js') }}" defer></script>
 {% endblock %}

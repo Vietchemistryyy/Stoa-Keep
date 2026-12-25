@@ -3,8 +3,17 @@
 {% from "groups/_avatars.html" import person_avatar %}
 {% from "groups/_seen_by.html" import seen_by %}
 {% set sent_at = to_viewer_time(message.sent_at) %}
-{% if message.is_activity %}
-<li id="message-{{ message.id }}" class="message-activity"><time datetime="{{ sent_at.isoformat() }}" title="{{ sent_at|time_and_date }}">{{ sent_at.strftime("%H:%M") }}</time>
+{% if message.bill %}
+{# is_changed: hóa đơn vừa đổi thì thay cả tờ, con dấu mới được đóng xuống. is_new: vừa tới thì tờ giấy được in ra #}
+<li id="message-{{ message.id }}" class="bill-message{{ ' is-mine' if message.is_mine }}{{ ' is-changed' if is_changed }}{{ ' is-printing' if is_new }}"{% if is_changed %} hx-swap-oob="true"{% endif %}>
+  <button type="button" class="opens-person" data-opens-card="/groups/{{ group_id }}/partials/people/{{ message.author_id }}" aria-label="Xem {{ message.author_name }}">{{ person_avatar(message.author_id, message.author_name, message.author_avatar_version) }}</button>
+  <div class="bill-message-content">
+    <p class="message-about"><strong>{{ message.author_name }}</strong> <time datetime="{{ sent_at.isoformat() }}" title="{{ sent_at|time_and_date }}">{{ sent_at.strftime("%H:%M") }}</time></p>
+    {% with bill = message.bill, shows_day = message.bill.spent_on != sent_at.date() %}{% include "groups/_bill.html" %}{% endwith %}
+  </div>
+</li>
+{% elif message.is_activity %}
+<li id="message-{{ message.id }}" class="message-activity"{% if is_changed %} hx-swap-oob="true"{% endif %}><time datetime="{{ sent_at.isoformat() }}" title="{{ sent_at|time_and_date }}">{{ sent_at.strftime("%H:%M") }}</time>
   {{ message_text(message.body_parts, group_id) }}
   {% if message.about_message_id %}<a href="/groups/{{ group_id }}?before={{ message.about_message_id + 1 }}#message-{{ message.about_message_id }}" data-shows-message="message-{{ message.about_message_id }}">Xem tin</a>{% endif %}
   {% if message.is_about_expense %}<a href="/groups/{{ group_id }}/expenses" data-opens-expenses>Xem số nợ</a>{% endif %}

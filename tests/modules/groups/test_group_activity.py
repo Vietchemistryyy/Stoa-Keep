@@ -3,7 +3,7 @@ from datetime import UTC, date, datetime, timedelta
 import pytest
 
 from stoa_keep.core.money import Money
-from stoa_keep.modules.groups import conversations, expense_service, service
+from stoa_keep.modules.groups import conversations, debts, expense_service, service
 from stoa_keep.modules.groups.activity import record_activity
 from stoa_keep.modules.groups.expense_service import SharedExpenseDraft
 
@@ -122,7 +122,7 @@ def test_shared_expenses_and_settlements_are_announced(db_session, lead, lan, gr
         date(2026, 12, 1),
     )
     expense = expense_service.record_expense(db_session, lead, group_id, draft)
-    expense_service.settle(db_session, lan, group_id, lan.id, lead.id, Money(50_000, "VND"))
+    debts.settle(db_session, lan, group_id, lan.id, lead.id, Money(50_000, "VND"))
     expense_service.delete_expense(db_session, lead.id, group_id, expense.id)
     assert sentences(db_session, lead, group_id)[2:] == [
         "Bạn đã ghi khoản chi Ăn lẩu, 100.000 ₫",
