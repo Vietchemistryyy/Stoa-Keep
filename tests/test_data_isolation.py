@@ -21,6 +21,7 @@ from stoa_keep.modules.expenses import service as expenses
 from stoa_keep.modules.feedback import service as feedback
 from stoa_keep.modules.feedback.schemas import FeedbackDraft
 from stoa_keep.modules.groups import expense_service as group_expenses
+from stoa_keep.modules.groups import friends
 from stoa_keep.modules.groups import service as groups
 from stoa_keep.modules.schedule import event_service as events
 from stoa_keep.modules.schedule import service as schedule
@@ -108,6 +109,8 @@ def victim_data(db_session, make_user):
     message = feedback.send_feedback(
         db_session, victim.id, FeedbackDraft(kind="idea", content=SECRET_FEEDBACK)
     )
+    friend = make_user("friend-of-victim@example.com")
+    friends.send_friend_request(db_session, friend.id, victim.id)
     return {
         "user": victim,
         "category": category,
@@ -202,6 +205,7 @@ def test_other_users_records_return_404(method, path, attacker_client, victim_da
     assert groups.list_emoji(db_session, victim_id, group_id)[-1].name == "meo"
     shared_expenses = group_expenses.list_expenses(db_session, victim_id, group_id).expenses
     assert [expense.description for expense in shared_expenses] == [SECRET_NOTE]
+    assert len(friends.list_friendships(db_session, victim_id).received) == 1
     assert feedback.list_sent_feedback(db_session, victim_id)[0].handled_at is None
 
 
@@ -216,6 +220,7 @@ def test_other_users_records_return_404(method, path, attacker_client, victim_da
         "/schedule/calendar?day=2026-12-16",
         "/schedule/partials/daily-events?date=2026-12-16",
         "/groups",
+        "/groups/friends",
         "/groups/partials/presence",
         "/feedback",
     ],
@@ -230,6 +235,7 @@ def test_list_pages_do_not_show_other_users_data(path, attacker_client, victim_d
     assert SECRET_EVENT not in page.text
     assert SECRET_GROUP not in page.text
     assert SECRET_FEEDBACK not in page.text
+    assert "friend-of-victim" not in page.text
 
 
 def test_cannot_record_expense_into_other_users_category(attacker_client, victim_data, db_session):

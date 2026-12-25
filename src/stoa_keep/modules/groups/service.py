@@ -101,6 +101,7 @@ class GroupMember:
     user_id: int
     name: str
     is_lead: bool
+    avatar_version: str | None  # None là chưa có ảnh đại diện
 
 
 def get_group(
@@ -130,7 +131,12 @@ def list_members(session: Session, user_id: int, group_id: int) -> list[GroupMem
         .order_by(col(GroupMembership.is_lead).desc(), col(GroupMembership.id))
     ).all()
     return [
-        GroupMember(member.id, member.shown_name, is_lead=position == 0)
+        GroupMember(
+            member.id,
+            member.shown_name,
+            is_lead=position == 0,
+            avatar_version=member.avatar_version,
+        )
         for position, member in enumerate(members)
     ]
 
@@ -492,6 +498,7 @@ class MessageView:
     body_parts: list[str | Emoji | Mention]
     author_id: int
     author_name: str
+    author_avatar_version: str | None
     is_mine: bool
     sent_at: datetime
     image: MessageImage | None
@@ -632,6 +639,7 @@ def _message_views(
             body_parts=body_parts(message),
             author_id=author.id,
             author_name=author.shown_name,
+            author_avatar_version=author.avatar_version,
             is_mine=author.id == user_id,
             sent_at=as_utc(message.created_at),
             image=MessageImage(image.id, image.width, image.height) if image else None,

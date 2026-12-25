@@ -1,18 +1,21 @@
 {# Khung hai cột của trang Chat: danh sách bên trái, phần bên phải do trang con viết. Trang này đã có danh
    sách và cuộc trò chuyện lớn nên không có khung chat nhỏ. Cần các biến của _chat_list.html. #}
 {% extends "_app_layout.html" %}
+{% from "groups/_presence.html" import presence_updates %}
 {% block head %}{{ super() }}
   <script src="{{ url_for('static', path='add-members.js') }}" defer></script>{% endblock %}
 {% block hero_class %}chat-hero{% endblock %}
 {% block hero_columns %}{% endblock %}
 {% block page %}
+{{ presence_updates() }}
 <div class="chat-page {% block chat_page_class %}{% endblock %}">
   <section class="chat-page-list" aria-labelledby="chat-title">
     <div class="chat-page-title">
       <h1 id="chat-title">Chat</h1>
-      <a href="/groups#new-group" class="pill">Tạo nhóm</a>
+      <a href="/groups/new" class="chat-window-button is-filled" aria-label="Viết tin nhắn mới" title="Tin nhắn mới"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></svg></a>
     </div>
-    {% include "groups/_chat_list.html" %}
+    {% include "groups/_chat_tabs.html" %}
+    {% block chat_list %}{% include "groups/_chat_list.html" %}{% endblock %}
   </section>
   {% block chat_main %}{% endblock %}
 </div>

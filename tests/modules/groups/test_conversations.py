@@ -140,7 +140,7 @@ def test_favorite_changes_only_my_own_list(db_session, logged_in_client, viet, l
     button = logged_in_client.post(f"/groups/{group_id}/partials/favorite")
     assert 'aria-pressed="true"' in button.text
     assert button.headers["HX-Trigger"] == "conversations-changed"
-    assert "<h2>Yêu thích</h2>" in logged_in_client.get("/groups").text
+    assert "favorite-mark" in logged_in_client.get("/groups").text
     assert conversations.list_conversations(db_session, viet.id)[0].is_favorite
     assert not conversations.list_conversations(db_session, lan.id)[0].is_favorite
     assert 'aria-pressed="false"' in logged_in_client.post(f"/groups/{group_id}/favorite").text

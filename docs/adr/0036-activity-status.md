@@ -16,7 +16,8 @@ Cột `user.last_active_at` đã có, nhưng mỗi 5 phút mới ghi một lần
 - Hạn của phiên đăng nhập vẫn dời mỗi 5 phút như cũ.
 - Trang đang mở làm mới trạng thái khoảng mỗi phút, đi theo nhịp hỏi của chuông thông báo, nên cũng dừng khi không
   ai dùng trang trong 10 phút.
-- Chỉ người có chung nhóm hoặc chat riêng thấy trạng thái của nhau. Tài khoản bị khóa không có trạng thái.
+- Bạn bè và người ở cùng nhóm hoặc chat riêng thấy trạng thái của nhau, cùng nhóm người thấy ảnh đại diện
+  (ADR-0035). Tài khoản bị khóa không có trạng thái.
 
 ## Phương án khác
 

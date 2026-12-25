@@ -3,11 +3,11 @@
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from sqlmodel import Session, col, select
+from sqlmodel import Session, col, or_, select
 
 from stoa_keep.core.clock import as_utc, utc_now
 from stoa_keep.core.users import User
-from stoa_keep.modules.groups.models import GroupMembership
+from stoa_keep.modules.groups.models import Friendship, GroupMembership
 
 
 @dataclass(frozen=True)
@@ -34,7 +34,7 @@ def describe_presence(last_active_at: datetime | None, now: datetime) -> Presenc
 def list_presence(
     session: Session, user_id: int, now: datetime | None = None
 ) -> dict[int, Presence]:
-    """Trạng thái theo id của mọi người có chung nhóm hoặc chat riêng với user này.
+    """Trạng thái theo id của bạn bè và mọi người ở cùng nhóm hoặc chat riêng với user này.
 
     Tài khoản bị khóa vẫn có trong kết quả nhưng không ghi gì, để trang đang mở gỡ được chấm cũ.
     """
@@ -43,9 +43,20 @@ def list_presence(
     people_in_my_groups = select(GroupMembership.user_id).where(
         col(GroupMembership.group_id).in_(my_groups)
     )
+    friends_i_invited = select(Friendship.receiver_id).where(
+        Friendship.user_id == user_id, col(Friendship.accepted_at).is_not(None)
+    )
+    friends_who_invited_me = select(Friendship.user_id).where(
+        Friendship.receiver_id == user_id, col(Friendship.accepted_at).is_not(None)
+    )
     rows = session.exec(
         select(User.id, User.last_active_at, User.locked_at).where(
-            col(User.id).in_(people_in_my_groups), User.id != user_id
+            or_(
+                col(User.id).in_(people_in_my_groups),
+                col(User.id).in_(friends_i_invited),
+                col(User.id).in_(friends_who_invited_me),
+            ),
+            User.id != user_id,
         )
     ).all()
     return {

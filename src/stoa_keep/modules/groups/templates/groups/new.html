@@ -1,0 +1,33 @@
+{# Bắt đầu một cuộc trò chuyện: tìm một người để nhắn riêng, hoặc tạo nhóm. Cần biến: name, error và các biến
+   của _chat_list.html. #}
+{% extends "groups/_chat_page.html" %}
+{% from "_field_message.html" import field_message, form_message, message_attributes %}
+{% block title %}Tin nhắn mới - Stoa Keep{% endblock %}
+{% block chat_page_class %}has-conversation{% endblock %}
+{% block chat_main %}
+<section class="chat-page-main" aria-labelledby="new-conversation-title">
+  <header class="conversation-header">
+    <a href="/groups" class="chat-window-button chat-back" aria-label="Về danh sách chat" title="Về danh sách chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></a>
+    <h2 id="new-conversation-title">Tin nhắn mới</h2>
+  </header>
+  <div class="new-conversation">
+    {# Không có JavaScript thì tìm ở ô tìm của danh sách #}
+    <form method="get" action="/groups" class="field" role="search">
+      <label for="person-to-message">Nhắn riêng cho</label>
+      <input type="search" id="person-to-message" name="find" maxlength="60" autocomplete="off" placeholder="Gõ tên một người" hx-get="/groups/partials/people-to-message" hx-trigger="input changed delay:250ms, search" hx-target="#people-to-message" hx-sync="this:replace">
+    </form>
+    <div id="people-to-message"></div>
+    <form method="post" action="/groups" class="stacked-form" data-inline-messages data-saved-message="Đã tạo nhóm. Giờ bạn thêm mọi người vào nhé." novalidate>
+      <div class="field">
+        <label for="name">Hoặc tạo nhóm tên là</label>
+        <input id="name" name="name" value="{{ name }}" maxlength="60" autocomplete="off" {{ message_attributes("name", error, has_hint=true) }}>
+        {{ field_message("name", error) }}
+        <span id="name-hint" class="hint">Bạn sẽ là trưởng nhóm và thêm mọi người ở bước sau.</span>
+      </div>
+      <button type="submit" class="button-quiet">Tạo nhóm</button>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      {{ form_message(None) }}
+    </form>
+  </div>
+</section>
+{% endblock %}

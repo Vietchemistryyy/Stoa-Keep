@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from stoa_keep.core.clock import utc_now
-from stoa_keep.modules.groups import conversations, service
+from stoa_keep.modules.groups import conversations, friends, service
 from stoa_keep.modules.groups.presence import Presence, describe_presence, list_presence
 
 NOON = datetime(2026, 12, 25, 5, tzinfo=UTC)
@@ -46,6 +46,15 @@ def test_only_people_in_a_shared_conversation_are_listed(db_session, make_user):
     assert list_presence(db_session, stranger.id, now=NOON) == {}
 
 
+def test_friends_see_each_other_only_after_the_request_is_accepted(db_session, make_user):
+    viet, lan = make_user("viet@example.com"), make_user("lan@example.com")
+    friends.send_friend_request(db_session, viet.id, lan.id)
+    assert list_presence(db_session, viet.id) == list_presence(db_session, lan.id) == {}
+    friends.accept_friend_request(db_session, lan.id, viet.id)
+    assert list(list_presence(db_session, viet.id)) == [lan.id]
+    assert list(list_presence(db_session, lan.id)) == [viet.id]
+
+
 def test_locked_account_never_looks_active(db_session, make_user):
     viet, lan = make_user("viet@example.com"), make_user("lan@example.com")
     conversations.open_direct_chat(db_session, viet.id, lan.id)
@@ -69,3 +78,20 @@ def test_open_page_gets_the_latest_presence_for_every_place_it_is_shown(
     db_session.commit()
     updates = logged_in_client.get("/groups/partials/presence").text
     assert "Hoạt động 5 phút trước" in updates and 'class="presence-dot"' not in updates
+
+
+def test_chat_pages_show_who_is_active(db_session, logged_in_client, make_user):
+    lan = make_user("lan@example.com")
+    direct_id = conversations.open_direct_chat(db_session, logged_in_client.user.id, lan.id)
+    service.send_message(db_session, lan.id, direct_id, "Chào")
+    friends.send_friend_request(db_session, lan.id, logged_in_client.user.id)
+    friends.accept_friend_request(db_session, logged_in_client.user.id, lan.id)
+    lan.last_active_at = utc_now()
+    db_session.commit()
+    status = f'class="conversation-status" data-presence-line="{lan.id}">Đang hoạt động<'
+    dot = f'data-presence-dot="{lan.id}"><span class="presence-dot">'
+    for path in (f"/groups/{direct_id}", f"/groups/{direct_id}/partials/window"):
+        page = logged_in_client.get(path).text
+        assert status in page and dot in page and 'id="presence-updates"' in page
+    for path in ("/groups/partials/list", "/groups/friends"):
+        assert dot in logged_in_client.get(path).text

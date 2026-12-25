@@ -1,7 +1,7 @@
 """Phần nhóm và chat trong file xuất dữ liệu (CORE-04), đăng ký trong main.py.
 
 Chỉ xuất những gì chính user này viết, gửi, trả hoặc có phần. Tin, ảnh và tên của thành viên khác
-không có trong file; ngoại lệ là tên cuộc chat riêng, vì đó là tên người kia (ADR-0024).
+không có trong file; ngoại lệ là tên cuộc chat riêng và tên bạn bè (ADR-0024, ADR-0034).
 """
 
 from collections.abc import Iterator
@@ -13,6 +13,7 @@ from stoa_keep.core.money import Money, format_plain_amount
 from stoa_keep.core.users import User
 from stoa_keep.modules.groups.conversations import list_conversations
 from stoa_keep.modules.groups.models import (
+    Friendship,
     GroupEmoji,
     GroupExpense,
     GroupExpenseShare,
@@ -116,7 +117,38 @@ def _group_expense_rows(session: Session, user: User) -> Iterator[ExportRow]:
         )
 
 
+def _friend_rows(session: Session, user: User) -> Iterator[ExportRow]:
+    rows = session.exec(
+        select(Friendship, User)
+        .join(
+            User,
+            col(User.id).in_([col(Friendship.user_id), col(Friendship.receiver_id)])
+            & (col(User.id) != user.id),
+        )
+        .where(or_(Friendship.user_id == user.id, Friendship.receiver_id == user.id))
+        .order_by(col(Friendship.id))
+    )
+    for friendship, other in rows:
+        yield (
+            other.shown_name,
+            friendship.user_id == user.id,
+            friendship.created_at,
+            friendship.accepted_at,
+        )
+
+
 EXPORT_TABLES = (
+    ExportTable(
+        name="friends",
+        csv_name="ban-be",
+        columns={
+            "name": "Tên",
+            "is_requested_by_me": "Tôi gửi lời mời",
+            "requested_at": "Mời lúc",
+            "accepted_at": "Đồng ý lúc",
+        },
+        rows=_friend_rows,
+    ),
     ExportTable(
         name="conversations",
         csv_name="nhom-va-chat-rieng",

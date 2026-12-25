@@ -20,12 +20,19 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlmodel import Session
 
 from stoa_keep.core.auth import CurrentUser, DatabaseSession
-from stoa_keep.core.clock import to_local, utc_now
 from stoa_keep.core.login_throttle import LoginThrottle
-from stoa_keep.core.people import list_people
+from stoa_keep.core.people import find_people, list_people
 from stoa_keep.core.push import send_push
 from stoa_keep.core.users import User
-from stoa_keep.modules.groups import conversations, expense_router, expense_service, service
+from stoa_keep.modules.groups import (
+    conversations,
+    expense_router,
+    expense_service,
+    friend_router,
+    friends,
+    service,
+)
+from stoa_keep.modules.groups.page_context import chat_list_context, message_context
 from stoa_keep.modules.groups.presence import list_presence
 from stoa_keep.modules.groups.pushes import added_to_group_push, new_message_pushes
 from stoa_keep.modules.groups.templating import templates
@@ -46,6 +53,7 @@ def translate_group_errors() -> Iterator[None]:
         service.MessageNotFoundError,
         service.EmojiNotFoundError,
         expense_service.GroupExpenseNotFoundError,
+        friends.FriendshipNotFoundError,
     ) as error:
         raise HTTPException(status_code=404) from error
 
@@ -54,46 +62,36 @@ router = APIRouter(
     prefix="/groups", tags=["groups"], dependencies=[Depends(translate_group_errors)]
 )
 router.include_router(expense_router.router)
+# Trước các route `/{group_id}`, để `/friends` không bị đọc thành id của nhóm
+router.include_router(friend_router.router)
 
 # Đếm số lần thêm một email không có tài khoản, theo id của user: không dò được ai đang dùng app
 member_lookup_throttle = LoginThrottle(max_failures=20)
-
-
-def _message_context(user: User) -> dict[str, object]:
-    """Biến mà `_message.html` cần để viết giờ gửi theo múi giờ của người xem."""
-    return {
-        "today": to_local(utc_now(), user.timezone).date(),
-        "to_viewer_time": lambda moment: to_local(moment, user.timezone),
-    }
-
-
-def _chat_list_context(
-    session: Session, user: User, find: str = "", current_id: int | None = None
-) -> dict[str, object]:
-    """Biến mà `_chat_list.html` cần. `find` là chữ trong ô tìm, `current_id` là cuộc đang mở."""
-    found, people = conversations.find_conversations(session, user.id, find, current_id)
-    return {
-        "conversations": found,
-        "people": people,
-        "find": find,
-        "current_id": current_id,
-        "presence_by_user": list_presence(session, user.id),
-        **_message_context(user),
-    }
 
 
 def _groups_page(
     request: Request,
     session: Session,
     user: User,
-    name: str = "",
-    error: str | None = None,
     find: str = "",
 ) -> HTMLResponse:
     return templates.TemplateResponse(
         request,
         "groups/groups.html",
-        {"name": name, "error": error, **_chat_list_context(session, user, find)},
+        {
+            "last_opened_id": conversations.last_opened_id(session, user.id),
+            **chat_list_context(session, user, find),
+        },
+    )
+
+
+def _new_conversation_page(
+    request: Request, session: Session, user: User, name: str = "", error: str | None = None
+) -> HTMLResponse:
+    return templates.TemplateResponse(
+        request,
+        "groups/new.html",
+        {"name": name, "error": error, **chat_list_context(session, user)},
         status_code=400 if error else 200,
     )
 
@@ -102,20 +100,19 @@ def _conversation_context(
     session: Session, user: User, group_id: int, before: int | None = None
 ) -> dict[str, object]:
     """Biến mà `_conversation.html` cần. Không có `before` thì đọc tin mới nhất và đánh dấu đọc."""
+    if not before:
+        conversations.note_opened(session, user.id, group_id)
     group = service.get_group(session, user.id, group_id)
     revision = group.last_revision
+    members = service.list_members(session, user.id, group_id)
     is_direct = group.direct_key is not None
-    others = [
-        member
-        for member in service.list_members(session, user.id, group_id)
-        if member.user_id != user.id
-    ]
     return {
         **({} if is_direct else expense_router.balance_context(session, user, group_id)),
         "group_id": group_id,
         "group_name": conversations.conversation_name(session, user.id, group),
         "is_direct": is_direct,
-        "other_user_id": others[0].user_id if is_direct and others else None,
+        "member_count": len(members),
+        "faces": conversations.list_faces(session, user.id, [group_id]).get(group_id, []),
         "is_favorite": conversations.is_favorite(session, user.id, group_id),
         "is_muted": conversations.is_muted(session, user.id, group_id),
         "revision": revision,
@@ -125,8 +122,13 @@ def _conversation_context(
         "is_older_page": bool(before),
         "pinned_messages": service.list_pinned_messages(session, user.id, group_id),
         "emoji_choices": service.list_emoji(session, user.id, group_id),
-        "mention_choices": [] if is_direct else ["mọi người", *(member.name for member in others)],
-        **_message_context(user),
+        "mention_choices": []
+        if group.direct_key
+        else [
+            "mọi người",
+            *(member.name for member in members if member.user_id != user.id),
+        ],
+        **message_context(user),
     }
 
 
@@ -168,7 +170,7 @@ def _group_page(
         {
             **conversation,
             # Sau phần trên, để cuộc đang mở đã được đánh dấu đã đọc
-            **_chat_list_context(session, user, current_id=group_id),
+            **chat_list_context(session, user, current_id=group_id),
             "members": members,
             "viewer_id": user.id,
             "is_lead": is_lead,
@@ -232,7 +234,7 @@ def _changes_partial(
             ),
             "changes": changes,
             "pinned_messages": service.list_pinned_messages(session, user.id, group_id),
-            **_message_context(user),
+            **message_context(user),
         },
         # Dải số nợ và bảng chi tiêu đang mở nghe sự kiện này để lấy số mới
         headers={"HX-Trigger": "expenses-changed"}
@@ -258,8 +260,28 @@ def create_group(
     try:
         group = service.create_group(session, user.id, name)
     except service.InvalidGroupNameError as error:
-        return _groups_page(request, session, user, name, str(error))
+        return _new_conversation_page(request, session, user, name, str(error))
     return RedirectResponse(f"/groups/{group.id}", status_code=303)
+
+
+@router.get("/new", response_class=HTMLResponse)
+def new_conversation_page(
+    request: Request, user: CurrentUser, session: DatabaseSession
+) -> HTMLResponse:
+    """Tìm một người để nhắn riêng, hoặc tạo nhóm."""
+    return _new_conversation_page(request, session, user)
+
+
+@router.get("/avatars/{user_id}/{version}")
+def member_avatar(
+    user_id: int, version: str, user: CurrentUser, session: DatabaseSession
+) -> Response:
+    """Ảnh đại diện của người ở cùng cuộc trò chuyện. Đổi ảnh là đổi địa chỉ nên nhớ được lâu."""
+    return Response(
+        conversations.get_avatar(session, user.id, user_id, version),
+        media_type="image/webp",
+        headers={"Cache-Control": "private, max-age=31536000, immutable"},
+    )
 
 
 @router.get("/window", response_class=HTMLResponse)
@@ -268,7 +290,7 @@ def detached_chat_window(
 ) -> HTMLResponse:
     """Chat ở cửa sổ riêng của trình duyệt, vẫn còn khi trang chính bị thu nhỏ hoặc đóng."""
     return templates.TemplateResponse(
-        request, "groups/window.html", {"in_window": True, **_chat_list_context(session, user)}
+        request, "groups/window.html", {"in_window": True, **chat_list_context(session, user)}
     )
 
 
@@ -534,7 +556,7 @@ def chat_window_groups(
     return templates.TemplateResponse(
         request,
         "groups/_window_groups.html",
-        {"in_window": True, **_chat_list_context(session, user)},
+        {"in_window": True, **chat_list_context(session, user)},
     )
 
 
@@ -551,7 +573,19 @@ def chat_list_choices(
     return templates.TemplateResponse(
         request,
         "groups/_chat_list_choices.html",
-        {"in_window": in_window, **_chat_list_context(session, user, find, current_id)},
+        {"in_window": in_window, **chat_list_context(session, user, find, current_id)},
+    )
+
+
+@router.get("/partials/people-to-message", response_class=HTMLResponse)
+def people_to_message(
+    request: Request, user: CurrentUser, session: DatabaseSession, find: str = ""
+) -> HTMLResponse:
+    """Người tìm thấy khi đang gõ ở trang tin nhắn mới, kể cả người đã nhắn rồi."""
+    return templates.TemplateResponse(
+        request,
+        "groups/_people_to_message.html",
+        {"people": find_people(session, find, excluded_ids={user.id}), "find": find},
     )
 
 
@@ -697,7 +731,7 @@ def older_messages(
         {
             "group_id": group_id,
             "page": service.read_older_messages(session, user.id, group_id, before),
-            **_message_context(user),
+            **message_context(user),
         },
     )
 

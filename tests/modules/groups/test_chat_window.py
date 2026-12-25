@@ -39,8 +39,8 @@ def test_opening_a_group_in_the_window_marks_its_messages_read(logged_in_client,
     assert "unread-count" not in logged_in_client.get("/groups/partials/window").text
 
 
-def test_window_without_any_conversation_offers_to_create_a_group(logged_in_client):
-    assert "Tạo nhóm" in logged_in_client.get("/groups/partials/window").text
+def test_window_without_any_conversation_offers_to_write_a_message(logged_in_client):
+    assert 'href="/groups/new"' in logged_in_client.get("/groups/partials/window").text
 
 
 def test_outsider_cannot_open_a_group_in_the_window(logged_in_client, db_session, friend):
@@ -70,3 +70,13 @@ def test_chat_can_be_detached_from_the_window_and_from_the_chat_page(logged_in_c
     assert "data-detaches-chat" in logged_in_client.get("/expenses").text
     page = logged_in_client.get(f"/groups/{group_id}").text
     assert f'data-detaches-chat="/groups/{group_id}/partials/window"' in page
+
+
+def test_swiping_messages_on_a_phone_can_scroll_the_whole_chat_page(client):
+    """Khung tin mà giữ lại cú vuốt thì phần trang bị bàn phím che chỉ kéo được từ đầu trang."""
+    styles = client.get("/static/groups.css").text
+    phone_styles = styles.split("/* Điện thoại: mỗi lúc một phần.")[1].split("\n}\n")[0]
+    assert (
+        ".chat-page :is(.message-scroll, .expense-sheet-body) { overscroll-behavior: auto; }"
+        in phone_styles
+    )

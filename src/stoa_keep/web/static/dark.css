@@ -52,7 +52,8 @@
 :is([data-theme="halloween"], [data-theme="mid_autumn"]) .is-tall .page-sun { display: none; }
 
 /* Chữ trên nền đỏ: --danger ở chế độ tối là màu sáng nên chữ phải sẫm */
-.app-page :is(button.danger, .pill.is-risky:hover, .notification-total, .chat-unread) { color: #2c120d; }
+.app-page :is(button.danger, .pill.is-risky:hover, .notification-total, .chat-unread, .chat-tabs .unread-count, .chat-row .unread-count) { color: #2c120d; }
+.app-page .chat-tabs { --chosen-tab: var(--accent-soft); }
 .app-page button.danger:hover { background: #f7bcb3; }
 .app-page .category-icon { color: color-mix(in oklab, var(--category) 60%, #fff3dc); }
 .app-page .avatar.is-group { color: #221a0e; }

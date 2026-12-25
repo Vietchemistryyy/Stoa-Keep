@@ -16,6 +16,8 @@ class Person:
     id: int
     name: str
     masked_email: str
+    # Chỉ hiện ảnh cho bạn bè và người cùng chat; người lạ trong kết quả tìm kiếm chỉ có chữ cái đầu
+    avatar_version: str | None
 
 
 def mask_email(email: str) -> str:
@@ -35,7 +37,10 @@ def list_people(session: Session, person_ids: list[int]) -> list[Person]:
     users = session.exec(
         select(User).where(col(User.id).in_(person_ids), col(User.locked_at).is_(None))
     ).all()
-    people = {user.id: Person(user.id, user.shown_name, mask_email(user.email)) for user in users}
+    people = {
+        user.id: Person(user.id, user.shown_name, mask_email(user.email), user.avatar_version)
+        for user in users
+    }
     return [people[person_id] for person_id in person_ids if person_id in people]
 
 

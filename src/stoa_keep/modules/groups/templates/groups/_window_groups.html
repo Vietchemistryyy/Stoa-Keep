@@ -1,4 +1,6 @@
 {# Khung chat nhỏ lúc chọn cuộc trò chuyện. Cần các biến của _chat_list.html. #}
+{% from "groups/_presence.html" import presence_updates %}
+{{ presence_updates() }}
 <header class="chat-window-header" data-window-address="/groups/partials/window"><h2>Chat</h2>
   <a href="/groups" class="chat-window-button" aria-label="Mở trang Chat" title="Mở trang Chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h5v5M19 5l-6 6M10 19H5v-5M5 19l6-6"/></svg></a></header>
 <div class="chat-window-groups">{% include "groups/_chat_list.html" %}</div>

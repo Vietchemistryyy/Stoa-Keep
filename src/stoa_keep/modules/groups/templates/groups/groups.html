@@ -1,20 +1,14 @@
+{# Màn đầu của Chat. Điện thoại chỉ thấy danh sách. Màn rộng thì resume-chat.js mở cuộc trò chuyện mở gần nhất;
+   không có JavaScript hoặc chưa có cuộc nào thì thấy lời mời bên phải. Cần biến: last_opened_id và các biến
+   của _chat_list.html. #}
 {% extends "groups/_chat_page.html" %}
-{% from "_field_message.html" import field_message, form_message, message_attributes %}
 {% block title %}Chat - Stoa Keep{% endblock %}
 {% block chat_main %}
-<section class="chat-page-main chat-start" id="new-group" aria-labelledby="new-group-title">
-  <p>Chọn một cuộc trò chuyện ở danh sách, gõ tên một người để nhắn riêng, hoặc tạo nhóm.</p>
-  <h2 id="new-group-title">Tạo nhóm mới</h2>
-  <form method="post" action="/groups" class="stacked-form" data-inline-messages data-saved-message="Đã tạo nhóm. Giờ bạn thêm mọi người vào nhé." novalidate>
-    <div class="field">
-      <label for="name">Tên nhóm</label>
-      <input id="name" name="name" value="{{ name }}" maxlength="60" autocomplete="off" {{ message_attributes("name", error, has_hint=true) }}>
-      {{ field_message("name", error) }}
-      <span id="name-hint" class="hint">Bạn sẽ là trưởng nhóm và thêm mọi người ở bước sau.</span>
-    </div>
-    <button type="submit">Tạo nhóm</button>
-    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    {{ form_message(None) }}
-  </form>
+{% set resumed_id = last_opened_id or (conversations[0].id if conversations) %}
+<section class="chat-page-main chat-start" aria-labelledby="chat-start-title"{% if resumed_id and not find %} data-resumes-chat="/groups/{{ resumed_id }}"{% endif %}>
+  <h2 id="chat-start-title">{{ "Chọn một cuộc trò chuyện" if conversations else "Nhắn cho ai đó" }}</h2>
+  <p>{{ "Bấm vào một dòng ở danh sách để đọc và nhắn tiếp." if conversations else "Tìm một người để nhắn riêng, hoặc tạo nhóm cho nhiều người." }}</p>
+  <p><a href="/groups/new" class="button">Viết tin nhắn mới</a></p>
 </section>
+<script src="{{ url_for('static', path='resume-chat.js') }}"></script>
 {% endblock %}

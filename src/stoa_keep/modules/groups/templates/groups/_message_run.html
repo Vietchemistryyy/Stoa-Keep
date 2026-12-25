@@ -1,0 +1,9 @@
+{# Các tin liền nhau, có vạch ngày trước tin đầu của mỗi ngày. Hai lần tải có thể cùng mang vạch của một ngày;
+   group-chat.js ẩn vạch thừa. Cần biến: messages và các biến của _message.html. #}
+{% for message in messages %}
+{% set day = to_viewer_time(message.sent_at).date() %}
+{% if loop.first or to_viewer_time(loop.previtem.sent_at).date() != day %}
+<li class="message-day" data-day="{{ day.isoformat() }}">{{ {0: "Hôm nay", 1: "Hôm qua"}.get((today - day).days, day|date) }}</li>
+{% endif %}
+{% include "groups/_message.html" %}
+{% endfor %}
