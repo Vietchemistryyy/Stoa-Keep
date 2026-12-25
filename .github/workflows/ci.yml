@@ -26,8 +26,8 @@ jobs:
   test:
     if: github.event_name == 'push' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
-    # Job treo thì dừng sau 10 phút thay vì chờ tới mặc định 6 tiếng của GitHub
-    timeout-minutes: 10
+    # Job treo thì dừng sau 20 phút thay vì chờ tới mặc định 6 tiếng của GitHub. Bộ test chạy hết 7 tới 10 phút
+    timeout-minutes: 20
     # Test chạy với Postgres thật, cùng phiên bản với production
     services:
       postgres:
