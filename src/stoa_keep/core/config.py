@@ -24,7 +24,8 @@ class Settings(BaseSettings):
 
     app_name: str = "Stoa Keep"
     env: Literal["development", "develop", "staging", "production"] = "development"
-    # Commit của image đang chạy, ghi sẵn vào image lúc build (Dockerfile), không đặt bằng tay.
+    # Commit của image đang chạy, để deploy hỏi lại qua /health. Ghi sẵn vào image lúc build
+    # (Dockerfile), không đặt bằng tay.
     revision: str = "local"
     debug: bool = False
     host: str = "127.0.0.1"

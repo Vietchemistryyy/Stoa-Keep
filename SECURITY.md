@@ -3,6 +3,7 @@
 ## Báo lỗi bảo mật
 Nếu bạn phát hiện lỗ hổng, vui lòng **không mở issue công khai**. Hãy dùng
 [GitHub Private Vulnerability Reporting](https://github.com/Vietchemistryyy/Stoa-Keep/security/advisories/new).
+App đưa cùng địa chỉ này ở `/.well-known/security.txt`; đổi nơi nhận thì sửa cả hai.
 
 ## Quy tắc giữ bí mật trong repo này
 1. Mọi key, mật khẩu, token chỉ nằm trong file `.env` (đã bị `.gitignore`), không bao giờ viết vào code.

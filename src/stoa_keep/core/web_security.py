@@ -96,7 +96,11 @@ class SecurityHeadersMiddleware:
                 headers["X-Content-Type-Options"] = "nosniff"
                 headers["Referrer-Policy"] = "same-origin"
                 headers["X-Frame-Options"] = "DENY"
-                # Trang /docs của FastAPI nạp script từ CDN; trang này không có ở production
+                # App không dùng các quyền này, nên script lạ lọt vào trang cũng không xin được
+                headers["Permissions-Policy"] = (
+                    "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+                )
+                # Trang /docs của FastAPI nạp script từ CDN; trang này chỉ có ở máy local
                 if scope["path"] != self.docs_path:
                     headers["Content-Security-Policy"] = CONTENT_SECURITY_POLICY
                 if self.uses_https:

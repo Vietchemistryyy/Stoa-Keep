@@ -117,10 +117,10 @@ def create_app() -> FastAPI:
         settings,
         title=settings.app_name,
         version=__version__,
-        # Tắt trang tài liệu API khi chạy production để không lộ cấu trúc
-        docs_url=None if settings.is_production else "/docs",
+        # Trang tài liệu API chỉ có ở máy local. Server nào cũng mở ra internet, kể cả staging
+        docs_url="/docs" if settings.is_local else None,
         redoc_url=None,
-        openapi_url=None if settings.is_production else "/openapi.json",
+        openapi_url="/openapi.json" if settings.is_local else None,
     )
     app.mount("/static", RevalidatedStaticFiles(directory=WEB_DIR / "static"), name="static")
     app.exception_handler(LoginRequiredError)(redirect_to_login)

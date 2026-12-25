@@ -70,7 +70,7 @@ Thêm một module:
 - Ngoài `development`: bắt buộc đặt `STOA_ALLOWED_HOSTS`, `STOA_SECRET_KEY` và `STOA_DATABASE_URL`, log ra
   dạng JSON (`core/json_logging.py`), HTTP bị chuyển sang HTTPS, và app chỉ tin
   `X-Forwarded-*` từ IP trong `STOA_FORWARDED_ALLOW_IPS`. `/health` không bị chuyển hướng hay kiểm tra
-  host, vì nơi host gọi thẳng vào container.
+  host, vì nơi host gọi thẳng vào container. `/docs` và `/openapi.json` chỉ có ở `development`.
 - Chữ và ảnh trong chat được mã hóa trước khi lưu bằng kiểu cột `EncryptedText`, `EncryptedBytes` trong
   `core/encryption.py` (ADR-0031). Không tìm hay so sánh các cột đó bằng SQL được.
 - Lỗi database trong log không kèm giá trị của câu lệnh hay dòng dữ liệu (`core/db.py`). Tự ghi log thì cũng
