@@ -1,6 +1,6 @@
 # ADR-0018: Chi tiêu nhóm chia đều, số nợ tính từ phần chia
 
-- Trạng thái: Đề xuất
+- Trạng thái: Đề xuất, một phần thay thế bởi [ADR-0047](0047-group-bills-in-chat.md)
 - Ngày: 2026-12-24
 
 ## Bối cảnh

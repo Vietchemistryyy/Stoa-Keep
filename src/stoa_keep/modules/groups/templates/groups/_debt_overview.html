@@ -1,0 +1,41 @@
+{# Mình cần trả ai, ai cần trả mình, mỗi người một dòng bấm vào được. Dùng cho cột bên phải của cuộc trò chuyện và
+   trang Chi tiêu nhóm. Cần các biến của debt_context. #}
+{% from "groups/_avatars.html" import person_avatar %}
+{% macro debt_rows(debts) %}
+<ul class="debt-list">
+  {% for debt in debts %}
+  {% set is_paying = debt.to_pay.amount_minor > 0 %}
+  {% set shares = debt.own_shares if is_paying else debt.their_shares %}
+  {% set offsets = debt.their_shares if is_paying else debt.own_shares %}
+  <li><a href="/groups/{{ group_id }}/debts/{{ debt.user_id }}" data-opens-slip>
+    {{ person_avatar(debt.user_id, debt.name, debt.avatar_version) }}
+    <span class="debt-about"><strong>{{ debt.name }}{% if not debt.is_member %} (đã rời nhóm){% endif %}</strong>
+      <span>{{ shares|map(attribute="description")|join(", ") or "Các khoản trước đây" }}{% if offsets %}, đã trừ {{ offsets|map(attribute="description")|join(", ") }}{% endif %}</span></span>
+    <span class="debt-amount">{{ (debt.to_pay if is_paying else -debt.to_pay)|money }}</span>
+  </a></li>
+  {% endfor %}
+</ul>
+{% endmacro %}
+{% if debts_to_pay %}
+<section class="debt-side is-owing">
+  <h4>Bạn cần trả</h4>
+  <p class="debt-total">{{ total_to_pay|money }}</p>
+  {{ debt_rows(debts_to_pay) }}
+</section>
+{% endif %}
+{% if debts_to_receive %}
+<section class="debt-side is-owed">
+  <h4>Người khác cần trả bạn</h4>
+  <p class="debt-total">{{ total_to_receive|money }}</p>
+  {{ debt_rows(debts_to_receive) }}
+</section>
+{% endif %}
+{% if even_debts %}
+<section class="debt-side">
+  <h4>Nợ nhau vừa bằng nhau</h4>
+  {{ debt_rows(even_debts) }}
+</section>
+{% endif %}
+{% if not (debts_to_pay or debts_to_receive or even_debts) %}
+<p class="debt-clear"><strong>Bạn không nợ ai</strong>Cũng không ai nợ bạn.</p>
+{% endif %}

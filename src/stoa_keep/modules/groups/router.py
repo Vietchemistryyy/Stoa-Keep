@@ -119,7 +119,7 @@ def _conversation_context(
     # Đọc trước danh sách người xem: ai xem chen vào giữa thì lần hỏi sau vẫn báo
     seen_progress = seen.seen_progress(session, user.id, group_id)
     return {
-        **({} if is_direct else expense_router.balance_context(session, user, group_id)),
+        **({} if is_direct else expense_router.debt_context(session, user, group_id)),
         "group_id": group_id,
         "group_name": conversations.conversation_name(session, user.id, group),
         "is_direct": is_direct,
