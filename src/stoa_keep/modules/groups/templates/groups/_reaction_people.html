@@ -5,7 +5,7 @@
 {% for reaction in reactions %}
 <section aria-label="{{ reaction.emoji.name }}">
   <form hx-post="/groups/{{ group_id }}/partials/messages/{{ message_id }}/reactions" hx-target="#reactions-{{ message_id }}" hx-swap="outerHTML" data-closes-card>
-    {{ emoji_image(reaction.emoji, group_id) }}<strong>{{ reaction.people|length }}</strong>
+    {{ emoji_image(reaction.emoji) }}<strong>{{ reaction.people|length }}</strong>
     <button name="emoji" value="{{ reaction.emoji.name }}" class="pill">{{ "Bỏ cảm xúc" if reaction.is_mine else "Thả cùng" }}</button>
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
   </form>

@@ -136,7 +136,7 @@ def test_missing_or_wrong_key_hides_messages_but_keeps_the_page_working(
     assert "STOA_MESSAGE_ENCRYPTION_KEY" in caplog.text
     # Thả cảm xúc ghi lại dòng của tin; câu thay thế không được đè lên nội dung thật
     [message] = service.read_latest_messages(db_session, user.id, group_id, 1000).messages[-1:]
-    emoji = service.list_emoji(db_session, user.id, group_id)[0]
+    emoji = service.list_emoji(db_session)[0]
     service.toggle_reaction(db_session, user.id, group_id, message.id, emoji.name)
 
     use_key(key)

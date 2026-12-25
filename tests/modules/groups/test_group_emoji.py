@@ -8,7 +8,7 @@ from sqlmodel import select
 from stoa_keep.core.pictures import InvalidPictureError
 from stoa_keep.modules.groups import conversations, service
 from stoa_keep.modules.groups.images import prepare_emoji
-from stoa_keep.modules.groups.models import GroupEmoji, MessageReaction
+from stoa_keep.modules.groups.models import MessageReaction, SharedEmoji
 
 
 def picture_file(size=(200, 100), file_format="PNG") -> bytes:
@@ -35,11 +35,11 @@ def friend(db_session, lead, group_id, make_user):
     return friend
 
 
-def custom_emoji(db_session, user, group_id) -> list[service.Emoji]:
-    return [emoji for emoji in service.list_emoji(db_session, user.id, group_id) if emoji.id]
+def custom_emoji(db_session) -> list[service.Emoji]:
+    return [emoji for emoji in service.list_emoji(db_session) if emoji.id]
 
 
-# ---------- Emoji của nhóm ----------
+# ---------- Kho emoji chung ----------
 
 
 def test_emoji_picture_is_shrunk_and_heavy_gif_is_refused():
@@ -53,9 +53,9 @@ def test_emoji_picture_is_shrunk_and_heavy_gif_is_refused():
         prepare_emoji(picture_file() + b"x" * 500 * 1024)
 
 
-def test_any_member_can_add_emoji_and_name_is_tidied(db_session, group_id, friend):
-    service.add_emoji(db_session, friend.id, group_id, " :Cười  Lăn: ", picture_file())
-    [emoji] = custom_emoji(db_session, friend, group_id)
+def test_anyone_can_add_emoji_and_name_is_tidied(db_session, friend):
+    service.add_emoji(db_session, friend.id, " :Cười  Lăn: ", picture_file())
+    [emoji] = custom_emoji(db_session)
     assert (emoji.name, emoji.added_by) == ("cười-lăn", friend.id)
 
 
@@ -69,66 +69,103 @@ def test_any_member_can_add_emoji_and_name_is_tidied(db_session, group_id, frien
         ("hỏng", b"<svg/>", "Không đọc được ảnh"),
     ],
 )
-def test_unsuitable_emoji_is_refused(db_session, lead, group_id, name, content, reason):
+def test_unsuitable_emoji_is_refused(db_session, lead, name, content, reason):
     with pytest.raises(service.EmojiNotAddedError, match=reason):
-        service.add_emoji(db_session, lead.id, group_id, name, content)
-    assert custom_emoji(db_session, lead, group_id) == []
+        service.add_emoji(db_session, lead.id, name, content)
+    assert custom_emoji(db_session) == []
 
 
-def test_group_has_at_most_fifty_emoji(db_session, lead, group_id):
+def test_name_used_by_someone_else_is_refused(db_session, lead, friend):
+    service.add_emoji(db_session, lead.id, "mèo", picture_file())
+    with pytest.raises(service.EmojiNotAddedError, match="đã có emoji tên mèo"):
+        service.add_emoji(db_session, friend.id, "Mèo", picture_file())
+
+
+def test_name_added_by_someone_else_at_the_same_moment_is_refused(db_session, lead, monkeypatch):
+    service.add_emoji(db_session, lead.id, "mèo", picture_file())
+    monkeypatch.setattr(service, "list_emoji", lambda session: [])
+    with pytest.raises(service.EmojiNotAddedError, match="đã có emoji tên mèo"):
+        service.add_emoji(db_session, lead.id, "mèo", picture_file())
+
+
+def test_each_person_adds_at_most_fifty_emoji(db_session, lead, friend):
     small_picture = picture_file((2, 2))
     for number in range(50):
-        service.add_emoji(db_session, lead.id, group_id, f"số-{number}", small_picture)
+        service.add_emoji(db_session, lead.id, f"số-{number}", small_picture)
     with pytest.raises(service.EmojiNotAddedError, match="50 emoji"):
-        service.add_emoji(db_session, lead.id, group_id, "thêm-nữa", small_picture)
+        service.add_emoji(db_session, lead.id, "thêm-nữa", small_picture)
+    service.add_emoji(db_session, friend.id, "thêm-nữa", small_picture)
 
 
 def test_emoji_counts_toward_image_storage(db_session, lead, group_id):
-    service.add_emoji(db_session, lead.id, group_id, "nặng", picture_file())
-    [emoji] = custom_emoji(db_session, lead, group_id)
-    service.get_emoji(db_session, lead.id, group_id, emoji.id).byte_size = 30 * 1024 * 1024
+    service.add_emoji(db_session, lead.id, "nặng", picture_file())
+    [emoji] = custom_emoji(db_session)
+    service.get_emoji(db_session, emoji.id).byte_size = 30 * 1024 * 1024
     db_session.commit()
     with pytest.raises(service.EmojiNotAddedError, match="30 MB"):
-        service.add_emoji(db_session, lead.id, group_id, "nữa", picture_file())
+        service.add_emoji(db_session, lead.id, "nữa", picture_file())
     with pytest.raises(service.MessageNotSentError, match="30 MB"):
         service.send_message(db_session, lead.id, group_id, "", picture_file())
 
 
-def test_only_adder_or_lead_can_delete_emoji(db_session, lead, group_id, friend):
-    service.add_emoji(db_session, lead.id, group_id, "của-trưởng", picture_file())
-    service.add_emoji(db_session, friend.id, group_id, "của-bạn", picture_file())
-    lead_emoji, friend_emoji = custom_emoji(db_session, lead, group_id)
-    with pytest.raises(service.GroupLeadRequiredError):
-        service.delete_emoji(db_session, friend.id, group_id, lead_emoji.id)
-    service.delete_emoji(db_session, lead.id, group_id, friend_emoji.id)
-    assert [emoji.name for emoji in custom_emoji(db_session, lead, group_id)] == ["của-trưởng"]
+def test_only_adder_or_admin_can_delete_emoji(db_session, lead, friend, make_user):
+    service.add_emoji(db_session, friend.id, "của-bạn", picture_file())
+    service.add_emoji(db_session, friend.id, "không-hợp", picture_file())
+    first, second = custom_emoji(db_session)
+    with pytest.raises(service.EmojiNotFoundError):
+        service.delete_emoji(db_session, lead, first.id)
+    service.delete_emoji(db_session, friend, first.id)
+    admin = make_user("quan-tri@example.com")
+    admin.is_admin = True
+    service.delete_emoji(db_session, admin, second.id)
+    assert custom_emoji(db_session) == []
 
 
-def test_deleting_emoji_removes_its_reactions_only_in_that_group(db_session, lead, group_id):
+def test_emoji_works_in_direct_chats_and_other_groups(db_session, lead, friend, make_user):
+    """Người thêm và người dùng không cần ở chung cuộc trò chuyện nào."""
+    service.add_emoji(db_session, lead.id, "mèo", picture_file())
+    stranger = make_user("nguoi-la@example.com")
+    chat_id = conversations.open_direct_chat(db_session, friend.id, stranger.id)
+    other_group_id = service.create_group(db_session, stranger.id, "Nhóm riêng").id
+    for place in (chat_id, other_group_id):
+        message = service.send_message(db_session, stranger.id, place, "Chào :mèo:")
+        view = service.toggle_reaction(db_session, stranger.id, place, message.id, "mèo")
+        assert [part.name for part in view.body_parts[1:]] == ["mèo"]
+        assert [reaction.emoji.name for reaction in view.reactions] == ["mèo"]
+    [chat] = [
+        item
+        for item in conversations.list_conversations(db_session, friend.id)
+        if item.id == chat_id
+    ]
+    assert chat.last_message.body_parts[1].id is not None
+
+
+def test_deleting_emoji_removes_its_reactions_everywhere(db_session, lead, group_id):
     other_group_id = service.create_group(db_session, lead.id, "Nhóm khác").id
+    service.add_emoji(db_session, lead.id, "mèo", picture_file())
     for place in (group_id, other_group_id):
-        service.add_emoji(db_session, lead.id, place, "mèo", picture_file())
         message = service.send_message(db_session, lead.id, place, "Chào :mèo:")
         service.toggle_reaction(db_session, lead.id, place, message.id, "mèo")
+        service.toggle_reaction(db_session, lead.id, place, message.id, "yêu")
 
-    [emoji] = custom_emoji(db_session, lead, group_id)
-    service.delete_emoji(db_session, lead.id, group_id, emoji.id)
-    message = service.list_changes(db_session, lead.id, group_id, 0).new_messages[-2]
-    assert (message.body_parts, message.reactions) == (["Chào :mèo:"], [])
-    [*_, message] = service.list_changes(db_session, lead.id, other_group_id, 0).new_messages
-    assert [reaction.emoji.name for reaction in message.reactions] == ["mèo"]
+    [emoji] = custom_emoji(db_session)
+    service.delete_emoji(db_session, lead, emoji.id)
+    for place in (group_id, other_group_id):
+        [*_, message] = service.list_changes(db_session, lead.id, place, 0).new_messages
+        assert message.body_parts == ["Chào :mèo:"]
+        assert [reaction.emoji.name for reaction in message.reactions] == ["yêu"]
 
 
-def test_emoji_of_another_group_cannot_be_used(db_session, lead, group_id, make_user):
-    service.add_emoji(db_session, lead.id, group_id, "mèo", picture_file())
-    [emoji] = custom_emoji(db_session, lead, group_id)
-    outsider = make_user("nguoi-ngoai@example.com")
-    own_group_id = service.create_group(db_session, outsider.id, "Nhóm riêng").id
-    message = service.send_message(db_session, outsider.id, own_group_id, ":mèo:")
+def test_emoji_stays_when_its_group_or_adder_is_gone(db_session, friend, make_user):
+    own_group_id = service.create_group(db_session, friend.id, "Nhóm tạm").id
+    service.add_emoji(db_session, friend.id, "mèo", picture_file())
+    service.remove_member(db_session, friend.id, own_group_id, friend.id)
+    db_session.delete(friend)
+    db_session.commit()
+    [emoji] = custom_emoji(db_session)
+    assert (emoji.name, emoji.added_by) == ("mèo", None)
     with pytest.raises(service.EmojiNotFoundError):
-        service.get_emoji(db_session, outsider.id, own_group_id, emoji.id)
-    with pytest.raises(service.EmojiNotFoundError):
-        service.toggle_reaction(db_session, outsider.id, own_group_id, message.id, "mèo")
+        service.delete_emoji(db_session, make_user("moi@example.com"), emoji.id)
 
 
 # ---------- Emoji trong tin và cảm xúc ----------
@@ -179,8 +216,8 @@ def test_deleted_message_loses_reactions_and_accepts_no_more(db_session, lead, g
 # ---------- Trang web ----------
 
 
-def test_emoji_is_added_shown_and_deleted_through_the_pages(logged_in_client, lead, group_id):
-    url = f"/groups/{group_id}/emoji"
+def test_emoji_is_added_shown_and_deleted_through_the_pages(logged_in_client):
+    url = "/groups/emoji"
     page = logged_in_client.post(url, data={"name": "mèo"}, files={"image": ("a", b"<html>")})
     assert page.status_code == 400 and "Không đọc được ảnh" in page.text
     assert 'value="mèo"' in page.text
@@ -237,19 +274,22 @@ def test_typed_emoticons_only_become_builtin_emoji(logged_in_client, group_id):
     assert set(names) <= {emoji.name for emoji in service.BUILTIN_EMOJI}
 
 
-def test_group_keeps_its_own_picture_when_the_name_becomes_builtin(db_session, lead, group_id):
+def test_library_keeps_its_picture_when_the_name_becomes_builtin(db_session, lead):
     db_session.add(
-        GroupEmoji(
-            user_id=lead.id,
-            group_id=group_id,
-            name="cười",
-            content=b"anh",
-            content_type="image/webp",
-            byte_size=3,
+        SharedEmoji(
+            added_by=lead.id, name="cười", content=b"anh", content_type="image/webp", byte_size=3
         )
     )
     db_session.commit()
-    [smile] = [
-        emoji for emoji in service.list_emoji(db_session, lead.id, group_id) if emoji.name == "cười"
-    ]
+    [smile] = [emoji for emoji in service.list_emoji(db_session) if emoji.name == "cười"]
     assert smile.id is not None
+
+
+def test_direct_chat_offers_the_library(logged_in_client, db_session, lead, friend):
+    service.add_emoji(db_session, friend.id, "mèo", picture_file())
+    chat_id = conversations.open_direct_chat(db_session, lead.id, friend.id)
+    page = logged_in_client.get(f"/groups/{chat_id}").text
+    assert 'data-emoji="mèo"' in page
+    assert 'href="/groups/emoji"' in page
+    library = logged_in_client.get("/groups/emoji").text
+    assert ":mèo:" in library and "Xóa emoji mèo" not in library
