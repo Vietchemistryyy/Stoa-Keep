@@ -270,7 +270,7 @@ def last_opened_id(session: Session, user_id: int) -> int | None:
 
 
 def get_avatar(session: Session, viewer_id: int, owner_id: int, version: str) -> bytes:
-    """Ảnh của chính mình, của bạn bè, hoặc của người ở cùng cuộc trò chuyện (ADR-0035).
+    """Ảnh của chính mình, của bạn bè, hoặc của người ở cùng cuộc trò chuyện (ADR-0038).
 
     Người đã rời nhóm vẫn tính, vì tin họ từng gửi còn hiện kèm ảnh.
     """
