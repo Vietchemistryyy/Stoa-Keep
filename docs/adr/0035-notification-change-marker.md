@@ -1,4 +1,4 @@
-# ADR-0034: Trang hỏi mã thay đổi trước, có thay đổi mới đọc database
+# ADR-0035: Trang hỏi mã thay đổi trước, có thay đổi mới đọc database
 
 - Trạng thái: Đề xuất
 - Ngày: 2026-12-25

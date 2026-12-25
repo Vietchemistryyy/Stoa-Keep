@@ -61,5 +61,5 @@ event.listen(Session, "after_commit", _change_marker.renew)
 
 
 def current_change_marker() -> str:
-    """Còn giống lần trước thì không ai có thông báo mới, khỏi phải tính lại (ADR-0034)."""
+    """Còn giống lần trước thì không ai có thông báo mới, khỏi phải tính lại (ADR-0035)."""
     return _change_marker.value
