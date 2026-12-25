@@ -13,6 +13,7 @@ FORMS_WITHOUT_NOTICE = {
     '"/forgot-password"',  # sang trang nhập mã, trang đó nói mã đang được gửi
     '"/admin/scenes/preview"',  # thanh "Đang xem thử" ở cuối màn hình
     '"/scene-preview/stop"',  # thanh đó biến mất
+    '"/groups/direct"',  # cuộc chat riêng mở ra
 }
 
 

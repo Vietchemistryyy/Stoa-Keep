@@ -16,7 +16,7 @@ from stoa_keep.core.profiles import save_profile
 from stoa_keep.modules.expenses import service as expenses
 from stoa_keep.modules.feedback import service as feedback
 from stoa_keep.modules.feedback.schemas import FeedbackDraft
-from stoa_keep.modules.groups import conversations
+from stoa_keep.modules.groups import conversations, friends
 from stoa_keep.modules.groups import expense_service as group_expenses
 from stoa_keep.modules.groups import service as groups
 from stoa_keep.modules.reflection.models import ReflectionEntry
@@ -38,6 +38,7 @@ EXPORTED_AS = {
     "feedback_message": "feedback",
     "user_group": "conversations",
     "group_membership": "conversations",
+    "friendship": "friends",
     "group_message": "sent_messages",
     "group_image": "sent_messages",
     "group_emoji": "added_emoji",
@@ -262,6 +263,20 @@ def test_direct_chat_opened_by_someone_else_is_not_revealed(db_session, export, 
     archive = export(user)
     assert [row["name"] for row in read_json(archive)["conversations"]] == ["lan"]
     assert "tin-cua-lan" not in everything_in(archive)
+
+
+def test_friends_and_requests_are_exported_by_name_only(db_session, export, user, lan, make_user):
+    minh = make_user("minh@example.com")
+    friends.send_friend_request(db_session, user.id, lan.id)
+    friends.accept_friend_request(db_session, lan.id, user.id)
+    friends.send_friend_request(db_session, minh.id, user.id)
+    friends.send_friend_request(db_session, minh.id, lan.id)
+    archive = export(user)
+    assert [
+        (row["name"], row["is_requested_by_me"], row["accepted_at"] is not None)
+        for row in read_json(archive)["friends"]
+    ] == [("lan", True, True), ("minh", False, False)]
+    assert "lan@example.com" not in everything_in(archive)
 
 
 @pytest.mark.parametrize("note", ["=1+1", "+84 90", "- sữa", "@lan"])

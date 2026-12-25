@@ -138,6 +138,7 @@ erDiagram
     user ||--o{ schedule_event : "sở hữu"
     user ||--o{ group_membership : "tham gia"
     user_group ||--o{ group_membership : "gồm"
+    user ||--o{ friendship : "gửi hoặc nhận lời mời"
     user_group ||--o{ group_message : "chứa"
     user ||--o{ group_message : "gửi"
     group_message ||--o| group_image : "kèm ảnh"
@@ -268,6 +269,13 @@ erDiagram
         text kind "idea, problem, other"
         text content "tối đa 2.000 ký tự"
         timestamptz handled_at "trống là admin chưa xử lý"
+    }
+    friendship {
+        bigint id PK
+        bigint user_id FK "người gửi lời mời"
+        bigint receiver_id FK
+        text pair_key UK "hai id, số nhỏ trước (ADR-0034)"
+        timestamptz accepted_at "trống là còn chờ đồng ý"
     }
     schedule_event {
         bigint id PK
@@ -732,6 +740,8 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 | schedule | `POST /schedule/events/{event_id}/occurrences/{original_date}/edit`, `.../cancel` | Sửa, bỏ riêng một lần lặp; mở form bằng `&edit={event_id}&on={original_date}` (SCH-05) |
 | schedule | `GET /schedule/partials/daily-summary?date=`, `GET /schedule/partials/daily-events?date=`, `GET`, `POST /schedule/partials/plan-tomorrow` | Mục trên trang tổng kết |
 | groups | `GET /groups`, `POST /groups`, `GET /groups/{group_id}` | Danh sách, tạo nhóm, trang của nhóm (GRP-01) |
+| groups | `GET`, `POST /groups/friends`, `POST /groups/friends/{user_id}/accept`, `POST /groups/friends/{user_id}/remove` | Bạn bè và lời mời: xem và tìm, gửi, đồng ý, từ chối hoặc rút hoặc hủy (GRP-06) |
+| groups | `POST /groups/direct` | Mở chat riêng với một người (GRP-06) |
 | groups | `POST /groups/{group_id}/members`, `POST /groups/{group_id}/members/{user_id}/remove` | Thêm người, mời ra hoặc tự rời |
 | groups | `POST /groups/{group_id}/messages`, `POST /groups/{group_id}/messages/{message_id}/delete` | Gửi khi không có JavaScript, xóa tin (GRP-02) |
 | groups | `GET`, `POST /groups/{group_id}/partials/changes`, `GET /groups/{group_id}/partials/older-messages?before=` | Tin mới sau số thứ tự `after`, gửi tại chỗ, tin cũ hơn |

@@ -1,7 +1,7 @@
 """Tạo bảng thẻ xem trước của link trong tin nhắn (#183).
 
 Revision ID: 0035
-Revises: 0032
+Revises: 0033
 Create Date: 2026-12-25 10:30:00
 
 """
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "0035"
-down_revision: str | Sequence[str] | None = "0032"
+down_revision: str | Sequence[str] | None = "0033"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

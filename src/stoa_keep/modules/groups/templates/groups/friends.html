@@ -1,0 +1,8 @@
+{# Trang bạn bè tối thiểu; bố cục cuối cùng nằm trong thiết kế mới của màn chat. #}
+{% extends "_app_layout.html" %}
+{% block title %}Bạn bè - Stoa Keep{% endblock %}
+{% block hero %}
+<h1>Bạn bè</h1>
+<p class="group-breadcrumb"><a href="/groups">Về trang Chat</a></p>
+{% endblock %}
+{% block page %}{% include "groups/_friends.html" %}{% endblock %}
