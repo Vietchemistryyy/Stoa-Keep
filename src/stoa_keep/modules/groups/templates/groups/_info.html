@@ -1,9 +1,10 @@
 {# Phần thông tin của cuộc trò chuyện. Nhóm có thêm chi tiêu, emoji, thành viên và việc quản lý nhóm. Cần biến:
-   faces, group_name, is_direct, is_muted, is_favorite, members, viewer_id, is_lead, group_id, new_name, name_error và các biến của _add_members.html. #}
+   faces, group_name, is_direct, is_muted, is_favorite, members, viewer_id, is_lead, group_id, new_name, name_error, presence_by_user và các biến của _add_members.html. #}
 {% from "_field_message.html" import field_message, form_message, message_attributes %}
 {% from "groups/_avatars.html" import conversation_avatar, person_avatar %}
+{% from "groups/_presence.html" import presence_line %}
 <div class="info-summary">
-  {{ conversation_avatar(faces, group_name, is_direct) }}
+  {{ conversation_avatar(faces, group_name, is_direct, presence_by_user) }}
   <strong>{{ group_name }}</strong>
   {% include "groups/_conversation_actions.html" %}
 </div>
@@ -17,8 +18,7 @@
   <ul class="member-list">
     {% for member in members %}
     <li>
-      {{ person_avatar(member.user_id, member.name, member.avatar_version) }}
-      <span class="member-name">{{ member.name }}{% if member.user_id == viewer_id %} (bạn){% endif %}</span>
+      <button type="button" class="opens-person member-name" data-opens-card="/groups/{{ group_id }}/partials/people/{{ member.user_id }}">{{ person_avatar(member.user_id, member.name, member.avatar_version, presence_by_user) }}<span>{{ member.name }}{% if member.user_id == viewer_id %} (bạn){% endif %} {{ presence_line(member.user_id, presence_by_user, "visually-hidden") }}</span></button>
       {% if member.is_lead %}<span class="badge">Trưởng nhóm</span>{% endif %}
       {% if is_lead and member.user_id != viewer_id %}
       <details class="delete-task">

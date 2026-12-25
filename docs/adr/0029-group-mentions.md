@@ -9,7 +9,8 @@ Người dùng muốn gõ @ để gọi tên một người trong nhóm, và ng�
 
 ## Quyết định
 
-- Tin lưu đúng chữ người gửi gõ: "@Lan Anh xem nhé". Lúc gửi, máy chủ so các tên sau dấu @ với tên thành viên đang ở
+- Tin lưu đúng chữ người gửi gõ: "@Lan Anh xem nhé". Trang chat hiện tên không kèm dấu @, và chỉ người được nhắc
+  thấy tên nổi bật (#180). Lúc gửi, máy chủ so các tên sau dấu @ với tên thành viên đang ở
   trong nhóm, không phân biệt hoa thường, tên dài trước (`groups/mentions.py`). "@mọi người" gọi cả nhóm.
 - Ai được nhắc lưu ở `group_message_mention` kèm tên lúc nhắc. Đổi tên hay rời nhóm thì tin cũ vẫn tô đúng chữ.
 - Trả lời một tin cũng là nhắc người viết tin đó, nên họ được báo dù không ai gõ tên. Tin gốc được chỉ tới bằng
