@@ -22,6 +22,7 @@ from stoa_keep.core.push import (
     save_push_device,
     send_push,
 )
+from stoa_keep.core.sessions import record_activity
 from stoa_keep.web.templating import notifications_version, templates
 
 router = APIRouter()
@@ -44,6 +45,12 @@ def notifications_partial(
 def change_marker() -> str:
     """Trang hỏi đều đặn. Không kiểm tra đăng nhập, vì việc đó phải đọc database."""
     return current_change_marker()
+
+
+@router.post("/activity", status_code=204)
+def note_activity(user: CurrentUser, session: DatabaseSession) -> None:
+    """Trang gọi mỗi phút khi có người đang dùng, xem activity.js."""
+    record_activity(session, user)
 
 
 @router.get("/service-worker.js", include_in_schema=False)

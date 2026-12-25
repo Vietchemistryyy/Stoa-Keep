@@ -62,6 +62,12 @@ def prepare_group_image(content: bytes) -> PreparedImage:
         return _redraw_as_webp(picture, max_side=1280)
 
 
+def prepare_link_image(content: bytes) -> PreparedImage:
+    """Ảnh trong thẻ xem trước của link hiện rộng khoảng 300 điểm; GIF chỉ lấy khung hình đầu."""
+    with open_picture(content, formats=("JPEG", "PNG", "WEBP", "GIF")) as picture:
+        return _redraw_as_webp(picture, max_side=640)
+
+
 def prepare_emoji(content: bytes) -> PreparedImage:
     """Emoji hiện cao nhất khoảng 32 điểm, nên 96 điểm đủ nét cho cả màn hình điện thoại."""
     _check_file_size(content, 500)

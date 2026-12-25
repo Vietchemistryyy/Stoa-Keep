@@ -23,6 +23,8 @@ from stoa_keep.core.pictures import InvalidPictureError
 from stoa_keep.core.users import User, get_user_by_email
 from stoa_keep.modules.groups.activity import describe_activities, record_activity
 from stoa_keep.modules.groups.images import prepare_emoji, prepare_group_image
+from stoa_keep.modules.groups.link_previews import PagePreview
+from stoa_keep.modules.groups.links import Link, first_link, split_links, without_links
 from stoa_keep.modules.groups.mentions import (
     Mention,
     find_mentions,
@@ -32,6 +34,7 @@ from stoa_keep.modules.groups.mentions import (
 from stoa_keep.modules.groups.models import (
     GroupEmoji,
     GroupImage,
+    GroupLinkPreview,
     GroupMembership,
     GroupMessage,
     GroupMessageMention,
@@ -341,13 +344,17 @@ def _image_storage_problem(session: Session, user_id: int, added_bytes: int) -> 
     """
     image_total = func.coalesce(func.sum(col(GroupImage.byte_size)), 0)
     emoji_total = func.coalesce(func.sum(col(GroupEmoji.byte_size)), 0)
+    preview_total = func.coalesce(func.sum(col(GroupLinkPreview.byte_size)), 0)
     own_bytes = (
         session.exec(select(image_total).where(GroupImage.user_id == user_id)).one()
         + session.exec(select(emoji_total).where(GroupEmoji.user_id == user_id)).one()
+        + session.exec(select(preview_total).where(GroupLinkPreview.user_id == user_id)).one()
     )
     if own_bytes + added_bytes > 30 * 1024 * 1024:
         return "Bạn đã gửi đủ 30 MB ảnh, là mức tối đa. Hãy xóa bớt tin có ảnh cũ của bạn"
-    all_bytes = session.exec(select(image_total)).one() + session.exec(select(emoji_total)).one()
+    all_bytes = sum(
+        session.exec(select(total)).one() for total in (image_total, emoji_total, preview_total)
+    )
     if all_bytes + added_bytes > 300 * 1024 * 1024:
         return "Kho ảnh chung của app đã đầy. Hãy báo người quản trị"
     return None
@@ -475,6 +482,17 @@ class MessageImage:
 
 
 @dataclass(frozen=True)
+class LinkPreview:
+    url: str
+    site_name: str
+    title: str
+    description: str
+    is_video: bool
+    image_width: int  # 0 là thẻ không có ảnh
+    image_height: int
+
+
+@dataclass(frozen=True)
 class ReactionView:
     emoji: Emoji
     people: list[str]  # tên người đã thả, thả trước đứng trước
@@ -486,7 +504,7 @@ class QuotedMessage:
     """Đoạn trích của tin gốc trong một tin trả lời."""
 
     id: int
-    body_parts: list[str | Emoji | Mention]  # rỗng khi tin gốc chỉ có ảnh
+    body_parts: list[str | Emoji | Mention | Link]  # rỗng khi tin gốc chỉ có ảnh
     author_name: str
     is_mine: bool
 
@@ -495,13 +513,14 @@ class QuotedMessage:
 class MessageView:
     id: int
     body: str
-    body_parts: list[str | Emoji | Mention]
+    body_parts: list[str | Emoji | Mention | Link]
     author_id: int
     author_name: str
     author_avatar_version: str | None
     is_mine: bool
     sent_at: datetime
     image: MessageImage | None
+    link_preview: LinkPreview | None
     is_pinned: bool
     reactions: list[ReactionView]
     mentions_me: bool
@@ -524,7 +543,9 @@ class MessageChanges:
     """Những gì đã đổi sau số thứ tự mà trình duyệt đang có; `revision` là số để hỏi lần sau."""
 
     new_messages: list[MessageView]
-    changed_messages: list[MessageView]  # tin đã có trên trang, vừa đổi cảm xúc hoặc ghim
+    changed_messages: list[
+        MessageView
+    ]  # tin đã có trên trang, vừa đổi cảm xúc, ghim hoặc có thẻ xem trước
     deleted_ids: list[int]
     revision: int
 
@@ -594,6 +615,29 @@ def _list_reactions(
     return reactions
 
 
+def _list_link_previews(session: Session, message_ids: list[int]) -> dict[int, LinkPreview]:
+    """Thẻ xem trước theo id tin; nội dung ảnh để trình duyệt tải riêng."""
+    rows = session.exec(
+        select(GroupLinkPreview)
+        .where(col(GroupLinkPreview.message_id).in_(message_ids))
+        .options(defer(cast(QueryableAttribute[bytes], GroupLinkPreview.image)))
+    ).all()
+    return {
+        row.message_id: LinkPreview(
+            url=row.url,
+            site_name=row.site_name,
+            title=row.title,
+            description=row.description,
+            is_video=row.is_video,
+            image_width=row.image_width,
+            image_height=row.image_height,
+        )
+        for row in rows
+        # Thiếu khóa giải mã thì đọc ra một câu thay thế chứ không phải link: ẩn thẻ
+        if first_link(row.url)
+    }
+
+
 def _readable_messages(
     session: Session, user_id: int, group_id: int, message_ids: list[int]
 ) -> dict[int, tuple[GroupMessage, User]]:
@@ -626,10 +670,19 @@ def _message_views(
         [message.about_message_id for message, *_ in rows if message.about_message_id],
     )
     mentions = list_mentions(session, [*(message.id for message, *_ in rows), *about_messages])
+    link_previews = _list_link_previews(session, [message.id for message, *_ in rows])
 
-    def body_parts(message: GroupMessage) -> list[str | Emoji | Mention]:
-        text = sentences.get(message.id, message.body)
+    def text_parts(message: GroupMessage, text: str) -> list[str | Emoji | Mention]:
         return split_body(text, emoji_by_code, mentions.get(message.id, {}), user_id)
+
+    def body_parts(message: GroupMessage) -> list[str | Emoji | Mention | Link]:
+        if message.activity:
+            return [*text_parts(message, sentences.get(message.id, message.body))]
+        # Tách link trước, vì trong link có thể có @tên hoặc :tên:
+        parts: list[str | Emoji | Mention | Link] = []
+        for part in split_links(message.body):
+            parts.extend(text_parts(message, part) if isinstance(part, str) else [part])
+        return parts
 
     def quote(message: GroupMessage) -> QuotedMessage | None:
         if message.activity or message.about_message_id not in about_messages:
@@ -650,6 +703,7 @@ def _message_views(
             is_mine=author.id == user_id,
             sent_at=as_utc(message.created_at),
             image=MessageImage(image.id, image.width, image.height) if image else None,
+            link_preview=link_previews.get(message.id),
             is_pinned=message.pinned_at is not None,
             reactions=reactions.get(message.id, []),
             mentions_me=user_id in mentions.get(message.id, {}),
@@ -825,7 +879,8 @@ def send_message(
             for member in list_members(session, user_id, group_id)
             if member.user_id != user_id
         }
-        mentioned = find_mentions(body, others)
+        # Link của mạng xã hội hay có @tên trong địa chỉ, đó không phải là nhắc ai
+        mentioned = find_mentions(without_links(body), others)
         if original is not None and original.user_id in others:
             mentioned.setdefault(original.user_id, others[original.user_id])
         session.add_all(
@@ -861,6 +916,53 @@ def get_image(session: Session, user_id: int, group_id: int, image_id: int) -> G
         )
     ).first()
     if image is None:
+        raise MessageNotFoundError
+    return image
+
+
+def save_link_preview(
+    session: Session, user_id: int, group_id: int, message_id: int, url: str, preview: PagePreview
+) -> None:
+    """Gắn thẻ xem trước vào tin mình đã gửi; các trang đang mở nhận nó ở lần hỏi tin mới kế tiếp.
+
+    Hết chỗ lưu ảnh thì thẻ không có ảnh.
+    """
+    group = get_group(session, user_id, group_id, for_update=True)
+    message = get_message(session, user_id, group_id, message_id)
+    if message.user_id != user_id:
+        raise MessageNotFoundError
+    image = preview.image
+    if image and _image_storage_problem(session, user_id, len(image.content)):
+        image = None
+    session.add(
+        GroupLinkPreview(
+            user_id=user_id,
+            message_id=message.id,
+            url=url,
+            site_name=preview.site_name,
+            title=preview.title,
+            description=preview.description,
+            is_video=preview.is_video,
+            image=image.content if image else b"",
+            byte_size=len(image.content) if image else 0,
+            image_width=image.width if image else 0,
+            image_height=image.height if image else 0,
+        )
+    )
+    group.last_revision += 1
+    message.changed_revision = group.last_revision
+    session.add_all([group, message])
+    session.commit()
+
+
+def get_link_image(session: Session, user_id: int, group_id: int, message_id: int) -> bytes:
+    """Ảnh WebP trong thẻ xem trước của một tin."""
+    get_group(session, user_id, group_id)
+    message = get_message(session, user_id, group_id, message_id)
+    image = session.exec(
+        select(GroupLinkPreview.image).where(GroupLinkPreview.message_id == message.id)
+    ).first()
+    if not image:
         raise MessageNotFoundError
     return image
 
@@ -992,6 +1094,7 @@ def delete_message(
     message.changed_revision = group.last_revision
     session.add_all([group, message])
     session.exec(delete(GroupImage).where(col(GroupImage.message_id) == message.id))
+    session.exec(delete(GroupLinkPreview).where(col(GroupLinkPreview.message_id) == message.id))
     session.exec(delete(MessageReaction).where(col(MessageReaction.message_id) == message.id))
     session.exec(
         delete(GroupMessageMention).where(col(GroupMessageMention.message_id) == message.id)

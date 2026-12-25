@@ -1,10 +1,11 @@
 {# Bạn bè, lời mời đang chờ và người tìm thấy. in-place.js thay cả phần này sau mỗi thao tác. Cần biến:
-   friendships, find, found_people, error. #}
+   friendships, find, found_people, presence_by_user, error. #}
 {% from "_field_message.html" import form_message %}
 {% from "groups/_avatars.html" import person_avatar %}
-{% macro person_label(person, avatar_version=none) %}
-{{ person_avatar(person.id, person.name, avatar_version) }}
-<span class="member-name person-label"><strong>{{ person.name }}</strong><span>{{ person.masked_email }}</span></span>
+{% from "groups/_presence.html" import presence_line %}
+{% macro person_label(person, avatar_version=none, presence_by_user={}) %}
+{{ person_avatar(person.id, person.name, avatar_version, presence_by_user) }}
+<span class="member-name person-label"><strong>{{ person.name }} {{ presence_line(person.id, presence_by_user, "visually-hidden") }}</strong><span>{{ person.masked_email }}</span></span>
 {% endmacro %}
 {% macro remove_form(person, label, saved_message) %}
 <form method="post" action="/groups/friends/{{ person.id }}/remove" data-inline-messages data-in-place data-saved-message="{{ saved_message }}">
@@ -34,7 +35,7 @@
     <ul class="member-list">
       {% for person in friendships.friends %}
       <li id="person-{{ person.id }}">
-        {{ person_label(person, person.avatar_version) }}
+        {{ person_label(person, person.avatar_version, presence_by_user) }}
         <form method="post" action="/groups/direct">
           <button name="user_id" value="{{ person.id }}" class="chat-window-button is-filled" aria-label="Nhắn riêng cho {{ person.name }}" title="Nhắn riêng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v11H11l-4 3.5v-3.5H4z"/></svg></button>
           <input type="hidden" name="csrf_token" value="{{ csrf_token }}">

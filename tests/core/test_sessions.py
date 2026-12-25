@@ -8,6 +8,7 @@ from stoa_keep.core.sessions import (
     delete_all_sessions,
     delete_session,
     get_user_for_token,
+    record_activity,
 )
 
 NOW = datetime(2026, 12, 21, 12, 0, tzinfo=UTC)
@@ -69,6 +70,22 @@ def test_last_seen_is_updated_at_most_every_five_minutes(db_session, make_user):
     get_user_for_token(db_session, token, now=NOW + timedelta(minutes=6))
     db_session.refresh(stored)
     assert stored.last_seen_at.replace(tzinfo=UTC) == NOW + timedelta(minutes=6)
+
+
+def test_activity_is_recorded_about_every_minute(db_session, make_user):
+    user = make_user()
+    for seconds, recorded in [(0, 0), (30, 0), (60, 60)]:
+        record_activity(db_session, user, now=NOW + timedelta(seconds=seconds))
+        db_session.refresh(user)
+        assert user.last_active_at.replace(tzinfo=UTC) == NOW + timedelta(seconds=recorded)
+
+
+def test_background_requests_do_not_count_as_activity(db_session, make_user):
+    user = make_user()
+    token = create_session(db_session, user, now=NOW)
+    get_user_for_token(db_session, token, now=NOW + timedelta(hours=1))
+    db_session.refresh(user)
+    assert user.last_active_at.replace(tzinfo=UTC) == NOW
 
 
 def test_deleting_user_deletes_their_sessions(db_session, make_user):

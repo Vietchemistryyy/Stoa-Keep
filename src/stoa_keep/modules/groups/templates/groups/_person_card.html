@@ -1,9 +1,11 @@
-{# Thẻ của một người trong cuộc trò chuyện. Cần biến: card (PersonCard), group_id, is_direct, in_window, error. #}
+{# Thẻ của một người trong cuộc trò chuyện. Cần biến: card (PersonCard), group_id, is_direct, in_window, presence_by_user, error. #}
 {% from "groups/_avatars.html" import person_avatar %}
+{% from "groups/_presence.html" import presence_line %}
 {% from "_field_message.html" import form_message %}
 <div class="person-card">
-  {{ person_avatar(card.user_id, card.name, card.avatar_version) }}
+  {{ person_avatar(card.user_id, card.name, card.avatar_version, presence_by_user) }}
   <h2>{{ card.name }}</h2>
+  {{ presence_line(card.user_id, presence_by_user, "person-card-presence") }}
   {% if card.relation == "self" %}<p>Đây là bạn</p>
   {% elif not card.is_member %}<p>Đã rời nhóm</p>
   {% elif card.relation == "friend" %}<p>Bạn bè</p>

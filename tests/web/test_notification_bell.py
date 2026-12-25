@@ -89,6 +89,23 @@ def test_change_marker_differs_only_after_something_was_written(
     assert current_marker(logged_in_client) != after_message
 
 
+def test_recording_activity_does_not_make_every_page_ask_again(db_session, logged_in_client):
+    user = logged_in_client.user
+    user.last_active_at = None
+    db_session.commit()
+    marker = current_marker(logged_in_client)
+    assert logged_in_client.post("/activity").status_code == 204
+    db_session.refresh(user)
+    assert user.last_active_at is not None
+    assert current_marker(logged_in_client) == marker
+    # Lần ghi khác ngay sau đó vẫn đổi mã
+    db_session.commit()
+    user.display_name = "Việt"
+    db_session.add(user)
+    db_session.commit()
+    assert current_marker(logged_in_client) != marker
+
+
 def test_asking_for_the_change_marker_never_touches_the_database(client, migrated_database):
     def refuse_connection(*_details):
         pytest.fail("Hỏi mã thay đổi đã đọc database")

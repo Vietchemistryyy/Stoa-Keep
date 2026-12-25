@@ -13,6 +13,7 @@ from stoa_keep.core.auth import CurrentUser, DatabaseSession
 from stoa_keep.core.push import send_push
 from stoa_keep.core.users import User
 from stoa_keep.modules.groups import friends
+from stoa_keep.modules.groups.presence import list_presence
 from stoa_keep.modules.groups.pushes import friend_accepted_push, friend_request_push
 from stoa_keep.modules.groups.templating import templates
 
@@ -31,6 +32,7 @@ def _friends_page(
             "find": find,
             "found_people": friends.find_new_friends(session, user.id, find),
             "friend_request_count": len(friendships.received),
+            "presence_by_user": list_presence(session, user.id),
             "error": error,
         },
         status_code=400 if error else 200,

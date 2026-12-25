@@ -33,7 +33,9 @@ from stoa_keep.modules.groups import (
     person_cards,
     service,
 )
+from stoa_keep.modules.groups.link_preview_jobs import queue_link_preview
 from stoa_keep.modules.groups.page_context import chat_list_context, message_context
+from stoa_keep.modules.groups.presence import list_presence
 from stoa_keep.modules.groups.pushes import (
     added_to_group_push,
     friend_accepted_push,
@@ -452,6 +454,7 @@ def send_message(
             message_error=str(error),
             reply_to=reply_to,
         )
+    queue_link_preview(sent)
     for push in new_message_pushes(session, user, sent):
         background.add_task(send_push, *push)
     return RedirectResponse(f"/groups/{group_id}#message", status_code=303)
@@ -474,6 +477,18 @@ def group_image(
     return Response(
         image.content,
         media_type=image.content_type,
+        headers={"Cache-Control": "private, max-age=31536000, immutable"},
+    )
+
+
+@router.get("/{group_id}/messages/{message_id}/link-image")
+def link_preview_image(
+    group_id: int, message_id: int, user: CurrentUser, session: DatabaseSession
+) -> Response:
+    """Ảnh trong thẻ xem trước. Tải từ app để trang ngoài không biết ai đang xem."""
+    return Response(
+        service.get_link_image(session, user.id, group_id, message_id),
+        media_type="image/webp",
         headers={"Cache-Control": "private, max-age=31536000, immutable"},
     )
 
@@ -608,6 +623,16 @@ def people_to_message(
     )
 
 
+@router.get("/partials/presence", response_class=HTMLResponse)
+def presence_updates(request: Request, user: CurrentUser, session: DatabaseSession) -> HTMLResponse:
+    """Trạng thái hoạt động mới nhất, trang đang mở hỏi mỗi phút."""
+    return templates.TemplateResponse(
+        request,
+        "groups/_presence_updates.html",
+        {"presence_by_user": list_presence(session, user.id)},
+    )
+
+
 @router.post("/partials/direct", response_class=HTMLResponse)
 def open_direct_chat_in_window(
     request: Request,
@@ -628,7 +653,10 @@ def chat_window_conversation(
     return templates.TemplateResponse(
         request,
         "groups/_window_conversation.html",
-        _conversation_context(session, user, group_id),
+        {
+            **_conversation_context(session, user, group_id),
+            "presence_by_user": list_presence(session, user.id),
+        },
     )
 
 
@@ -722,6 +750,7 @@ def send_message_in_place(
         return templates.TemplateResponse(
             request, "groups/_message_problem.html", {"message_error": str(error)}, status_code=400
         )
+    queue_link_preview(sent)
     for push in new_message_pushes(session, user, sent):
         background.add_task(send_push, *push)
     return _changes_partial(request, session, user, group_id, after)
@@ -793,6 +822,7 @@ def _person_card(
             "card": person_cards.get_person_card(session, user.id, group_id, person_id),
             "is_direct": service.get_group(session, user.id, group_id).direct_key is not None,
             "in_window": in_window,
+            "presence_by_user": list_presence(session, user.id),
             "error": error,
         },
     )

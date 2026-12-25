@@ -1,0 +1,7 @@
+{# Trạng thái mới nhất của mọi người cùng trò chuyện, thay vào mọi chỗ đang hiện trên trang. Cần biến:
+   presence_by_user. #}
+{% from "groups/_presence.html" import dot %}
+{% for user_id, presence in presence_by_user.items() %}
+<div hx-swap-oob="innerHTML:[data-presence-dot='{{ user_id }}']">{{ dot(presence) }}</div>
+<div hx-swap-oob="innerHTML:[data-presence-line='{{ user_id }}']">{{ presence.label }}</div>
+{% endfor %}

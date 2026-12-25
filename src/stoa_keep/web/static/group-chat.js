@@ -159,3 +159,8 @@ htmx.onLoad((content) => {
   joinMessages();
   new MutationObserver(joinMessages).observe(list, { childList: true });
 });
+
+// Trạng thái hoạt động tự hỏi mỗi phút chứ không phải người dùng bấm, nên lỗi thì im lặng chờ lần sau.
+document.addEventListener("htmx:afterRequest", (event) => {
+  if (event.target.id === "presence-updates") event.stopPropagation();
+}, true);
