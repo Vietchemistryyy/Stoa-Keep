@@ -303,7 +303,7 @@ a.message-quote:hover { color: var(--ink); }
 .quick-expense-fields { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) auto; gap: 0.5rem; }
 /* Màn rộng: bảng nằm ở cột bên phải, vừa xem số nợ vừa nhắn tin */
 @media (min-width: 1281px) {
-  .chat-page.has-info:has(.expense-sheet) { grid-template-columns: 21.5rem minmax(0, 1fr) 24rem; }
+  .chat-page.has-conversation:has(.expense-sheet) { grid-template-columns: 21.5rem minmax(0, 1fr) 24rem; }
   .chat-page .conversation { position: static; }
   .chat-page .expense-sheet-place { inset: 0 0 0 auto; width: 24rem; border-left: 1px solid var(--line); }
   .chat-page .expense-sheet-place ~ * { visibility: visible; }
@@ -360,12 +360,26 @@ a.message-quote:hover { color: var(--ink); }
 .member-name { flex: 1; min-width: 6rem; overflow-wrap: anywhere; }
 .add-people summary { width: max-content; list-style: none; }
 .add-people form { margin-top: 1rem; }
-.group-members { display: grid; gap: 1.1rem; min-width: 0; }
+.group-members { display: grid; min-width: 0; }
 .page-body .group-members h2 { margin: 0; font-family: inherit; font-size: 1.05rem; font-weight: 600; }
 .group-members .pill { padding: 0.2rem 0.8rem; font-size: 0.875rem; }
 .group-members details[open] { flex-basis: 100%; }
 .group-members summary { width: max-content; list-style: none; }
 .leave-group { padding-top: 1.1rem; border-top: 1px solid var(--line); }
+/* Từng phần của cột thông tin, bấm tiêu đề để thu gọn */
+.info-section { border-top: 1px solid var(--line); }
+.info-section > summary { display: flex; justify-content: space-between; align-items: center; box-sizing: border-box; width: 100%; min-height: 3rem; padding: 0 0.6rem; cursor: pointer; }
+.info-section > summary:hover { background: var(--accent-soft); }
+.info-section-body { display: grid; gap: 0.9rem; padding: 0.4rem 0 1.1rem; }
+.info-count { margin-left: 0.25rem; color: var(--muted); font-weight: 400; }
+.info-arrow { flex: none; width: 1.1rem; height: 1.1rem; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.15s; }
+.info-section[open] > summary .info-arrow { transform: rotate(180deg); }
+.member-about { display: grid; min-width: 0; line-height: 1.3; }
+.member-about small { color: var(--muted); font-size: 0.8125rem; }
+.group-members .member-list { gap: 0.25rem; }
+.group-members .member-list summary { width: 2.75rem; color: var(--muted); }
+.member-list .member-name:hover { background: var(--accent-soft); color: var(--ink); }
+.info-header .chat-window-button:hover { color: var(--accent-strong); }
 :is(.message, .group-members, .emoji-list) summary::-webkit-details-marker { display: none; }
 
 @media (max-width: 1080px) {
@@ -382,13 +396,19 @@ a.message-quote:hover { color: var(--ink); }
 /* Phần đầu trang thấp nên cây và đồi nằm ngay sau chữ của menu */
 @media (min-width: 861px) { .chat-hero .page-scene > svg { display: none; } }
 .chat-page { position: relative; display: grid; grid-template-columns: 21.5rem minmax(0, 1fr); height: calc(100svh - 6.5rem); min-height: 28rem; margin-top: -5.25rem; overflow: hidden; background: var(--surface); box-shadow: 0 0 0 1px var(--line), var(--shadow); }
-.chat-page.has-info { grid-template-columns: 21.5rem minmax(0, 1fr) 19rem; }
+/* Cột thông tin chỉ có khi người dùng bấm mở. Màn vừa thì cột nổi lên trên các tin, không ép cuộc trò chuyện hẹp lại */
+@media (min-width: 1101px) { .chat-page:has(> aside:not([hidden])) { grid-template-columns: 21.5rem minmax(0, 1fr) 21rem; } }
+@media (max-width: 1100px) { aside.chat-page-info { position: absolute; inset: 0 0 0 auto; z-index: 4; width: 21rem; box-shadow: var(--shadow); } }
 .chat-page-list { display: flex; flex-direction: column; min-height: 0; padding: 1.1rem 0.75rem 0; border-right: 1px solid var(--line); }
 .chat-page-title { display: flex; justify-content: space-between; align-items: center; padding: 0 0.6rem 0.8rem; }
 .chat-page-title h1 { margin: 0; font-size: 1.75rem; line-height: 1.2; }
 .chat-page-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .chat-page-info { padding: 1.25rem; overflow-y: auto; scrollbar-width: thin; }
-aside.chat-page-info { border-left: 1px solid var(--line); background: color-mix(in oklab, var(--page) 22%, var(--surface)); }
+aside.chat-page-info { box-sizing: border-box; padding-top: 0; border-left: 1px solid var(--line); background: color-mix(in oklab, var(--page) 22%, var(--surface)); }
+.info-header { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; min-height: 4rem; margin: 0 -1.25rem 1rem; padding: 0.5rem 0.6rem 0.5rem 1.25rem; box-sizing: border-box; border-bottom: 1px solid var(--line); background: inherit; }
+.page-body .info-header h2 { margin: 0; font-family: inherit; font-size: 1.1rem; font-weight: 600; }
+/* Hai mục này đã có nút ở đầu cuộc trò chuyện; điện thoại không đủ chỗ nên vẫn nằm trong phần thông tin */
+aside .info-links .is-in-header { display: none; }
 .chat-page-main > .chat-page-info { width: min(100%, 36rem); margin-inline: auto; }
 .chat-page-main > .chat-page-info:has(.sent-photos) { width: 100%; }
 .chat-start { gap: 0.5rem; justify-content: center; align-items: center; padding: 2rem; text-align: center; }
@@ -401,6 +421,9 @@ aside.chat-page-info { border-left: 1px solid var(--line); background: color-mix
 .conversation-header { display: flex; flex: none; gap: 0.6rem; align-items: center; min-height: 4rem; padding: 0.5rem 1rem 0.5rem 1.25rem; border-bottom: 1px solid var(--line); }
 .conversation-header { --pair-size: 2.6rem; }
 .conversation-title { flex: 1; min-width: 0; }
+.conversation-about { display: flex; flex: 0 1 auto; gap: 0.6rem; align-items: center; min-width: 0; margin: 0 auto 0 -0.5rem; padding: 0.25rem 0.75rem 0.25rem 0.5rem; border-radius: 14px; color: var(--ink); text-decoration: none; }
+.conversation-about:hover { background: var(--accent-soft); color: var(--ink); }
+#info-button[aria-expanded="true"] { background: var(--accent-soft); }
 .conversation-status { display: block; margin: 0; color: var(--muted); font-size: 0.875rem; line-height: 1.3; }
 .conversation-status:empty { display: none; }
 .page-body .conversation-header h2 { flex: 1; min-width: 0; margin: 0; overflow: hidden; font-family: inherit; font-size: 1.1rem; font-weight: 600; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
@@ -482,16 +505,12 @@ aside.chat-page-info { border-left: 1px solid var(--line); background: color-mix
 .chat-row-side { display: grid; flex: none; gap: 0.15rem; justify-items: end; color: var(--muted); font-size: 0.8125rem; }
 .chat-row .unread-count { min-width: 1.4rem; padding: 0 0.4rem; background: var(--danger); font-size: 0.75rem; line-height: 1.4rem; text-align: center; }
 .conversation-header .chat-back { display: none; }
-@media (min-width: 1281px) { .has-info .opens-info { display: none; } }
-@media (max-width: 1280px) {
-  .chat-page.has-info { grid-template-columns: 21.5rem minmax(0, 1fr); }
-  aside.chat-page-info { display: none; }
-}
 /* Điện thoại: mỗi lúc một phần. Danh sách ở /groups, cuộc trò chuyện ở /groups/{id} */
 @media (max-width: 860px) {
   .page-hero.chat-hero { min-height: 11rem; }
   .page-body:has(.chat-page) { padding: 1rem 0 0; }
-  .chat-page, .chat-page.has-info { grid-template-columns: minmax(0, 1fr); height: calc(100svh - 8.5rem); min-height: 22rem; margin-top: -3.75rem; border-radius: var(--radius-soft) var(--radius-soft) 0 0; }
+  aside.chat-page-info, .conversation-header .is-wide-only { display: none; }
+  .chat-page { grid-template-columns: minmax(0, 1fr); height: calc(100svh - 8.5rem); min-height: 22rem; margin-top: -3.75rem; border-radius: var(--radius-soft) var(--radius-soft) 0 0; }
   .chat-page:not(.has-conversation) { height: auto; min-height: calc(100svh - 8.5rem); }
   .chat-page-list { border-right: 0; }
   /* Bàn phím hay màn hình thấp che bớt trang: vuốt trên các tin phải cuộn tiếp được cả trang. Chặn ở :root để
@@ -504,7 +523,7 @@ aside.chat-page-info { border-left: 1px solid var(--line); background: color-mix
   .app-page:has(.has-conversation) :is(.site-header, .page-hero) { display: none; }
   .page-body:has(.has-conversation) { padding: 0; }
   :root:has(.chat-page.has-conversation) { overflow: hidden; }
-  .chat-page.has-conversation, .chat-page.has-conversation.has-info { position: fixed; inset: var(--visible-top, 0) 0 auto; z-index: 3; height: var(--visible-height, 100dvh); min-height: 0; margin: 0; border-radius: 0; box-shadow: none; }
+  .chat-page.has-conversation { position: fixed; inset: var(--visible-top, 0) 0 auto; z-index: 3; height: var(--visible-height, 100dvh); min-height: 0; margin: 0; border-radius: 0; box-shadow: none; }
   .chat-page .conversation { padding: 0.5rem 0.75rem max(0.75rem, env(safe-area-inset-bottom)); }
   .chat-page .message-form { column-gap: 0.25rem; }
   .conversation-header { min-height: 3.75rem; padding: max(0.4rem, env(safe-area-inset-top)) 0.5rem 0.4rem; }

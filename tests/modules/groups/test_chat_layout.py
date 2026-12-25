@@ -152,3 +152,38 @@ def test_notices_have_a_strip_above_the_messages_so_they_do_not_cover_the_editor
     strip = page.index('data-notice="chat"')
     assert page.index('id="conversation-name"') < strip < page.index('id="conversation"')
     assert strip < page.index("data-connection-notice") < page.index('id="conversation"')
+
+
+# ---------- Cột thông tin ----------
+
+
+def info_column_tag(page: str) -> str:
+    return page.split('<aside class="chat-page-info"')[1].split(">")[0]
+
+
+def test_info_column_is_hidden_until_the_viewer_opens_it(logged_in_client, group_id):
+    page = logged_in_client.get(f"/groups/{group_id}").text
+    assert info_column_tag(page).endswith(" hidden")
+    assert (
+        page.count(f'href="/groups/{group_id}/info"') == 2
+    )  # tên cuộc trò chuyện và nút thông tin
+
+
+def test_info_column_is_open_when_a_form_inside_it_has_an_error(logged_in_client, group_id):
+    answer = logged_in_client.post(f"/groups/{group_id}/name", data={"name": " "})
+    assert answer.status_code == 400
+    assert not info_column_tag(answer.text).endswith(" hidden")
+
+
+def test_search_and_group_expenses_are_reachable_without_the_info_column(
+    db_session, logged_in_client, viet, lan, group_id
+):
+    def header(conversation_id: int) -> str:
+        page = logged_in_client.get(f"/groups/{conversation_id}").text
+        return page.split('<header class="conversation-header">')[1].split("</header>")[0]
+
+    assert f'href="/groups/{group_id}/search"' in header(group_id)
+    assert f'href="/groups/{group_id}/expenses"' in header(group_id)
+    direct_id = conversations.open_direct_chat(db_session, viet.id, lan.id)
+    assert f'href="/groups/{direct_id}/search"' in header(direct_id)
+    assert "/expenses" not in header(direct_id)

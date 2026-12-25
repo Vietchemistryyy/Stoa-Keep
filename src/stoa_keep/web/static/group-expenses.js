@@ -30,6 +30,7 @@
     if (!link || !findStrip() || event.ctrlKey || event.metaKey || event.shiftKey) return;
     event.preventDefault();
     if (!findSheet()) findStrip().click();
+    else if (link.closest(".conversation-header")) close(); // nút ở đầu cuộc trò chuyện: bấm lại thì đóng
   });
 
   // Nghe trước khung chat nhỏ: Esc đóng bảng này trước, bấm lần nữa mới thu nhỏ khung chat

@@ -1,15 +1,20 @@
-{# Tên và các nút của cuộc trò chuyện trên trang Chat. Tắt báo và yêu thích nằm ở phần thông tin. Cần biến: group_id,
+{# Tên và các nút của cuộc trò chuyện trên trang Chat. Bấm tên hoặc nút cuối thì chat-info.js mở cột thông tin; điện
+   thoại hoặc không có JavaScript thì sang trang thông tin. Tắt báo và yêu thích nằm ở phần đó. Cần biến: group_id,
    group_name, is_direct, faces, group_avatar_version, member_count, presence_by_user. #}
 {% from "groups/_avatars.html" import header_avatar %}
 {% from "groups/_presence.html" import presence_line %}
 <header class="conversation-header">
   <a href="/groups" class="chat-window-button chat-back" aria-label="Về danh sách chat" title="Về danh sách chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></a>
+  <a href="/groups/{{ group_id }}/info" class="conversation-about" data-opens-info title="Xem thông tin">
   {{ header_avatar(group_id, group_avatar_version, faces, group_name, is_direct, presence_by_user) }}
   <div class="conversation-title">
     <h2 id="conversation-name">{{ group_name }}</h2>
     {% if not is_direct %}<p class="conversation-status">{{ member_count }} người</p>{% elif faces %}{{ presence_line(faces[0].user_id, presence_by_user, "conversation-status") }}{% endif %}
   </div>
+  </a>
+  <a href="/groups/{{ group_id }}/search" class="chat-window-button is-wide-only" aria-label="Tìm tin nhắn" title="Tìm tin nhắn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg></a>
+  {% if not is_direct %}<a href="/groups/{{ group_id }}/expenses" class="chat-window-button is-wide-only" data-opens-expenses aria-label="Chi tiêu nhóm" title="Chi tiêu nhóm"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6.5" rx="7" ry="3"/><path d="M5 6.5v5.2c0 1.7 3.1 3 7 3s7-1.3 7-3V6.5M5 11.7v5.3c0 1.7 3.1 3 7 3s7-1.3 7-3v-5.3"/></svg></a>{% endif %}
   <a href="/" class="chat-window-button shrinks-chat" data-shrinks-chat="/groups/{{ group_id }}/partials/window" aria-label="Thu nhỏ khung chat" title="Thu nhỏ khung chat" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4l-6 6M14 5v5h5M4 20l6-6M10 19v-5H5"/></svg></a>
   <button type="button" class="chat-window-button" data-detaches-chat="/groups/{{ group_id }}/partials/window" aria-label="Mở chat ở cửa sổ riêng" title="Mở ở cửa sổ riêng" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="8" width="12.5" height="12.5" rx="2.5"/><path d="M8.5 4.5H17a3 3 0 0 1 3 3V16"/></svg></button>
-  <a href="/groups/{{ group_id }}/info" class="chat-window-button opens-info" aria-label="Thông tin cuộc trò chuyện" title="Thông tin"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8v.2"/></svg></a>
+  <a href="/groups/{{ group_id }}/info" id="info-button" class="chat-window-button" data-opens-info aria-controls="chat-info" aria-label="Thông tin cuộc trò chuyện" title="Thông tin"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8v.2"/></svg></a>
 </header>
