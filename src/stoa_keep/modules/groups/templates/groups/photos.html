@@ -1,0 +1,28 @@
+{# Ảnh đã gửi trong một cuộc trò chuyện. Cần biến: page (HistoryPage), group_id, group_name, to_viewer_time. #}
+{% extends "groups/_chat_page.html" %}
+{% block title %}Ảnh trong {{ group_name }} - Stoa Keep{% endblock %}
+{% block chat_page_class %}has-conversation{% endblock %}
+{% block chat_main %}
+<section class="chat-page-main" aria-labelledby="photos-title">
+  <header class="conversation-header">
+    <a href="/groups/{{ group_id }}" class="chat-window-button" aria-label="Về cuộc trò chuyện" title="Về cuộc trò chuyện"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></a>
+    <h2 id="photos-title">Ảnh trong {{ group_name }}</h2>
+  </header>
+  <div class="chat-page-info">
+    {% if page.messages %}
+    <ul class="sent-photos">
+      {% for message in page.messages %}
+      {% set sent_at = to_viewer_time(message.sent_at) %}
+      <li>
+        <a href="/groups/{{ group_id }}/images/{{ message.image.id }}" target="_blank"><img src="/groups/{{ group_id }}/images/{{ message.image.id }}" width="{{ message.image.width }}" height="{{ message.image.height }}" loading="lazy" alt="Ảnh {{ message.author_name }} gửi, mở trong thẻ mới"></a>
+        <a href="/groups/{{ group_id }}?before={{ message.id + 1 }}#message-{{ message.id }}" aria-label="Xem tin có ảnh này"><strong>{{ message.author_name }}</strong> <time datetime="{{ sent_at.isoformat() }}">{{ sent_at.date()|date }}</time></a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% if page.next_before %}<p><a href="/groups/{{ group_id }}/photos?before={{ page.next_before }}" class="pill">Xem ảnh cũ hơn</a></p>{% endif %}
+    {% else %}
+    <p>Chưa có ảnh nào trong cuộc trò chuyện này.</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

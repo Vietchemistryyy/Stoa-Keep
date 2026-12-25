@@ -30,11 +30,18 @@ from stoa_keep.modules.groups import (
     expense_service,
     friend_router,
     friends,
+    history,
+    person_cards,
+    seen,
     service,
 )
+from stoa_keep.modules.groups.link_preview_jobs import queue_link_preview
 from stoa_keep.modules.groups.page_context import chat_list_context, message_context
+from stoa_keep.modules.groups.presence import list_presence
 from stoa_keep.modules.groups.pushes import (
     added_to_group_push,
+    friend_accepted_push,
+    friend_request_push,
     new_message_alert,
     new_message_pushes,
 )
@@ -109,6 +116,8 @@ def _conversation_context(
     revision = group.last_revision
     members = service.list_members(session, user.id, group_id)
     is_direct = group.direct_key is not None
+    # Đọc trước danh sách người xem: ai xem chen vào giữa thì lần hỏi sau vẫn báo
+    seen_progress = seen.seen_progress(session, user.id, group_id)
     return {
         **({} if is_direct else expense_router.balance_context(session, user, group_id)),
         "group_id": group_id,
@@ -119,6 +128,8 @@ def _conversation_context(
         "is_favorite": conversations.is_favorite(session, user.id, group_id),
         "is_muted": conversations.is_muted(session, user.id, group_id),
         "revision": revision,
+        "seen_progress": seen_progress,
+        "seen_people": seen.list_seen_by(session, user.id, group_id),
         "page": service.read_older_messages(session, user.id, group_id, before)
         if before
         else service.read_latest_messages(session, user.id, group_id, revision),
@@ -222,11 +233,32 @@ def _file_content(file: UploadFile | None) -> bytes | None:
 
 
 def _changes_partial(
-    request: Request, session: Session, user: User, group_id: int, after: int
+    request: Request,
+    session: Session,
+    user: User,
+    group_id: int,
+    after: int,
+    known_seen_progress: int | None = None,
 ) -> Response:
+    """Các tin đã đổi sau `after`; không có thì ai vừa xem thêm; không có cả hai thì 204.
+
+    Không có `known_seen_progress` thì không báo riêng lượt xem.
+    """
     changes = service.list_changes(session, user.id, group_id, after)
+    seen_progress = seen.seen_progress(session, user.id, group_id)
     if changes is None:
-        return Response(status_code=204)
+        if known_seen_progress in (None, seen_progress):
+            return Response(status_code=204)
+        return templates.TemplateResponse(
+            request,
+            "groups/_seen_changes.html",
+            {
+                "seen_progress": seen_progress,
+                "seen_people": seen.list_seen_by(session, user.id, group_id),
+            },
+            # Không đụng tới danh sách tin, để trang không tưởng là vừa có tin mới
+            headers={"HX-Retarget": "#seen-cursor", "HX-Reswap": "outerHTML"},
+        )
     return templates.TemplateResponse(
         request,
         "groups/_message_changes.html",
@@ -236,6 +268,8 @@ def _changes_partial(
                 session, user.id, service.get_group(session, user.id, group_id)
             ),
             "changes": changes,
+            "seen_progress": seen_progress,
+            "seen_people": seen.list_seen_by(session, user.id, group_id),
             "pinned_messages": service.list_pinned_messages(session, user.id, group_id),
             **message_context(user),
         },
@@ -328,6 +362,57 @@ def group_info_page(
 ) -> HTMLResponse:
     """Thành viên và các mục khác của nhóm, cho màn hình không đủ chỗ cho cột thứ ba."""
     return _group_page(request, session, user, group_id, template="groups/info.html")
+
+
+def _history_context(session: Session, user: User, group_id: int) -> dict[str, object]:
+    """Biến chung của trang tìm tin và trang ảnh."""
+    group = service.get_group(session, user.id, group_id)
+    return {
+        "group_id": group_id,
+        "group_name": conversations.conversation_name(session, user.id, group),
+        **chat_list_context(session, user, current_id=group_id),
+        **message_context(user),
+    }
+
+
+@router.get("/{group_id}/search", response_class=HTMLResponse)
+def search_messages(
+    request: Request,
+    group_id: int,
+    user: CurrentUser,
+    session: DatabaseSession,
+    words: str = "",
+    before: int | None = None,
+) -> HTMLResponse:
+    """Tìm tin trong cuộc trò chuyện; `before` để tìm tiếp các tin cũ hơn."""
+    return templates.TemplateResponse(
+        request,
+        "groups/search.html",
+        {
+            "words": words,
+            "results": history.search_messages(session, user.id, group_id, words, before),
+            **_history_context(session, user, group_id),
+        },
+    )
+
+
+@router.get("/{group_id}/photos", response_class=HTMLResponse)
+def photos_page(
+    request: Request,
+    group_id: int,
+    user: CurrentUser,
+    session: DatabaseSession,
+    before: int | None = None,
+) -> HTMLResponse:
+    """Ảnh và GIF đã gửi trong cuộc trò chuyện, mới nhất trước."""
+    return templates.TemplateResponse(
+        request,
+        "groups/photos.html",
+        {
+            "page": history.list_photos(session, user.id, group_id, before),
+            **_history_context(session, user, group_id),
+        },
+    )
 
 
 @router.post("/{group_id}/favorite")
@@ -449,6 +534,7 @@ def send_message(
             message_error=str(error),
             reply_to=reply_to,
         )
+    queue_link_preview(sent)
     for push in new_message_pushes(session, user, sent):
         background.add_task(send_push, *push)
     return RedirectResponse(f"/groups/{group_id}#message", status_code=303)
@@ -471,6 +557,18 @@ def group_image(
     return Response(
         image.content,
         media_type=image.content_type,
+        headers={"Cache-Control": "private, max-age=31536000, immutable"},
+    )
+
+
+@router.get("/{group_id}/messages/{message_id}/link-image")
+def link_preview_image(
+    group_id: int, message_id: int, user: CurrentUser, session: DatabaseSession
+) -> Response:
+    """Ảnh trong thẻ xem trước. Tải từ app để trang ngoài không biết ai đang xem."""
+    return Response(
+        service.get_link_image(session, user.id, group_id, message_id),
+        media_type="image/webp",
         headers={"Cache-Control": "private, max-age=31536000, immutable"},
     )
 
@@ -605,6 +703,16 @@ def people_to_message(
     )
 
 
+@router.get("/partials/presence", response_class=HTMLResponse)
+def presence_updates(request: Request, user: CurrentUser, session: DatabaseSession) -> HTMLResponse:
+    """Trạng thái hoạt động mới nhất, trang đang mở hỏi mỗi phút."""
+    return templates.TemplateResponse(
+        request,
+        "groups/_presence_updates.html",
+        {"presence_by_user": list_presence(session, user.id)},
+    )
+
+
 @router.post("/partials/direct", response_class=HTMLResponse)
 def open_direct_chat_in_window(
     request: Request,
@@ -625,7 +733,10 @@ def chat_window_conversation(
     return templates.TemplateResponse(
         request,
         "groups/_window_conversation.html",
-        _conversation_context(session, user, group_id),
+        {
+            **_conversation_context(session, user, group_id),
+            "presence_by_user": list_presence(session, user.id),
+        },
     )
 
 
@@ -692,10 +803,15 @@ def people_choices(
 
 @router.get("/{group_id}/partials/changes", response_class=HTMLResponse)
 def message_changes(
-    request: Request, group_id: int, after: int, user: CurrentUser, session: DatabaseSession
+    request: Request,
+    group_id: int,
+    after: int,
+    user: CurrentUser,
+    session: DatabaseSession,
+    known_seen_progress: Annotated[int | None, Query(alias="seen")] = None,
 ) -> Response:
-    """Tin mới, tin bị xóa và cảm xúc vừa đổi sau số thứ tự `after`; 204 khi không có gì mới."""
-    return _changes_partial(request, session, user, group_id, after)
+    """Tin mới, tin bị xóa, cảm xúc và người xem vừa đổi; 204 khi không có gì mới."""
+    return _changes_partial(request, session, user, group_id, after, known_seen_progress)
 
 
 @router.post("/{group_id}/partials/changes", response_class=HTMLResponse)
@@ -719,6 +835,7 @@ def send_message_in_place(
         return templates.TemplateResponse(
             request, "groups/_message_problem.html", {"message_error": str(error)}, status_code=400
         )
+    queue_link_preview(sent)
     for push in new_message_pushes(session, user, sent):
         background.add_task(send_push, *push)
     return _changes_partial(request, session, user, group_id, after)
@@ -734,6 +851,7 @@ def older_messages(
         {
             "group_id": group_id,
             "page": service.read_older_messages(session, user.id, group_id, before),
+            "seen_people": seen.list_seen_by(session, user.id, group_id),
             **message_context(user),
         },
     )
@@ -753,3 +871,80 @@ def toggle_reaction_in_place(
     return templates.TemplateResponse(
         request, "groups/_reactions.html", {"group_id": group_id, "message": message}
     )
+
+
+@router.get(
+    "/{group_id}/partials/messages/{message_id}/reaction-people", response_class=HTMLResponse
+)
+def reaction_people(
+    request: Request, group_id: int, message_id: int, user: CurrentUser, session: DatabaseSession
+) -> HTMLResponse:
+    """Ai đã thả cảm xúc vào một tin."""
+    return templates.TemplateResponse(
+        request,
+        "groups/_reaction_people.html",
+        {
+            "group_id": group_id,
+            "message_id": message_id,
+            "reactions": person_cards.list_reaction_people(session, user.id, group_id, message_id),
+        },
+    )
+
+
+def _person_card(
+    request: Request,
+    session: Session,
+    user: User,
+    group_id: int,
+    person_id: int,
+    in_window: bool,
+    error: str | None = None,
+) -> HTMLResponse:
+    return templates.TemplateResponse(
+        request,
+        "groups/_person_card.html",
+        {
+            "group_id": group_id,
+            "card": person_cards.get_person_card(session, user.id, group_id, person_id),
+            "is_direct": service.get_group(session, user.id, group_id).direct_key is not None,
+            "in_window": in_window,
+            "presence_by_user": list_presence(session, user.id),
+            "error": error,
+        },
+    )
+
+
+@router.get("/{group_id}/partials/people/{user_id}", response_class=HTMLResponse)
+def person_card(
+    request: Request,
+    group_id: int,
+    user_id: int,
+    user: CurrentUser,
+    session: DatabaseSession,
+    in_window: bool = False,
+) -> HTMLResponse:
+    """Thẻ của một người trong cuộc trò chuyện, mở từ ảnh đại diện."""
+    return _person_card(request, session, user, group_id, user_id, in_window)
+
+
+@router.post("/{group_id}/partials/people/{user_id}/friend", response_class=HTMLResponse)
+def befriend_from_card(
+    request: Request,
+    group_id: int,
+    user_id: int,
+    user: CurrentUser,
+    session: DatabaseSession,
+    background: BackgroundTasks,
+    in_window: Annotated[bool, Form()] = False,
+) -> HTMLResponse:
+    """Gửi lời mời kết bạn, hoặc đồng ý nếu người này đã mời mình, rồi trả thẻ mới."""
+    person_cards.get_person_card(session, user.id, group_id, user_id)
+    error = None
+    try:
+        is_accepted = friends.send_friend_request(session, user.id, user_id)
+    except friends.FriendRequestNotSentError as problem:
+        error = str(problem)
+    else:
+        push = friend_accepted_push(user) if is_accepted else friend_request_push(user)
+        background.add_task(send_push, [user_id], push)
+    return _person_card(request, session, user, group_id, user_id, in_window, error)

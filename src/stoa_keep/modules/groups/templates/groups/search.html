@@ -1,0 +1,37 @@
+{# Tìm tin trong một cuộc trò chuyện. Cần biến: words, results (HistoryPage), group_name và các biến của _message_text.html. #}
+{% extends "groups/_chat_page.html" %}
+{% from "groups/_avatars.html" import person_avatar %}
+{% from "groups/_message_text.html" import message_text %}
+{% block title %}Tìm trong {{ group_name }} - Stoa Keep{% endblock %}
+{% block chat_page_class %}has-conversation{% endblock %}
+{% block chat_main %}
+<section class="chat-page-main" aria-labelledby="search-title">
+  <header class="conversation-header">
+    <a href="/groups/{{ group_id }}" class="chat-window-button" aria-label="Về cuộc trò chuyện" title="Về cuộc trò chuyện"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></a>
+    <h2 id="search-title">Tìm trong {{ group_name }}</h2>
+  </header>
+  <div class="chat-page-info">
+    <form method="get" action="/groups/{{ group_id }}/search" class="friend-search" role="search">
+      <input type="search" name="words" value="{{ words }}" maxlength="100" autocomplete="off" placeholder="Gõ từ cần tìm" aria-label="Từ cần tìm" aria-describedby="search-hint"{% if not words %} autofocus{% endif %}>
+      <button type="submit" class="pill">Tìm</button>
+    </form>
+    {% if results.messages %}
+    <ul class="found-messages">
+      {% for message in results.messages %}
+      {% set sent_at = to_viewer_time(message.sent_at) %}
+      <li><a href="/groups/{{ group_id }}?before={{ message.id + 1 }}#message-{{ message.id }}" class="chat-row">
+        {{ person_avatar(message.author_id, message.author_name, message.author_avatar_version) }}
+        <span class="chat-row-text"><strong>{{ message.author_name }}</strong><span>{{ message_text(message.body_parts, group_id) }}</span></span>
+        <time class="chat-row-side" datetime="{{ sent_at.isoformat() }}">{{ sent_at|time_and_date }}</time>
+      </a></li>
+      {% endfor %}
+    </ul>
+    {% elif words|trim|length > 1 %}
+    <p id="search-hint" role="status">Không thấy tin nào có "{{ words|trim }}"{% if results.next_before %} trong phần vừa tìm{% endif %}.</p>
+    {% else %}
+    <p id="search-hint" class="hint">Gõ ít nhất 2 ký tự, không cần dấu.</p>
+    {% endif %}
+    {% if results.next_before %}<p><a href="/groups/{{ group_id }}/search?words={{ words|urlencode }}&amp;before={{ results.next_before }}" class="pill">Tìm tiếp tin cũ hơn</a></p>{% endif %}
+  </div>
+</section>
+{% endblock %}
