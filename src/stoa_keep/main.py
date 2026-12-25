@@ -26,6 +26,7 @@ from stoa_keep.modules.feedback import router as feedback_router
 from stoa_keep.modules.feedback import service as feedback_service
 from stoa_keep.modules.groups import conversations as groups_conversations
 from stoa_keep.modules.groups import export as groups_export
+from stoa_keep.modules.groups import friends as groups_friends
 from stoa_keep.modules.groups import router as groups_router
 from stoa_keep.modules.reflection import export as reflection_export
 from stoa_keep.modules.reflection import router as reflection_router
@@ -65,6 +66,7 @@ def register_module_hooks() -> None:
     register_journey_figure(schedule_service.journey_figure)
     register_journey_figure(expenses_service.journey_figure)
     register_notification_source(groups_conversations.unread_notifications)
+    register_notification_source(groups_friends.request_notifications)
     register_notification_source(feedback_service.waiting_notifications)
     register_notification_source(feedback_service.result_notifications)
     for section in (
