@@ -25,7 +25,7 @@ Tên file: số thứ tự 4 chữ số (để xếp theo thời gian) + chủ �
 | [0017](0017-group-image-storage.md) | Lưu ảnh và GIF của nhóm trong database, có mức trần | Đề xuất |
 | [0018](0018-group-expenses.md) | Chi tiêu nhóm chia đều, số nợ tính từ phần chia | Đề xuất |
 | [0019](0019-email-delivery-and-signup-verification.md) | Gửi thư qua Brevo, xác minh email bằng mã 6 số | Đề xuất |
-| [0020](0020-in-app-notifications.md) | Thông báo trong app tính từ dữ liệu có sẵn, trình duyệt tự hỏi lại | Đề xuất |
+| [0020](0020-in-app-notifications.md) | Thông báo trong app tính từ dữ liệu có sẵn, trình duyệt tự hỏi lại | Đề xuất, nhịp hỏi thay thế bởi 0035 |
 | [0021](0021-people-search-and-shared-history.md) | Tìm người trong app và lịch sử chat được chia sẻ | Đề xuất |
 | [0022](0022-direct-chats-favorites-and-pins.md) | Chat riêng là nhóm hai người; yêu thích và ghim tin | Đề xuất |
 | [0023](0023-reflection-search.md) | Tìm bài suy ngẫm bằng cách so chữ trong Python | Đề xuất |
@@ -40,4 +40,5 @@ Tên file: số thứ tự 4 chữ số (để xếp theo thời gian) + chủ �
 | [0032](0032-password-reset-by-email.md) | Đặt lại mật khẩu bằng mã qua email, chỉ khi email đã xác minh | Đề xuất |
 | [0033](0033-google-sign-in.md) | Đăng nhập bằng Google, khi nào được tự nối với tài khoản có sẵn | Đề xuất |
 | [0034](0034-friendships.md) | Kết bạn là một dòng cho mỗi cặp, không phải điều kiện để nhắn riêng | Đề xuất |
+| [0035](0035-notification-change-marker.md) | Trang hỏi mã thay đổi trước, có thay đổi mới đọc database | Đề xuất |
 | [0038](0038-avatars-in-chat.md) | Bạn bè và người cùng cuộc trò chuyện thấy ảnh đại diện, app nhớ cuộc mở gần nhất | Đề xuất |

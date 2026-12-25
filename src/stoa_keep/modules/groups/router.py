@@ -22,7 +22,7 @@ from sqlmodel import Session
 from stoa_keep.core.auth import CurrentUser, DatabaseSession
 from stoa_keep.core.login_throttle import LoginThrottle
 from stoa_keep.core.people import find_people, list_people
-from stoa_keep.core.push import send_push
+from stoa_keep.core.push import body_for, send_push
 from stoa_keep.core.users import User
 from stoa_keep.modules.groups import (
     conversations,
@@ -38,6 +38,7 @@ from stoa_keep.modules.groups.pushes import (
     added_to_group_push,
     friend_accepted_push,
     friend_request_push,
+    new_message_alert,
     new_message_pushes,
 )
 from stoa_keep.modules.groups.templating import templates
@@ -562,6 +563,19 @@ def chat_window_groups(
         request,
         "groups/_window_groups.html",
         {"in_window": True, **chat_list_context(session, user)},
+    )
+
+
+@router.get("/{group_id}/partials/alert", response_class=HTMLResponse)
+def message_alert(
+    request: Request, group_id: int, user: CurrentUser, session: DatabaseSession
+) -> Response:
+    """Thẻ báo tin mới cho người đang ở trang khác. Không có gì cần báo thì trả 204."""
+    alert = new_message_alert(session, user, group_id)
+    if alert is None:
+        return Response(status_code=204)
+    return templates.TemplateResponse(
+        request, "groups/_message_alert.html", {"alert": alert, "body": body_for(alert, user)}
     )
 
 

@@ -1,0 +1,8 @@
+{# Thẻ báo tin mới, message-alerts.js đặt vào góc màn hình. Cần biến: alert (PushMessage), body #}
+<div class="message-alert" data-message-alert="{{ alert.key }}"{% if request.state.user.plays_notification_sound %} data-plays-sound{% endif %}>
+  <a href="{{ alert.path }}" data-opens-chat>
+    <span class="avatar" aria-hidden="true">{{ alert.title[0]|upper }}</span>
+    <span class="message-alert-text"><strong>{{ alert.title }}</strong><span>{{ body }}</span></span>
+  </a>
+  <button type="button" class="chat-window-button" aria-label="Đóng thông báo từ {{ alert.title }}" title="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
+</div>
