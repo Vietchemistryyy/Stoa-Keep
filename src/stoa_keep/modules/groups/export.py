@@ -15,12 +15,12 @@ from stoa_keep.modules.groups.conversations import list_conversations
 from stoa_keep.modules.groups.models import (
     Friendship,
     GroupAvatar,
-    GroupEmoji,
     GroupExpense,
     GroupExpenseShare,
     GroupImage,
     GroupMembership,
     GroupMessage,
+    SharedEmoji,
 )
 
 
@@ -89,20 +89,20 @@ def _message_images(session: Session, user: User) -> Iterator[tuple[str, bytes]]
 
 
 def _emoji_rows(session: Session, user: User) -> Iterator[ExportRow]:
-    names = _conversation_names(session, user)
     rows = session.exec(
-        select(GroupEmoji.group_id, GroupEmoji.name, GroupEmoji.id, GroupEmoji.content_type)
-        .where(GroupEmoji.user_id == user.id)
-        .order_by(col(GroupEmoji.id))
+        select(SharedEmoji.name, SharedEmoji.id, SharedEmoji.content_type)
+        .where(SharedEmoji.added_by == user.id)
+        .order_by(col(SharedEmoji.id))
     )
-    for group_id, name, emoji_id, content_type in rows:
-        yield names.get(group_id), name, _image_path("emoji", emoji_id, content_type)
+    for name, emoji_id, content_type in rows:
+        yield name, _image_path("emoji", emoji_id, content_type)
 
 
 def _emoji_images(session: Session, user: User) -> Iterator[tuple[str, bytes]]:
-    for emoji_id in session.exec(select(GroupEmoji.id).where(GroupEmoji.user_id == user.id)).all():
+    emoji_ids = select(SharedEmoji.id).where(SharedEmoji.added_by == user.id)
+    for emoji_id in session.exec(emoji_ids).all():
         content, content_type = session.exec(
-            select(GroupEmoji.content, GroupEmoji.content_type).where(GroupEmoji.id == emoji_id)
+            select(SharedEmoji.content, SharedEmoji.content_type).where(SharedEmoji.id == emoji_id)
         ).one()
         yield _image_path("emoji", emoji_id, content_type), content
 
@@ -193,7 +193,7 @@ EXPORT_TABLES = (
     ExportTable(
         name="added_emoji",
         csv_name="emoji-da-them",
-        columns={"conversation": "Nhóm", "name": "Tên emoji", "image_file": "File ảnh"},
+        columns={"name": "Tên emoji", "image_file": "File ảnh"},
         rows=_emoji_rows,
         files=_emoji_images,
     ),

@@ -14,6 +14,7 @@ from datetime import datetime, timedelta
 from typing import cast
 
 from sqlalchemy import ColumnElement, or_
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import QueryableAttribute, defer
 from sqlmodel import Session, col, delete, func, select, update
 from sqlmodel.sql.expression import Select
@@ -35,13 +36,13 @@ from stoa_keep.modules.groups.mentions import (
 )
 from stoa_keep.modules.groups.models import (
     GroupAvatar,
-    GroupEmoji,
     GroupImage,
     GroupLinkPreview,
     GroupMembership,
     GroupMessage,
     GroupMessageMention,
     MessageReaction,
+    SharedEmoji,
     UserGroup,
 )
 
@@ -390,11 +391,11 @@ def _image_storage_problem(session: Session, user_id: int, added_bytes: int) -> 
     Database miễn phí chỉ có 1 GB cho cả app, nên ảnh có mức trần riêng (ADR-0017).
     """
     image_total = func.coalesce(func.sum(col(GroupImage.byte_size)), 0)
-    emoji_total = func.coalesce(func.sum(col(GroupEmoji.byte_size)), 0)
+    emoji_total = func.coalesce(func.sum(col(SharedEmoji.byte_size)), 0)
     preview_total = func.coalesce(func.sum(col(GroupLinkPreview.byte_size)), 0)
     own_bytes = (
         session.exec(select(image_total).where(GroupImage.user_id == user_id)).one()
-        + session.exec(select(emoji_total).where(GroupEmoji.user_id == user_id)).one()
+        + session.exec(select(emoji_total).where(SharedEmoji.added_by == user_id)).one()
         + session.exec(select(preview_total).where(GroupLinkPreview.user_id == user_id)).one()
     )
     if own_bytes + added_bytes > 30 * 1024 * 1024:
@@ -412,7 +413,7 @@ def _image_storage_problem(session: Session, user_id: int, added_bytes: int) -> 
 
 @dataclass(frozen=True)
 class Emoji:
-    """Viết trong tin là `:name:`. Emoji có sẵn có `drawing`, emoji của nhóm có `id`."""
+    """Viết trong tin là `:name:`. Emoji có sẵn có `drawing`, emoji trong kho chung có `id`."""
 
     name: str
     drawing: str | None = None  # tên file trong web/static/emoji/
@@ -438,92 +439,76 @@ BUILTIN_EMOJI = (
 )
 
 
-def list_emoji(session: Session, user_id: int, group_id: int) -> list[Emoji]:
-    """Emoji dùng được trong nhóm: có sẵn trước, rồi tới emoji nhóm tự thêm theo thứ tự thêm.
+def list_emoji(session: Session) -> list[Emoji]:
+    """Emoji dùng được ở mọi cuộc trò chuyện: có sẵn trước, rồi tới kho chung theo thứ tự thêm.
 
-    Nhóm có thể đã đặt một tên trước khi tên đó thành emoji có sẵn; khi ấy hình của nhóm được giữ.
+    Tên trong kho có thể thành emoji có sẵn ở bản sau; khi ấy hình trong kho được giữ.
     """
-    get_group(session, user_id, group_id)
     rows = session.exec(
-        select(GroupEmoji.name, GroupEmoji.id, GroupEmoji.user_id)
-        .where(GroupEmoji.group_id == group_id)
-        .order_by(col(GroupEmoji.id))
+        select(SharedEmoji.name, SharedEmoji.id, SharedEmoji.added_by).order_by(col(SharedEmoji.id))
     ).all()
-    group_names = {name for name, _, _ in rows}
+    shared_names = {name for name, _, _ in rows}
     return [
-        *(emoji for emoji in BUILTIN_EMOJI if emoji.name not in group_names),
+        *(emoji for emoji in BUILTIN_EMOJI if emoji.name not in shared_names),
         *(Emoji(name, id=emoji_id, added_by=added_by) for name, emoji_id, added_by in rows),
     ]
 
 
-def add_emoji(session: Session, user_id: int, group_id: int, name: str, image_file: bytes) -> None:
-    """Thành viên nào cũng thêm được. Tên bỏ dấu hai chấm ở hai đầu, khoảng trắng thành gạch nối."""
-    get_group(session, user_id, group_id)
+def add_emoji(session: Session, user_id: int, name: str, image_file: bytes) -> None:
+    """Ai cũng thêm được. Tên bỏ dấu hai chấm ở hai đầu, khoảng trắng thành gạch nối."""
     name = "-".join(unicodedata.normalize("NFC", name).lower().strip(": ").split())
     if not re.fullmatch(r"[\w-]{2,30}", name):
         raise EmojiNotAddedError("Tên emoji dài 2 tới 30 ký tự, chỉ gồm chữ, số, gạch nối")
-    # Xử lý ảnh trước khi khóa nhóm, như lúc gửi tin
     try:
         image = prepare_emoji(image_file)
     except InvalidPictureError as error:
         raise EmojiNotAddedError(str(error)) from error
 
-    group = get_group(session, user_id, group_id, for_update=True)
-    existing = list_emoji(session, user_id, group_id)
+    existing = list_emoji(session)
     if any(emoji.name == name for emoji in existing):
-        raise EmojiNotAddedError(f"Nhóm đã có emoji tên {name}")
-    if sum(emoji.id is not None for emoji in existing) >= 50:
-        raise EmojiNotAddedError("Nhóm đã có 50 emoji, là mức tối đa")
+        raise EmojiNotAddedError(f"Kho đã có emoji tên {name}, hãy chọn tên khác")
+    if sum(emoji.added_by == user_id for emoji in existing) >= 50:
+        raise EmojiNotAddedError("Bạn đã thêm 50 emoji, là mức tối đa")
     if problem := _image_storage_problem(session, user_id, len(image.content)):
         raise EmojiNotAddedError(problem)
     session.add(
-        GroupEmoji(
-            user_id=user_id,
-            group_id=group_id,
+        SharedEmoji(
+            added_by=user_id,
             name=name,
             content=image.content,
             content_type=image.content_type,
             byte_size=len(image.content),
         )
     )
-    record_activity(session, group, user_id, "emoji_added", detail=name)
-    session.commit()
+    try:
+        session.commit()
+    except IntegrityError as error:  # người khác vừa thêm cùng tên
+        session.rollback()
+        raise EmojiNotAddedError(f"Kho đã có emoji tên {name}, hãy chọn tên khác") from error
 
 
-def get_emoji(session: Session, user_id: int, group_id: int, emoji_id: int) -> GroupEmoji:
-    get_group(session, user_id, group_id)
-    emoji = session.exec(
-        select(GroupEmoji).where(GroupEmoji.id == emoji_id, GroupEmoji.group_id == group_id)
-    ).first()
+def get_emoji(session: Session, emoji_id: int) -> SharedEmoji:
+    emoji = session.get(SharedEmoji, emoji_id)
     if emoji is None:
         raise EmojiNotFoundError
     return emoji
 
 
-def delete_emoji(session: Session, user_id: int, group_id: int, emoji_id: int) -> None:
-    """Người thêm hoặc trưởng nhóm xóa được. Cảm xúc dùng emoji này mất theo.
+def delete_emoji(session: Session, user: User, emoji_id: int) -> None:
+    """Người thêm hoặc quản trị viên xóa được. Cảm xúc dùng emoji này mất theo ở mọi nơi.
 
     Trang đang mở của người khác chỉ thấy thay đổi khi tải lại.
     """
-    group = get_group(session, user_id, group_id, for_update=True)
-    emoji = get_emoji(session, user_id, group_id, emoji_id)
-    if user_id not in (emoji.user_id, list_members(session, user_id, group_id)[0].user_id):
-        raise GroupLeadRequiredError
-    session.exec(
-        delete(MessageReaction).where(
-            col(MessageReaction.emoji_name) == emoji.name,
-            col(MessageReaction.message_id).in_(
-                select(GroupMessage.id).where(GroupMessage.group_id == group_id)
-            ),
-        )
-    )
-    record_activity(session, group, user_id, "emoji_deleted", detail=emoji.name)
+    emoji = get_emoji(session, emoji_id)
+    if emoji.added_by != user.id and not user.is_admin:
+        raise EmojiNotFoundError
+    session.exec(delete(MessageReaction).where(col(MessageReaction.emoji_name) == emoji.name))
     session.delete(emoji)
     session.commit()
 
 
 def split_emoji(body: str, emoji_by_code: dict[str, Emoji]) -> list[str | Emoji]:
-    """Tách `tối nay :yêu: nhé` thành chữ và emoji. Tên không có trong nhóm thì giữ là chữ."""
+    """Tách `tối nay :yêu: nhé` thành chữ và emoji. Tên không có trong kho thì giữ là chữ."""
     parts = re.split("(" + "|".join(map(re.escape, emoji_by_code)) + ")", body)
     return [emoji_by_code.get(part, part) for part in parts if part]
 
@@ -716,7 +701,7 @@ def _message_views(
 ) -> list[MessageView]:
     if not rows:
         return []
-    emoji = list_emoji(session, user_id, group_id)
+    emoji = list_emoji(session)
     emoji_by_code = {f":{item.name}:": item for item in emoji}
     reactions = _list_reactions(
         session, user_id, [message.id for message, *_ in rows], {item.name: item for item in emoji}
@@ -1287,7 +1272,7 @@ def toggle_reaction(
     """Thả một emoji vào tin, hoặc bỏ nếu mình đã thả emoji đó. Trả tin sau khi đổi."""
     group = get_group(session, user_id, group_id, for_update=True)
     message = get_message(session, user_id, group_id, message_id)
-    if all(emoji.name != emoji_name for emoji in list_emoji(session, user_id, group_id)):
+    if all(emoji.name != emoji_name for emoji in list_emoji(session)):
         raise EmojiNotFoundError
     own_reaction = session.exec(
         select(MessageReaction).where(

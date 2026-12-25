@@ -1,4 +1,4 @@
 {# Hình của một emoji (Emoji trong service.py). #}
-{% macro emoji_image(emoji, group_id) -%}
-<img class="emoji" src="{{ '/groups/%s/emoji/%s' % (group_id, emoji.id) if emoji.id else '/static/emoji/%s.svg' % emoji.drawing }}" alt=":{{ emoji.name }}:" title=":{{ emoji.name }}:">
+{% macro emoji_image(emoji) -%}
+<img class="emoji" src="{{ '/groups/emoji/%s' % emoji.id if emoji.id else '/static/emoji/%s.svg' % emoji.drawing }}" alt=":{{ emoji.name }}:" title=":{{ emoji.name }}:"{% if emoji.id %} loading="lazy"{% endif %}>
 {%- endmacro %}

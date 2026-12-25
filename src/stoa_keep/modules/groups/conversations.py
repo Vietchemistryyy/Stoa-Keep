@@ -23,13 +23,12 @@ from stoa_keep.modules.groups.mentions import Mention, list_mentions, mentions_u
 from stoa_keep.modules.groups.models import (
     Friendship,
     GroupAvatar,
-    GroupEmoji,
     GroupMembership,
     GroupMessage,
     UserGroup,
     pair_key_for,
 )
-from stoa_keep.modules.groups.service import BUILTIN_EMOJI, Emoji, split_body
+from stoa_keep.modules.groups.service import Emoji, list_emoji, split_body
 
 
 @dataclass(frozen=True)
@@ -118,15 +117,7 @@ def _last_messages(
     session: Session, user_id: int, message_ids: list[int], group_ids: list[int]
 ) -> dict[int, tuple[LastMessage, datetime]]:
     """Tin cuối của từng nhóm và giờ gửi, theo id nhóm."""
-    emoji_by_group = {
-        group_id: {f":{emoji.name}:": emoji for emoji in BUILTIN_EMOJI} for group_id in group_ids
-    }
-    for name, emoji_id, group_id in session.exec(
-        select(GroupEmoji.name, GroupEmoji.id, GroupEmoji.group_id).where(
-            col(GroupEmoji.group_id).in_(group_ids)
-        )
-    ).all():
-        emoji_by_group[group_id][f":{name}:"] = Emoji(name, id=emoji_id)
+    emoji_by_code = {f":{emoji.name}:": emoji for emoji in list_emoji(session)}
     rows = session.exec(
         select(GroupMessage, User)
         .join(User, col(User.id) == col(GroupMessage.user_id))
@@ -141,7 +132,7 @@ def _last_messages(
                 author.id == user_id,
                 split_body(
                     sentences.get(message.id, message.body),
-                    emoji_by_group[message.group_id],
+                    emoji_by_code,
                     mentions.get(message.id, {}),
                     user_id,
                 ),
