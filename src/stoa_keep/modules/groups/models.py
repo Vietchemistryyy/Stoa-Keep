@@ -100,6 +100,8 @@ class GroupMembership(TimestampedModel, table=True):
     is_lead: bool = Field(
         default=False, nullable=False, sa_column_kwargs={"server_default": false()}
     )
+    # Lần gần nhất người này mở cuộc trò chuyện, để trang Chat mở lại đúng cuộc đó trên máy tính
+    last_opened_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
 
 
 class GroupMessage(TimestampedModel, table=True):

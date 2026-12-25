@@ -1,8 +1,10 @@
-{# Trang bạn bè tối thiểu; bố cục cuối cùng nằm trong thiết kế mới của màn chat. #}
-{% extends "_app_layout.html" %}
+{# Mục Bạn bè nằm ở cột trái của trang Chat; điện thoại chỉ thấy cột này. #}
+{% extends "groups/_chat_page.html" %}
 {% block title %}Bạn bè - Stoa Keep{% endblock %}
-{% block hero %}
-<h1>Bạn bè</h1>
-<p class="group-breadcrumb"><a href="/groups">Về trang Chat</a></p>
+{% block chat_list %}<div class="chat-list-choices">{% include "groups/_friends.html" %}</div>{% endblock %}
+{% block chat_main %}
+<section class="chat-page-main chat-start" aria-labelledby="chat-start-title">
+  <h2 id="chat-start-title">Nhắn cho một người bạn</h2>
+  <p>Bấm vào hình bong bóng cạnh tên để mở cuộc trò chuyện.</p>
+</section>
 {% endblock %}
-{% block page %}{% include "groups/_friends.html" %}{% endblock %}

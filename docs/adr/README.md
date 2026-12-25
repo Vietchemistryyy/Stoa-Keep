@@ -41,3 +41,4 @@ Tên file: số thứ tự 4 chữ số (để xếp theo thời gian) + chủ �
 | [0033](0033-google-sign-in.md) | Đăng nhập bằng Google, khi nào được tự nối với tài khoản có sẵn | Đề xuất |
 | [0034](0034-friendships.md) | Kết bạn là một dòng cho mỗi cặp, không phải điều kiện để nhắn riêng | Đề xuất |
 | [0035](0035-notification-change-marker.md) | Trang hỏi mã thay đổi trước, có thay đổi mới đọc database | Đề xuất |
+| [0038](0038-avatars-in-chat.md) | Bạn bè và người cùng cuộc trò chuyện thấy ảnh đại diện, app nhớ cuộc mở gần nhất | Đề xuất |

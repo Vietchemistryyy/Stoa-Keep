@@ -63,6 +63,11 @@ def list_friendships(session: Session, user_id: int) -> Friendships:
     )
 
 
+def count_received_requests(session: Session, user_id: int) -> int:
+    """Số lời mời đang chờ mình trả lời, hiện cạnh mục Bạn bè."""
+    return len(list_friendships(session, user_id).received)
+
+
 def find_new_friends(session: Session, user_id: int, query: str) -> list[Person]:
     """Người có tên khớp mà chưa là bạn và chưa có lời mời nào giữa hai người."""
     friend_ids, received_ids, sent_ids = _other_ids(session, user_id)

@@ -39,8 +39,8 @@ def test_opening_a_group_in_the_window_marks_its_messages_read(logged_in_client,
     assert "unread-count" not in logged_in_client.get("/groups/partials/window").text
 
 
-def test_window_without_any_conversation_offers_to_create_a_group(logged_in_client):
-    assert "Tạo nhóm" in logged_in_client.get("/groups/partials/window").text
+def test_window_without_any_conversation_offers_to_write_a_message(logged_in_client):
+    assert 'href="/groups/new"' in logged_in_client.get("/groups/partials/window").text
 
 
 def test_outsider_cannot_open_a_group_in_the_window(logged_in_client, db_session, friend):

@@ -1,0 +1,6 @@
+{# Hai mục ở đầu cột trái của trang Chat. in-place.js cập nhật số lời mời sau khi trả lời. Cần biến:
+   friend_request_count, và friendships ở trang bạn bè. #}
+<nav id="chat-tabs" class="chat-tabs" aria-label="Mục của chat" data-live>
+  <a href="/groups"{% if friendships is not defined %} aria-current="true"{% endif %}>Tin nhắn</a>
+  <a href="/groups/friends"{% if friendships is defined %} aria-current="true"{% endif %}>Bạn bè{% if friend_request_count %} <span class="unread-count">{{ friend_request_count }}<span class="visually-hidden"> lời mời đang chờ</span></span>{% endif %}</a>
+</nav>

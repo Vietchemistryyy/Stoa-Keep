@@ -7,7 +7,8 @@
   function close() {
     document.getElementById("group-expense-sheet").replaceChildren();
     findStrip().setAttribute("aria-expanded", "false");
-    findStrip().focus({ preventScroll: true });
+    // Không nợ ai thì trang Chat ẩn dải số nợ, con trỏ bàn phím về lại các tin
+    (findStrip().checkVisibility() ? findStrip() : document.querySelector(".message-scroll")).focus({ preventScroll: true });
   }
 
   // Bảng đang mở mà bấm lại dải số nợ thì đóng, không tải nữa

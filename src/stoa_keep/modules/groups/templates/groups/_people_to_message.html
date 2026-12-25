@@ -1,0 +1,11 @@
+{# Người tìm thấy để nhắn riêng, ở danh sách chat và trang tin nhắn mới. Bấm vào một người thì mở cuộc chat riêng.
+   Cần biến: people, find; in_window khi nằm trong khung chat nhỏ. #}
+{% from "groups/_avatars.html" import person_avatar %}
+{% if people %}
+<form method="post" action="/groups/direct"{% if in_window %} hx-post="/groups/partials/direct" hx-target="#chat-window-content"{% endif %}>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  {% for person in people %}
+  <button name="user_id" value="{{ person.id }}" class="chat-row">{{ person_avatar(person.id, person.name) }}<span class="chat-row-text"><strong>{{ person.name }}</strong><span>{{ person.masked_email }}</span></span></button>
+  {% endfor %}
+</form>
+{% elif find|trim|length > 1 %}<p class="hint">Không tìm thấy ai có tên này.</p>{% endif %}

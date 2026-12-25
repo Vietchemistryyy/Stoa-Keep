@@ -22,13 +22,15 @@ router = APIRouter(prefix="/friends")
 def _friends_page(
     request: Request, session: Session, user: User, find: str = "", error: str | None = None
 ) -> HTMLResponse:
+    friendships = friends.list_friendships(session, user.id)
     return templates.TemplateResponse(
         request,
         "groups/friends.html",
         {
-            "friendships": friends.list_friendships(session, user.id),
+            "friendships": friendships,
             "find": find,
             "found_people": friends.find_new_friends(session, user.id, find),
+            "friend_request_count": len(friendships.received),
             "error": error,
         },
         status_code=400 if error else 200,
