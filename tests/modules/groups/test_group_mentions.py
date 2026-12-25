@@ -129,3 +129,8 @@ def test_mentioned_person_sees_the_name_highlighted_without_the_at_sign(
     service.send_message(db_session, lan.id, group_id, f"Nhờ @{name} đặt bàn")
     page = logged_in_client.get(f"/groups/{group_id}").text
     assert f'Nhờ <strong class="mention">{name}</strong> đặt bàn' in page
+
+
+def test_chat_list_shows_mentions_without_the_at_sign(db_session, logged_in_client, viet, group_id):
+    service.send_message(db_session, viet.id, group_id, "@Lan Anh xem nhé")
+    assert "Bạn: Lan Anh xem nhé" in logged_in_client.get("/groups/partials/list").text

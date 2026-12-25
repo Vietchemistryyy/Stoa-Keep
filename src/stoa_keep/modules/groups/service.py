@@ -553,6 +553,19 @@ def _select_messages(user_id: int, group_id: int) -> Select[GroupMessage, User, 
     )
 
 
+def split_body(
+    text: str, emoji_by_code: dict[str, Emoji], mentioned: dict[int, str], viewer_id: int
+) -> list[str | Emoji | Mention]:
+    """Tách chữ của tin thành chữ thường, emoji và tên được nhắc. `mentioned` từ `list_mentions`."""
+    parts: list[str | Emoji | Mention] = []
+    for part in split_emoji(text, emoji_by_code):
+        if isinstance(part, str):
+            parts.extend(split_mentions(part, mentioned, viewer_id))
+        else:
+            parts.append(part)
+    return parts
+
+
 def _list_reactions(
     session: Session, user_id: int, message_ids: list[int], emoji_by_name: dict[str, Emoji]
 ) -> dict[int, list[ReactionView]]:
@@ -616,13 +629,7 @@ def _message_views(
 
     def body_parts(message: GroupMessage) -> list[str | Emoji | Mention]:
         text = sentences.get(message.id, message.body)
-        parts: list[str | Emoji | Mention] = []
-        for part in split_emoji(text, emoji_by_code):
-            if isinstance(part, str):
-                parts.extend(split_mentions(part, mentions.get(message.id, {}), user_id))
-            else:
-                parts.append(part)
-        return parts
+        return split_body(text, emoji_by_code, mentions.get(message.id, {}), user_id)
 
     def quote(message: GroupMessage) -> QuotedMessage | None:
         if message.activity or message.about_message_id not in about_messages:

@@ -23,6 +23,7 @@
     {% if card.relation in ("none", "received") %}
     <form hx-post="/groups/{{ group_id }}/partials/people/{{ card.user_id }}/friend" hx-target="#chat-card" hx-swap="innerHTML">
       <button type="submit" class="button button-quiet">{{ "Đồng ý kết bạn" if card.relation == "received" else "Kết bạn" }}</button>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       {% if in_window %}<input type="hidden" name="in_window" value="true">{% endif %}
     </form>
     {% endif %}

@@ -19,7 +19,7 @@ from stoa_keep.core.people import Person, find_people, list_people, without_acce
 from stoa_keep.core.users import User
 from stoa_keep.modules.groups import service
 from stoa_keep.modules.groups.activity import counts_as_unread, describe_activities
-from stoa_keep.modules.groups.mentions import mentions_user
+from stoa_keep.modules.groups.mentions import Mention, list_mentions, mentions_user
 from stoa_keep.modules.groups.models import (
     Friendship,
     GroupEmoji,
@@ -28,7 +28,7 @@ from stoa_keep.modules.groups.models import (
     UserGroup,
     pair_key_for,
 )
-from stoa_keep.modules.groups.service import BUILTIN_EMOJI, Emoji, split_emoji
+from stoa_keep.modules.groups.service import BUILTIN_EMOJI, Emoji, split_body
 
 
 @dataclass(frozen=True)
@@ -44,7 +44,7 @@ class Face:
 class LastMessage:
     author_name: str
     is_mine: bool
-    body_parts: list[str | Emoji]  # rỗng khi tin chỉ có ảnh
+    body_parts: list[str | Emoji | Mention]  # rỗng khi tin chỉ có ảnh
     is_activity: bool  # dòng báo: `body_parts` đã có tên người làm
 
 
@@ -118,13 +118,17 @@ def _last_messages(
         .where(col(GroupMessage.id).in_(message_ids))
     ).all()
     sentences = describe_activities(session, user_id, rows)
+    mentions = list_mentions(session, message_ids)
     return {
         message.group_id: (
             LastMessage(
                 author.shown_name,
                 author.id == user_id,
-                split_emoji(
-                    sentences.get(message.id, message.body), emoji_by_group[message.group_id]
+                split_body(
+                    sentences.get(message.id, message.body),
+                    emoji_by_group[message.group_id],
+                    mentions.get(message.id, {}),
+                    user_id,
                 ),
                 message.activity is not None,
             ),

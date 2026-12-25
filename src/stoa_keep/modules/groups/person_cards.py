@@ -92,7 +92,7 @@ def list_reaction_people(
     """Ai đã thả cảm xúc gì vào một tin, emoji được thả sớm nhất đứng trước.
 
     Người đã rời nhóm vẫn có tên nhưng chỉ hiện chữ cái đầu, vì ảnh của họ có thể không còn xem
-    được (ADR-0035).
+    được (ADR-0038).
     """
     service.get_message(session, viewer_id, group_id, message_id)
     emoji_by_name = {

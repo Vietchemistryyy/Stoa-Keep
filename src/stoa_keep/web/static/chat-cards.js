@@ -24,6 +24,19 @@
     event.preventDefault(); // nút cảm xúc nằm trong form, bấm chỉ để xem
     openCard(opener);
   });
+  // Trên điện thoại khung là bảng có nền tối: bấm ra ngoài chỉ để đóng, không bấm luôn thứ nằm bên dưới
+  let isDismissing = false;
+  document.addEventListener("pointerdown", (event) => {
+    const card = document.getElementById("chat-card");
+    isDismissing = Boolean(card?.matches(":popover-open")) && !card.contains(event.target)
+      && matchMedia("(max-width: 860px)").matches;
+  }, true);
+  document.addEventListener("click", (event) => {
+    if (!isDismissing) return;
+    isDismissing = false;
+    event.preventDefault();
+    event.stopPropagation();
+  }, true);
   document.addEventListener("htmx:afterRequest", (event) => {
     if (event.target.matches("[data-closes-card]") && event.detail.successful) {
       document.getElementById("chat-card")?.hidePopover();

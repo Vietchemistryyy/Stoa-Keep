@@ -161,7 +161,8 @@ a.message-quote:hover { color: var(--ink); }
 ::highlight(mention) { color: var(--accent-strong); background: color-mix(in oklab, var(--accent) 16%, transparent); }
 /* Tin nhắc tới mình: viền đồng, để lướt qua vẫn thấy */
 .mentions-me .message-body { box-shadow: inset 0 0 0 1.5px var(--bronze), 0 0 0 3px color-mix(in oklab, var(--glow) 40%, transparent); }
-.mention { padding: 0.05em 0.3em; border-radius: 6px; background: color-mix(in oklab, var(--glow) 55%, transparent); color: var(--ink); }
+.mention { padding: 0.05em 0.3em; border-radius: 6px; background: #f0cd90; color: #33260f; }
+.chat-row .mention { padding: 0; background: none; color: inherit; font-weight: inherit; }
 .mention-mark { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--bronze); color: #fff; font-size: 0.85rem; font-weight: 700; }
 .message-editor { overflow-y: auto; overflow-wrap: anywhere; white-space: pre-wrap; cursor: text; }
 .message-editor:empty::before { content: attr(data-placeholder); color: var(--muted); }
