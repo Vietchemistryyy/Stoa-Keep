@@ -291,6 +291,12 @@ a.message-quote:hover { color: var(--ink); }
 .message-image { display: block; margin-bottom: 0.3rem; }
 /* Giữ sẵn đúng chỗ trước khi ảnh tải xong, để khung tin nhắn không bị đẩy đi */
 .message-image img { display: block; width: min(var(--image-width) * 1px, 22rem, 55vw, 20rem * var(--image-ratio)); height: auto; aspect-ratio: var(--image-ratio); border-radius: 14px; background: var(--field); }
+/* Xem ảnh lớn tại chỗ, photo-viewer.js mở. Nền tối ở cả hai chế độ sáng tối để ảnh nổi lên */
+.app-page .photo-viewer { width: 100vw; max-width: none; height: 100dvh; max-height: none; padding: max(4rem, env(safe-area-inset-top) + 3.5rem) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); border-radius: 0; background: rgb(16 18 17 / 92%); cursor: zoom-out; }
+.photo-viewer[open] { position: fixed; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; }
+.photo-viewer img { width: auto; max-width: 100%; height: auto; max-height: 100%; border-radius: 8px; cursor: default; }
+.photo-viewer button { position: absolute; top: max(0.75rem, env(safe-area-inset-top)); right: max(1rem, env(safe-area-inset-right)); min-height: 2.75rem; padding: 0.4rem 1.2rem; border-radius: 999px; background: rgb(62 64 63); color: white; }
+.photo-viewer button:hover { background: rgb(88 91 89); }
 .message-body a { color: var(--accent-strong); }
 .is-mine .message-body a { color: inherit; }
 /* Thẻ xem trước của link. Ảnh giữ sẵn chỗ, và không cao quá để video dọc của TikTok không chiếm cả khung */

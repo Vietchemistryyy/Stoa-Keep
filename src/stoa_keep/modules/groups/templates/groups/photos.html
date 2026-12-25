@@ -14,7 +14,7 @@
       {% for message in page.messages %}
       {% set sent_at = to_viewer_time(message.sent_at) %}
       <li>
-        <a href="/groups/{{ group_id }}/images/{{ message.image.id }}" target="_blank"><img src="/groups/{{ group_id }}/images/{{ message.image.id }}" width="{{ message.image.width }}" height="{{ message.image.height }}" loading="lazy" alt="Ảnh {{ message.author_name }} gửi, mở trong thẻ mới"></a>
+        <a href="/groups/{{ group_id }}/images/{{ message.image.id }}" data-opens-photo="Ảnh {{ message.author_name }} gửi"><img src="/groups/{{ group_id }}/images/{{ message.image.id }}" width="{{ message.image.width }}" height="{{ message.image.height }}" loading="lazy" alt="Ảnh {{ message.author_name }} gửi, bấm để xem lớn"></a>
         <a href="/groups/{{ group_id }}?before={{ message.id + 1 }}#message-{{ message.id }}" aria-label="Xem tin có ảnh này"><strong>{{ message.author_name }}</strong> <time datetime="{{ sent_at.isoformat() }}">{{ sent_at.date()|date }}</time></a>
       </li>
       {% endfor %}
