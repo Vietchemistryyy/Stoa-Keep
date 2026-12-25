@@ -260,13 +260,19 @@ def _deliver(client: httpx2.Client, device: PushDevice, topic: str, content: str
     return True
 
 
+def body_for(message: PushMessage, user: User) -> str:
+    """Người đã chọn ẩn nội dung thì chỉ thấy `discreet_body`."""
+    if message.discreet_body is not None and not user.shows_message_preview:
+        return message.discreet_body
+    return message.body
+
+
 def _payload(message: PushMessage, user: User) -> str:
-    hides_body = message.discreet_body is not None and not user.shows_message_preview
     return json.dumps(
         {
             "key": message.key,
             "title": message.title,
-            "body": message.discreet_body if hides_body else message.body,
+            "body": body_for(message, user),
             "path": message.path,
             "isOnBell": message.is_on_bell,
             "playsSound": user.plays_notification_sound,

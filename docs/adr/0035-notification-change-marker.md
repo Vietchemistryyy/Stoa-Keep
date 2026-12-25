@@ -12,7 +12,7 @@ Người dùng không thấy số tin mới trên tiêu đề thẻ. Theo ADR-00
 ## Quyết định
 
 - Máy chủ giữ trong bộ nhớ một mã ngẫu nhiên, đổi sau mỗi lần ghi database (`core/notifications.py`).
-- Trang hỏi mã này mỗi 20 giây ở `/notifications/change-marker`. Mã khác lần trước mới hỏi chuông. Khi mã đổi thì
+- Trang hỏi mã này ở `/notifications/change-marker`, mỗi 5 giây khi đang được dùng và 20 giây khi không. Mã khác lần trước mới hỏi chuông. Khi mã đổi thì
   database vừa được ghi nên đang thức sẵn, đọc thêm không làm nó thức lâu hơn đáng kể.
 - Thẻ bị ẩn, để yên, hay đã bật thông báo ngoài trang đều hỏi như nhau. Dừng sau 12 giờ không ai đụng tới.
 - Đường dẫn này không kiểm tra đăng nhập, vì việc đó phải đọc database. Người lạ chỉ biết được là vừa có ai đó ghi gì,

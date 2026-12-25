@@ -11,7 +11,8 @@
 
   const check = () => htmx.trigger(menu, "check-notifications");
 
-  // Mỗi 20 giây hỏi máy chủ mã thay đổi, mã khác lần trước mới tính lại thông báo. Hỏi mã không đụng tới
+  // Mỗi 5 giây khi trang đang được dùng, 20 giây khi không, hỏi máy chủ mã thay đổi; mã khác lần trước mới tính
+  // lại thông báo. Hỏi mã không đụng tới
   // database, nên thẻ bị ẩn hay để yên vẫn hỏi được để số trên tiêu đề còn đúng. Dừng sau 12 giờ không ai đụng
   // tới. Có người dùng lại thì nhịp kế tiếp hỏi ngay.
   let lastActivity = Date.now();
@@ -35,7 +36,8 @@
   }
   setInterval(() => {
     if (isAsking || Date.now() - lastActivity >= 12 * 3600000) return;
-    if (Date.now() - lastAsked >= 20000) askForChanges();
+    const isInUse = !document.hidden && Date.now() - lastActivity < 120000;
+    if (Date.now() - lastAsked >= (isInUse ? 5000 : 20000)) askForChanges();
   }, 1000);
 
   const noteActivity = () => { lastActivity = Date.now(); };
