@@ -44,7 +44,9 @@ def list_notifications(session: Session, user: User) -> list[Notification]:
 
 
 class _ChangeMarker:
-    """Mã đổi sau mỗi lần ghi database, giữ trong bộ nhớ để đọc mà không đánh thức database.
+    """Mã đổi sau mỗi lần ghi database, trừ lần chỉ ghi ai đang hoạt động.
+
+    Giữ trong bộ nhớ để đọc mà không đánh thức database.
 
     Mã ngẫu nhiên nên máy chủ khởi động lại thì mã cũng khác, và không lộ đã có bao nhiêu lần ghi.
     """
@@ -52,7 +54,9 @@ class _ChangeMarker:
     def __init__(self) -> None:
         self.value = secrets.token_hex(8)
 
-    def renew(self, _session: object) -> None:
+    def renew(self, session: Session) -> None:
+        if session.info.pop("keeps_change_marker", False):  # xem `record_activity`
+            return
         self.value = secrets.token_hex(8)
 
 

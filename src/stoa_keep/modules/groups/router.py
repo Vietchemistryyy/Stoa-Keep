@@ -34,6 +34,7 @@ from stoa_keep.modules.groups import (
 )
 from stoa_keep.modules.groups.link_preview_jobs import queue_link_preview
 from stoa_keep.modules.groups.page_context import chat_list_context, message_context
+from stoa_keep.modules.groups.presence import list_presence
 from stoa_keep.modules.groups.pushes import (
     added_to_group_push,
     new_message_alert,
@@ -619,6 +620,16 @@ def people_to_message(
     )
 
 
+@router.get("/partials/presence", response_class=HTMLResponse)
+def presence_updates(request: Request, user: CurrentUser, session: DatabaseSession) -> HTMLResponse:
+    """Trạng thái hoạt động mới nhất, trang đang mở hỏi mỗi phút."""
+    return templates.TemplateResponse(
+        request,
+        "groups/_presence_updates.html",
+        {"presence_by_user": list_presence(session, user.id)},
+    )
+
+
 @router.post("/partials/direct", response_class=HTMLResponse)
 def open_direct_chat_in_window(
     request: Request,
@@ -639,7 +650,10 @@ def chat_window_conversation(
     return templates.TemplateResponse(
         request,
         "groups/_window_conversation.html",
-        _conversation_context(session, user, group_id),
+        {
+            **_conversation_context(session, user, group_id),
+            "presence_by_user": list_presence(session, user.id),
+        },
     )
 
 

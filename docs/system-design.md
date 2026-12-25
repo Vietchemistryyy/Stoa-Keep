@@ -748,6 +748,8 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 | groups | `POST /groups/{group_id}/members`, `POST /groups/{group_id}/members/{user_id}/remove` | Thêm người, mời ra hoặc tự rời |
 | groups | `POST /groups/{group_id}/messages`, `POST /groups/{group_id}/messages/{message_id}/delete` | Gửi khi không có JavaScript, xóa tin (GRP-02) |
 | groups | `GET`, `POST /groups/{group_id}/partials/changes`, `GET /groups/{group_id}/partials/older-messages?before=` | Tin mới sau số thứ tự `after`, gửi tại chỗ, tin cũ hơn |
+| web | `POST /activity` | Trang báo đang có người dùng (ADR-0036) |
+| groups | `GET /groups/partials/presence` | Trạng thái hoạt động của bạn bè và người cùng trò chuyện, trang đang mở hỏi mỗi phút (ADR-0036) |
 | groups | `GET /groups/{group_id}/images/{image_id}` | Ảnh của một tin (GRP-03) |
 | groups | `POST /groups/{group_id}/messages/{message_id}/reactions`, `POST /groups/{group_id}/partials/messages/{message_id}/reactions` | Thả hoặc bỏ cảm xúc (GRP-04), không và có JavaScript |
 | groups | `GET`, `POST /groups/{group_id}/emoji`, `GET /groups/{group_id}/emoji/{emoji_id}`, `POST /groups/{group_id}/emoji/{emoji_id}/delete` | Danh sách, thêm, hình và xóa emoji của nhóm |
