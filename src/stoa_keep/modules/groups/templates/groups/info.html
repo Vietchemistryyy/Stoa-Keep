@@ -1,13 +1,13 @@
-{# Thông tin nhóm khi màn hình không đủ chỗ cho cột thứ ba. #}
+{# Thông tin cuộc trò chuyện khi màn hình không đủ chỗ cho cột thứ ba. #}
 {% extends "groups/_chat_page.html" %}
 {% block title %}{{ group_name }} - Stoa Keep{% endblock %}
 {% block chat_page_class %}has-conversation{% endblock %}
 {% block chat_main %}
-<section class="chat-page-main" aria-label="Thông tin nhóm">
+<section class="chat-page-main" aria-label="Thông tin">
   <header class="conversation-header">
     <a href="/groups/{{ group_id }}" class="chat-window-button" aria-label="Về cuộc trò chuyện" title="Về cuộc trò chuyện"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></a>
-    <h2>{{ group_name }}</h2>
+    <h2>Thông tin</h2>
   </header>
-  <div class="chat-page-info">{% if is_direct %}<p>Đây là cuộc chat riêng giữa hai người.</p>{% else %}{% include "groups/_info.html" %}{% endif %}</div>
+  <div class="chat-page-info">{% include "groups/_info.html" %}</div>
 </section>
 {% endblock %}

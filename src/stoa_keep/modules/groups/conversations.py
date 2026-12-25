@@ -4,13 +4,15 @@ Chat riêng là một `UserGroup` có đúng hai thành viên, nên gửi tin, �
 chung mọi thứ với nhóm ở `service.py` (ADR-0022).
 """
 
+from collections import defaultdict
 from dataclasses import dataclass
 from datetime import datetime
 
 from sqlalchemy.exc import IntegrityError
-from sqlmodel import Session, case, col, func, select
+from sqlmodel import Session, case, col, exists, func, or_, select
 
-from stoa_keep.core.clock import as_utc
+from stoa_keep.core.avatars import UserAvatar
+from stoa_keep.core.clock import as_utc, utc_now
 from stoa_keep.core.home_cards import HomeCard
 from stoa_keep.core.notifications import Notification
 from stoa_keep.core.people import Person, find_people, list_people, without_accents
@@ -28,6 +30,15 @@ from stoa_keep.modules.groups.service import BUILTIN_EMOJI, Emoji, split_emoji
 
 
 @dataclass(frozen=True)
+class Face:
+    """Đủ để vẽ ảnh đại diện của một người."""
+
+    user_id: int
+    name: str
+    avatar_version: str | None  # None là chưa có ảnh, thay bằng chữ cái đầu của tên
+
+
+@dataclass(frozen=True)
 class LastMessage:
     author_name: str
     is_mine: bool
@@ -40,6 +51,7 @@ class Conversation:
     id: int
     name: str
     is_direct: bool
+    faces: list[Face]  # chat riêng: người kia; nhóm: tối đa hai người khác; rỗng khi chỉ còn mình
     other_user_id: int | None  # người kia trong chat riêng; None nếu là nhóm hoặc tài khoản đã xóa
     is_favorite: bool
     unread_count: int
@@ -57,6 +69,21 @@ def _others_in_direct_chats(
         .where(col(GroupMembership.group_id).in_(group_ids), GroupMembership.user_id != user_id)
     ).all()
     return dict(rows)
+
+
+def list_faces(session: Session, user_id: int, group_ids: list[int]) -> dict[int, list[Face]]:
+    """Tối đa hai người khác trong từng cuộc trò chuyện, người vào sớm hơn đứng trước."""
+    rows = session.exec(
+        select(GroupMembership.group_id, User)
+        .join(User, col(User.id) == col(GroupMembership.user_id))
+        .where(col(GroupMembership.group_id).in_(group_ids), GroupMembership.user_id != user_id)
+        .order_by(col(GroupMembership.id))
+    ).all()
+    faces: defaultdict[int, list[Face]] = defaultdict(list)
+    for group_id, member in rows:
+        if len(faces[group_id]) < 2:
+            faces[group_id].append(Face(member.id, member.shown_name, member.avatar_version))
+    return faces
 
 
 def _direct_name(other: User | None) -> str:
@@ -156,6 +183,7 @@ def list_conversations(
     others = _others_in_direct_chats(
         session, user_id, [group.id for group, *_ in rows if group.direct_key]
     )
+    faces = list_faces(session, user_id, group_ids)
     last_messages = _last_messages(
         session, user_id, [message_id for *_, message_id in rows if message_id], group_ids
     )
@@ -170,6 +198,7 @@ def list_conversations(
                 id=group.id,
                 name=_direct_name(other) if group.direct_key else group.name,
                 is_direct=group.direct_key is not None,
+                faces=faces.get(group.id, []),
                 other_user_id=other.id if other else None,
                 is_favorite=is_favorite,
                 unread_count=unread,
@@ -215,6 +244,52 @@ def open_direct_chat(session: Session, user_id: int, other_user_id: int) -> int:
     )
     session.commit()
     return group.id
+
+
+def note_opened(session: Session, user_id: int, group_id: int, now: datetime | None = None) -> None:
+    membership = _membership(session, user_id, group_id)
+    membership.last_opened_at = now or utc_now()
+    session.add(membership)
+    session.commit()
+
+
+def last_opened_id(session: Session, user_id: int) -> int | None:
+    """Cuộc trò chuyện mở gần nhất mà user còn ở trong; None là chưa mở cuộc nào."""
+    return session.exec(
+        select(GroupMembership.group_id)
+        .where(
+            GroupMembership.user_id == user_id,
+            col(GroupMembership.last_opened_at).is_not(None),
+        )
+        .order_by(col(GroupMembership.last_opened_at).desc())
+        .limit(1)
+    ).first()
+
+
+def get_avatar(session: Session, viewer_id: int, owner_id: int, version: str) -> bytes:
+    """Ảnh đại diện của người đang ở cùng cuộc trò chuyện, hoặc đã nhắn ở đó rồi rời đi (ADR-0035)."""
+    viewer_groups = select(GroupMembership.group_id).where(GroupMembership.user_id == viewer_id)
+    image = session.exec(
+        select(UserAvatar.image)
+        .join(User, col(User.id) == col(UserAvatar.user_id))
+        .where(
+            User.id == owner_id,
+            User.avatar_version == version,
+            or_(
+                exists().where(
+                    col(GroupMembership.user_id) == owner_id,
+                    col(GroupMembership.group_id).in_(viewer_groups),
+                ),
+                exists().where(
+                    col(GroupMessage.user_id) == owner_id,
+                    col(GroupMessage.group_id).in_(viewer_groups),
+                ),
+            ),
+        )
+    ).first()
+    if image is None:
+        raise service.MemberNotFoundError
+    return image
 
 
 def is_favorite(session: Session, user_id: int, group_id: int) -> bool:
