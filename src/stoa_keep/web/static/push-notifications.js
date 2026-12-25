@@ -4,6 +4,7 @@
   const menu = document.getElementById("notification-menu");
   if (!menu) return; // đang dùng mật khẩu tạm
   const { pushKey, login } = menu.dataset;
+  const invitation = document.querySelector("[data-push-invitation]"); // chỉ có ở trang chủ
   const isSupported = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 
   const send = async (path, fields = {}) => {
@@ -59,7 +60,10 @@
       console.error("Không đăng ký lại được thông báo", error);
     }
     document.documentElement.dataset.push = state;
+    const isInvited = Date.now() >= Number(localStorage.getItem("push-invitation-after"));
+    if (invitation) invitation.hidden = !isInvited || !["off", "needs-install"].includes(state);
   }
+  const inviteAgainAfter = (days) => localStorage.setItem("push-invitation-after", Date.now() + days * 86400000);
 
   async function enable() {
     if (await Notification.requestPermission() !== "granted") {
@@ -77,6 +81,7 @@
     const registration = await navigator.serviceWorker.getRegistration();
     await (await registration?.pushManager.getSubscription())?.unsubscribe();
     localStorage.removeItem("push-registered");
+    inviteAgainAfter(365); // đã chủ động tắt
     await send("/notifications/device/remove");
     await showState();
     showNotice("Đã tắt thông báo trên máy này.");
@@ -105,37 +110,15 @@
     }
   });
 
+  invitation?.querySelector("[data-push-later]").addEventListener("click", () => {
+    inviteAgainAfter(14);
+    invitation.hidden = true;
+  });
+
   showState();
   if (!isSupported) return;
 
   // ---------- Khi có thông báo ----------
-
-  // Hai nốt ngắn. Trình duyệt không cho trang tự kêu khi người dùng chưa bấm gì trên trang; khi đó để hệ điều
-  // hành kêu.
-  function playChime() {
-    if (!navigator.userActivation?.hasBeenActive) return false;
-    const audio = new AudioContext();
-    for (const [start, frequency] of [[0, 659], [0.14, 880]]) {
-      const note = new OscillatorNode(audio, { frequency });
-      const volume = new GainNode(audio, { gain: 0 });
-      note.connect(volume).connect(audio.destination);
-      const startsAt = audio.currentTime + start;
-      volume.gain.linearRampToValueAtTime(0, startsAt);
-      volume.gain.linearRampToValueAtTime(0.22, startsAt + 0.02);
-      volume.gain.exponentialRampToValueAtTime(0.001, startsAt + 0.55);
-      note.start(startsAt);
-      note.stop(startsAt + 0.6);
-    }
-    setTimeout(() => audio.close(), 2000);
-    return true;
-  }
-
-  // Người dùng đang nhìn đúng nơi thông báo dẫn tới: trang lớn, khung chat nhỏ hoặc cửa sổ chat
-  function isShowing(path) {
-    if (!document.hasFocus()) return false;
-    const openChat = document.querySelector(`[data-window-address="${CSS.escape(path)}/partials/window"]`);
-    return location.pathname === path || Boolean(openChat?.checkVisibility());
-  }
 
   // Đọc ở đâu xong thì thông báo của mục đó cũng tự đóng. Việc không có trên chuông thì đóng khi mở trang của nó.
   async function closeReadNotifications() {
@@ -156,8 +139,11 @@
     if (type === "push-refresh") document.dispatchEvent(new Event("notifications-stale"));
     if (type === "push-received") {
       // Trang chi tiêu nhóm không tự cập nhật, nên đang mở nó vẫn cần báo
-      const isShown = message.isOnBell && isShowing(message.path);
-      event.ports[0].postMessage({ isShown, hasPlayed: !isShown && message.playsSound && playChime() });
+      const isReading = message.isOnBell && document.hasFocus() && isChatOnScreen(message.path);
+      const hasPlayed = !isReading && message.playsSound && playChime();
+      // Đang nhìn vào app thì message-alerts.js báo ngay trong trang, hệ điều hành không báo thêm lần nữa
+      const isAlerted = message.isOnBell && document.hasFocus() && message.key.startsWith("group-");
+      event.ports[0].postMessage({ isShown: isReading || isAlerted, hasPlayed });
     }
     if (type === "push-opened") {
       // Mục trên chuông biết mở khung chat nhỏ ngay tại trang, không làm mất nội dung đang viết dở
