@@ -14,6 +14,7 @@ from datetime import datetime, timedelta
 from typing import cast
 
 from sqlalchemy import ColumnElement, or_
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import QueryableAttribute, defer
 from sqlmodel import Session, col, delete, func, select, update
 from sqlmodel.sql.expression import Select
@@ -35,13 +36,13 @@ from stoa_keep.modules.groups.mentions import (
 )
 from stoa_keep.modules.groups.models import (
     GroupAvatar,
-    GroupEmoji,
     GroupImage,
     GroupLinkPreview,
     GroupMembership,
     GroupMessage,
     GroupMessageMention,
     MessageReaction,
+    SharedEmoji,
     UserGroup,
 )
 
@@ -92,6 +93,10 @@ class UnknownEmailError(MemberNotAddedError):
 
 
 class MessageNotSentError(GroupError):
+    pass
+
+
+class MessageNotEditedError(GroupError):
     pass
 
 
@@ -386,11 +391,11 @@ def _image_storage_problem(session: Session, user_id: int, added_bytes: int) -> 
     Database miễn phí chỉ có 1 GB cho cả app, nên ảnh có mức trần riêng (ADR-0017).
     """
     image_total = func.coalesce(func.sum(col(GroupImage.byte_size)), 0)
-    emoji_total = func.coalesce(func.sum(col(GroupEmoji.byte_size)), 0)
+    emoji_total = func.coalesce(func.sum(col(SharedEmoji.byte_size)), 0)
     preview_total = func.coalesce(func.sum(col(GroupLinkPreview.byte_size)), 0)
     own_bytes = (
         session.exec(select(image_total).where(GroupImage.user_id == user_id)).one()
-        + session.exec(select(emoji_total).where(GroupEmoji.user_id == user_id)).one()
+        + session.exec(select(emoji_total).where(SharedEmoji.added_by == user_id)).one()
         + session.exec(select(preview_total).where(GroupLinkPreview.user_id == user_id)).one()
     )
     if own_bytes + added_bytes > 30 * 1024 * 1024:
@@ -408,7 +413,7 @@ def _image_storage_problem(session: Session, user_id: int, added_bytes: int) -> 
 
 @dataclass(frozen=True)
 class Emoji:
-    """Viết trong tin là `:name:`. Emoji có sẵn có `drawing`, emoji của nhóm có `id`."""
+    """Viết trong tin là `:name:`. Emoji có sẵn có `drawing`, emoji trong kho chung có `id`."""
 
     name: str
     drawing: str | None = None  # tên file trong web/static/emoji/
@@ -434,92 +439,76 @@ BUILTIN_EMOJI = (
 )
 
 
-def list_emoji(session: Session, user_id: int, group_id: int) -> list[Emoji]:
-    """Emoji dùng được trong nhóm: có sẵn trước, rồi tới emoji nhóm tự thêm theo thứ tự thêm.
+def list_emoji(session: Session) -> list[Emoji]:
+    """Emoji dùng được ở mọi cuộc trò chuyện: có sẵn trước, rồi tới kho chung theo thứ tự thêm.
 
-    Nhóm có thể đã đặt một tên trước khi tên đó thành emoji có sẵn; khi ấy hình của nhóm được giữ.
+    Tên trong kho có thể thành emoji có sẵn ở bản sau; khi ấy hình trong kho được giữ.
     """
-    get_group(session, user_id, group_id)
     rows = session.exec(
-        select(GroupEmoji.name, GroupEmoji.id, GroupEmoji.user_id)
-        .where(GroupEmoji.group_id == group_id)
-        .order_by(col(GroupEmoji.id))
+        select(SharedEmoji.name, SharedEmoji.id, SharedEmoji.added_by).order_by(col(SharedEmoji.id))
     ).all()
-    group_names = {name for name, _, _ in rows}
+    shared_names = {name for name, _, _ in rows}
     return [
-        *(emoji for emoji in BUILTIN_EMOJI if emoji.name not in group_names),
+        *(emoji for emoji in BUILTIN_EMOJI if emoji.name not in shared_names),
         *(Emoji(name, id=emoji_id, added_by=added_by) for name, emoji_id, added_by in rows),
     ]
 
 
-def add_emoji(session: Session, user_id: int, group_id: int, name: str, image_file: bytes) -> None:
-    """Thành viên nào cũng thêm được. Tên bỏ dấu hai chấm ở hai đầu, khoảng trắng thành gạch nối."""
-    get_group(session, user_id, group_id)
+def add_emoji(session: Session, user_id: int, name: str, image_file: bytes) -> None:
+    """Ai cũng thêm được. Tên bỏ dấu hai chấm ở hai đầu, khoảng trắng thành gạch nối."""
     name = "-".join(unicodedata.normalize("NFC", name).lower().strip(": ").split())
     if not re.fullmatch(r"[\w-]{2,30}", name):
         raise EmojiNotAddedError("Tên emoji dài 2 tới 30 ký tự, chỉ gồm chữ, số, gạch nối")
-    # Xử lý ảnh trước khi khóa nhóm, như lúc gửi tin
     try:
         image = prepare_emoji(image_file)
     except InvalidPictureError as error:
         raise EmojiNotAddedError(str(error)) from error
 
-    group = get_group(session, user_id, group_id, for_update=True)
-    existing = list_emoji(session, user_id, group_id)
+    existing = list_emoji(session)
     if any(emoji.name == name for emoji in existing):
-        raise EmojiNotAddedError(f"Nhóm đã có emoji tên {name}")
-    if sum(emoji.id is not None for emoji in existing) >= 50:
-        raise EmojiNotAddedError("Nhóm đã có 50 emoji, là mức tối đa")
+        raise EmojiNotAddedError(f"Kho đã có emoji tên {name}, hãy chọn tên khác")
+    if sum(emoji.added_by == user_id for emoji in existing) >= 50:
+        raise EmojiNotAddedError("Bạn đã thêm 50 emoji, là mức tối đa")
     if problem := _image_storage_problem(session, user_id, len(image.content)):
         raise EmojiNotAddedError(problem)
     session.add(
-        GroupEmoji(
-            user_id=user_id,
-            group_id=group_id,
+        SharedEmoji(
+            added_by=user_id,
             name=name,
             content=image.content,
             content_type=image.content_type,
             byte_size=len(image.content),
         )
     )
-    record_activity(session, group, user_id, "emoji_added", detail=name)
-    session.commit()
+    try:
+        session.commit()
+    except IntegrityError as error:  # người khác vừa thêm cùng tên
+        session.rollback()
+        raise EmojiNotAddedError(f"Kho đã có emoji tên {name}, hãy chọn tên khác") from error
 
 
-def get_emoji(session: Session, user_id: int, group_id: int, emoji_id: int) -> GroupEmoji:
-    get_group(session, user_id, group_id)
-    emoji = session.exec(
-        select(GroupEmoji).where(GroupEmoji.id == emoji_id, GroupEmoji.group_id == group_id)
-    ).first()
+def get_emoji(session: Session, emoji_id: int) -> SharedEmoji:
+    emoji = session.get(SharedEmoji, emoji_id)
     if emoji is None:
         raise EmojiNotFoundError
     return emoji
 
 
-def delete_emoji(session: Session, user_id: int, group_id: int, emoji_id: int) -> None:
-    """Người thêm hoặc trưởng nhóm xóa được. Cảm xúc dùng emoji này mất theo.
+def delete_emoji(session: Session, user: User, emoji_id: int) -> None:
+    """Người thêm hoặc quản trị viên xóa được. Cảm xúc dùng emoji này mất theo ở mọi nơi.
 
     Trang đang mở của người khác chỉ thấy thay đổi khi tải lại.
     """
-    group = get_group(session, user_id, group_id, for_update=True)
-    emoji = get_emoji(session, user_id, group_id, emoji_id)
-    if user_id not in (emoji.user_id, list_members(session, user_id, group_id)[0].user_id):
-        raise GroupLeadRequiredError
-    session.exec(
-        delete(MessageReaction).where(
-            col(MessageReaction.emoji_name) == emoji.name,
-            col(MessageReaction.message_id).in_(
-                select(GroupMessage.id).where(GroupMessage.group_id == group_id)
-            ),
-        )
-    )
-    record_activity(session, group, user_id, "emoji_deleted", detail=emoji.name)
+    emoji = get_emoji(session, emoji_id)
+    if emoji.added_by != user.id and not user.is_admin:
+        raise EmojiNotFoundError
+    session.exec(delete(MessageReaction).where(col(MessageReaction.emoji_name) == emoji.name))
     session.delete(emoji)
     session.commit()
 
 
 def split_emoji(body: str, emoji_by_code: dict[str, Emoji]) -> list[str | Emoji]:
-    """Tách `tối nay :yêu: nhé` thành chữ và emoji. Tên không có trong nhóm thì giữ là chữ."""
+    """Tách `tối nay :yêu: nhé` thành chữ và emoji. Tên không có trong kho thì giữ là chữ."""
     parts = re.split("(" + "|".join(map(re.escape, emoji_by_code)) + ")", body)
     return [emoji_by_code.get(part, part) for part in parts if part]
 
@@ -575,6 +564,8 @@ class MessageView:
     image: MessageImage | None
     link_preview: LinkPreview | None
     is_pinned: bool
+    edited_at: datetime | None
+    is_forwarded: bool
     reactions: list[ReactionView]
     mentions_me: bool
     is_activity: bool  # dòng báo: `body_parts` là cả câu, không có gì để ghim, xóa hay thả cảm xúc
@@ -598,7 +589,7 @@ class MessageChanges:
     new_messages: list[MessageView]
     changed_messages: list[
         MessageView
-    ]  # tin đã có trên trang, vừa đổi cảm xúc, ghim hoặc có thẻ xem trước
+    ]  # tin đã có trên trang, vừa được sửa, đổi cảm xúc, ghim hoặc có thẻ xem trước
     deleted_ids: list[int]
     revision: int
 
@@ -710,7 +701,7 @@ def _message_views(
 ) -> list[MessageView]:
     if not rows:
         return []
-    emoji = list_emoji(session, user_id, group_id)
+    emoji = list_emoji(session)
     emoji_by_code = {f":{item.name}:": item for item in emoji}
     reactions = _list_reactions(
         session, user_id, [message.id for message, *_ in rows], {item.name: item for item in emoji}
@@ -758,6 +749,8 @@ def _message_views(
             image=MessageImage(image.id, image.width, image.height) if image else None,
             link_preview=link_previews.get(message.id),
             is_pinned=message.pinned_at is not None,
+            edited_at=as_utc(message.edited_at) if message.edited_at else None,
+            is_forwarded=message.is_forwarded,
             reactions=reactions.get(message.id, []),
             mentions_me=user_id in mentions.get(message.id, {}),
             is_activity=message.activity is not None,
@@ -892,6 +885,29 @@ def _is_too_fast(session: Session, user_id: int, now: datetime) -> bool:
     return sent_last_minute >= 20
 
 
+def _clean_body(body: str) -> str:
+    # Trình duyệt gửi xuống dòng thành \r\n; Postgres không lưu được ký tự \0
+    return unicodedata.normalize("NFC", body.replace("\r\n", "\n").replace("\0", "").strip())
+
+
+def _find_mentioned(
+    session: Session, user_id: int, group: UserGroup, body: str, original: GroupMessage | None
+) -> dict[int, str]:
+    """Người được nhắc trong tin: bằng "@tên", hoặc vì tin này trả lời tin `original` của họ."""
+    if group.direct_key is not None or ("@" not in body and original is None):
+        return {}
+    others = {
+        member.user_id: member.name
+        for member in list_members(session, user_id, group.id)
+        if member.user_id != user_id
+    }
+    # Link của mạng xã hội hay có @tên trong địa chỉ, đó không phải là nhắc ai
+    mentioned = find_mentions(without_links(body), others)
+    if original is not None and original.user_id in others:
+        mentioned.setdefault(original.user_id, others[original.user_id])
+    return mentioned
+
+
 def send_message(
     session: Session,
     user_id: int,
@@ -906,8 +922,7 @@ def send_message(
     Trong nhóm, "@tên" nhắc người có tên đó, và trả lời một tin cũng là nhắc người viết tin đó.
     """
     now = now or utc_now()
-    # Trình duyệt gửi xuống dòng thành \r\n; Postgres không lưu được ký tự \0
-    body = unicodedata.normalize("NFC", body.replace("\r\n", "\n").replace("\0", "").strip())
+    body = _clean_body(body)
     get_group(session, user_id, group_id)
     if not body and image_file is None:
         raise MessageNotSentError("Bạn chưa viết gì")
@@ -944,20 +959,10 @@ def send_message(
     )
     session.add_all([group, message])
     session.flush()  # để có message.id
-    if group.direct_key is None and ("@" in body or original is not None):
-        others = {
-            member.user_id: member.name
-            for member in list_members(session, user_id, group_id)
-            if member.user_id != user_id
-        }
-        # Link của mạng xã hội hay có @tên trong địa chỉ, đó không phải là nhắc ai
-        mentioned = find_mentions(without_links(body), others)
-        if original is not None and original.user_id in others:
-            mentioned.setdefault(original.user_id, others[original.user_id])
-        session.add_all(
-            GroupMessageMention(message_id=message.id, user_id=mentioned_id, name=name)
-            for mentioned_id, name in mentioned.items()
-        )
+    session.add_all(
+        GroupMessageMention(message_id=message.id, user_id=mentioned_id, name=name)
+        for mentioned_id, name in _find_mentioned(session, user_id, group, body, original).items()
+    )
     if image is not None:
         session.add(
             GroupImage(
@@ -968,6 +973,151 @@ def send_message(
                 byte_size=len(image.content),
                 width=image.width,
                 height=image.height,
+            )
+        )
+    session.commit()
+    session.refresh(message)
+    return message
+
+
+def _get_own_message(
+    session: Session, user_id: int, group_id: int, message_id: int
+) -> GroupMessage:
+    """Tin của người khác thì coi như không tìm thấy."""
+    message = get_message(session, user_id, group_id, message_id)
+    if message.user_id != user_id:
+        raise MessageNotFoundError
+    return message
+
+
+def edit_message(
+    session: Session,
+    user_id: int,
+    group_id: int,
+    message_id: int,
+    body: str,
+    now: datetime | None = None,
+) -> bool:
+    """Người gửi thay chữ của tin; nội dung cũ mất hẳn. Trả True khi link có thẻ xem trước đã đổi.
+
+    Ai được nhắc tên thì tìm lại theo chữ mới, nhưng không gửi thêm thông báo ngoài trang.
+    """
+    now = now or utc_now()
+    body = _clean_body(body)
+    group = get_group(session, user_id, group_id, for_update=True)
+    message = _get_own_message(session, user_id, group_id, message_id)
+    if message.is_forwarded:
+        raise MessageNotEditedError("Tin chuyển tiếp thì không sửa được")
+    if len(body) > 2000:
+        raise MessageNotEditedError(f"Tin dài {len(body)} ký tự, tối đa 2.000 ký tự")
+    has_image = session.exec(select(GroupImage.id).where(GroupImage.message_id == message.id))
+    if not body and has_image.first() is None:
+        raise MessageNotEditedError("Tin không được để trống. Muốn bỏ tin này thì hãy xóa")
+    if body == message.body:
+        return False
+    edited_last_minute = session.exec(
+        select(func.count()).where(
+            GroupMessage.user_id == user_id,
+            col(GroupMessage.edited_at) > now - timedelta(minutes=1),
+        )
+    ).one()
+    if edited_last_minute >= 20:
+        raise MessageNotEditedError("Bạn sửa hơi nhanh. Hãy chờ một phút rồi sửa tiếp")
+
+    original = (
+        _readable_messages(session, user_id, group_id, [message.about_message_id])
+        if message.about_message_id
+        else {}
+    )
+    mentioned = _find_mentioned(
+        session, user_id, group, body, next((found for found, _ in original.values()), None)
+    )
+    # Người đã đổi tên hoặc rời nhóm từ lúc gửi: tên cũ còn trong chữ thì vẫn là nhắc họ
+    old_names = list_mentions(session, [message.id]).get(message.id, {})
+    mentioned = {**mentioned, **find_mentions(without_links(body), old_names)}
+    session.exec(
+        delete(GroupMessageMention).where(col(GroupMessageMention.message_id) == message.id)
+    )
+    session.add_all(
+        GroupMessageMention(message_id=message.id, user_id=mentioned_id, name=name)
+        for mentioned_id, name in mentioned.items()
+    )
+    old_link, new_link = first_link(message.body), first_link(body)
+    has_new_link = (old_link and old_link.url) != (new_link and new_link.url)
+    if has_new_link:
+        session.exec(delete(GroupLinkPreview).where(col(GroupLinkPreview.message_id) == message.id))
+    message.body = body
+    message.edited_at = now
+    group.last_revision += 1
+    message.changed_revision = group.last_revision
+    session.add_all([group, message])
+    session.commit()
+    return has_new_link
+
+
+def forward_message(
+    session: Session,
+    user_id: int,
+    group_id: int,
+    message_id: int,
+    to_group_id: int,
+    now: datetime | None = None,
+) -> GroupMessage:
+    """Gửi lại chữ, ảnh và thẻ xem trước của một tin đọc được tới một cuộc trò chuyện của mình.
+
+    Tin mới không nói ai viết tin gốc, và "@tên" trong đó không nhắc ai ở nơi nhận.
+    """
+    now = now or utc_now()
+    get_group(session, user_id, group_id)
+    source = get_message(session, user_id, group_id, message_id)
+    to_group = get_group(session, user_id, to_group_id, for_update=True)
+    if _is_too_fast(session, user_id, now):
+        raise MessageNotSentError("Bạn gửi hơi nhanh. Hãy chờ một phút rồi chuyển tiếp")
+    image = session.exec(select(GroupImage).where(GroupImage.message_id == source.id)).first()
+    preview = session.exec(
+        select(GroupLinkPreview).where(GroupLinkPreview.message_id == source.id)
+    ).first()
+    added_bytes = (image.byte_size if image else 0) + (preview.byte_size if preview else 0)
+    if added_bytes and (problem := _image_storage_problem(session, user_id, added_bytes)):
+        raise MessageNotSentError(problem)
+    to_group.last_revision += 1
+    message = GroupMessage(
+        user_id=user_id,
+        group_id=to_group_id,
+        body=source.body,
+        is_forwarded=True,
+        created_revision=to_group.last_revision,
+        changed_revision=to_group.last_revision,
+        created_at=now,
+    )
+    session.add_all([to_group, message])
+    session.flush()  # để có message.id
+    if image:
+        session.add(
+            GroupImage(
+                user_id=user_id,
+                message_id=message.id,
+                content=image.content,
+                content_type=image.content_type,
+                byte_size=image.byte_size,
+                width=image.width,
+                height=image.height,
+            )
+        )
+    if preview:
+        session.add(
+            GroupLinkPreview(
+                user_id=user_id,
+                message_id=message.id,
+                url=preview.url,
+                site_name=preview.site_name,
+                title=preview.title,
+                description=preview.description,
+                is_video=preview.is_video,
+                image=preview.image,
+                byte_size=preview.byte_size,
+                image_width=preview.image_width,
+                image_height=preview.image_height,
             )
         )
     session.commit()
@@ -999,9 +1149,12 @@ def save_link_preview(
     Hết chỗ lưu ảnh thì thẻ không có ảnh.
     """
     group = get_group(session, user_id, group_id, for_update=True)
-    message = get_message(session, user_id, group_id, message_id)
-    if message.user_id != user_id:
+    message = _get_own_message(session, user_id, group_id, message_id)
+    # Tin vừa được sửa trong lúc tải trang ngoài: thẻ của link cũ không còn đúng nữa
+    link = first_link(message.body)
+    if link is None or link.url != url:
         raise MessageNotFoundError
+    session.exec(delete(GroupLinkPreview).where(col(GroupLinkPreview.message_id) == message.id))
     image = preview.image
     if image and _image_storage_problem(session, user_id, len(image.content)):
         image = None
@@ -1119,7 +1272,7 @@ def toggle_reaction(
     """Thả một emoji vào tin, hoặc bỏ nếu mình đã thả emoji đó. Trả tin sau khi đổi."""
     group = get_group(session, user_id, group_id, for_update=True)
     message = get_message(session, user_id, group_id, message_id)
-    if all(emoji.name != emoji_name for emoji in list_emoji(session, user_id, group_id)):
+    if all(emoji.name != emoji_name for emoji in list_emoji(session)):
         raise EmojiNotFoundError
     own_reaction = session.exec(
         select(MessageReaction).where(
@@ -1146,28 +1299,49 @@ def delete_message(
     session: Session, user_id: int, group_id: int, message_id: int, now: datetime | None = None
 ) -> None:
     """Người gửi xóa tin của mình. Tin của người khác thì coi như không tìm thấy."""
+    delete_messages(session, user_id, group_id, [message_id], now)
+
+
+def delete_messages(
+    session: Session,
+    user_id: int,
+    group_id: int,
+    message_ids: list[int],
+    now: datetime | None = None,
+) -> None:
+    """Người gửi xóa nhiều tin của mình một lần.
+
+    Tin của người khác hoặc vừa bị xóa ở nơi khác thì bỏ qua; không còn tin nào thì là không tìm
+    thấy.
+    """
+    now = now or utc_now()
     group = get_group(session, user_id, group_id, for_update=True)
-    message = session.exec(
-        select(GroupMessage).where(
-            GroupMessage.id == message_id,
+    messages = session.exec(
+        select(GroupMessage)
+        .where(
+            col(GroupMessage.id).in_(message_ids),
             GroupMessage.group_id == group_id,
             GroupMessage.user_id == user_id,
             col(GroupMessage.deleted_at).is_(None),
             col(GroupMessage.activity).is_(None),
+            is_shared_with(user_id, group_id),
         )
-    ).first()
-    if message is None:
+        .order_by(col(GroupMessage.id))
+    ).all()
+    if not messages:
         raise MessageNotFoundError
-    group.last_revision += 1
-    message.body = ""
-    message.deleted_at = now or utc_now()
-    message.pinned_at = None
-    message.changed_revision = group.last_revision
-    session.add_all([group, message])
-    session.exec(delete(GroupImage).where(col(GroupImage.message_id) == message.id))
-    session.exec(delete(GroupLinkPreview).where(col(GroupLinkPreview.message_id) == message.id))
-    session.exec(delete(MessageReaction).where(col(MessageReaction.message_id) == message.id))
+    for message in messages:
+        group.last_revision += 1
+        message.body = ""
+        message.deleted_at = now
+        message.pinned_at = None
+        message.changed_revision = group.last_revision
+    session.add_all([group, *messages])
+    deleted_ids = [message.id for message in messages]
+    session.exec(delete(GroupImage).where(col(GroupImage.message_id).in_(deleted_ids)))
+    session.exec(delete(GroupLinkPreview).where(col(GroupLinkPreview.message_id).in_(deleted_ids)))
+    session.exec(delete(MessageReaction).where(col(MessageReaction.message_id).in_(deleted_ids)))
     session.exec(
-        delete(GroupMessageMention).where(col(GroupMessageMention.message_id) == message.id)
+        delete(GroupMessageMention).where(col(GroupMessageMention.message_id).in_(deleted_ids))
     )
     session.commit()

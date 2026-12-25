@@ -132,6 +132,11 @@ class GroupMessage(TimestampedModel, table=True):
     changed_revision: int = Field(nullable=False, sa_type=BigInteger)
     deleted_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
     pinned_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
+    # Chỉ giữ lúc sửa gần nhất, không giữ nội dung cũ (ADR-0041)
+    edited_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
+    is_forwarded: bool = Field(
+        default=False, nullable=False, sa_column_kwargs={"server_default": false()}
+    )
     # Một `ActivityKind` của activity.py; None là tin thường
     activity: str | None = Field(default=None, max_length=20)
     # Tin vừa được ghim, hoặc tin mà tin này trả lời. Không có khóa ngoại: tin đó mất thì chỉ mất
@@ -256,7 +261,10 @@ class GroupAvatar(TimestampedModel, table=True):
 
 
 class GroupEmoji(TimestampedModel, table=True):
-    """Emoji do nhóm tự thêm; `user_id` là người thêm. `name` viết thường, không có dấu hai chấm."""
+    """Bảng cũ, app không còn đọc: emoji đã chuyển sang `SharedEmoji` (ADR-0040).
+
+    Còn giữ để bản app trước chạy được khi rollback. Xóa bảng này ở một migration sau.
+    """
 
     __tablename__ = "group_emoji"
     __table_args__ = (
@@ -275,10 +283,32 @@ class GroupEmoji(TimestampedModel, table=True):
     byte_size: int = Field(nullable=False)
 
 
+class SharedEmoji(TimestampedModel, table=True):
+    """Emoji do người dùng thêm, ai cũng dùng được (ADR-0040).
+
+    `name` viết thường, không có dấu hai chấm. `added_by` trống khi người thêm đã bị xóa tài khoản.
+    """
+
+    __tablename__ = "shared_emoji"
+    __table_args__ = (
+        UniqueConstraint("name", name="shared_emoji_name_key"),
+        Index("shared_emoji_added_by_idx", "added_by"),
+    )
+
+    id: int = id_field()
+    added_by: int | None = Field(
+        foreign_key="user.id", ondelete="SET NULL", nullable=True, sa_type=BigIntegerId
+    )
+    name: str = Field(max_length=30, nullable=False)
+    content: bytes = Field(sa_type=LargeBinary, nullable=False)
+    content_type: str = Field(sa_type=String(20), nullable=False)
+    byte_size: int = Field(nullable=False)
+
+
 class MessageReaction(TimestampedModel, table=True):
     """Một người thả một emoji vào một tin.
 
-    Lưu tên thay vì id, vì emoji có sẵn không nằm trong database; tên là duy nhất trong một nhóm.
+    Lưu tên thay vì id, vì emoji có sẵn không nằm trong database; tên là duy nhất trong kho.
     """
 
     __tablename__ = "message_reaction"

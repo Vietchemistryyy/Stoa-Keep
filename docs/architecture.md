@@ -106,6 +106,9 @@ Người dùng bấm gì cũng phải biết đã xong hay chưa. `notice.js` lo
 | Báo từ script khác | `showNotice("...")`, chưa làm được thì thêm `{ isProblem: true }`; sắp chuyển trang thì `keepNotice("...")` |
 
 Câu báo xong tự ẩn sau 5 giây, có nút hoàn tác thì 10 giây. Câu báo lỗi ở lại tới khi người dùng đóng.
+Khi cuộc trò chuyện chiếm chỗ chính trên màn hình (trang Chat, cửa sổ chat riêng, khung chat trên điện thoại), hai khung
+đó nhường cho dải ngay dưới tên cuộc trò chuyện trong `groups/_chat_notices.html`, để không che tin và ô viết. Người gọi
+`showNotice` không phải làm gì khác.
 `tests/web/test_action_notices.py` đỏ khi có form gửi `POST` mà chưa khai báo câu báo.
 
 ## HTMX và Alpine.js

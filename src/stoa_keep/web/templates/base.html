@@ -34,7 +34,7 @@
   <main id="content" class="{% block main_class %}{% endblock %}">
     {% block content %}{% endblock %}
   </main>
-  {# notice.js điền chữ vào hai khung này #}
+  {# notice.js điền chữ vào hai khung này. Đang mở cuộc trò chuyện thì dùng groups/_chat_notices.html #}
   <div class="notice" role="status" data-notice></div>
   <template data-notice-lamp><span class="notice-lamp">{% include "_lamp.html" %}</span></template>
   <p class="connection-notice" role="status" data-connection-notice></p>

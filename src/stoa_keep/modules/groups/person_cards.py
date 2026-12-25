@@ -95,9 +95,7 @@ def list_reaction_people(
     được (ADR-0038).
     """
     service.get_message(session, viewer_id, group_id, message_id)
-    emoji_by_name = {
-        emoji.name: emoji for emoji in service.list_emoji(session, viewer_id, group_id)
-    }
+    emoji_by_name = {emoji.name: emoji for emoji in service.list_emoji(session)}
     member_ids = set(
         session.exec(
             select(GroupMembership.user_id).where(GroupMembership.group_id == group_id)

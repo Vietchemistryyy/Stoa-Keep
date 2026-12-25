@@ -15,6 +15,7 @@
   <div class="message-content" tabindex="-1">
     <p class="message-about"><strong>{{ message.author_name }}</strong>
       <time datetime="{{ sent_at.isoformat() }}" title="{{ sent_at|time_and_date }}">{{ sent_at.strftime("%H:%M") }}</time></p>
+    {% if message.is_forwarded %}<p class="message-forwarded"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l6 6-6 6M19.5 12H10c-3.6 0-6 2.2-6 6"/></svg>Đã chuyển tiếp</p>{% endif %}
     {% if message.is_reply %}
     {% if message.quote %}
     <a class="message-quote" href="/groups/{{ group_id }}?before={{ message.quote.id + 1 }}#message-{{ message.quote.id }}" data-shows-message="message-{{ message.quote.id }}" data-quotes="{{ message.quote.id }}"><span class="visually-hidden">Trả lời tin của</span> <strong>{{ "Bạn" if message.quote.is_mine else message.quote.author_name }}</strong> <span class="quoted-text">{{ message_text(message.quote.body_parts, group_id) or "Ảnh" }}</span></a>
@@ -25,25 +26,39 @@
     {% if message.image %}
     <a href="/groups/{{ group_id }}/images/{{ message.image.id }}" class="message-image" data-opens-photo="Ảnh {{ 'bạn' if message.is_mine else message.author_name }} gửi"><img src="/groups/{{ group_id }}/images/{{ message.image.id }}" width="{{ message.image.width }}" height="{{ message.image.height }}" style="--image-width: {{ message.image.width }}; --image-ratio: {{ message.image.width / message.image.height }}" loading="lazy" alt="Ảnh {{ 'bạn' if message.is_mine else message.author_name }} gửi, bấm để xem lớn"></a>
     {% endif %}
-    {% if message.body %}<p class="message-body">{{ message_text(message.body_parts, group_id, opens_links=true) }}</p>{% endif %}
+    {% include "groups/_message_content.html" %}
     {% include "groups/_link_preview.html" %}
     {% include "groups/_reactions.html" %}
-    {# Nổi lên khi đưa chuột vào tin. Màn chạm: nhấn giữ tin thì chat-cards.js mở thành bảng ở đáy màn hình, chữ lấy từ title #}
+    {# Nổi lên khi đưa chuột vào tin, chat-cards.js thêm bốn cảm xúc nhanh vào đầu. Màn chạm: nhấn giữ tin thì cả khối
+       mở thành bảng ở đáy màn hình, các mục trong menu ba chấm bày ra luôn; nút chỉ có hình thì chữ lấy từ title #}
     <div class="message-tools">
-      <button type="button" class="emoji-button message-tool" data-reacts-to="reactions-{{ message.id }}" aria-label="Thả cảm xúc" title="Emoji khác"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9 10v.5M15 10v.5M8.5 14.2c1.8 2.4 5.2 2.4 7 0"/></svg></button>
-      <a href="/groups/{{ group_id }}?reply_to={{ message.id }}#message" class="message-tool" data-replies-to="{{ message.id }}" aria-label="Trả lời tin này" title="Trả lời"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6l-6 6 6 6M4.5 12H14c3.6 0 6 2.2 6 6"/></svg></a>
-      {% if message.body %}<button type="button" class="message-tool copies-message" data-copies-message aria-label="Sao chép tin này" title="Sao chép"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V7A2.5 2.5 0 0 0 13 4.5H7A2.5 2.5 0 0 0 4.5 7v6A2.5 2.5 0 0 0 7 15.5h1.5"/></svg></button>{% endif %}
-      {% include "groups/_pin_button.html" %}
-      {% if message.is_mine %}
-      <details class="delete-task">
-        <summary class="message-tool" aria-label="Xóa tin này" title="Xóa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4.5h4V7M7 7l.8 12.5h8.4L17 7M10.3 10.5v5.5M13.7 10.5v5.5"/></svg></summary>
-        <form method="post" action="/groups/{{ group_id }}/messages/{{ message.id }}/delete" hx-post="/groups/{{ group_id }}/messages/{{ message.id }}/delete" hx-target="#message-{{ message.id }}" hx-swap="delete">
-          <span>Xóa với mọi người?</span>
-          <button type="submit" class="pill is-risky">Xóa hẳn</button>
-          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-        </form>
-      </details>
+      <button type="button" class="emoji-button message-tool" data-reacts-to="reactions-{{ message.id }}" aria-label="Thả cảm xúc khác" title="Emoji khác"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 3.6a8.5 8.5 0 1 0 6.9 6.9"/><path d="M8.5 10v.5M14 10v.5M8 14.2c1.8 2.4 5.2 2.4 7 0M19 2.5v6M16 5.5h6"/></svg></button>
+      {% if message.is_mine and not message.is_forwarded and not is_older_page %}
+      <button type="button" class="message-tool needs-script" data-edits="{{ message.id }}" aria-label="Sửa tin này" title="Sửa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></svg></button>
       {% endif %}
+      <a href="/groups/{{ group_id }}?reply_to={{ message.id }}#message" class="message-tool" data-replies-to="{{ message.id }}" aria-label="Trả lời tin này" title="Trả lời"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6l-6 6 6 6M4.5 12H14c3.6 0 6 2.2 6 6"/></svg></a>
+      <button type="button" class="message-tool opens-message-menu" popovertarget="message-menu-{{ message.id }}" aria-label="Thao tác khác" title="Khác"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h.01M12 12h.01M18 12h.01"/></svg></button>
+      <div id="message-menu-{{ message.id }}" class="message-menu" popover aria-label="Thao tác khác">
+        {% include "groups/_pin_button.html" %}
+        <button type="button" class="message-choice needs-script" data-opens-card="/groups/{{ group_id }}/partials/messages/{{ message.id }}/forward"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l6 6-6 6M19.5 12H10c-3.6 0-6 2.2-6 6"/></svg><span>Chuyển tiếp</span></button>
+        {% if message.body %}
+        <button type="button" class="message-choice needs-script" data-copies-message><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V7A2.5 2.5 0 0 0 13 4.5H7A2.5 2.5 0 0 0 4.5 7v6A2.5 2.5 0 0 0 7 15.5h1.5"/></svg><span>Sao chép</span></button>
+        <button type="button" class="message-choice translates-message" data-translates-message><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M8.5 4v2M11 6c-.8 3.4-3 6-6.5 7.5M6 8.5c1 2.2 2.8 3.9 5 5M12 20l4-9.5L20 20M13.3 17h5.4"/></svg><span>Dịch</span></button>
+        {% endif %}
+        {% if message.is_mine and not is_older_page %}
+        <button type="button" class="message-choice needs-script" data-selects-messages><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l1.5 1.5L8.5 5M4 16l1.5 1.5L8.5 14M12.5 7H20M12.5 16H20"/></svg><span>Chọn nhiều</span></button>
+        {% endif %}
+        {% if message.is_mine %}
+        <details class="delete-task">
+          <summary class="message-choice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4.5h4V7M7 7l.8 12.5h8.4L17 7M10.3 10.5v5.5M13.7 10.5v5.5"/></svg><span>Xóa</span></summary>
+          <form method="post" action="/groups/{{ group_id }}/messages/{{ message.id }}/delete" hx-post="/groups/{{ group_id }}/messages/{{ message.id }}/delete" hx-target="#message-{{ message.id }}" hx-swap="delete">
+            <span>Xóa với mọi người?</span>
+            <button type="submit" class="pill is-risky">Xóa hẳn</button>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          </form>
+        </details>
+        {% endif %}
+      </div>
     </div>
   </div>
   {# Đổi luôn khi có người xem, nên không để trình đọc màn hình đọc lên như tin mới #}

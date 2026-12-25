@@ -28,6 +28,7 @@ type ActivityKind = Literal[
     "member_removed",
     "message_pinned",
     "message_unpinned",
+    # Chỉ còn ở các dòng cũ: từ ADR-0040 emoji thuộc kho chung, không thuộc nhóm nào
     "emoji_added",
     "emoji_deleted",
     "expense_added",

@@ -1,13 +1,13 @@
-{# Bảng chọn emoji, một bảng cho cả trang; group-emoji.js mở và xử lý. Cần biến: emoji_choices, group_id. #}
+{# Bảng chọn emoji, một bảng cho cả trang; group-emoji.js mở và xử lý. Cần biến: emoji_choices. #}
 {% from "groups/_emoji_image.html" import emoji_image %}
 <div id="emoji-picker" class="emoji-picker" popover role="dialog" aria-label="Chọn emoji">
   <div class="emoji-choices">
     {% for emoji in emoji_choices %}
-    <button type="button" data-emoji="{{ emoji.name }}">{{ emoji_image(emoji, group_id) }}</button>
+    <button type="button" data-emoji="{{ emoji.name }}">{{ emoji_image(emoji) }}</button>
     {% endfor %}
   </div>
   <div class="emoji-picker-footer">
-    <a href="/groups/{{ group_id }}/emoji">Thêm emoji</a>
+    <a href="/groups/emoji">Thêm emoji</a>
     <button type="button" class="pill" data-closes>Xong</button>
   </div>
 </div>

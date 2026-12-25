@@ -5,6 +5,7 @@
 <section class="chat-page-main" aria-label="{{ group_name }}">
   {% include "groups/_conversation_header.html" %}
   {% if not is_direct %}{% include "groups/_expense_strip.html" %}{% endif %}
+  {% include "groups/_chat_notices.html" %}
   <div class="conversation" id="conversation">
     {# Bảng chi tiêu mở ở đây, xem _expense_sheet.html #}
     <div class="expense-sheet-place" id="group-expense-sheet"></div>
