@@ -17,6 +17,9 @@
 /* Thẻ báo tin mới, nổi trên mọi phần của trang kể cả khung chat, vì có thể là tin của cuộc trò chuyện khác */
 .message-alerts { position: fixed; top: max(1rem, env(safe-area-inset-top)); right: max(1rem, env(safe-area-inset-right)); z-index: 5; display: grid; gap: 0.6rem; width: min(22rem, 100vw - 2rem); }
 .message-alert { display: flex; gap: 0.25rem; align-items: center; padding: 0.4rem; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: 0 18px 44px rgb(60 46 22 / 32%); color: var(--ink); animation: message-alert-in 0.3s ease-out; }
+/* Cuộc trò chuyện chiếm cả màn hình: thẻ nằm dưới tên, không che nút quay lại và các nút cạnh tên */
+:root:has([data-is-detached] .chat-notice) .message-alerts { top: 4.25rem; }
+@media (max-width: 860px) { :root:has(.chat-page .chat-notice, .chat-window-panel:not([hidden]) .chat-notice) .message-alerts { top: calc(4.25rem + env(safe-area-inset-top)); } }
 @keyframes message-alert-in { from { opacity: 0; transform: translateY(-0.75rem); } }
 .message-alert a { display: flex; flex: 1; gap: 0.75rem; align-items: center; min-width: 0; padding: 0.4rem; border-radius: 14px; color: inherit; text-decoration: none; }
 .message-alert a:hover { background: var(--accent-soft); }
