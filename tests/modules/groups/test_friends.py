@@ -210,3 +210,21 @@ def test_adding_friends_comes_first_on_the_friends_page(db_session, logged_in_cl
     page = logged_in_client.get("/groups/friends").text
     assert page.index("Thêm bạn") < page.index("Nhắn riêng cho lan")
     assert "không cần chung nhóm" in page
+
+
+def test_people_with_the_same_name_are_told_apart_by_email(db_session, logged_in_client, make_user):
+    for email in ("minh.tran@example.com", "minh.tuan@example.com"):
+        person = make_user(email)
+        person.display_name = "Minh"
+        db_session.add(person)
+    db_session.commit()
+    page = logged_in_client.get("/groups/friends", params={"find": "minh.tr"}).text
+    assert "minh.tr***@example.com" in page and "minh.tran@example.com" not in page
+    assert page.count("Kết bạn với Minh") == 1
+
+
+def test_pasting_a_whole_email_finds_exactly_that_person(logged_in_client, make_user):
+    make_user("minh.tran@example.com")
+    make_user("minh.tran2@example.com")
+    page = logged_in_client.get("/groups/friends", params={"find": "  Minh.Tran@example.com "}).text
+    assert "Kết bạn với minh.tran" in page and "Kết bạn với minh.tran2" not in page

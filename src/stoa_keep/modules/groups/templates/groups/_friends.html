@@ -17,11 +17,12 @@
   <section aria-labelledby="find-friends-title">
     <h2 id="find-friends-title">Thêm bạn</h2>
     <form method="get" action="/groups/friends" class="friend-search" role="search">
-      <input type="search" name="find" value="{{ find }}" maxlength="60" autocomplete="off" placeholder="Gõ tên một người" aria-label="Tên người muốn kết bạn" aria-describedby="find-hint">
+      <input type="search" name="find" value="{{ find }}" maxlength="254" autocomplete="off" placeholder="Gõ email hoặc tên" aria-label="Email hoặc tên người muốn kết bạn" aria-describedby="find-hint" hx-get="/groups/friends" hx-trigger="input changed delay:250ms, search" hx-target="#found-people" hx-select="#found-people" hx-swap="outerHTML" hx-replace-url="true" hx-sync="this:replace">
       <button type="submit" class="pill">Tìm</button>
     </form>
-    <p id="find-hint" class="hint">Tìm được mọi người dùng Stoa Keep, không cần chung nhóm. Gõ ít nhất 2 ký tự.</p>
+    <p id="find-hint" class="hint">Gõ vài chữ đầu của email là có gợi ý, không cần chung nhóm.</p>
     {{ form_message(error) }}
+    <div id="found-people">
     {% if found_people %}
     <ul class="member-list">
       {% for person in found_people %}
@@ -36,8 +37,9 @@
       {% endfor %}
     </ul>
     {% elif find|trim|length > 1 %}
-    <p class="hint">Không có ai khác tên giống vậy. Người đã mời hoặc đã là bạn thì nằm ở bên dưới.</p>
+    <p class="hint">Không có ai khác có email hay tên giống vậy. Người đã mời hoặc đã là bạn thì nằm ở bên dưới.</p>
     {% endif %}
+    </div>
   </section>
   <section aria-labelledby="friends-title">
     {% if friendships.received %}
@@ -77,7 +79,7 @@
       {% endfor %}
     </ul>
     {% else %}
-    <p class="hint">Chưa có ai trong danh sách. Tìm theo tên ở trên để gửi lời mời.</p>
+    <p class="hint">Chưa có ai trong danh sách. Tìm người ở trên để gửi lời mời.</p>
     {% endif %}
     {% if friendships.sent %}
     <h2>Đang chờ trả lời</h2>

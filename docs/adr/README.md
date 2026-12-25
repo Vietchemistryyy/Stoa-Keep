@@ -49,3 +49,4 @@ Tên file: số thứ tự 4 chữ số (để xếp theo thời gian) + chủ �
 | [0041](0041-message-edits-and-forwards.md) | Sửa tin thì bỏ nội dung cũ, chuyển tiếp là một bản chép không nêu người viết gốc | Đề xuất |
 | [0042](0042-on-device-translation.md) | Dịch tin bằng bộ dịch có sẵn trong trình duyệt | Chấp nhận |
 | [0045](0045-timed-mute.md) | Tắt thông báo có giờ hết, so giờ lúc gửi thay vì chạy việc đúng giờ | Đề xuất |
+| [0046](0046-people-search-by-email.md) | Tìm người bằng phần đầu của email là chính, tên hiển thị là phụ | Đề xuất |

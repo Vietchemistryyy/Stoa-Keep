@@ -544,7 +544,9 @@ def add_members(
     if not chosen and "@" not in person:
         found = service.suggest_members(session, user.id, group_id, person)
         return page_with_problem(
-            "Hãy chọn người trong danh sách gợi ý" if found else "Không tìm thấy ai có tên này"
+            "Hãy chọn người trong danh sách gợi ý"
+            if found
+            else "Không tìm thấy ai có email hay tên này"
         )
     throttle_key = str(user.id)
     try:

@@ -1,10 +1,10 @@
-"""Tìm người dùng khác theo tên, để thêm vào nhóm hoặc nhắn riêng.
+"""Tìm người dùng khác theo email hoặc tên, để thêm vào nhóm hoặc nhắn riêng.
 
 Mọi người đã đăng nhập tìm được nhau, nên kết quả chỉ có tên hiển thị và email đã che bớt.
 """
 
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from sqlmodel import Session, col, select
 
@@ -20,10 +20,16 @@ class Person:
     avatar_version: str | None
 
 
-def mask_email(email: str) -> str:
-    """`minh.tran@gmail.com` thành `mi***@gmail.com`, đủ để phân biệt hai người trùng tên."""
+def mask_email(email: str, typed: str = "") -> str:
+    """`minh.tran@gmail.com` thành `mi***@gmail.com`.
+
+    `typed` là phần đầu email mà người tìm đã tự gõ đúng, nên được hiện lại để phân biệt hai người
+    trùng tên: gõ `minh.t` thì thấy `minh.t***@gmail.com`. Gõ tới `@` thì hiện đủ.
+    """
     name, _, domain = email.partition("@")
-    return f"{name[: 2 if len(name) > 3 else 1]}***@{domain}"
+    if len(typed) > len(name):
+        return email
+    return f"{name[: max(len(typed), 2 if len(name) > 3 else 1)]}***@{domain}"
 
 
 def without_accents(text: str) -> str:
@@ -45,21 +51,39 @@ def list_people(session: Session, person_ids: list[int]) -> list[Person]:
 
 
 def find_people(session: Session, query: str, excluded_ids: set[int]) -> list[Person]:
-    """Tối đa 8 người có tên chứa `query`, tên bắt đầu bằng `query` đứng trước.
+    """Tối đa 8 người có email bắt đầu bằng `query`, rồi tới người có tên chứa `query` (ADR-0046).
+
+    Email cần từ 3 ký tự, tên từ 2 ký tự.
 
     So trong Python vì SQLite không bỏ dấu được. App chỉ có vài chục tài khoản; tới hàng nghìn thì
     cần cột tên không dấu có index.
     """
+    typed_email = query.strip().lower()
     wanted = " ".join(without_accents(query).split())
     if len(wanted) < 2:
         return []
     users = session.exec(
         select(User.id, User.display_name, User.email).where(col(User.locked_at).is_(None))
     ).all()
+    email_matches = {
+        user_id
+        for user_id, _, email in users
+        if len(typed_email) > 2 and email.lower().startswith(typed_email)
+    }
     matches = [
-        (not name.startswith(wanted), name, user_id)
+        (user_id not in email_matches, not name.startswith(wanted), name, user_id)
         for user_id, display_name, email in users
         if user_id not in excluded_ids
-        and wanted in (name := without_accents(display_name or email.partition("@")[0]))
+        and (
+            wanted in (name := without_accents(display_name or email.partition("@")[0]))
+            or user_id in email_matches
+        )
     ]
-    return list_people(session, [user_id for *_, user_id in sorted(matches)[:8]])
+    people = list_people(session, [user_id for *_, user_id in sorted(matches)[:8]])
+    emails = {user_id: email for user_id, _, email in users}
+    return [
+        replace(person, masked_email=mask_email(emails[person.id], typed_email))
+        if person.id in email_matches
+        else person
+        for person in people
+    ]
