@@ -162,11 +162,12 @@ dùng khóa khác. App báo `STOA_MESSAGE_ENCRYPTION_KEY phải là 32 byte` và
 Merge PR vào `main`. Khi CI trên `main` xanh, job `deploy-staging` tự đưa đúng bản đó lên `staging`. Không có bước
 nào khác, và không có gì lên `production`.
 
-Workflow chỉ xanh khi `/health` trả đúng commit vừa deploy. Nếu đỏ thì GitHub gửi email, Render vẫn giữ bản cũ đang
-chạy; lý do nằm ở **Logs** của service trên Render.
+Workflow chỉ xanh khi `/health?revision=<commit>` xác nhận app đang chạy đúng commit vừa deploy. Nếu đỏ thì GitHub
+gửi email, Render vẫn giữ bản cũ đang chạy; lý do nằm ở **Logs** của service trên Render.
 
-Merge liên tiếp vài PR thì các lần deploy chạy lần lượt. Hai PR merge sát nhau có thể xong ngược thứ tự: nếu
-`revision` ở `/health` không phải commit mới nhất của `main` thì chạy workflow Rollback với commit đó.
+Merge liên tiếp vài PR thì các lần deploy chạy lần lượt. Hai PR merge sát nhau có thể xong ngược thứ tự: mở
+`/health?revision=<commit mới nhất của main, đủ 40 ký tự>`, nếu `is_running_revision` là `false` thì chạy workflow
+Rollback với commit đó.
 
 ## Quay lại bản cũ
 

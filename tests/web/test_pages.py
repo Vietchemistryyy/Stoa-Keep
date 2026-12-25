@@ -1,8 +1,9 @@
 import re
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from stoa_keep.core.clock import utc_now
 from stoa_keep.core.users import grant_admin
 from stoa_keep.modules.expenses import service as expenses
 from stoa_keep.web.quotes import EVENING_QUOTES, MORNING_QUOTES, OPENING_QUOTES
@@ -165,3 +166,15 @@ def test_visitor_can_read_policies_from_opening_page(client, path, heading):
     assert response.status_code == 200
     assert f"<h1>{heading}</h1>" in response.text
     assert links_without_button_shape(response.text) == []
+
+
+def test_security_contact_is_public_and_not_expired(client):
+    response = client.get("/.well-known/security.txt", follow_redirects=False)
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "text/plain; charset=utf-8"
+    fields = dict(line.split(": ", 1) for line in response.text.splitlines())
+    assert fields["Contact"].startswith("https://")
+    # RFC 9116 khuyên hạn dưới một năm
+    assert (
+        timedelta(0) < datetime.fromisoformat(fields["Expires"]) - utc_now() < timedelta(days=365)
+    )

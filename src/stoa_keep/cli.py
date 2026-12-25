@@ -26,6 +26,7 @@ def run_server() -> None:
         port=settings.port,
         reload=settings.debug,
         proxy_headers=True,
+        server_header=False,  # không cho người ngoài biết app chạy bằng uvicorn
         forwarded_allow_ips=settings.forwarded_allow_ips,
         log_config=LOGGING_CONFIG if settings.is_local else json_log_config(),
     )

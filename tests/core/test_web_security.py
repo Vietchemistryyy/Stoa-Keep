@@ -42,6 +42,7 @@ def test_every_response_has_security_headers(visitor, path):
     assert headers["x-content-type-options"] == "nosniff"
     assert headers["referrer-policy"] == "same-origin"
     assert headers["x-frame-options"] == "DENY"
+    assert "camera=()" in headers["permissions-policy"]
     assert "strict-transport-security" not in headers  # máy local dùng HTTP
 
 
@@ -140,6 +141,17 @@ def test_static_files_do_not_set_a_cookie(visitor):
     assert "set-cookie" not in visitor.get("/static/style.css").headers
 
 
+@pytest.mark.parametrize("environment", ["develop", "staging", "production"])
+@pytest.mark.parametrize("path", ["/docs", "/redoc", "/openapi.json"])
+def test_api_docs_are_not_available_on_any_server(
+    server_environment, migrated_database, monkeypatch, environment, path
+):
+    monkeypatch.setenv("STOA_ENV", environment)
+    get_settings.cache_clear()
+    with TestClient(create_app(), base_url="https://stoa.example.com") as client:
+        assert client.get(path).status_code == 404
+
+
 def test_unknown_host_is_blocked_on_a_server(server_client):
     response = server_client.get("/", headers={"host": "trang-gia-mao.example"})
     assert response.status_code == 400
@@ -192,6 +204,7 @@ def test_forwarded_headers_are_only_read_from_trusted_proxies(
     started_with = {}
     monkeypatch.setattr("uvicorn.run", lambda app, **options: started_with.update(options))
     cli.main([])
+    assert started_with["server_header"] is False
 
     seen = {}
 

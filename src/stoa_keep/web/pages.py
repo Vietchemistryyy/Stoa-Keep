@@ -1,7 +1,9 @@
 """Trang mở đầu và trang chủ. Trang của từng tính năng nằm trong module tương ứng."""
 
+from datetime import timedelta
+
 from fastapi import APIRouter, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, PlainTextResponse
 
 from stoa_keep.core.auth import DatabaseSession, OptionalUser
 from stoa_keep.core.clock import to_local, utc_now
@@ -45,3 +47,16 @@ def privacy(request: Request) -> HTMLResponse:
 @router.get("/terms", response_class=HTMLResponse)
 def terms(request: Request) -> HTMLResponse:
     return templates.TemplateResponse(request, "terms.html")
+
+
+@router.get("/.well-known/security.txt", response_class=PlainTextResponse)
+def security_contact() -> str:
+    """Nơi báo lỗ hổng, theo RFC 9116. Cùng địa chỉ với `SECURITY.md`.
+
+    RFC bắt buộc có ngày hết hạn; tính từ lúc mở để file không âm thầm quá hạn.
+    """
+    return (
+        "Contact: https://github.com/Vietchemistryyy/Stoa-Keep/security/advisories/new\n"
+        f"Expires: {utc_now() + timedelta(days=90):%Y-%m-%dT%H:%M:%SZ}\n"
+        "Preferred-Languages: vi, en\n"
+    )
