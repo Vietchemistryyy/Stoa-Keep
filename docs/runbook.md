@@ -100,7 +100,9 @@ Chưa làm mục này thì app không gửi thư nào và ai cũng đăng ký đ
 1. Đăng ký gói miễn phí ở [brevo.com](https://www.brevo.com).
 2. Vào **Settings > Senders, Domains, IPs > Senders**, bấm **Add a sender**, điền tên `Stoa Keep` và địa chỉ
    email dùng để gửi. Brevo gửi mã 6 số tới địa chỉ đó để xác nhận.
-3. Trong Settings, mở trang API key và tạo một khóa mới. Khóa chỉ hiện một lần.
+3. Trong Settings, mở trang API key và tạo một khóa mới. Khóa chỉ hiện một lần. Chọn khóa giới hạn quyền
+   (**Restricted**) thì đặt **Transactional email** là **All**: mức **Read** chỉ xem được, không gửi được thư
+   ([bảng quyền](https://help.brevo.com/hc/en-us/articles/40158277171474-About-API-key-permissions)).
 4. Vào **Settings > Security > Authorized IPs**, dòng **API keys**: nếu đang **Activated** thì bấm **Deactivate
    for API**. IP của Render Free thay đổi được, mà Brevo tự bật chặn IP lạ sau 30 ngày không thấy IP mới. Nên xem
    lại mục này sau khoảng một tháng.
@@ -108,7 +110,8 @@ Chưa làm mục này thì app không gửi thư nào và ai cũng đăng ký đ
    vừa tạo, `STOA_EMAIL_SENDER_ADDRESS` là địa chỉ ở bước 2. Thiếu một trong hai thì app không khởi động.
 6. Đăng ký thử bằng một email khác của mình. Phải nhận được mã, rồi nhận thư chào mừng; xem cả mục Thư rác.
 
-Không gửi được thư thì tìm `Brevo` trong **Logs** của service. Mã 401 là khóa sai hoặc IP bị chặn.
+Không gửi được thư thì tìm `Brevo` trong **Logs** của service. Dòng đó kèm lý do của Brevo.
+Mã 401 là khóa sai hoặc IP bị chặn, mã 403 thường là khóa thiếu quyền ở bước 3.
 
 ### 8. Đăng nhập bằng Google
 

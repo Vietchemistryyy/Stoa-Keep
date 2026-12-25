@@ -45,14 +45,25 @@ def test_email_is_handed_to_brevo(email_settings, monkeypatch):
         assert value in body
 
 
-def test_rejected_email_raises_and_log_has_no_recipient(email_settings, monkeypatch, caplog):
+def test_log_says_why_brevo_refused_without_private_data(email_settings, monkeypatch, caplog):
+    message = "Not allowed for <viet@example.com>\nwith key xkeysib-0123abc-XyZ"
     answer_with(
-        monkeypatch, lambda request: httpx2.Response(400, json={"message": "viet@example.com"})
+        monkeypatch,
+        lambda request: httpx2.Response(
+            403, json={"code": "permission_denied", "message": message}
+        ),
     )
     with caplog.at_level(logging.INFO), pytest.raises(EmailDeliveryError):
         send_email(EMAIL)
-    assert "400" in caplog.text
-    assert "viet@example.com" not in caplog.text
+    assert "mã 403, permission_denied: Not allowed for [email] with key [khóa]" in caplog.text
+
+
+@pytest.mark.parametrize("body", [b"<html>Forbidden</html>", b"", b'["x"]', b'{"code": null}'])
+def test_unreadable_refusal_is_still_a_delivery_error(email_settings, monkeypatch, caplog, body):
+    answer_with(monkeypatch, lambda request: httpx2.Response(403, content=body))
+    with pytest.raises(EmailDeliveryError):
+        send_email(EMAIL)
+    assert "mã 403, không rõ lý do" in caplog.text
 
 
 def test_unreachable_service_raises_delivery_error(email_settings, monkeypatch):

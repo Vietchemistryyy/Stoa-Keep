@@ -40,5 +40,5 @@ Tên file: số thứ tự 4 chữ số (để xếp theo thời gian) + chủ �
 | [0032](0032-password-reset-by-email.md) | Đặt lại mật khẩu bằng mã qua email, chỉ khi email đã xác minh | Đề xuất |
 | [0033](0033-google-sign-in.md) | Đăng nhập bằng Google, khi nào được tự nối với tài khoản có sẵn | Đề xuất |
 | [0034](0034-friendships.md) | Kết bạn là một dòng cho mỗi cặp, không phải điều kiện để nhắn riêng | Đề xuất |
-| [0035](0035-avatars-in-chat.md) | Bạn bè và người cùng cuộc trò chuyện thấy ảnh đại diện, app nhớ cuộc mở gần nhất | Đề xuất |
+| [0038](0038-avatars-in-chat.md) | Bạn bè và người cùng cuộc trò chuyện thấy ảnh đại diện, app nhớ cuộc mở gần nhất | Đề xuất |
 | [0039](0039-seen-messages.md) | Ai đã xem tin tính từ vị trí đọc có sẵn, gộp ở tin cuối mỗi người đã xem | Đề xuất |
