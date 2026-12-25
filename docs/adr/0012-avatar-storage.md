@@ -17,7 +17,7 @@ vị trí chụp.
   App vẽ lại thành WebP vuông 384 điểm; file gốc và dữ liệu kèm theo không được giữ.
 - Trình duyệt cắt ảnh trước khi gửi. Máy chủ vẫn kiểm tra lại từ đầu, và tự cắt phần giữa khi không có
   JavaScript.
-- Chỉ chủ tài khoản tải được ảnh, kể cả admin cũng không (ADR-0035 mở thêm cho bạn bè và người cùng cuộc trò
+- Chỉ chủ tài khoản tải được ảnh, kể cả admin cũng không (ADR-0038 mở thêm cho bạn bè và người cùng cuộc trò
   chuyện). Địa chỉ ảnh chứa mã SHA-256 của ảnh, nên trình
   duyệt nhớ ảnh lâu được mà đổi ảnh vẫn thấy ngay.
 - Thêm thư viện Pillow để giải mã và vẽ lại ảnh.

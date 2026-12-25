@@ -1,4 +1,4 @@
-# ADR-0035: Bạn bè và người cùng cuộc trò chuyện thấy ảnh đại diện của nhau, app nhớ cuộc mở gần nhất
+# ADR-0038: Bạn bè và người cùng cuộc trò chuyện thấy ảnh đại diện của nhau, app nhớ cuộc mở gần nhất
 
 - Trạng thái: Đề xuất
 - Ngày: 2026-12-25
