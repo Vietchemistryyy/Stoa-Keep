@@ -22,6 +22,11 @@
     <p class="message-quote">Đang trả lời <strong>{% if replied_message %}{{ "Bạn" if replied_message.is_mine else replied_message.author_name }}{% endif %}</strong> <span class="quoted-text">{% if replied_message %}{{ message_text(replied_message.body_parts, group_id) or "Ảnh" }}{% endif %}</span></p>
     <a href="/groups/{{ group_id }}#message" class="message-tool" aria-label="Thôi trả lời tin này" title="Thôi trả lời"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></a>
   </div>
+  {# group-edits.js hiện khung này khi bấm nút sửa ở một tin, lúc đó ô viết chứa chữ của tin #}
+  <div class="reply-bar" id="edit-bar" hidden>
+    <p class="message-quote">Đang sửa tin</p>
+    <button type="button" class="message-tool" aria-label="Thôi sửa tin này" title="Thôi sửa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
+  </div>
   <input type="hidden" id="reply-to" name="reply_to" autocomplete="off" value="{{ replied_message.id if replied_message }}">
   {# Khung xem trước chỉ dùng được khi có JavaScript #}
   <div class="image-preview" id="image-preview" hidden>

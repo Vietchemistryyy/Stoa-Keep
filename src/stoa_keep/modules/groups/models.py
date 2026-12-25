@@ -130,6 +130,11 @@ class GroupMessage(TimestampedModel, table=True):
     changed_revision: int = Field(nullable=False, sa_type=BigInteger)
     deleted_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
     pinned_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
+    # Chỉ giữ lúc sửa gần nhất, không giữ nội dung cũ (ADR-0041)
+    edited_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
+    is_forwarded: bool = Field(
+        default=False, nullable=False, sa_column_kwargs={"server_default": false()}
+    )
     # Một `ActivityKind` của activity.py; None là tin thường
     activity: str | None = Field(default=None, max_length=20)
     # Tin vừa được ghim, hoặc tin mà tin này trả lời. Không có khóa ngoại: tin đó mất thì chỉ mất

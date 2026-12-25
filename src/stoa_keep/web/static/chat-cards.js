@@ -1,4 +1,5 @@
-// Khung nổi trong chat: ai đã thả cảm xúc, thẻ cá nhân, và bảng thao tác khi nhấn giữ một tin trên màn chạm.
+// Khung nổi trong chat: ai đã thả cảm xúc, thẻ cá nhân, nơi nhận tin chuyển tiếp, thanh thao tác khi rê chuột vào
+// một tin, và chính thanh đó mở thành bảng khi nhấn giữ tin trên màn chạm.
 // Nghe ở document nên chạy được cả với tin tới sau và khung chat nhỏ. Không có JavaScript thì bấm cảm xúc là
 // thả cùng hoặc bỏ, và các nút của tin vẫn dùng được bằng bàn phím.
 (() => {
@@ -75,10 +76,91 @@
     event.preventDefault();
     event.stopPropagation();
   }, true);
+  // Nghe ở pha capture, vì khung chat nhỏ không cho sự kiện này nổi lên tới document
   document.addEventListener("htmx:afterRequest", (event) => {
-    if (event.target.matches("[data-closes-card]") && event.detail.successful) {
-      document.getElementById("chat-card")?.hidePopover();
+    if (!event.target.matches("[data-closes-card]") || !event.detail.successful) return;
+    const { forwardsTo } = event.target.dataset;
+    document.getElementById("chat-card")?.hidePopover();
+    if (!forwardsTo) return;
+    showNotice(`Đã chuyển tiếp tới ${forwardsTo}.`);
+    document.body.dispatchEvent(new Event("conversations-changed"));
+  }, true);
+
+  // ---------- Thanh thao tác của một tin ----------
+
+  const quickReactions = (message, count) => {
+    const row = document.createElement("div");
+    row.className = "quick-reactions";
+    const own = [...message.querySelectorAll('.reactions [aria-pressed="true"]')].map((button) => button.value);
+    for (const choice of [...document.querySelectorAll("#emoji-picker [data-emoji]")].slice(0, count)) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.quickReaction = choice.dataset.emoji;
+      button.setAttribute("aria-pressed", own.includes(choice.dataset.emoji));
+      button.append(choice.querySelector("img").cloneNode());
+      row.append(button);
     }
+    return row;
+  };
+
+  // Thanh nằm ngay trên bong bóng; phần đó đã cuộn khuất thì thanh nằm ở mép trên của khung tin
+  let preparedMessage = null;
+  const prepareTools = (message) => {
+    const bar = message.querySelector(".message-tools");
+    if (!bar || bar.matches(":popover-open")) return;
+    bar.querySelector(".quick-reactions")?.remove();
+    bar.prepend(quickReactions(message, 4));
+    const top = (message.querySelector(".message-image, .message-body") ?? bar.parentElement).getBoundingClientRect().top;
+    const edge = message.closest(".message-scroll").getBoundingClientRect().top;
+    const place = Math.max(top - bar.offsetHeight + 6, edge + 4) - bar.parentElement.getBoundingClientRect().top;
+    bar.style.setProperty("--tools-top", `${place}px`);
+  };
+  document.addEventListener("pointerover", (event) => {
+    if (event.pointerType !== "mouse") return;
+    const message = event.target.closest(".message");
+    if (message === preparedMessage) return;
+    preparedMessage = message;
+    if (message) prepareTools(message);
+  });
+  document.addEventListener("focusin", (event) => {
+    const bar = event.target.closest(".message-tools");
+    if (bar && !bar.querySelector(".quick-reactions")) prepareTools(bar.closest(".message"));
+  });
+
+  // Đặt menu ba chấm trước khi trình duyệt mở nó (popovertarget): dưới nút, nửa dưới màn hình thì ở trên nút
+  document.addEventListener("click", (event) => {
+    const button = event.target.closest(".opens-message-menu");
+    if (!button) return;
+    const anchor = button.getBoundingClientRect();
+    const opensDown = anchor.bottom < innerHeight / 2;
+    const menu = document.getElementById(button.getAttribute("popovertarget"));
+    menu.style.setProperty("--menu-top", opensDown ? `${anchor.bottom + 6}px` : "auto");
+    menu.style.setProperty("--menu-bottom", opensDown ? "auto" : `${innerHeight - anchor.top + 6}px`);
+    menu.style.setProperty("--menu-right", `${Math.max(8, Math.min(innerWidth - anchor.right, innerWidth - 220))}px`);
+  });
+
+  const copyMessage = async (text) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      showNotice("Đã sao chép.");
+    } catch (error) {
+      console.error("Không sao chép được tin", error);
+      showNotice("Trình duyệt không cho sao chép. Hãy bôi đen chữ rồi sao chép.", { isProblem: true });
+    }
+  };
+  document.addEventListener("click", (event) => {
+    const message = event.target.closest(".message-tools")?.closest(".message");
+    if (!message) return;
+    const quick = event.target.closest("[data-quick-reaction]");
+    if (quick) {
+      quick.setAttribute("aria-pressed", quick.getAttribute("aria-pressed") !== "true");
+      document.getElementById("emoji-picker").dispatchEvent(new CustomEvent("reaction-chosen", {
+        detail: { formId: message.querySelector(".reactions").id, emoji: quick.dataset.quickReaction },
+      }));
+    }
+    if (event.target.closest("[data-copies-message]")) copyMessage(message.querySelector(".message-text").dataset.text);
+    const menu = event.target.closest(".message-choice:not(summary)")?.closest(".message-menu:popover-open");
+    if (menu) setTimeout(() => menu.hidePopover()); // chờ mục vừa bấm làm xong việc của nó
   });
 
   // ---------- Nhấn giữ một tin ----------
@@ -99,27 +181,13 @@
     closing.removeAttribute("popover");
   };
 
-  const quickReactions = (message) => {
-    const row = document.createElement("div");
-    row.className = "quick-reactions";
-    const own = [...message.querySelectorAll('.reactions [aria-pressed="true"]')].map((button) => button.value);
-    for (const choice of [...document.querySelectorAll("#emoji-picker [data-emoji]")].slice(0, 6)) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.dataset.quickReaction = choice.dataset.emoji;
-      button.setAttribute("aria-pressed", own.includes(choice.dataset.emoji));
-      button.append(choice.firstElementChild.cloneNode());
-      row.append(button);
-    }
-    return row;
-  };
-
   const openTools = (message) => {
     closeTools();
     tools = message.querySelector(".message-tools");
     // manual: loại auto tự đóng ngay khi ngón tay đang nhấn giữ nhấc lên
     tools.popover = "manual";
-    tools.prepend(quickReactions(message));
+    tools.querySelector(".quick-reactions")?.remove();
+    tools.prepend(quickReactions(message, 6));
     message.classList.add("is-held");
     tools.showPopover();
     hasJustOpened = true;
@@ -143,7 +211,7 @@
     if (tools && hasJustOpened) event.preventDefault();
   });
 
-  document.addEventListener("click", async (event) => {
+  document.addEventListener("click", (event) => {
     if (!tools) return;
     if (hasJustOpened || !tools.contains(event.target)) {
       // Cú nhấc tay sau khi nhấn giữ, hoặc bấm ra ngoài: không được mở ảnh hay đường dẫn nằm bên dưới
@@ -152,21 +220,8 @@
       if (!hasJustOpened) closeTools();
       return;
     }
-    const message = tools.closest(".message");
-    const quick = event.target.closest("[data-quick-reaction]");
-    if (quick) {
-      document.getElementById("emoji-picker").dispatchEvent(new CustomEvent("reaction-chosen", {
-        detail: { formId: message.querySelector(".reactions").id, emoji: quick.dataset.quickReaction },
-      }));
-      closeTools();
-    } else if (event.target.closest("[data-copies-message]")) {
-      const body = message.querySelector(".message-body").cloneNode(true);
-      for (const emoji of body.querySelectorAll("img")) emoji.replaceWith(emoji.alt);
-      closeTools();
-      await navigator.clipboard.writeText(body.textContent);
-    } else if (!event.target.closest(".delete-task")) {
-      setTimeout(closeTools); // chờ nút vừa bấm làm xong việc của nó
-    }
+    // Chờ nút vừa bấm làm xong việc của nó
+    if (!event.target.closest(".delete-task")) setTimeout(closeTools);
   }, true);
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape" || !tools) return;

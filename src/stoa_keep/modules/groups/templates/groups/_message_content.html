@@ -1,0 +1,8 @@
+{# Chữ của một tin và nhãn đã chỉnh sửa. Khung ngoài luôn có mặt, để tin vừa được sửa có chỗ hiện vào; `data-text` là
+   chữ gốc để sao chép, sửa và dịch. Cần biến: message (MessageView), group_id, to_viewer_time; is_changed khi gửi kèm trong
+   _message_changes.html. #}
+{% from "groups/_message_text.html" import message_text %}
+<div id="text-{{ message.id }}" class="message-text" data-text="{{ message.body }}"{% if is_changed %} hx-swap-oob="true"{% endif %}>
+  {% if message.body %}<p class="message-body">{{ message_text(message.body_parts, group_id, opens_links=true) }}</p>{% endif %}
+  {% if message.edited_at %}<span class="message-edited" title="Sửa lúc {{ to_viewer_time(message.edited_at)|time_and_date }}">Đã chỉnh sửa</span>{% endif %}
+</div>

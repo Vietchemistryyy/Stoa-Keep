@@ -4,6 +4,7 @@ Mọi route đều kiểm tra người gọi có trong nhóm không, qua service
 """
 
 from collections.abc import Iterator
+from html import escape
 from typing import Annotated, Literal
 
 from fastapi import (
@@ -880,6 +881,80 @@ def send_message_in_place(
     for push in new_message_pushes(session, user, sent):
         background.add_task(send_push, *push)
     return _changes_partial(request, session, user, group_id, after)
+
+
+@router.post("/{group_id}/partials/messages/{message_id}/edit", response_class=HTMLResponse)
+def edit_message(
+    request: Request,
+    group_id: int,
+    message_id: int,
+    user: CurrentUser,
+    session: DatabaseSession,
+    after: Annotated[int, Form()],
+    message: Annotated[str, Form()] = "",
+) -> Response:
+    """Sửa tin của mình rồi trả mọi thay đổi sau `after`, như lúc gửi tin."""
+    try:
+        has_new_link = service.edit_message(session, user.id, group_id, message_id, message)
+    except service.MessageNotEditedError as error:
+        return templates.TemplateResponse(
+            request, "groups/_message_problem.html", {"message_error": str(error)}, status_code=400
+        )
+    if has_new_link:
+        queue_link_preview(service.get_message(session, user.id, group_id, message_id))
+    return _changes_partial(request, session, user, group_id, after)
+
+
+@router.get("/{group_id}/partials/messages/{message_id}/forward", response_class=HTMLResponse)
+def forward_choices(
+    request: Request,
+    group_id: int,
+    message_id: int,
+    user: CurrentUser,
+    session: DatabaseSession,
+    find: str = "",
+) -> HTMLResponse:
+    """Chọn nơi nhận tin chuyển tiếp: cuộc trò chuyện của mình, hoặc người khác trong app."""
+    service.get_group(session, user.id, group_id)
+    service.get_message(session, user.id, group_id, message_id)
+    conversation_choices, people = conversations.find_conversations(session, user.id, find)
+    return templates.TemplateResponse(
+        request,
+        "groups/_forward_card.html",
+        {
+            "group_id": group_id,
+            "message_id": message_id,
+            "conversations": conversation_choices,
+            "people": people,
+            "find": find,
+        },
+    )
+
+
+@router.post("/{group_id}/partials/messages/{message_id}/forward", response_class=HTMLResponse)
+def forward_message(
+    group_id: int,
+    message_id: int,
+    user: CurrentUser,
+    session: DatabaseSession,
+    background: BackgroundTasks,
+    to_group: Annotated[int | None, Form()] = None,
+    to_user: Annotated[int | None, Form()] = None,
+) -> Response:
+    """`to_user` là gửi vào chat riêng với người đó, tạo mới nếu chưa có."""
+    service.get_group(session, user.id, group_id)
+    service.get_message(session, user.id, group_id, message_id)
+    if to_user is not None:
+        to_group = conversations.open_direct_chat(session, user.id, to_user)
+    if to_group is None:
+        raise HTTPException(status_code=422, detail="Chưa chọn nơi nhận")
+    try:
+        sent = service.forward_message(session, user.id, group_id, message_id, to_group)
+    except service.MessageNotSentError as error:
+        return HTMLResponse(escape(str(error)), status_code=400)
+    for push in new_message_pushes(session, user, sent):
+        background.add_task(send_push, *push)
+    return Response(status_code=204)
 
 
 @router.get("/{group_id}/partials/older-messages", response_class=HTMLResponse)
