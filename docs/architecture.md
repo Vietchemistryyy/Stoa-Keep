@@ -160,7 +160,8 @@ kiểm tra người nhận (ví dụ `user.is_admin`). Thông báo hết khi d�
 (ADR-0020).
 
 Script của trang vừa làm số thay đổi thì phát `notifications-stale` trên `document` để chuông hỏi lại ngay;
-muốn biết khi nào có số mới thì nghe `notifications-updated`.
+muốn biết khi nào có số mới thì nghe `notifications-updated`. Trang tự hỏi lại khi máy chủ vừa có lần ghi database nào
+đó, kể cả khi thẻ bị ẩn (ADR-0034), nên module không phải báo gì thêm.
 
 Việc đáng báo cả khi người nhận không mở trang thì gửi thêm Web Push (ADR-0027): route gọi
 `background.add_task(send_push, user_ids, PushMessage(...))` sau khi lưu xong. `key` phải trùng `key` của
