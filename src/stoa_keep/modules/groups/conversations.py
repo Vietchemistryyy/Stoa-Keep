@@ -21,10 +21,12 @@ from stoa_keep.modules.groups import service
 from stoa_keep.modules.groups.activity import counts_as_unread, describe_activities
 from stoa_keep.modules.groups.mentions import mentions_user
 from stoa_keep.modules.groups.models import (
+    Friendship,
     GroupEmoji,
     GroupMembership,
     GroupMessage,
     UserGroup,
+    pair_key_for,
 )
 from stoa_keep.modules.groups.service import BUILTIN_EMOJI, Emoji, split_emoji
 
@@ -228,11 +230,11 @@ def open_direct_chat(session: Session, user_id: int, other_user_id: int) -> int:
     """`id` cuộc chat riêng với một người, tạo mới nếu chưa có."""
     if other_user_id == user_id or not list_people(session, [other_user_id]):
         raise service.MemberNotFoundError
-    first_id, second_id = sorted((user_id, other_user_id))
-    existing = select(UserGroup.id).where(UserGroup.direct_key == f"{first_id}-{second_id}")
+    direct_key = pair_key_for(user_id, other_user_id)
+    existing = select(UserGroup.id).where(UserGroup.direct_key == direct_key)
     if group_id := session.exec(existing).first():
         return group_id
-    group = UserGroup(name="Chat riêng", direct_key=f"{first_id}-{second_id}")
+    group = UserGroup(name="Chat riêng", direct_key=direct_key)
     session.add(group)
     try:
         session.flush()  # để có group.id
@@ -240,7 +242,8 @@ def open_direct_chat(session: Session, user_id: int, other_user_id: int) -> int:
         session.rollback()
         return session.exec(existing).one()
     session.add_all(
-        GroupMembership(user_id=member_id, group_id=group.id) for member_id in (first_id, second_id)
+        GroupMembership(user_id=member_id, group_id=group.id)
+        for member_id in (user_id, other_user_id)
     )
     session.commit()
     return group.id
@@ -267,7 +270,10 @@ def last_opened_id(session: Session, user_id: int) -> int | None:
 
 
 def get_avatar(session: Session, viewer_id: int, owner_id: int, version: str) -> bytes:
-    """Ảnh đại diện của người đang ở cùng cuộc trò chuyện, hoặc đã nhắn ở đó rồi rời đi (ADR-0035)."""
+    """Ảnh của chính mình, của bạn bè, hoặc của người ở cùng cuộc trò chuyện (ADR-0035).
+
+    Người đã rời nhóm vẫn tính, vì tin họ từng gửi còn hiện kèm ảnh.
+    """
     viewer_groups = select(GroupMembership.group_id).where(GroupMembership.user_id == viewer_id)
     image = session.exec(
         select(UserAvatar.image)
@@ -276,6 +282,10 @@ def get_avatar(session: Session, viewer_id: int, owner_id: int, version: str) ->
             User.id == owner_id,
             User.avatar_version == version,
             or_(
+                exists().where(
+                    col(Friendship.pair_key) == pair_key_for(viewer_id, owner_id),
+                    col(Friendship.accepted_at).is_not(None),
+                ),
                 exists().where(
                     col(GroupMembership.user_id) == owner_id,
                     col(GroupMembership.group_id).in_(viewer_groups),

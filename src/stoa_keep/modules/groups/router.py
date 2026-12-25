@@ -20,12 +20,19 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlmodel import Session
 
 from stoa_keep.core.auth import CurrentUser, DatabaseSession
-from stoa_keep.core.clock import to_local, utc_now
 from stoa_keep.core.login_throttle import LoginThrottle
 from stoa_keep.core.people import find_people, list_people
 from stoa_keep.core.push import send_push
 from stoa_keep.core.users import User
-from stoa_keep.modules.groups import conversations, expense_router, expense_service, service
+from stoa_keep.modules.groups import (
+    conversations,
+    expense_router,
+    expense_service,
+    friend_router,
+    friends,
+    service,
+)
+from stoa_keep.modules.groups.page_context import chat_list_context, message_context
 from stoa_keep.modules.groups.pushes import added_to_group_push, new_message_pushes
 from stoa_keep.modules.groups.templating import templates
 
@@ -45,6 +52,7 @@ def translate_group_errors() -> Iterator[None]:
         service.MessageNotFoundError,
         service.EmojiNotFoundError,
         expense_service.GroupExpenseNotFoundError,
+        friends.FriendshipNotFoundError,
     ) as error:
         raise HTTPException(status_code=404) from error
 
@@ -53,31 +61,11 @@ router = APIRouter(
     prefix="/groups", tags=["groups"], dependencies=[Depends(translate_group_errors)]
 )
 router.include_router(expense_router.router)
+# Trước các route `/{group_id}`, để `/friends` không bị đọc thành id của nhóm
+router.include_router(friend_router.router)
 
 # Đếm số lần thêm một email không có tài khoản, theo id của user: không dò được ai đang dùng app
 member_lookup_throttle = LoginThrottle(max_failures=20)
-
-
-def _message_context(user: User) -> dict[str, object]:
-    """Biến mà `_message.html` cần để viết giờ gửi theo múi giờ của người xem."""
-    return {
-        "today": to_local(utc_now(), user.timezone).date(),
-        "to_viewer_time": lambda moment: to_local(moment, user.timezone),
-    }
-
-
-def _chat_list_context(
-    session: Session, user: User, find: str = "", current_id: int | None = None
-) -> dict[str, object]:
-    """Biến mà `_chat_list.html` cần. `find` là chữ trong ô tìm, `current_id` là cuộc đang mở."""
-    found, people = conversations.find_conversations(session, user.id, find, current_id)
-    return {
-        "conversations": found,
-        "people": people,
-        "find": find,
-        "current_id": current_id,
-        **_message_context(user),
-    }
 
 
 def _groups_page(
@@ -91,7 +79,7 @@ def _groups_page(
         "groups/groups.html",
         {
             "last_opened_id": conversations.last_opened_id(session, user.id),
-            **_chat_list_context(session, user, find),
+            **chat_list_context(session, user, find),
         },
     )
 
@@ -102,7 +90,7 @@ def _new_conversation_page(
     return templates.TemplateResponse(
         request,
         "groups/new.html",
-        {"name": name, "error": error, **_chat_list_context(session, user)},
+        {"name": name, "error": error, **chat_list_context(session, user)},
         status_code=400 if error else 200,
     )
 
@@ -139,7 +127,7 @@ def _conversation_context(
             "mọi người",
             *(member.name for member in members if member.user_id != user.id),
         ],
-        **_message_context(user),
+        **message_context(user),
     }
 
 
@@ -181,7 +169,7 @@ def _group_page(
         {
             **conversation,
             # Sau phần trên, để cuộc đang mở đã được đánh dấu đã đọc
-            **_chat_list_context(session, user, current_id=group_id),
+            **chat_list_context(session, user, current_id=group_id),
             "members": members,
             "viewer_id": user.id,
             "is_lead": is_lead,
@@ -245,7 +233,7 @@ def _changes_partial(
             ),
             "changes": changes,
             "pinned_messages": service.list_pinned_messages(session, user.id, group_id),
-            **_message_context(user),
+            **message_context(user),
         },
         # Dải số nợ và bảng chi tiêu đang mở nghe sự kiện này để lấy số mới
         headers={"HX-Trigger": "expenses-changed"}
@@ -301,7 +289,7 @@ def detached_chat_window(
 ) -> HTMLResponse:
     """Chat ở cửa sổ riêng của trình duyệt, vẫn còn khi trang chính bị thu nhỏ hoặc đóng."""
     return templates.TemplateResponse(
-        request, "groups/window.html", {"in_window": True, **_chat_list_context(session, user)}
+        request, "groups/window.html", {"in_window": True, **chat_list_context(session, user)}
     )
 
 
@@ -567,7 +555,7 @@ def chat_window_groups(
     return templates.TemplateResponse(
         request,
         "groups/_window_groups.html",
-        {"in_window": True, **_chat_list_context(session, user)},
+        {"in_window": True, **chat_list_context(session, user)},
     )
 
 
@@ -584,7 +572,7 @@ def chat_list_choices(
     return templates.TemplateResponse(
         request,
         "groups/_chat_list_choices.html",
-        {"in_window": in_window, **_chat_list_context(session, user, find, current_id)},
+        {"in_window": in_window, **chat_list_context(session, user, find, current_id)},
     )
 
 
@@ -729,7 +717,7 @@ def older_messages(
         {
             "group_id": group_id,
             "page": service.read_older_messages(session, user.id, group_id, before),
-            **_message_context(user),
+            **message_context(user),
         },
     )
 
