@@ -21,13 +21,14 @@ def test_every_form_that_changes_data_reports_the_result():
     silent_forms = []
     for template in sorted(Path(stoa_keep.__file__).parent.rglob("templates/**/*.html")):
         if "groups" in template.parts and template.name in {
+            "_befriend_button.html",  # nút đổi thành "Đã gửi lời mời" ngay cạnh tên
             "_chat_list_choices.html",
             "_conversation.html",
             "_favorite_button.html",
             "_message.html",
             "_reactions.html",
         }:
-            continue  # kết quả hiện ngay trong cuộc trò chuyện
+            continue  # kết quả hiện ngay tại chỗ
         for form in re.findall(r'<form method="post".*?>\n', template.read_text("utf-8")):
             action = form.partition("action=")[2]
             is_exempt = any(action.startswith(address) for address in FORMS_WITHOUT_NOTICE)

@@ -126,12 +126,12 @@ def test_search_finds_conversations_and_other_people(
     service.send_message(db_session, lan.id, direct_id, "Chào")
     list_url = "/groups/partials/list"
     found = logged_in_client.get(list_url, params={"find": "nha minh"}).text
-    assert f'href="/groups/{group_id}"' in found and "Nhắn riêng cho" not in found
+    assert f'href="/groups/{group_id}"' in found and "Nhắn riêng hoặc kết bạn" not in found
     found = logged_in_client.get("/groups", params={"find": "minh"}).text
     assert f'name="user_id" value="{minh.id}"' in found and minh.email not in found
     # Đã có chat riêng thì không gợi ý thêm lần nữa
     found = logged_in_client.get(list_url, params={"find": "lan"}).text
-    assert f'href="/groups/{direct_id}"' in found and "Nhắn riêng cho" not in found
+    assert f'href="/groups/{direct_id}"' in found and "Nhắn riêng hoặc kết bạn" not in found
     page = logged_in_client.post("/groups/direct", data={"user_id": minh.id})
     assert page.status_code == 200 and '<h2 id="conversation-name">minh</h2>' in page.text
 

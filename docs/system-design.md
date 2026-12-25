@@ -755,6 +755,7 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 | groups | `GET /groups/{group_id}/photos?before=` | Ảnh đã gửi, mỗi trang 30 ảnh (GRP-07) |
 | groups | `GET /groups/avatars/{user_id}/{version}` | Ảnh đại diện của bạn bè và người cùng cuộc trò chuyện, người khác nhận 404 (ADR-0038) |
 | groups | `GET`, `POST /groups/friends`, `POST /groups/friends/{user_id}/accept`, `POST /groups/friends/{user_id}/remove` | Bạn bè và lời mời: xem và tìm, gửi, đồng ý, từ chối hoặc rút hoặc hủy (GRP-06) |
+| groups | `POST /groups/friends/partials/request` | Kết bạn ngay từ kết quả tìm người ở Chat (GRP-06, #218) |
 | groups | `POST /groups/{group_id}/avatar`, `GET /groups/{group_id}/avatar/{version}` | Đặt hoặc gỡ ảnh nhóm, xem ảnh nhóm; chat riêng nhận 404 (GRP-01) |
 | groups | `POST /groups/direct` | Mở chat riêng với một người (GRP-06) |
 | groups | `POST /groups/{group_id}/members`, `POST /groups/{group_id}/members/{user_id}/remove` | Thêm người, mời ra hoặc tự rời |

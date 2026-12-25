@@ -502,6 +502,9 @@ aside .info-links .is-in-header { display: none; }
 .chat-row-text > strong { font-weight: 600; }
 .chat-row-text > span { color: var(--muted); font-size: 0.9rem; }
 .is-unread .chat-row-text > * { color: var(--ink); font-weight: 700; }
+.found-person { display: flex; gap: 0.5rem; align-items: center; padding-right: 0.6rem; }
+.found-person > form:first-child { flex: 1; min-width: 0; margin: 0; }
+.befriend { flex: none; max-width: 45%; margin: 0; color: var(--muted); font-size: 0.875rem; }
 .chat-row-side { display: grid; flex: none; gap: 0.15rem; justify-items: end; color: var(--muted); font-size: 0.8125rem; }
 .chat-row .unread-count { min-width: 1.4rem; padding: 0 0.4rem; background: var(--danger); font-size: 0.75rem; line-height: 1.4rem; text-align: center; }
 .conversation-header .chat-back { display: none; }

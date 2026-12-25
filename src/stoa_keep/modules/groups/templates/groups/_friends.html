@@ -14,6 +14,31 @@
 </form>
 {% endmacro %}
 <div id="friends" class="friend-list" data-live>
+  <section aria-labelledby="find-friends-title">
+    <h2 id="find-friends-title">Thêm bạn</h2>
+    <form method="get" action="/groups/friends" class="friend-search" role="search">
+      <input type="search" name="find" value="{{ find }}" maxlength="60" autocomplete="off" placeholder="Gõ tên một người" aria-label="Tên người muốn kết bạn" aria-describedby="find-hint">
+      <button type="submit" class="pill">Tìm</button>
+    </form>
+    <p id="find-hint" class="hint">Tìm được mọi người dùng Stoa Keep, không cần chung nhóm. Gõ ít nhất 2 ký tự.</p>
+    {{ form_message(error) }}
+    {% if found_people %}
+    <ul class="member-list">
+      {% for person in found_people %}
+      <li id="person-{{ person.id }}">
+        {{ person_label(person) }}
+        <form method="post" action="/groups/friends" data-inline-messages data-in-place data-saved-message="Đã gửi lời mời cho {{ person.name }}.">
+          <input type="hidden" name="user_id" value="{{ person.id }}">
+          <button type="submit" class="pill" aria-label="Kết bạn với {{ person.name }}">Kết bạn</button>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+    {% elif find|trim|length > 1 %}
+    <p class="hint">Không có ai khác tên giống vậy. Người đã mời hoặc đã là bạn thì nằm ở bên dưới.</p>
+    {% endif %}
+  </section>
   <section aria-labelledby="friends-title">
     {% if friendships.received %}
     <h2>Lời mời kết bạn</h2>
@@ -52,32 +77,7 @@
       {% endfor %}
     </ul>
     {% else %}
-    <p class="hint">Chưa có ai trong danh sách. Tìm theo tên để gửi lời mời.</p>
-    {% endif %}
-  </section>
-  <section aria-labelledby="find-friends-title">
-    <h2 id="find-friends-title">Tìm người</h2>
-    <form method="get" action="/groups/friends" class="friend-search" role="search">
-      <input type="search" name="find" value="{{ find }}" maxlength="60" autocomplete="off" placeholder="Gõ tên hiển thị" aria-label="Tên hiển thị" aria-describedby="find-hint">
-      <button type="submit" class="pill">Tìm</button>
-    </form>
-    <p id="find-hint" class="hint">Gõ ít nhất 2 ký tự, không cần dấu.</p>
-    {{ form_message(error) }}
-    {% if found_people %}
-    <ul class="member-list">
-      {% for person in found_people %}
-      <li id="person-{{ person.id }}">
-        {{ person_label(person) }}
-        <form method="post" action="/groups/friends" data-inline-messages data-in-place data-saved-message="Đã gửi lời mời cho {{ person.name }}.">
-          <input type="hidden" name="user_id" value="{{ person.id }}">
-          <button type="submit" class="pill" aria-label="Kết bạn với {{ person.name }}">Kết bạn</button>
-          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-        </form>
-      </li>
-      {% endfor %}
-    </ul>
-    {% elif find|trim|length > 1 %}
-    <p class="hint">Không có ai khác tên giống vậy.</p>
+    <p class="hint">Chưa có ai trong danh sách. Tìm theo tên ở trên để gửi lời mời.</p>
     {% endif %}
     {% if friendships.sent %}
     <h2>Đang chờ trả lời</h2>

@@ -732,7 +732,11 @@ def people_to_message(
     return templates.TemplateResponse(
         request,
         "groups/_people_to_message.html",
-        {"people": find_people(session, find, excluded_ids={user.id}), "find": find},
+        {
+            "people": find_people(session, find, excluded_ids={user.id}),
+            "relations": friends.list_relations(session, user.id),
+            "find": find,
+        },
     )
 
 
