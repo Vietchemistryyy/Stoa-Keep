@@ -5,9 +5,11 @@ dung thư do nơi gọi soạn, ví dụ `web/account_emails.py`.
 """
 
 import logging
+import re
 from dataclasses import dataclass
 
 import httpx2
+from pydantic import BaseModel, ValidationError
 
 from stoa_keep.core.config import get_settings
 
@@ -24,6 +26,22 @@ class Email:
 
 class EmailDeliveryError(Exception):
     """Dịch vụ gửi thư không nhận thư, hoặc không liên lạc được."""
+
+
+class _BrevoRefusal(BaseModel):
+    code: str = ""
+    message: str = ""
+
+
+def _refusal_reason(response: httpx2.Response) -> str:
+    """Lý do Brevo từ chối, để ghi log. Che mọi email và khóa, vì Brevo có thể chép lại chúng."""
+    try:
+        refusal = _BrevoRefusal.model_validate_json(response.content)
+    except ValidationError:
+        return "không rõ lý do"
+    reason = " ".join(f"{refusal.code}: {refusal.message}".split())
+    reason = re.sub(r"\S*@\S*", "[email]", reason)
+    return re.sub(r"\S*x(?:keysib|smtpsib)-\S*", "[khóa]", reason)[:300]
 
 
 def send_email(email: Email) -> None:
@@ -46,8 +64,11 @@ def send_email(email: Email) -> None:
         )
         response.raise_for_status()
     except httpx2.HTTPStatusError as error:
-        # Chỉ ghi mã lỗi: phần trả lời của Brevo có thể chép lại email người nhận
-        logger.error("Brevo từ chối thư, mã %s", error.response.status_code)
+        logger.error(
+            "Brevo từ chối thư, mã %s, %s",
+            error.response.status_code,
+            _refusal_reason(error.response),
+        )
         raise EmailDeliveryError("Dịch vụ gửi thư từ chối") from error
     except httpx2.HTTPError as error:
         logger.error("Không liên lạc được Brevo: %s", type(error).__name__)
