@@ -3,12 +3,13 @@ import logging
 import logging.config
 import sys
 
+import httpx2
 import pytest
 import uvicorn
 
 from stoa_keep import cli
 from stoa_keep.core.config import get_settings
-from stoa_keep.core.json_logging import JsonFormatter
+from stoa_keep.core.json_logging import JsonFormatter, json_log_config
 
 
 def test_log_line_is_json_with_message_and_traceback():
@@ -39,3 +40,25 @@ def test_server_writes_json_logs_only_outside_development(monkeypatch, environme
     cli.run_server()
     formatters = options["log_config"]["formatters"].values()
     assert any(formatter["()"] is JsonFormatter for formatter in formatters) == writes_json
+
+
+@pytest.fixture
+def restored_logging():
+    """Trả lại cấu hình của pytest sau khi test đổi cách ghi log của cả process."""
+    root, library = logging.getLogger(), logging.getLogger("httpx2")
+    handlers, level, library_level = root.handlers[:], root.level, library.level
+    yield
+    root.handlers[:] = handlers
+    root.setLevel(level)
+    library.setLevel(library_level)
+
+
+def test_server_log_does_not_record_addresses_the_app_calls(restored_logging, capsys):
+    logging.config.dictConfig(json_log_config())
+    transport = httpx2.MockTransport(lambda request: httpx2.Response(201))
+    with httpx2.Client(transport=transport) as client:
+        client.post("https://fcm.googleapis.com/fcm/send/dia-chi-cua-thiet-bi")
+    logging.getLogger("stoa_keep").info("Dòng log của app")
+    output = capsys.readouterr().out
+    assert "dia-chi-cua-thiet-bi" not in output
+    assert "Dòng log của app" in output

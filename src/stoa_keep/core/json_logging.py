@@ -33,4 +33,7 @@ def json_log_config() -> dict[str, Any]:
             }
         },
         "root": {"handlers": ["stdout"], "level": "INFO"},
+        # Ở mức INFO, httpx2 ghi địa chỉ đầy đủ của mọi lời gọi, gồm địa chỉ nhận thông báo của từng
+        # thiết bị. Lời gọi bị lỗi thì code của app đã tự ghi, không kèm địa chỉ
+        "loggers": {"httpx2": {"level": "WARNING"}},
     }
