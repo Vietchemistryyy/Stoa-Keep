@@ -50,6 +50,9 @@ ID_PROVIDERS = {
     "feedback_id": lambda victim_data: victim_data["feedback"].id,
 }
 
+# Kho emoji là của chung nên ai đăng nhập cũng xem được hình (ADR-0040); xóa thì vẫn được kiểm tra
+SHARED_ROUTES = {("GET", "/groups/emoji/{emoji_id}")}
+
 ID_PARAMETER = re.compile(r"{(\w+_id)}")
 
 
@@ -62,6 +65,7 @@ def id_routes() -> list[tuple[str, str]]:
         for path, operations in sorted(paths.items())
         if ID_PARAMETER.search(path)
         for method in sorted(operations)
+        if (method.upper(), path) not in SHARED_ROUTES
     ]
 
 
@@ -96,7 +100,7 @@ def victim_data(db_session, make_user):
     message_id = groups.send_message(
         db_session, victim.id, group_id, SECRET_MESSAGE, picture.getvalue()
     ).id
-    groups.add_emoji(db_session, victim.id, group_id, "meo", picture.getvalue())
+    groups.add_emoji(db_session, victim.id, "meo", picture.getvalue())
     group_message = groups.list_changes(db_session, victim.id, group_id, 0).new_messages[1]
     group_expense = group_expenses.record_expense(
         db_session,
@@ -120,7 +124,7 @@ def victim_data(db_session, make_user):
         "group_id": group_id,
         "message_id": message_id,
         "image_id": group_message.image.id,
-        "emoji_id": groups.list_emoji(db_session, victim.id, group_id)[-1].id,
+        "emoji_id": groups.list_emoji(db_session)[-1].id,
         "group_expense_id": group_expense.id,
         "feedback": message,
     }
@@ -202,7 +206,7 @@ def test_other_users_records_return_404(method, path, attacker_client, victim_da
     changes = groups.list_changes(db_session, victim_id, group_id, 0)
     [group_message] = [message for message in changes.new_messages if not message.is_activity]
     assert (group_message.body, group_message.reactions) == (SECRET_MESSAGE, [])
-    assert groups.list_emoji(db_session, victim_id, group_id)[-1].name == "meo"
+    assert groups.list_emoji(db_session)[-1].name == "meo"
     shared_expenses = group_expenses.list_expenses(db_session, victim_id, group_id).expenses
     assert [expense.description for expense in shared_expenses] == [SECRET_NOTE]
     assert len(friends.list_friendships(db_session, victim_id).received) == 1

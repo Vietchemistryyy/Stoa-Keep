@@ -146,7 +146,7 @@ erDiagram
     group_message ||--o{ message_reaction : "nhận"
     user ||--o{ message_reaction : "thả"
     user_group ||--o| group_avatar : "ảnh nhóm"
-    user_group ||--o{ group_emoji : "tự thêm"
+    user |o--o{ shared_emoji : "thêm vào kho chung"
     user_group ||--o{ group_expense : "chi chung"
     user ||--o{ group_expense : "trả"
     group_expense ||--o{ group_expense_share : "chia thành"
@@ -352,10 +352,12 @@ Các cột `created_at`, `updated_at` có ở mọi bảng nhưng không vẽ đ
 - `group_avatar` mỗi nhóm một dòng, xử lý ảnh như `user_avatar` (ADR-0012); `user_id` là người đặt, xóa tài khoản đó
   thì ảnh mất theo. Chỉ thành viên xem được. Không tính vào mức trần vì mỗi ảnh chỉ vài chục KB.
 - `message_reaction` lưu tên emoji, không lưu id: emoji có sẵn là file trong `web/static/emoji/`, không nằm
-  trong database, và tên là duy nhất trong một nhóm nên cũng dùng cho cách viết `:tên:` trong tin.
+  trong database, và tên là duy nhất trong kho nên cũng dùng cho cách viết `:tên:` trong tin.
 - `group_message.body` và `group_image.content` được mã hóa trước khi lưu
   ([ADR-0031](adr/0031-message-encryption-at-rest.md)); `byte_size` là cỡ ảnh trước khi mã hóa.
-- `group_emoji.byte_size` và `group_link_preview.byte_size` tính chung mức trần với `group_image`.
+- `shared_emoji` là kho chung, không thuộc nhóm nào; `added_by` trống khi người thêm đã bị xóa tài khoản
+  ([ADR-0040](adr/0040-shared-emoji-library.md)). `group_emoji` là bảng cũ, chỉ giữ cho rollback.
+- `shared_emoji.byte_size` và `group_link_preview.byte_size` tính chung mức trần với `group_image`.
 - `group_link_preview` là thẻ của link đầu tiên trong tin, tạo sau khi gửi vài giây; chữ, link và ảnh đều được
   mã hóa ([ADR-0037](adr/0037-link-previews.md)).
 - `group_expense.user_id` là người trả, `recorded_by` là người ghi. Số nợ cộng từ `group_expense_share`, không
@@ -763,7 +765,7 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 | groups | `POST /groups/{group_id}/messages/{message_id}/reactions`, `POST /groups/{group_id}/partials/messages/{message_id}/reactions` | Thả hoặc bỏ cảm xúc (GRP-04), không và có JavaScript |
 | groups | `GET /groups/{group_id}/partials/messages/{message_id}/reaction-people` | Ai đã thả cảm xúc vào một tin (GRP-04) |
 | groups | `GET /groups/{group_id}/partials/people/{user_id}`, `POST /groups/{group_id}/partials/people/{user_id}/friend` | Thẻ cá nhân trong chat, kết bạn từ thẻ (GRP-06) |
-| groups | `GET`, `POST /groups/{group_id}/emoji`, `GET /groups/{group_id}/emoji/{emoji_id}`, `POST /groups/{group_id}/emoji/{emoji_id}/delete` | Danh sách, thêm, hình và xóa emoji của nhóm |
+| groups | `GET`, `POST /groups/emoji`, `GET /groups/emoji/{emoji_id}`, `POST /groups/emoji/{emoji_id}/delete` | Danh sách, thêm, hình và xóa emoji trong kho chung |
 | groups | `GET`, `POST /groups/{group_id}/expenses`, `POST /groups/{group_id}/expenses/{group_expense_id}/delete`, `POST /groups/{group_id}/settlements` | Chi tiêu nhóm, xóa một khoản, đánh dấu đã trả (GRP-05) |
 
 Dùng `PUT`, `DELETE` qua HTMX (`hx-put`, `hx-delete`) dù form HTML thuần chỉ có `GET`, `POST`: route

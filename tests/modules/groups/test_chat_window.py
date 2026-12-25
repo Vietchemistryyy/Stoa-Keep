@@ -19,7 +19,7 @@ def group_id(db_session, logged_in_client, friend) -> int:
 
 def test_other_pages_have_the_chat_window_but_the_chat_page_does_not(logged_in_client, group_id):
     """Trang Chat đã có cuộc trò chuyện lớn; thêm khung nhỏ thì trùng id."""
-    for path in ["/", "/expenses", f"/groups/{group_id}/emoji"]:
+    for path in ["/", "/expenses", "/groups/emoji"]:
         assert 'id="chat-window"' in logged_in_client.get(path).text
     page = logged_in_client.get(f"/groups/{group_id}").text
     assert 'id="chat-window"' not in page

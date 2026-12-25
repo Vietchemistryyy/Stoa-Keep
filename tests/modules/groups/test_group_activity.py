@@ -1,11 +1,10 @@
 from datetime import UTC, date, datetime, timedelta
-from io import BytesIO
 
 import pytest
-from PIL import Image
 
 from stoa_keep.core.money import Money
 from stoa_keep.modules.groups import conversations, expense_service, service
+from stoa_keep.modules.groups.activity import record_activity
 from stoa_keep.modules.groups.expense_service import SharedExpenseDraft
 
 NOON = datetime(2026, 12, 23, 5, tzinfo=UTC)
@@ -132,18 +131,16 @@ def test_shared_expenses_and_settlements_are_announced(db_session, lead, lan, gr
     ]
 
 
-def test_adding_and_deleting_an_emoji_is_announced(db_session, lead, group_id):
-    picture = BytesIO()
-    Image.new("RGB", (32, 32), "red").save(picture, "PNG")
-    service.add_emoji(db_session, lead.id, group_id, "mèo", picture.getvalue())
-    emoji = service.list_emoji(db_session, lead.id, group_id)[-1]
-    assert activity_lines(db_session, lead, group_id)[-1].body_parts == [
-        "Bạn đã thêm emoji ",
-        emoji,
-        " cho nhóm",
+def test_old_lines_about_group_emoji_are_still_readable(db_session, lead, group_id):
+    """Emoji nay thuộc kho chung nên không còn dòng báo mới, nhưng dòng cũ vẫn ở trong nhóm."""
+    group = service.get_group(db_session, lead.id, group_id)
+    record_activity(db_session, group, lead.id, "emoji_added", detail="mèo")
+    record_activity(db_session, group, lead.id, "emoji_deleted", detail="mèo")
+    db_session.commit()
+    assert sentences(db_session, lead, group_id)[-2:] == [
+        "Bạn đã thêm emoji :mèo: cho nhóm",
+        "Bạn đã xóa emoji mèo của nhóm",
     ]
-    service.delete_emoji(db_session, lead.id, group_id, emoji.id)
-    assert sentences(db_session, lead, group_id)[-1] == "Bạn đã xóa emoji mèo của nhóm"
 
 
 def test_lines_are_not_unread_for_people_who_were_already_there(
