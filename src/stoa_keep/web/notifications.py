@@ -4,10 +4,16 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, BackgroundTasks, Form, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
+from fastapi.responses import (
+    FileResponse,
+    HTMLResponse,
+    PlainTextResponse,
+    RedirectResponse,
+    Response,
+)
 
 from stoa_keep.core.auth import SESSION_COOKIE_NAME, CurrentUser, DatabaseSession
-from stoa_keep.core.notifications import list_notifications
+from stoa_keep.core.notifications import current_change_marker, list_notifications
 from stoa_keep.core.push import (
     InvalidPushDeviceError,
     PushMessage,
@@ -32,6 +38,12 @@ def notifications_partial(
     return templates.TemplateResponse(
         request, "_notifications.html", {"notifications": notifications}
     )
+
+
+@router.get("/notifications/change-marker", response_class=PlainTextResponse)
+def change_marker() -> str:
+    """Trang hỏi đều đặn. Không kiểm tra đăng nhập, vì việc đó phải đọc database."""
+    return current_change_marker()
 
 
 @router.get("/service-worker.js", include_in_schema=False)

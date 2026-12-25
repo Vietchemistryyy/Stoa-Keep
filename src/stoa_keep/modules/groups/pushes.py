@@ -9,8 +9,9 @@ from dataclasses import replace
 from sqlmodel import Session, col, select
 
 from stoa_keep.core.money import Money
-from stoa_keep.core.push import PushMessage
+from stoa_keep.core.push import PushMessage, push_paused_until
 from stoa_keep.core.users import User
+from stoa_keep.modules.groups.activity import counts_as_unread
 from stoa_keep.modules.groups.mentions import list_mentions
 from stoa_keep.modules.groups.models import (
     GroupExpense,
@@ -19,6 +20,7 @@ from stoa_keep.modules.groups.models import (
     GroupMessage,
     UserGroup,
 )
+from stoa_keep.modules.groups.service import get_group
 
 
 def _listeners(session: Session, group_id: int, actor: User) -> list[int]:
@@ -68,6 +70,42 @@ def added_to_group_push(session: Session, actor: User, group_id: int) -> PushMes
         body=f"{actor.shown_name} vừa thêm bạn vào nhóm",
         path=f"/groups/{group_id}",
     )
+
+
+def new_message_alert(session: Session, user: User, group_id: int) -> PushMessage | None:
+    """Tin chưa đọc mới nhất, để báo ngay trong trang đang mở. None là không có gì cần báo.
+
+    Dùng lại câu chữ và cách chọn người nhận của thông báo ngoài trang, nên tạm im, tắt cuộc trò
+    chuyện và nhắc tên có hiệu lực như nhau ở cả hai nơi.
+    """
+    get_group(session, user.id, group_id)
+    if push_paused_until(user):
+        return None
+    latest = session.exec(
+        select(GroupMessage, User)
+        .join(User, col(User.id) == col(GroupMessage.user_id))
+        .join(GroupMembership, col(GroupMembership.group_id) == col(GroupMessage.group_id))
+        .where(
+            GroupMessage.group_id == group_id,
+            GroupMembership.user_id == user.id,
+            GroupMessage.user_id != user.id,
+            counts_as_unread(user.id),
+            col(GroupMessage.deleted_at).is_(None),
+            col(GroupMessage.created_revision) > col(GroupMembership.last_read_revision),
+            col(GroupMessage.created_revision) > col(GroupMembership.hidden_up_to_revision),
+        )
+        .order_by(col(GroupMessage.id).desc())
+        .limit(1)
+    ).first()
+    if latest is None:
+        return None
+    message, sender = latest
+    if message.activity:
+        return added_to_group_push(session, sender, group_id)
+    for recipient_ids, push in new_message_pushes(session, sender, message):
+        if user.id in recipient_ids:
+            return push
+    return None
 
 
 def friend_request_push(sender: User) -> PushMessage:

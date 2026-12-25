@@ -14,6 +14,23 @@
 @media (max-width: 350px) { .header-tools { gap: 0.3rem; } .account-arrow { display: none; } }
 .notification-options { margin-top: 0.4rem; padding-top: 0.4rem; border-top: 1px solid var(--line); }
 
+/* Thẻ báo tin mới, nổi trên mọi phần của trang kể cả khung chat, vì có thể là tin của cuộc trò chuyện khác */
+.message-alerts { position: fixed; top: max(1rem, env(safe-area-inset-top)); right: max(1rem, env(safe-area-inset-right)); z-index: 5; display: grid; gap: 0.6rem; width: min(22rem, 100vw - 2rem); }
+.message-alert { display: flex; gap: 0.25rem; align-items: center; padding: 0.4rem; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: 0 18px 44px rgb(60 46 22 / 32%); color: var(--ink); animation: message-alert-in 0.3s ease-out; }
+@keyframes message-alert-in { from { opacity: 0; transform: translateY(-0.75rem); } }
+.message-alert a { display: flex; flex: 1; gap: 0.75rem; align-items: center; min-width: 0; padding: 0.4rem; border-radius: 14px; color: inherit; text-decoration: none; }
+.message-alert a:hover { background: var(--accent-soft); }
+.message-alert-text { display: grid; min-width: 0; line-height: 1.4; }
+.message-alert-text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.message-alert-text > span { display: -webkit-box; overflow: hidden; color: var(--muted); font-size: 0.9rem; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.message-alert button svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+/* Lời mời nằm dưới khung chat (z-index 4) */
+.push-invitation { position: fixed; bottom: max(1.25rem, env(safe-area-inset-bottom)); left: max(1.25rem, env(safe-area-inset-left)); z-index: 3; width: min(22rem, 100vw - 2rem); padding: 1.1rem 1.25rem; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: 0 18px 44px rgb(60 46 22 / 32%); color: var(--ink); }
+.push-invitation p { margin: 0 0 0.5rem; }
+.push-invitation .form-buttons { margin-top: 0.9rem; }
+/* Chừa chỗ cho nút mở chat ở góc phải */
+@media (max-width: 860px) { .push-invitation { bottom: 5.5rem; left: 1rem; } }
+
 /* Thông báo ngoài trang: chỉ hiện phần khớp với trạng thái của trình duyệt này */
 html:not([data-push="off"]) [data-push-state="off"],
 html:not([data-push="on"]) [data-push-state="on"],

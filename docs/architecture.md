@@ -160,13 +160,18 @@ kiểm tra người nhận (ví dụ `user.is_admin`). Thông báo hết khi d�
 (ADR-0020).
 
 Script của trang vừa làm số thay đổi thì phát `notifications-stale` trên `document` để chuông hỏi lại ngay;
-muốn biết khi nào có số mới thì nghe `notifications-updated`.
+muốn biết khi nào có số mới thì nghe `notifications-updated`. Trang tự hỏi lại khi máy chủ vừa có lần ghi database nào
+đó, kể cả khi thẻ bị ẩn (ADR-0035), nên module không phải báo gì thêm.
 
 Việc đáng báo cả khi người nhận không mở trang thì gửi thêm Web Push (ADR-0027): route gọi
 `background.add_task(send_push, user_ids, PushMessage(...))` sau khi lưu xong. `key` phải trùng `key` của
 `Notification` trên chuông, vì thông báo tự đóng khi mục đó không còn trên chuông. Việc không có trên chuông thì đặt
 `is_on_bell=False`, thông báo đóng khi người dùng mở `path`. Nội dung riêng tư thì kèm `discreet_body`. Tạm im và ẩn nội
 dung do `send_push` lo; module chỉ chọn người nhận, bỏ người vừa làm việc đó ra.
+
+Người đang nhìn vào app thì thấy tin mới bằng thẻ nhỏ trong trang, do `message-alerts.js` hiện khi số tin trên chuông tăng
+và cuộc trò chuyện đó chưa mở. Câu chữ và người nhận lấy từ `groups/pushes.py`, nên tạm im, tắt chuông và ẩn nội dung có
+hiệu lực như thông báo ngoài trang.
 
 ## Khung chat nhỏ
 
