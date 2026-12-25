@@ -437,7 +437,9 @@ aside .info-links .is-in-header { display: none; }
 .group-members .avatar-editor canvas { width: min(13rem, 100%); border-radius: 30%; }
 /* Đầu phần thông tin: ảnh lớn, tên và hai nút có chữ */
 .info-summary { --pair-size: 5rem; display: grid; gap: 0.6rem; justify-items: center; margin-bottom: 1.25rem; font-size: 1.15rem; text-align: center; overflow-wrap: anywhere; }
-.info-summary > .person-avatar .avatar, .info-summary > .avatar { width: 5rem; height: 5rem; font-size: 2rem; }
+.info-summary > .person-avatar .avatar, .info-summary > .avatar, .info-summary > a .avatar { width: 5rem; height: 5rem; font-size: 2rem; }
+.info-summary > a { border-radius: 1.5rem; }
+.info-summary > a:hover .avatar { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
 .action-label { display: none; }
 .conversation-actions { display: flex; gap: 0.5rem; justify-content: center; }
 .conversation-actions .chat-window-button { gap: 0.25rem; width: 7rem; height: auto; padding: 0.5rem 0.25rem; border-radius: 14px; color: var(--ink); font-size: 0.875rem; font-weight: 500; }

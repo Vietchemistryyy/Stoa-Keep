@@ -159,3 +159,16 @@ def test_form_explains_why_the_avatar_was_not_saved(logged_in_client, group_id, 
     answer = logged_in_client.post(f"/groups/{group_id}/avatar", files=files)
     assert answer.status_code == 400
     assert explanation in answer.text
+
+
+def test_group_avatar_opens_large_from_the_info_panel(
+    logged_in_client, db_session, lead, lan, group_id
+):
+    opening = 'data-opens-photo="Ảnh nhóm Nhà mình" aria-label="Xem ảnh nhóm"'
+    for address in (f"/groups/{group_id}", f"/groups/{group_id}/info"):
+        assert opening not in logged_in_client.get(address).text, address
+
+    service.change_group_avatar(db_session, lan.id, group_id, picture_file())
+    link = f'<a href="{avatar_address(db_session, lead, group_id)}" {opening}'
+    for address in (f"/groups/{group_id}", f"/groups/{group_id}/info"):
+        assert link in logged_in_client.get(address).text, address

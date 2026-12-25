@@ -5,7 +5,11 @@
 {% from "groups/_avatars.html" import conversation_avatar, person_avatar %}
 {% from "groups/_presence.html" import presence_line %}
 <div class="info-summary">
+  {% if group_avatar_version %}
+  <a href="/groups/{{ group_id }}/avatar/{{ group_avatar_version }}" data-opens-photo="Ảnh nhóm {{ group_name }}" aria-label="Xem ảnh nhóm" title="Xem ảnh nhóm">{{ conversation_avatar(group_id, group_avatar_version, faces, group_name, is_direct) }}</a>
+  {% else %}
   {{ conversation_avatar(group_id, group_avatar_version, faces, group_name, is_direct, presence_by_user) }}
+  {% endif %}
   <strong>{{ group_name }}</strong>
   {% include "groups/_conversation_actions.html" %}
 </div>
