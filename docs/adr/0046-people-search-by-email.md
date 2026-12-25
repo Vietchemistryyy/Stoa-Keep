@@ -25,5 +25,9 @@ người dùng không chắc mình đang kết bạn với đúng người. Ngư
 
 ## Hệ quả
 
-- Người đã đăng nhập, nếu kiên trì gõ thử từng chữ, vẫn dò ra được cả email của người khác. Chấp nhận được khi app
-  còn là nhóm quen biết; mở rộng ra ngoài thì cần giới hạn số lần tìm hoặc cho người dùng tự ẩn khỏi tìm kiếm.
+- Mỗi người tìm hụt tối đa 30 lần trong 24 giờ, đếm trong bảng `people_search_miss`. Quá mức thì chỉ còn tìm được theo
+  tên cho tới khi các lần hụt cũ qua 24 giờ. Gõ tiếp một chữ đã hụt không tính thêm, nên gõ cả một email chưa có tài
+  khoản chỉ tốn một lần. Bảng chỉ lưu HMAC của chữ đã gõ.
+- Dò từng chữ một email cần khoảng 200 lần thử, nên giờ mất nhiều ngày thay vì vài phút. Vẫn dò được nếu đủ kiên trì;
+  muốn chặn hẳn thì phải cho người dùng tự ẩn khỏi tìm kiếm.
+- Chữ gõ vào ô tìm nằm trong địa chỉ trang, nên log của app bỏ phần sau dấu hỏi.

@@ -3,6 +3,7 @@
 Mọi thao tác là form thường gửi POST rồi chuyển về trang bạn bè; `in-place.js` thay tại chỗ.
 """
 
+from datetime import timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, Form, Request
@@ -10,7 +11,9 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlmodel import Session
 
 from stoa_keep.core.auth import CurrentUser, DatabaseSession
+from stoa_keep.core.login_throttle import LoginThrottle
 from stoa_keep.core.people import list_people
+from stoa_keep.core.people_search_limit import is_email_search_paused
 from stoa_keep.core.push import send_push
 from stoa_keep.core.users import User
 from stoa_keep.modules.groups import friends
@@ -19,6 +22,10 @@ from stoa_keep.modules.groups.pushes import friend_accepted_push, friend_request
 from stoa_keep.modules.groups.templating import templates
 
 router = APIRouter(prefix="/friends")
+
+# Một người mời cùng một người thì chỉ báo một lần mỗi ngày, để gửi rồi rút lời mời liên tục không
+# làm máy người nhận kêu mãi. Lời mời vẫn nằm trên chuông
+friend_request_push_throttle = LoginThrottle(max_failures=1, window=timedelta(days=1))
 
 
 def _friends_page(
@@ -32,6 +39,7 @@ def _friends_page(
             "friendships": friendships,
             "find": find,
             "found_people": friends.find_new_friends(session, user.id, find),
+            "is_email_search_paused": bool(find) and is_email_search_paused(session, user.id),
             "friend_request_count": len(friendships.received),
             "presence_by_user": list_presence(session, user.id),
             "error": error,
@@ -40,13 +48,26 @@ def _friends_page(
     )
 
 
+def queue_friend_push(
+    background: BackgroundTasks, user: User, other_user_id: int, is_accepted: bool
+) -> None:
+    """Báo cho người kia: đã đồng ý kết bạn, hoặc có lời mời mới."""
+    if is_accepted:
+        background.add_task(send_push, [other_user_id], friend_accepted_push(user))
+        return
+    throttle_key = f"{user.id}:{other_user_id}"
+    if friend_request_push_throttle.is_locked(throttle_key):
+        return
+    friend_request_push_throttle.record_failure(throttle_key)
+    background.add_task(send_push, [other_user_id], friend_request_push(user))
+
+
 def _send_request(
     session: Session, user: User, other_user_id: int, background: BackgroundTasks
 ) -> None:
     """Gửi lời mời, hoặc đồng ý nếu người kia đã mời mình, rồi báo cho người kia."""
     is_accepted = friends.send_friend_request(session, user.id, other_user_id)
-    push = friend_accepted_push(user) if is_accepted else friend_request_push(user)
-    background.add_task(send_push, [other_user_id], push)
+    queue_friend_push(background, user, other_user_id, is_accepted)
 
 
 @router.get("", response_class=HTMLResponse)

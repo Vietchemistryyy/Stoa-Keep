@@ -8,4 +8,4 @@
 {% endmacro %}
 {% for someone in chosen_people %}{{ choice(someone, true) }}{% endfor %}
 {% for someone in suggestions %}{{ choice(someone, false) }}{% endfor %}
-{% if person|trim|length > 1 and not suggestions %}<p class="hint">Không có ai khác có email hay tên giống vậy.</p>{% endif %}
+{% if person|trim|length > 1 and not suggestions %}<p class="hint">Không có ai khác có email hay tên giống vậy.</p>{% include "groups/_email_search_paused.html" %}{% endif %}

@@ -3,6 +3,7 @@
 from sqlmodel import Session
 
 from stoa_keep.core.clock import to_local, utc_now
+from stoa_keep.core.people_search_limit import is_email_search_paused
 from stoa_keep.core.users import User
 from stoa_keep.modules.groups import conversations, friends
 from stoa_keep.modules.groups.presence import list_presence
@@ -26,6 +27,7 @@ def chat_list_context(
         "people": people,
         "relations": friends.list_relations(session, user.id) if people else {},
         "find": find,
+        "is_email_search_paused": bool(find) and is_email_search_paused(session, user.id),
         "current_id": current_id,
         "friend_request_count": friends.count_received_requests(session, user.id),
         "presence_by_user": list_presence(session, user.id),

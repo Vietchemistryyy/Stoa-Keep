@@ -96,6 +96,7 @@ def make_user(db_session, password):
 def client(migrated_database):
     from stoa_keep.core import login_throttle
     from stoa_keep.main import create_app
+    from stoa_keep.modules.groups import friend_router
 
     throttles = [
         login_throttle.signup_throttle,
@@ -103,6 +104,7 @@ def client(migrated_database):
         login_throttle.code_request_throttle,
         login_throttle.code_email_throttle,
         login_throttle.code_entry_throttle,
+        friend_router.friend_request_push_throttle,
     ]
     for throttle in throttles:
         throttle.clear()

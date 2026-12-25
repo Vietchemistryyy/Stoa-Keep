@@ -20,4 +20,5 @@
   {% call choice("to_user", person.id, person.name, person.masked_email) %}{{ person_avatar(person.id, person.name) }}{% endcall %}
   {% endfor %}
   {% if not conversations and not people %}<li class="hint">Không tìm thấy ai hay nhóm nào.</li>{% endif %}
+  {% if find|trim and not people %}<li>{% include "groups/_email_search_paused.html" %}</li>{% endif %}
 </ul>

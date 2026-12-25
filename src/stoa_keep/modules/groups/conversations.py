@@ -242,7 +242,8 @@ def find_conversations(
         if wanted in without_accents(conversation.name)
     ]
     already_listed = {item.other_user_id for item in conversations if item.other_user_id}
-    return conversations, find_people(session, query, excluded_ids={user_id, *already_listed})
+    excluded_ids = {user_id, *already_listed}
+    return conversations, find_people(session, user_id, query, excluded_ids)
 
 
 def open_direct_chat(session: Session, user_id: int, other_user_id: int) -> int:

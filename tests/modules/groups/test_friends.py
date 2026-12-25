@@ -228,3 +228,19 @@ def test_pasting_a_whole_email_finds_exactly_that_person(logged_in_client, make_
     make_user("minh.tran2@example.com")
     page = logged_in_client.get("/groups/friends", params={"find": "  Minh.Tran@example.com "}).text
     assert "Kết bạn với minh.tran" in page and "Kết bạn với minh.tran2" not in page
+
+
+def test_repeating_an_invitation_notifies_the_receiver_once(logged_in_client, lan, pushes):
+    for _ in range(3):
+        logged_in_client.post("/groups/friends", data={"user_id": lan.id})
+        logged_in_client.post(f"/groups/friends/{lan.id}/remove")
+    assert [receiver_ids for receiver_ids, _ in pushes] == [[lan.id]]
+
+
+@pytest.mark.parametrize(
+    "address", ["/groups", "/groups/friends", "/groups/partials/people-to-message"]
+)
+def test_page_says_when_email_search_is_paused(logged_in_client, address):
+    for number in range(30):
+        page = logged_in_client.get(address, params={"find": f"{number:02d}-khong-co-ai"}).text
+        assert ("chỉ tìm được theo tên" in page) == (number == 29)

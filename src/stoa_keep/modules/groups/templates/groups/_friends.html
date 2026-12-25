@@ -38,6 +38,7 @@
     </ul>
     {% elif find|trim|length > 1 %}
     <p class="hint">Không có ai khác có email hay tên giống vậy. Người đã mời hoặc đã là bạn thì nằm ở bên dưới.</p>
+    {% include "groups/_email_search_paused.html" %}
     {% endif %}
     </div>
   </section>

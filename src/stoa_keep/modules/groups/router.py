@@ -23,6 +23,7 @@ from sqlmodel import Session
 from stoa_keep.core.auth import CurrentUser, DatabaseSession
 from stoa_keep.core.login_throttle import LoginThrottle
 from stoa_keep.core.people import find_people, list_people
+from stoa_keep.core.people_search_limit import is_email_search_paused
 from stoa_keep.core.push import QuietDuration, body_for, send_push
 from stoa_keep.core.users import User
 from stoa_keep.modules.groups import (
@@ -41,8 +42,6 @@ from stoa_keep.modules.groups.page_context import chat_list_context, message_con
 from stoa_keep.modules.groups.presence import list_presence
 from stoa_keep.modules.groups.pushes import (
     added_to_group_push,
-    friend_accepted_push,
-    friend_request_push,
     new_message_alert,
     new_message_pushes,
 )
@@ -158,6 +157,7 @@ def _people_context(
     return {
         "person": person,
         "chosen_people": list_people(session, chosen),
+        "is_email_search_paused": bool(person) and is_email_search_paused(session, user.id),
         "suggestions": [found for found in suggestions if found.id not in chosen],
     }
 
@@ -735,7 +735,8 @@ def people_to_message(
         request,
         "groups/_people_to_message.html",
         {
-            "people": find_people(session, find, excluded_ids={user.id}),
+            "people": find_people(session, user.id, find, excluded_ids={user.id}),
+            "is_email_search_paused": is_email_search_paused(session, user.id),
             "relations": friends.list_relations(session, user.id),
             "find": find,
         },
@@ -956,6 +957,7 @@ def forward_choices(
             "conversations": conversation_choices,
             "people": people,
             "find": find,
+            "is_email_search_paused": is_email_search_paused(session, user.id),
         },
     )
 
@@ -1090,6 +1092,5 @@ def befriend_from_card(
     except friends.FriendRequestNotSentError as problem:
         error = str(problem)
     else:
-        push = friend_accepted_push(user) if is_accepted else friend_request_push(user)
-        background.add_task(send_push, [user_id], push)
+        friend_router.queue_friend_push(background, user, user_id, is_accepted)
     return _person_card(request, session, user, group_id, user_id, in_window, error)

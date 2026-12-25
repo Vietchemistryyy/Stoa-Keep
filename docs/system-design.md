@@ -138,6 +138,7 @@ erDiagram
     user ||--o{ schedule_event : "sở hữu"
     user ||--o{ group_membership : "tham gia"
     user_group ||--o{ group_membership : "gồm"
+    user ||--o{ people_search_miss : "tìm người không ra ai"
     user ||--o{ friendship : "gửi hoặc nhận lời mời"
     user_group ||--o{ group_message : "chứa"
     user ||--o{ group_message : "gửi"
@@ -225,6 +226,12 @@ erDiagram
         bytea key_hash PK "HMAC của IP hoặc email, không lưu giá trị gốc (ADR-0014)"
         int attempt_count
         timestamptz window_started_at "quá 15 phút thì đếm lại từ đầu"
+    }
+    people_search_miss {
+        bigint id PK
+        bigint user_id FK
+        bytea query_hash "HMAC của chữ đã gõ, không lưu chữ gốc (ADR-0046)"
+        timestamptz created_at "chỉ tính trong 24 giờ"
     }
     expense_category {
         bigint id PK

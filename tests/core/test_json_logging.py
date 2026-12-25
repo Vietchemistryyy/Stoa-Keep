@@ -46,11 +46,14 @@ def test_server_writes_json_logs_only_outside_development(monkeypatch, environme
 def restored_logging():
     """Trả lại cấu hình của pytest sau khi test đổi cách ghi log của cả process."""
     root, library = logging.getLogger(), logging.getLogger("httpx2")
+    access = logging.getLogger("uvicorn.access")
     handlers, level, library_level = root.handlers[:], root.level, library.level
+    access_filters = access.filters[:]
     yield
     root.handlers[:] = handlers
     root.setLevel(level)
     library.setLevel(library_level)
+    access.filters[:] = access_filters
 
 
 def test_server_log_does_not_record_addresses_the_app_calls(restored_logging, capsys):
@@ -62,3 +65,13 @@ def test_server_log_does_not_record_addresses_the_app_calls(restored_logging, ca
     output = capsys.readouterr().out
     assert "dia-chi-cua-thiet-bi" not in output
     assert "Dòng log của app" in output
+
+
+def test_server_log_does_not_record_what_people_search_for(restored_logging, capsys):
+    logging.config.dictConfig(json_log_config())
+    logging.getLogger("uvicorn.access").info(
+        '%s - "%s %s HTTP/%s" %d', "1.2.3.4:5", "GET", "/groups/1/search?words=bi-mat", "1.1", 200
+    )
+    output = capsys.readouterr().out
+    assert "GET /groups/1/search HTTP/1.1" in output
+    assert "bi-mat" not in output
