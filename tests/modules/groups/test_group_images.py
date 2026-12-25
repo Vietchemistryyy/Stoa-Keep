@@ -144,3 +144,19 @@ def test_image_is_sent_and_shown_through_the_page(logged_in_client, db_session):
         files={"image": ("tep.png", b"<html>")},
     )
     assert problem.status_code == 400 and "Không đọc được ảnh này" in problem.text
+
+
+def test_photos_open_in_place_instead_of_a_new_tab(logged_in_client, db_session):
+    user_id = logged_in_client.user.id
+    group_id = service.create_group(db_session, user_id, "Nhà mình").id
+    service.send_message(db_session, user_id, group_id, "", picture_file())
+    image_id = service.list_changes(db_session, user_id, group_id, 0).new_messages[-1].image.id
+    for address in (
+        f"/groups/{group_id}",
+        f"/groups/{group_id}/partials/window",
+        f"/groups/{group_id}/photos",
+    ):
+        page = logged_in_client.get(address).text
+        link = page.split(f'<a href="/groups/{group_id}/images/{image_id}"')[1].split(">")[0]
+        assert "data-opens-photo=" in link and "target=" not in link
+    assert "photo-viewer.js" in page

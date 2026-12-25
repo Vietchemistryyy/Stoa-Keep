@@ -85,3 +85,8 @@ def test_swiping_messages_on_a_phone_can_scroll_the_whole_chat_page(client):
 def test_chat_page_reaches_both_edges_of_a_desktop_screen(client):
     styles = client.get("/static/groups.css").text
     assert ".page-body:has(.chat-page) { padding-inline: 0; padding-bottom: 0; }" in styles
+
+
+def test_sent_photos_use_the_whole_width_of_the_chat_page(client):
+    styles = client.get("/static/groups.css").text
+    assert ".chat-page-info:has(.sent-photos) { width: 100%; }" in styles
