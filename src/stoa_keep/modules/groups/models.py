@@ -9,7 +9,9 @@ from datetime import date, datetime
 from sqlalchemy import (
     BigInteger,
     CheckConstraint,
+    Column,
     DateTime,
+    ForeignKey,
     Index,
     LargeBinary,
     String,
@@ -226,6 +228,29 @@ class GroupLinkPreview(TimestampedModel, table=True):
     byte_size: int = Field(nullable=False)
     image_width: int = Field(nullable=False)
     image_height: int = Field(nullable=False)
+
+
+class GroupAvatar(TimestampedModel, table=True):
+    """Ảnh đại diện của nhóm; `user_id` là người đặt, xóa tài khoản đó thì ảnh mất theo.
+
+    Tách khỏi `user_group` để đọc danh sách nhóm không phải đọc theo nội dung ảnh.
+    """
+
+    __tablename__ = "group_avatar"
+    __table_args__ = (Index("group_avatar_user_id_idx", "user_id"),)
+
+    group_id: int = Field(
+        sa_column=Column(
+            BigIntegerId,
+            ForeignKey("user_group.id", ondelete="CASCADE"),
+            primary_key=True,
+            autoincrement=False,
+        )
+    )
+    user_id: int = user_id_field()
+    # Mã SHA-256 của ảnh, là một phần địa chỉ ảnh
+    version: str = Field(max_length=64, nullable=False)
+    image: bytes = Field(sa_type=LargeBinary, nullable=False)
 
 
 class GroupEmoji(TimestampedModel, table=True):

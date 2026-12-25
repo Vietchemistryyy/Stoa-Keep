@@ -146,7 +146,7 @@ def write_export(
             "Dữ liệu của bạn trong Stoa Keep\n\n"
             "- csv/: mỗi loại dữ liệu một bảng, mở được bằng Excel hoặc Google Sheets.\n"
             "- du-lieu.json: cùng dữ liệu đó, để chương trình khác đọc.\n"
-            "- anh/: ảnh đại diện, ảnh bạn đã gửi và emoji bạn đã thêm.\n\n"
+            "- anh/: ảnh đại diện, ảnh nhóm bạn đã đặt, ảnh bạn đã gửi và emoji bạn đã thêm.\n\n"
             f"Giờ ghi theo múi giờ {user.timezone}. Trong CSV, ô bắt đầu bằng =, +, - hoặc @ có "
             "thêm dấu nháy đơn\nở đầu để Excel không chạy nó như công thức; bản JSON giữ nguyên "
             "chữ gốc.\n\n"

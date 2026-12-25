@@ -111,9 +111,11 @@ function setUpAvatarCrop(form) {
   });
 }
 
-setUpAvatarCrop(document.querySelector("[data-profile-form]"));
+// Trang Chat dùng chung file này, và chỉ cuộc trò chuyện nhóm mới có form đổi ảnh
+const avatarForm = document.querySelector("[data-crops-avatar]");
+if (avatarForm) setUpAvatarCrop(avatarForm);
 // Lưu xong thì in-place.js thay form bằng bản mới
 document.addEventListener("content-added", (event) => {
-  const form = event.target.querySelector("[data-profile-form]");
+  const form = event.target.querySelector("[data-crops-avatar]");
   if (form) setUpAvatarCrop(form);
 });

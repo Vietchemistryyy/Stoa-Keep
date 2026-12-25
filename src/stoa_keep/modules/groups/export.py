@@ -14,6 +14,7 @@ from stoa_keep.core.users import User
 from stoa_keep.modules.groups.conversations import list_conversations
 from stoa_keep.modules.groups.models import (
     Friendship,
+    GroupAvatar,
     GroupEmoji,
     GroupExpense,
     GroupExpenseShare,
@@ -41,8 +42,23 @@ def _conversation_rows(session: Session, user: User) -> Iterator[ExportRow]:
         ).all()
     )
     # Hàm này bỏ qua chat riêng chưa có tin, để không lộ rằng ai đó vừa mở cuộc trò chuyện
+    own_avatars = set(
+        session.exec(select(GroupAvatar.group_id).where(GroupAvatar.user_id == user.id)).all()
+    )
     for item in list_conversations(session, user.id):
-        yield item.name, item.is_direct, item.is_favorite, joined_at[item.id]
+        avatar_file = _image_path("nhom", item.id, "image/webp") if item.id in own_avatars else None
+        yield item.name, item.is_direct, item.is_favorite, joined_at[item.id], avatar_file
+
+
+def _group_avatars(session: Session, user: User) -> Iterator[tuple[str, bytes]]:
+    """Ảnh nhóm do chính user này đặt, ở những nhóm họ còn tham gia."""
+    rows = session.exec(
+        select(GroupAvatar.group_id, GroupAvatar.image)
+        .join(GroupMembership, col(GroupMembership.group_id) == col(GroupAvatar.group_id))
+        .where(GroupAvatar.user_id == user.id, GroupMembership.user_id == user.id)
+    )
+    for group_id, image in rows:
+        yield _image_path("nhom", group_id, "image/webp"), image
 
 
 def _message_rows(session: Session, user: User) -> Iterator[ExportRow]:
@@ -157,8 +173,10 @@ EXPORT_TABLES = (
             "is_direct": "Chat riêng",
             "is_favorite": "Yêu thích",
             "joined_at": "Tham gia lúc",
+            "own_avatar_file": "File ảnh nhóm tôi đặt",
         },
         rows=_conversation_rows,
+        files=_group_avatars,
     ),
     ExportTable(
         name="sent_messages",

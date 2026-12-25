@@ -1,5 +1,6 @@
 {% extends "_app_layout.html" %}
 {% from "_avatar.html" import avatar with context %}
+{% from "_avatar_editor.html" import avatar_editor %}
 {% from "_theme_picture.html" import theme_picture %}
 {% from "_field_message.html" import field_message, form_message, message_attributes %}
 {% block title %}Hồ sơ - Stoa Keep{% endblock %}
@@ -15,21 +16,8 @@
   <h1>Hồ sơ</h1>
   {# Một nút lưu cho cả ảnh và tên. Lưu xong thì in-place.js thay cả phần này bằng bản mới #}
   <div id="profile-editor" data-live>
-    <form method="post" action="/profile" enctype="multipart/form-data" class="stacked-form" data-inline-messages data-in-place data-saved-message="Đã lưu hồ sơ." data-profile-form>
-      <div class="avatar-editor">
-        <div data-current-avatar>{{ avatar(user) }}</div>
-        {# Các phần có `hidden` chỉ dùng được khi có JavaScript; không có thì máy chủ tự cắt phần giữa ảnh #}
-        <canvas width="512" height="512" tabindex="0" role="img" aria-label="Phần ảnh sẽ dùng. Kéo hoặc bấm phím mũi tên để dịch ảnh" hidden></canvas>
-        <label class="zoom-field" hidden>Phóng to <input type="range" min="1" max="4" step="0.01" value="1" data-zoom></label>
-        <div class="avatar-buttons">
-          <input type="file" id="avatar" name="avatar" accept="image/jpeg,image/png,image/webp" aria-label="Chọn ảnh đại diện" {{ message_attributes("avatar", errors.avatar, has_hint=true) }}>
-          <label for="avatar" class="button button-quiet" data-pick hidden>{{ "Đổi ảnh" if user.avatar_version else "Chọn ảnh" }}</label>
-          <button type="button" class="button-quiet" data-cancel hidden>Bỏ chọn</button>
-          {% if user.avatar_version %}<label class="button button-quiet" data-remove><input type="checkbox" name="remove_avatar" value="true"> Bỏ ảnh</label>{% endif %}
-        </div>
-        {{ field_message("avatar", errors.avatar) }}
-        <p class="hint" id="avatar-hint">Ảnh JPEG, PNG hoặc WebP. Bạn bè và người ở cùng cuộc trò chuyện cũng thấy ảnh này.</p>
-      </div>
+    <form method="post" action="/profile" enctype="multipart/form-data" class="stacked-form" data-inline-messages data-in-place data-saved-message="Đã lưu hồ sơ." data-crops-avatar>
+      {% call avatar_editor("Chọn ảnh đại diện", user.avatar_version, errors.avatar, "Ảnh JPEG, PNG hoặc WebP. Bạn bè và người ở cùng cuộc trò chuyện cũng thấy ảnh này.") %}{{ avatar(user) }}{% endcall %}
       <div class="field">
         <label for="display_name">Tên hiển thị</label>
         <input id="display_name" name="display_name" value="{{ display_name or '' }}" placeholder="{{ user.email.partition('@')[0] }}" maxlength="40" autocomplete="nickname" {{ message_attributes("display_name", errors.display_name, has_hint=true) }}>

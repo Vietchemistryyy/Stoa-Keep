@@ -41,6 +41,7 @@ EXPORTED_AS = {
     "friendship": "friends",
     "group_message": "sent_messages",
     "group_image": "sent_messages",
+    "group_avatar": "conversations",
     "group_emoji": "added_emoji",
     "group_expense": "group_expenses",
     "group_expense_share": "group_expenses",
@@ -243,6 +244,17 @@ def test_shared_group_exports_only_my_own_part(db_session, export, user, lan, pi
     text = everything_in(archive)
     for secret in ("tin-cua-lan", "gui-nham", "khoan-rieng-cua-lan", "lan@example.com"):
         assert secret not in text
+
+
+def test_only_the_group_avatar_i_set_is_exported(db_session, export, user, lan, picture):
+    mine, by_lan = (groups.create_group(db_session, user.id, name).id for name in ("Một", "Hai"))
+    groups.add_members(db_session, user.id, by_lan, [lan.id], None)
+    groups.change_group_avatar(db_session, user.id, mine, picture)
+    groups.change_group_avatar(db_session, lan.id, by_lan, picture)
+    archive = export(user)
+    files = {row["name"]: row["own_avatar_file"] for row in read_json(archive)["conversations"]}
+    assert files == {"Một": f"anh/nhom/{mine}.webp", "Hai": None}
+    assert [name for name in archive.namelist() if name.startswith("anh/")] == [files["Một"]]
 
 
 def test_own_messages_stay_after_leaving_but_group_name_does_not(db_session, export, user, lan):

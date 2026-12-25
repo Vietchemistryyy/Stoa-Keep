@@ -1,10 +1,11 @@
 {# Phần thông tin của cuộc trò chuyện. Nhóm có thêm chi tiêu, emoji, thành viên và việc quản lý nhóm. Cần biến:
-   faces, group_name, is_direct, is_muted, is_favorite, members, viewer_id, is_lead, group_id, new_name, name_error, presence_by_user và các biến của _add_members.html. #}
+   faces, group_name, is_direct, is_muted, is_favorite, members, viewer_id, is_lead, group_id, new_name, name_error, avatar_error, group_avatar_version, presence_by_user và các biến của _add_members.html. #}
 {% from "_field_message.html" import field_message, form_message, message_attributes %}
+{% from "_avatar_editor.html" import avatar_editor %}
 {% from "groups/_avatars.html" import conversation_avatar, person_avatar %}
 {% from "groups/_presence.html" import presence_line %}
 <div class="info-summary">
-  {{ conversation_avatar(faces, group_name, is_direct, presence_by_user) }}
+  {{ conversation_avatar(group_id, group_avatar_version, faces, group_name, is_direct, presence_by_user) }}
   <strong>{{ group_name }}</strong>
   {% include "groups/_conversation_actions.html" %}
 </div>
@@ -48,6 +49,15 @@
         <span id="group-name-hint" class="hint">Mọi người trong nhóm sẽ thấy ai đã đổi tên.</span>
       </div>
       <button type="submit" class="button-quiet">Lưu tên nhóm</button>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      {{ form_message(None) }}
+    </form>
+  </details>
+  <details class="add-people"{% if avatar_error %} open{% endif %}>
+    <summary class="pill">Đổi ảnh nhóm</summary>
+    <form method="post" action="/groups/{{ group_id }}/avatar" enctype="multipart/form-data" class="stacked-form" data-inline-messages data-saved-message="Đã lưu ảnh nhóm." data-crops-avatar>
+      {% call avatar_editor("Chọn ảnh nhóm", group_avatar_version, avatar_error, "Ảnh JPEG, PNG hoặc WebP. Mọi người trong nhóm sẽ thấy ai đã đổi ảnh.") %}{{ conversation_avatar(group_id, group_avatar_version, faces, group_name, is_direct) }}{% endcall %}
+      <button type="submit" class="button-quiet">Lưu ảnh nhóm</button>
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       {{ form_message(None) }}
     </form>
