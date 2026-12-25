@@ -102,7 +102,7 @@ def test_lead_finds_and_adds_people_by_name(logged_in_client, group_id, newcomer
     found = logged_in_client.get(
         f"/groups/{group_id}/partials/people", params={"person": "nguoi", "chosen": other.id}
     ).text
-    assert "ng***@example.com" in found and newcomer.email not in found
+    assert "nguoi***@example.com" in found and newcomer.email not in found
     assert f'value="{other.id}" checked' in found
     assert f'value="{newcomer.id}">' in found
 

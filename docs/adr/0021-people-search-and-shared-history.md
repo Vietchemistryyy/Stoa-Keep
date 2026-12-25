@@ -1,6 +1,6 @@
 # ADR-0021: Tìm người trong app và lịch sử chat được chia sẻ
 
-- Trạng thái: Đề xuất
+- Trạng thái: Đề xuất; phần tìm theo tên và không tìm theo email được thay bằng [ADR-0046](0046-people-search-by-email.md)
 - Ngày: 2026-12-24
 
 ## Bối cảnh

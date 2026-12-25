@@ -80,7 +80,7 @@ def list_relations(session: Session, user_id: int) -> dict[int, Relation]:
 
 
 def find_new_friends(session: Session, user_id: int, query: str) -> list[Person]:
-    """Người có tên khớp mà chưa là bạn và chưa có lời mời nào giữa hai người."""
+    """Người có email hoặc tên khớp mà chưa là bạn và chưa có lời mời nào giữa hai người."""
     friend_ids, received_ids, sent_ids = _other_ids(session, user_id)
     return find_people(
         session, query, excluded_ids={user_id, *friend_ids, *received_ids, *sent_ids}

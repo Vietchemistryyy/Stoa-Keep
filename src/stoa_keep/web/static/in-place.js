@@ -25,6 +25,7 @@ async function refreshLiveRegions() {
     const update = document.adoptNode(page.getElementById(region.id));
     update.classList.add("is-refreshed"); // số liệu cập nhật thì biểu đồ không diễn lại từ đầu
     region.replaceWith(update);
+    htmx.process(update); // phần mới có thể có ô tìm gợi ý khi gõ
     update.dispatchEvent(new CustomEvent("content-added", { bubbles: true }));
   }
   return [...document.querySelectorAll("[data-live] li[id]")].filter((row) => !knownRows.has(row.id));
