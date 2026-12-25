@@ -18,8 +18,7 @@
   <ul class="member-list">
     {% for member in members %}
     <li>
-      {{ person_avatar(member.user_id, member.name, member.avatar_version, presence_by_user) }}
-      <span class="member-name">{{ member.name }}{% if member.user_id == viewer_id %} (bạn){% endif %} {{ presence_line(member.user_id, presence_by_user, "visually-hidden") }}</span>
+      <button type="button" class="opens-person member-name" data-opens-card="/groups/{{ group_id }}/partials/people/{{ member.user_id }}">{{ person_avatar(member.user_id, member.name, member.avatar_version, presence_by_user) }}<span>{{ member.name }}{% if member.user_id == viewer_id %} (bạn){% endif %} {{ presence_line(member.user_id, presence_by_user, "visually-hidden") }}</span></button>
       {% if member.is_lead %}<span class="badge">Trưởng nhóm</span>{% endif %}
       {% if is_lead and member.user_id != viewer_id %}
       <details class="delete-task">

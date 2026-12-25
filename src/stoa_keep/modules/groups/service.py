@@ -574,6 +574,19 @@ def _select_messages(user_id: int, group_id: int) -> Select[GroupMessage, User, 
     )
 
 
+def split_body(
+    text: str, emoji_by_code: dict[str, Emoji], mentioned: dict[int, str], viewer_id: int
+) -> list[str | Emoji | Mention]:
+    """Tách chữ của tin thành chữ thường, emoji và tên được nhắc. `mentioned` từ `list_mentions`."""
+    parts: list[str | Emoji | Mention] = []
+    for part in split_emoji(text, emoji_by_code):
+        if isinstance(part, str):
+            parts.extend(split_mentions(part, mentioned, viewer_id))
+        else:
+            parts.append(part)
+    return parts
+
+
 def _list_reactions(
     session: Session, user_id: int, message_ids: list[int], emoji_by_name: dict[str, Emoji]
 ) -> dict[int, list[ReactionView]]:
@@ -659,18 +672,12 @@ def _message_views(
     mentions = list_mentions(session, [*(message.id for message, *_ in rows), *about_messages])
     link_previews = _list_link_previews(session, [message.id for message, *_ in rows])
 
-    def text_parts(message: GroupMessage, text: str) -> list[str | Emoji | Mention | Link]:
-        parts: list[str | Emoji | Mention | Link] = []
-        for part in split_emoji(text, emoji_by_code):
-            if isinstance(part, str):
-                parts.extend(split_mentions(part, mentions.get(message.id, {}), user_id))
-            else:
-                parts.append(part)
-        return parts
+    def text_parts(message: GroupMessage, text: str) -> list[str | Emoji | Mention]:
+        return split_body(text, emoji_by_code, mentions.get(message.id, {}), user_id)
 
     def body_parts(message: GroupMessage) -> list[str | Emoji | Mention | Link]:
         if message.activity:
-            return text_parts(message, sentences.get(message.id, message.body))
+            return [*text_parts(message, sentences.get(message.id, message.body))]
         # Tách link trước, vì trong link có thể có @tên hoặc :tên:
         parts: list[str | Emoji | Mention | Link] = []
         for part in split_links(message.body):
@@ -849,7 +856,7 @@ def send_message(
     original = None
     if reply_to_id is not None:
         try:
-            original = _get_message(session, user_id, group_id, reply_to_id)
+            original = get_message(session, user_id, group_id, reply_to_id)
         except MessageNotFoundError as error:
             raise MessageNotSentError(
                 "Tin bạn đang trả lời không còn nữa. Hãy bỏ phần trả lời rồi gửi lại"
@@ -921,7 +928,7 @@ def save_link_preview(
     Hết chỗ lưu ảnh thì thẻ không có ảnh.
     """
     group = get_group(session, user_id, group_id, for_update=True)
-    message = _get_message(session, user_id, group_id, message_id)
+    message = get_message(session, user_id, group_id, message_id)
     if message.user_id != user_id:
         raise MessageNotFoundError
     image = preview.image
@@ -951,7 +958,7 @@ def save_link_preview(
 def get_link_image(session: Session, user_id: int, group_id: int, message_id: int) -> bytes:
     """Ảnh WebP trong thẻ xem trước của một tin."""
     get_group(session, user_id, group_id)
-    message = _get_message(session, user_id, group_id, message_id)
+    message = get_message(session, user_id, group_id, message_id)
     image = session.exec(
         select(GroupLinkPreview.image).where(GroupLinkPreview.message_id == message.id)
     ).first()
@@ -960,7 +967,7 @@ def get_link_image(session: Session, user_id: int, group_id: int, message_id: in
     return image
 
 
-def _get_message(session: Session, user_id: int, group_id: int, message_id: int) -> GroupMessage:
+def get_message(session: Session, user_id: int, group_id: int, message_id: int) -> GroupMessage:
     """Một tin đọc được; dòng báo thì coi như không tìm thấy."""
     message = session.exec(
         select(GroupMessage).where(
@@ -1009,7 +1016,7 @@ def toggle_pin(
     """Ghim một tin, hoặc bỏ ghim nếu tin đang được ghim. Thành viên nào cũng làm được."""
     now = now or utc_now()
     group = get_group(session, user_id, group_id, for_update=True)
-    message = _get_message(session, user_id, group_id, message_id)
+    message = get_message(session, user_id, group_id, message_id)
     if _is_too_fast(session, user_id, now):
         raise MessageNotPinnedError("Bạn thao tác hơi nhanh. Hãy chờ một phút rồi thử lại")
     if message.pinned_at is None:
@@ -1040,7 +1047,7 @@ def toggle_reaction(
 ) -> MessageView:
     """Thả một emoji vào tin, hoặc bỏ nếu mình đã thả emoji đó. Trả tin sau khi đổi."""
     group = get_group(session, user_id, group_id, for_update=True)
-    message = _get_message(session, user_id, group_id, message_id)
+    message = get_message(session, user_id, group_id, message_id)
     if all(emoji.name != emoji_name for emoji in list_emoji(session, user_id, group_id)):
         raise EmojiNotFoundError
     own_reaction = session.exec(

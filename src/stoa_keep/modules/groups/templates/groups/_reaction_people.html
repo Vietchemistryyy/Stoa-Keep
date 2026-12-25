@@ -1,0 +1,20 @@
+{# Ai đã thả cảm xúc vào một tin. Cần biến: reactions (ReactionPeople), group_id, message_id. #}
+{% from "groups/_emoji_image.html" import emoji_image %}
+{% from "groups/_avatars.html" import person_avatar %}
+<h2>Cảm xúc</h2>
+{% for reaction in reactions %}
+<section aria-label="{{ reaction.emoji.name }}">
+  <form hx-post="/groups/{{ group_id }}/partials/messages/{{ message_id }}/reactions" hx-target="#reactions-{{ message_id }}" hx-swap="outerHTML" data-closes-card>
+    {{ emoji_image(reaction.emoji, group_id) }}<strong>{{ reaction.people|length }}</strong>
+    <button name="emoji" value="{{ reaction.emoji.name }}" class="pill">{{ "Bỏ cảm xúc" if reaction.is_mine else "Thả cùng" }}</button>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  </form>
+  <ul class="member-list">
+    {% for person in reaction.people %}
+    <li>{{ person_avatar(person.user_id, person.name, person.avatar_version) }}<span class="member-name">{{ person.name }}{% if person.is_viewer %} (bạn){% endif %}</span></li>
+    {% endfor %}
+  </ul>
+</section>
+{% else %}
+<p>Tin này không còn cảm xúc nào.</p>
+{% endfor %}

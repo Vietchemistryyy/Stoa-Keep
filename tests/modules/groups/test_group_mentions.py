@@ -110,8 +110,27 @@ def test_suggestions_list_other_members_only_in_groups(
     assert "data-name=" not in logged_in_client.get(f"/groups/{direct_id}").text
 
 
-def test_mention_in_a_page_is_escaped_and_highlighted(db_session, logged_in_client, lan, group_id):
+def test_mention_of_another_person_is_escaped_and_looks_like_plain_text(
+    db_session, logged_in_client, lan, group_id
+):
     lan.display_name = "<b>Lan"
     db_session.commit()
     page = logged_in_client.post(f"/groups/{group_id}/messages", data={"message": "@<b>Lan ơi"})
-    assert '<span class="mention">@&lt;b&gt;Lan</span> ơi' in page.text
+    assert '<p class="message-body">&lt;b&gt;Lan ơi</p>' in page.text
+
+
+@pytest.mark.parametrize("name", ["viet", "mọi người"])
+def test_mentioned_person_sees_the_name_highlighted_without_the_at_sign(
+    db_session, logged_in_client, lan, name
+):
+    viet = logged_in_client.user
+    group_id = service.create_group(db_session, lan.id, "Nhà mình").id
+    service.add_members(db_session, lan.id, group_id, [viet.id], None)
+    service.send_message(db_session, lan.id, group_id, f"Nhờ @{name} đặt bàn")
+    page = logged_in_client.get(f"/groups/{group_id}").text
+    assert f'Nhờ <strong class="mention">{name}</strong> đặt bàn' in page
+
+
+def test_chat_list_shows_mentions_without_the_at_sign(db_session, logged_in_client, viet, group_id):
+    service.send_message(db_session, viet.id, group_id, "@Lan Anh xem nhé")
+    assert "Bạn: Lan Anh xem nhé" in logged_in_client.get("/groups/partials/list").text

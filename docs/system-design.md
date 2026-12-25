@@ -752,6 +752,8 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 | groups | `GET /groups/partials/presence` | Trạng thái hoạt động của bạn bè và người cùng trò chuyện, trang đang mở hỏi mỗi phút (ADR-0036) |
 | groups | `GET /groups/{group_id}/images/{image_id}` | Ảnh của một tin (GRP-03) |
 | groups | `POST /groups/{group_id}/messages/{message_id}/reactions`, `POST /groups/{group_id}/partials/messages/{message_id}/reactions` | Thả hoặc bỏ cảm xúc (GRP-04), không và có JavaScript |
+| groups | `GET /groups/{group_id}/partials/messages/{message_id}/reaction-people` | Ai đã thả cảm xúc vào một tin (GRP-04) |
+| groups | `GET /groups/{group_id}/partials/people/{user_id}`, `POST /groups/{group_id}/partials/people/{user_id}/friend` | Thẻ cá nhân trong chat, kết bạn từ thẻ (GRP-06) |
 | groups | `GET`, `POST /groups/{group_id}/emoji`, `GET /groups/{group_id}/emoji/{emoji_id}`, `POST /groups/{group_id}/emoji/{emoji_id}/delete` | Danh sách, thêm, hình và xóa emoji của nhóm |
 | groups | `GET`, `POST /groups/{group_id}/expenses`, `POST /groups/{group_id}/expenses/{group_expense_id}/delete`, `POST /groups/{group_id}/settlements` | Chi tiêu nhóm, xóa một khoản, đánh dấu đã trả (GRP-05) |
 

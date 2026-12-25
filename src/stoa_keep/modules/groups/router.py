@@ -30,6 +30,7 @@ from stoa_keep.modules.groups import (
     expense_service,
     friend_router,
     friends,
+    person_cards,
     service,
 )
 from stoa_keep.modules.groups.link_preview_jobs import queue_link_preview
@@ -37,6 +38,8 @@ from stoa_keep.modules.groups.page_context import chat_list_context, message_con
 from stoa_keep.modules.groups.presence import list_presence
 from stoa_keep.modules.groups.pushes import (
     added_to_group_push,
+    friend_accepted_push,
+    friend_request_push,
     new_message_alert,
     new_message_pushes,
 )
@@ -782,3 +785,80 @@ def toggle_reaction_in_place(
     return templates.TemplateResponse(
         request, "groups/_reactions.html", {"group_id": group_id, "message": message}
     )
+
+
+@router.get(
+    "/{group_id}/partials/messages/{message_id}/reaction-people", response_class=HTMLResponse
+)
+def reaction_people(
+    request: Request, group_id: int, message_id: int, user: CurrentUser, session: DatabaseSession
+) -> HTMLResponse:
+    """Ai đã thả cảm xúc vào một tin."""
+    return templates.TemplateResponse(
+        request,
+        "groups/_reaction_people.html",
+        {
+            "group_id": group_id,
+            "message_id": message_id,
+            "reactions": person_cards.list_reaction_people(session, user.id, group_id, message_id),
+        },
+    )
+
+
+def _person_card(
+    request: Request,
+    session: Session,
+    user: User,
+    group_id: int,
+    person_id: int,
+    in_window: bool,
+    error: str | None = None,
+) -> HTMLResponse:
+    return templates.TemplateResponse(
+        request,
+        "groups/_person_card.html",
+        {
+            "group_id": group_id,
+            "card": person_cards.get_person_card(session, user.id, group_id, person_id),
+            "is_direct": service.get_group(session, user.id, group_id).direct_key is not None,
+            "in_window": in_window,
+            "presence_by_user": list_presence(session, user.id),
+            "error": error,
+        },
+    )
+
+
+@router.get("/{group_id}/partials/people/{user_id}", response_class=HTMLResponse)
+def person_card(
+    request: Request,
+    group_id: int,
+    user_id: int,
+    user: CurrentUser,
+    session: DatabaseSession,
+    in_window: bool = False,
+) -> HTMLResponse:
+    """Thẻ của một người trong cuộc trò chuyện, mở từ ảnh đại diện."""
+    return _person_card(request, session, user, group_id, user_id, in_window)
+
+
+@router.post("/{group_id}/partials/people/{user_id}/friend", response_class=HTMLResponse)
+def befriend_from_card(
+    request: Request,
+    group_id: int,
+    user_id: int,
+    user: CurrentUser,
+    session: DatabaseSession,
+    background: BackgroundTasks,
+    in_window: Annotated[bool, Form()] = False,
+) -> HTMLResponse:
+    """Gửi lời mời kết bạn, hoặc đồng ý nếu người này đã mời mình, rồi trả thẻ mới."""
+    person_cards.get_person_card(session, user.id, group_id, user_id)
+    error = None
+    try:
+        is_accepted = friends.send_friend_request(session, user.id, user_id)
+    except friends.FriendRequestNotSentError as problem:
+        error = str(problem)
+    else:
+        push = friend_accepted_push(user) if is_accepted else friend_request_push(user)
+        background.add_task(send_push, [user_id], push)
+    return _person_card(request, session, user, group_id, user_id, in_window, error)
