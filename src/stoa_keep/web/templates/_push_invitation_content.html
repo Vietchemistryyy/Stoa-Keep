@@ -1,0 +1,14 @@
+{# Vì sao máy này chưa nhận được thông báo và cần làm gì, dùng cho mọi lời mời bật. push-notifications.js đặt trạng
+   thái của trình duyệt lên thẻ <html>, CSS chỉ hiện phần có data-push-state khớp. #}
+<p data-push-lost-only><strong>Trình duyệt vừa ngừng nhận thông báo.</strong> Bật lại để không lỡ tin.</p>
+<p data-push-state="off">Bật thông báo để biết có tin mới cả khi đã đóng Stoa Keep.</p>
+<p data-push-state="denied">Trình duyệt đang chặn thông báo, nên đóng Stoa Keep là không biết có tin mới.</p>
+<p data-push-state="needs-install">Thêm Stoa Keep vào màn hình chính để iPhone, iPad báo được tin mới.</p>
+<p data-push-state="in-app">Trang đang mở trong một ứng dụng khác nên không báo được tin mới. Hãy mở bằng Chrome hoặc Safari.</p>
+<div class="form-buttons">
+  <button type="button" data-push-state="off" data-push-enable>Bật thông báo</button>
+  {% for state in ["denied", "needs-install", "in-app"] %}
+  <a href="/notifications" class="button" data-push-state="{{ state }}">Xem cách làm</a>
+  {% endfor %}
+  {% if can_be_dismissed %}<button type="button" class="button-quiet" data-push-later>Để sau</button>{% endif %}
+</div>

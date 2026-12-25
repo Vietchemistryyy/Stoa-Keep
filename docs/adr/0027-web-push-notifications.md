@@ -25,11 +25,18 @@ kể cả khi đang ở thẻ khác. Nếu để thẻ bị ẩn hỏi máy ch�
 - Chỉ hỏi quyền sau khi người dùng bấm nút bật. Hỏi ngay lúc mở trang thì nhiều người bấm chặn, và khi đã chặn trang
   không hỏi lại được.
 - Tiếng kêu do đúng một cửa sổ phát; không cửa sổ nào phát được thì hệ điều hành kêu. Đang nhìn đúng cuộc trò chuyện
-  thì không báo. Đọc ở đâu xong thì thông báo của mục đó tự đóng.
+  thì không báo, trừ khi hai phút không ai đụng tới trang. Đọc ở đâu xong thì thông báo của mục đó tự đóng.
 - Người dùng tự giảm bớt được mà không phải tắt hẳn: tạm im tới một giờ định trước trên mọi máy, tắt riêng từng cuộc
   trò chuyện, hoặc tắt tiếng. Các lựa chọn này chỉ ảnh hưởng thông báo ngoài trang, chuông vẫn đếm đủ.
   Máy chủ lọc trước khi gửi, nên nội dung bị ẩn không rời khỏi máy chủ.
 - Chỉ báo việc do người khác làm và có liên quan tới người nhận. Khoản chi chung chỉ báo người trả và người có phần.
+
+- Safari trên máy Mac và iPhone thu hồi quyền khi app nhận tin mà không hiện thông báo. Trên đó service worker luôn hiện,
+  và tự đóng ngay nếu người dùng đang nhìn tin đó trong trang.
+- Trình duyệt có thể tự bỏ đăng ký mà không báo. Mỗi lần mở trang app kiểm tra lại và đăng ký lại khi vẫn còn quyền; mất
+  cả quyền thì mời bật lại. Mỗi ngày trình duyệt báo lại với máy chủ một lần.
+- Mỗi máy phải bật một lần, nên lời mời nằm ở chỗ người dùng hay nhìn: đầu danh sách chat, chuông, menu tài khoản. Trang
+  `/notifications` có nút gửi thử, nói thông báo dừng ở chặng nào và cách mở theo từng trình duyệt, hệ điều hành.
 
 ## Phương án đã cân nhắc
 
@@ -46,3 +53,6 @@ kể cả khi đang ở thẻ khác. Nếu để thẻ bị ẩn hỏi máy ch�
 - Việc đến giờ mới báo, như sự kiện sắp diễn ra, chưa làm được: Render Free ngủ khi không ai dùng nên không có gì chạy
   đúng giờ.
 - Dịch vụ trung gian biết lúc nào một trình duyệt có thông báo, dù không biết nội dung.
+- Edge trên Windows chặn tạm một máy nhận quá nhiều thông báo trong thời gian ngắn (mã 406), không công bố giới hạn. App
+  chỉ nói được lý do, không gửi lại.
+- Brave tắt sẵn dịch vụ thông báo của Google, người dùng phải tự bật trong cài đặt của Brave.

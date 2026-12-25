@@ -19,21 +19,31 @@ function ask(page, message) {
   });
 }
 
+// Safari trên máy Mac và iPhone thu hồi quyền thông báo khi app nhận tin mà không hiện gì
+async function mustAlwaysShow() {
+  const subscription = await self.registration.pushManager.getSubscription();
+  return Boolean(subscription) && new URL(subscription.endpoint).hostname.endsWith(".push.apple.com");
+}
+
 async function deliver(message) {
   const windows = await listWindows();
-  for (const page of windows) page.postMessage({ type: "push-refresh" });
+  for (const page of windows) page.postMessage({ type: "push-refresh", key: message.key });
   // Chỉ một trang được hỏi, nên mở nhiều cửa sổ cũng chỉ kêu một lần
   const page = pickWindow(windows);
   const { isShown, hasPlayed } = page ? await ask(page, message) : {};
-  if (isShown) return; // đang nhìn đúng cuộc trò chuyện đó, hoặc trang đã tự báo
+  // Đang nhìn đúng cuộc trò chuyện đó, hoặc trang đã tự báo
+  if (isShown && !await mustAlwaysShow()) return;
   await self.registration.showNotification(message.title, {
     body: message.body,
     icon: "/static/app-icon-192.png",
     tag: message.key,
     renotify: true,
-    silent: !message.playsSound || Boolean(hasPlayed),
+    silent: !message.playsSound || Boolean(isShown || hasPlayed),
     data: { key: message.key, path: message.path, isOnBell: message.isOnBell },
   });
+  if (!isShown) return;
+  await new Promise((resolve) => { setTimeout(resolve, 1000); });
+  for (const notification of await self.registration.getNotifications({ tag: message.key })) notification.close();
 }
 
 self.addEventListener("push", (event) => event.waitUntil(deliver(event.data.json())));
