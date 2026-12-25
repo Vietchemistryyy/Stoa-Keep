@@ -1,0 +1,11 @@
+{# Chọn tắt thông báo của cuộc trò chuyện trong bao lâu, hiện trong khung nổi _chat_card.html. Cần biến: group_id. #}
+<form method="post" action="/groups/{{ group_id }}/mute" class="mute-choices" data-saved-message="Đã tắt thông báo của cuộc trò chuyện này. Chuông vẫn đếm tin mới." hx-post="/groups/{{ group_id }}/partials/mute" hx-target="#mute-form" hx-swap="outerHTML" data-closes-card>
+  <h2>Tắt thông báo trong bao lâu?</h2>
+  <button type="submit" name="duration" value="quarter_hour">15 phút</button>
+  <button type="submit" name="duration" value="hour">1 giờ</button>
+  <button type="submit" name="duration" value="eight_hours">8 giờ</button>
+  <button type="submit" name="duration" value="day">24 giờ</button>
+  <button type="submit" name="duration" value="forever">Đến khi tôi bật lại</button>
+  <p class="hint">Có người nhắc tên bạn thì vẫn báo.</p>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+</form>

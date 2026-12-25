@@ -25,7 +25,6 @@ def test_every_form_that_changes_data_reports_the_result():
             "_conversation.html",
             "_favorite_button.html",
             "_message.html",
-            "_mute_button.html",
             "_reactions.html",
         }:
             continue  # kết quả hiện ngay trong cuộc trò chuyện

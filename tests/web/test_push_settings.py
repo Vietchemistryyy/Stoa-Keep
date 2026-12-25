@@ -52,6 +52,12 @@ def test_pause_is_shown_and_can_be_lifted(logged_in_client):
     assert "Đang tạm im tới" not in page
 
 
+def test_pause_without_an_end_says_so(logged_in_client):
+    page = logged_in_client.post("/notifications/pause", data={"duration": "forever"}).text
+    assert "Đang tạm im tới khi bạn bật lại." in page
+    assert "Bật lại ngay" in page
+
+
 def test_service_worker_covers_the_whole_site(client):
     response = client.get("/service-worker.js")
     assert response.headers["content-type"].startswith("text/javascript")

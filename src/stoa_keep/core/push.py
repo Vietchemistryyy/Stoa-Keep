@@ -21,7 +21,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
-from sqlalchemy import Index, Text, UniqueConstraint, true
+from sqlalchemy import Index, Text, UniqueConstraint, and_, true
 from sqlmodel import Field, Session, col, delete, or_, select
 
 from stoa_keep.core.clock import as_utc, to_local, utc_now
@@ -31,6 +31,11 @@ from stoa_keep.core.sessions import UserSession, hash_token
 from stoa_keep.core.users import User
 
 logger = logging.getLogger(__name__)
+
+# Các mốc tắt thông báo, dùng cho cả tạm im trên mọi máy và tắt riêng một cuộc trò chuyện
+type QuietDuration = Literal[
+    "none", "quarter_hour", "hour", "eight_hours", "day", "morning", "forever"
+]
 
 
 class PushDevice(TimestampedModel, table=True):
@@ -195,33 +200,46 @@ def remove_push_device(session: Session, token: str) -> None:
 # ---------- Tạm im ----------
 
 
+def quiet_end(duration: QuietDuration, timezone: str, now: datetime) -> datetime | None:
+    """Lúc thông báo tự có lại. None là không có giờ hết: không tắt, hoặc tắt tới khi tự bật lại."""
+    match duration:
+        case "none" | "forever":
+            return None
+        case "quarter_hour":
+            return now + timedelta(minutes=15)
+        case "hour":
+            return now + timedelta(hours=1)
+        case "eight_hours":
+            return now + timedelta(hours=8)
+        case "day":
+            return now + timedelta(days=1)
+        case "morning":  # 8 giờ sáng gần nhất theo giờ của user
+            local_now = to_local(now, timezone)
+            morning = local_now.replace(hour=8, minute=0, second=0, microsecond=0)
+            if morning <= local_now:
+                morning += timedelta(days=1)
+            return morning.astimezone(UTC)
+
+
 def pause_push(
-    session: Session,
-    user: User,
-    duration: Literal["none", "hour", "morning"],
-    now: datetime | None = None,
+    session: Session, user: User, duration: QuietDuration, now: datetime | None = None
 ) -> None:
-    """Tạm im trên mọi máy: một giờ, hoặc tới 8 giờ sáng gần nhất theo múi giờ của user."""
-    now = now or utc_now()
-    if duration == "none":
-        user.push_paused_until = None
-    elif duration == "hour":
-        user.push_paused_until = now + timedelta(hours=1)
-    else:
-        local_now = to_local(now, user.timezone)
-        morning = local_now.replace(hour=8, minute=0, second=0, microsecond=0)
-        if morning <= local_now:
-            morning += timedelta(days=1)
-        user.push_paused_until = morning.astimezone(UTC)
+    """Tạm im trên mọi máy của user; "none" là bật lại ngay."""
+    user.is_push_paused_indefinitely = duration == "forever"
+    user.push_paused_until = quiet_end(duration, user.timezone, now or utc_now())
     session.add(user)
     session.commit()
 
 
 def push_paused_until(user: User, now: datetime | None = None) -> datetime | None:
-    """Giờ hết tạm im theo múi giờ của user; None là không tạm im."""
+    """Giờ hết tạm im theo múi giờ của user; None là không tạm im, hoặc im tới khi tự bật lại."""
     if user.push_paused_until is None or as_utc(user.push_paused_until) <= (now or utc_now()):
         return None
     return to_local(as_utc(user.push_paused_until), user.timezone)
+
+
+def is_push_paused(user: User) -> bool:
+    return user.is_push_paused_indefinitely or push_paused_until(user) is not None
 
 
 # ---------- Gửi ----------
@@ -287,8 +305,9 @@ def send_push(
     và không giữ kết nối database trong lúc gọi mạng."""
     with Session(get_engine()) as session:
         now = utc_now()
-        is_listening = or_(
-            col(User.push_paused_until).is_(None), col(User.push_paused_until) <= now
+        is_listening = and_(
+            col(User.is_push_paused_indefinitely).is_(False),
+            or_(col(User.push_paused_until).is_(None), col(User.push_paused_until) <= now),
         )
         devices = session.exec(
             select(PushDevice, User)

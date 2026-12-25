@@ -12,10 +12,11 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, case, col, exists, func, or_, select
 
 from stoa_keep.core.avatars import UserAvatar
-from stoa_keep.core.clock import as_utc, utc_now
+from stoa_keep.core.clock import as_utc, to_local, utc_now
 from stoa_keep.core.home_cards import HomeCard
 from stoa_keep.core.notifications import Notification
 from stoa_keep.core.people import Person, find_people, list_people, without_accents
+from stoa_keep.core.push import QuietDuration, quiet_end
 from stoa_keep.core.users import User
 from stoa_keep.modules.groups import service
 from stoa_keep.modules.groups.activity import counts_as_unread, describe_activities
@@ -46,6 +47,12 @@ class LastMessage:
     is_mine: bool
     body_parts: list[str | Emoji | Mention]  # rỗng khi tin chỉ có ảnh
     is_activity: bool  # dòng báo: `body_parts` đã có tên người làm
+
+
+@dataclass(frozen=True)
+class MuteStatus:
+    is_muted: bool
+    until: datetime | None  # giờ của người xem; None khi đang tắt là tắt tới khi tự bật lại
 
 
 @dataclass(frozen=True)
@@ -340,17 +347,28 @@ def toggle_favorite(session: Session, user_id: int, group_id: int) -> bool:
     return membership.is_favorite
 
 
-def is_muted(session: Session, user_id: int, group_id: int) -> bool:
-    return _membership(session, user_id, group_id).is_muted
+def mute_status(
+    session: Session, user: User, group_id: int, now: datetime | None = None
+) -> MuteStatus:
+    membership = _membership(session, user.id, group_id)
+    if membership.muted_until and as_utc(membership.muted_until) > (now or utc_now()):
+        return MuteStatus(True, to_local(as_utc(membership.muted_until), user.timezone))
+    return MuteStatus(membership.is_muted, None)
 
 
-def toggle_mute(session: Session, user_id: int, group_id: int) -> bool:
-    """Tắt hoặc bật lại thông báo ngoài trang của riêng user này. Trả trạng thái sau khi đổi."""
-    membership = _membership(session, user_id, group_id)
-    membership.is_muted = not membership.is_muted
+def mute(
+    session: Session,
+    user: User,
+    group_id: int,
+    duration: QuietDuration,
+    now: datetime | None = None,
+) -> None:
+    """Tắt thông báo ngoài trang của riêng user này; "none" là bật lại ngay."""
+    membership = _membership(session, user.id, group_id)
+    membership.is_muted = duration == "forever"
+    membership.muted_until = quiet_end(duration, user.timezone, now or utc_now())
     session.add(membership)
     session.commit()
-    return membership.is_muted
 
 
 def _membership(session: Session, user_id: int, group_id: int) -> GroupMembership:

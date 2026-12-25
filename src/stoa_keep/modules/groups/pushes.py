@@ -6,10 +6,11 @@ Không ai nhận thông báo về việc do chính mình làm. Ai đã tắt cu�
 
 from dataclasses import replace
 
-from sqlmodel import Session, col, select
+from sqlmodel import Session, col, or_, select
 
+from stoa_keep.core.clock import utc_now
 from stoa_keep.core.money import Money
-from stoa_keep.core.push import PushMessage, push_paused_until
+from stoa_keep.core.push import PushMessage, is_push_paused
 from stoa_keep.core.users import User
 from stoa_keep.modules.groups.activity import counts_as_unread
 from stoa_keep.modules.groups.mentions import list_mentions
@@ -30,6 +31,10 @@ def _listeners(session: Session, group_id: int, actor: User) -> list[int]:
                 GroupMembership.group_id == group_id,
                 GroupMembership.user_id != actor.id,
                 col(GroupMembership.is_muted).is_(False),
+                or_(
+                    col(GroupMembership.muted_until).is_(None),
+                    col(GroupMembership.muted_until) <= utc_now(),
+                ),
             )
         ).all()
     )
@@ -79,7 +84,7 @@ def new_message_alert(session: Session, user: User, group_id: int) -> PushMessag
     chuyện và nhắc tên có hiệu lực như nhau ở cả hai nơi.
     """
     get_group(session, user.id, group_id)
-    if push_paused_until(user):
+    if is_push_paused(user):
         return None
     latest = session.exec(
         select(GroupMessage, User)

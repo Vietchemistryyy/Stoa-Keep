@@ -101,6 +101,10 @@ class User(TimestampedModel, table=True):
     )
     # Tạm im tới lúc này; số trên chuông vẫn đếm
     push_paused_until: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
+    # Tạm im tới khi tự bật lại, không có giờ hết (ADR-0045)
+    is_push_paused_indefinitely: bool = Field(
+        nullable=False, default=False, sa_column_kwargs={"server_default": false()}
+    )
 
     @property
     def has_password(self) -> bool:

@@ -23,7 +23,7 @@ from sqlmodel import Session
 from stoa_keep.core.auth import CurrentUser, DatabaseSession
 from stoa_keep.core.login_throttle import LoginThrottle
 from stoa_keep.core.people import find_people, list_people
-from stoa_keep.core.push import body_for, send_push
+from stoa_keep.core.push import QuietDuration, body_for, send_push
 from stoa_keep.core.users import User
 from stoa_keep.modules.groups import (
     conversations,
@@ -130,7 +130,7 @@ def _conversation_context(
             session, user.id, [group_id]
         ).get(group_id),
         "is_favorite": conversations.is_favorite(session, user.id, group_id),
-        "is_muted": conversations.is_muted(session, user.id, group_id),
+        "mute_status": conversations.mute_status(session, user, group_id),
         "revision": revision,
         "seen_progress": seen_progress,
         "seen_people": seen.list_seen_by(session, user.id, group_id),
@@ -510,9 +510,14 @@ def group_avatar(
 
 
 @router.post("/{group_id}/mute")
-def toggle_mute(group_id: int, user: CurrentUser, session: DatabaseSession) -> RedirectResponse:
+def mute(
+    group_id: int,
+    user: CurrentUser,
+    session: DatabaseSession,
+    duration: Annotated[QuietDuration, Form()],
+) -> RedirectResponse:
     """Tắt hoặc bật lại thông báo của cuộc trò chuyện khi không có JavaScript."""
-    conversations.toggle_mute(session, user.id, group_id)
+    conversations.mute(session, user, group_id, duration)
     return RedirectResponse(f"/groups/{group_id}", status_code=303)
 
 
@@ -784,13 +789,31 @@ def toggle_favorite_in_place(
 
 
 @router.post("/{group_id}/partials/mute", response_class=HTMLResponse)
-def toggle_mute_in_place(
+def mute_in_place(
+    request: Request,
+    group_id: int,
+    user: CurrentUser,
+    session: DatabaseSession,
+    duration: Annotated[QuietDuration, Form()],
+) -> HTMLResponse:
+    conversations.mute(session, user, group_id, duration)
+    return templates.TemplateResponse(
+        request,
+        "groups/_mute_button.html",
+        {
+            "group_id": group_id,
+            "mute_status": conversations.mute_status(session, user, group_id),
+        },
+    )
+
+
+@router.get("/{group_id}/partials/mute-choices", response_class=HTMLResponse)
+def mute_choices(
     request: Request, group_id: int, user: CurrentUser, session: DatabaseSession
 ) -> HTMLResponse:
-    is_muted = conversations.toggle_mute(session, user.id, group_id)
-    return templates.TemplateResponse(
-        request, "groups/_mute_button.html", {"group_id": group_id, "is_muted": is_muted}
-    )
+    """Các mốc thời gian để chọn, hiện trong khung nổi cạnh nút tắt thông báo."""
+    service.get_group(session, user.id, group_id)
+    return templates.TemplateResponse(request, "groups/_mute_choices.html", {"group_id": group_id})
 
 
 @router.post("/{group_id}/partials/messages/{message_id}/pin", response_class=HTMLResponse)

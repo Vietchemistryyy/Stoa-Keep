@@ -94,10 +94,12 @@ class GroupMembership(TimestampedModel, table=True):
     is_favorite: bool = Field(
         default=False, nullable=False, sa_column_kwargs={"server_default": false()}
     )
-    # Không bật thông báo ra ngoài trang; tin vẫn được đếm là chưa đọc
+    # Không bật thông báo ra ngoài trang tới khi tự bật lại; tin vẫn được đếm là chưa đọc
     is_muted: bool = Field(
         default=False, nullable=False, sa_column_kwargs={"server_default": false()}
     )
+    # Như `is_muted` nhưng tự hết vào lúc này (ADR-0045)
+    muted_until: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
     # Được trưởng nhóm trước trao vai trò; mỗi nhóm có nhiều nhất một người
     is_lead: bool = Field(
         default=False, nullable=False, sa_column_kwargs={"server_default": false()}

@@ -343,6 +343,7 @@ Các cột `created_at`, `updated_at` có ở mọi bảng nhưng không vẽ đ
 
 **`user_group`, `group_membership`, `group_message`** (thử nghiệm, [ADR-0016](adr/0016-shared-group-data.md))
 - Dữ liệu dùng chung: quyền đọc theo `group_membership`, không theo `user_id` của dòng.
+- `group_membership.muted_until` là lúc hết tắt thông báo, `is_muted` là tắt tới khi tự bật lại (ADR-0045).
 - `group_membership.last_opened_at` là lần gần nhất mở cuộc trò chuyện, để máy tính mở lại đúng cuộc đó (ADR-0038).
 - Ai đã xem tin tính từ `last_read_revision` của người đã có `last_opened_at`, không có bảng riêng (ADR-0039).
 - `group_message.edited_at` là lần sửa gần nhất, nội dung cũ không được giữ; `is_forwarded` là tin chuyển tiếp (ADR-0041).
