@@ -34,15 +34,19 @@
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
   </form>
 
-  <form method="post" action="/notifications/pause" class="notification-pause" data-saved-message="{{ 'Đã bật lại thông báo.' if notifications_paused_until(user) else 'Đã tạm im thông báo trên mọi máy.' }}" id="notification-pause" hx-boost="true" hx-target="this" hx-select="#notification-pause" hx-swap="outerHTML" hx-push-url="false">
+  <form method="post" action="/notifications/pause" class="notification-pause" data-saved-message="{{ 'Đã bật lại thông báo.' if notifications_are_paused(user) else 'Đã tạm im thông báo trên mọi máy.' }}" id="notification-pause" hx-boost="true" hx-target="this" hx-select="#notification-pause" hx-swap="outerHTML" hx-push-url="false">
     {% set paused_until = notifications_paused_until(user) %}
-    <p role="status">{% if paused_until %}<strong>Đang tạm im tới {{ paused_until|time_and_date }}.</strong> Tin vẫn được đếm trên chuông.{% else %}Cần tập trung? Tạm im trên mọi máy của bạn:{% endif %}</p>
+    <p role="status">{% if notifications_are_paused(user) %}<strong>Đang tạm im tới {{ paused_until|time_and_date if paused_until else "khi bạn bật lại" }}.</strong> Tin vẫn được đếm trên chuông.{% else %}Cần tập trung? Tạm im trên mọi máy của bạn:{% endif %}</p>
     <div class="form-buttons">
-      {% if paused_until %}
+      {% if notifications_are_paused(user) %}
       <button type="submit" name="duration" value="none" class="button-quiet">Bật lại ngay</button>
       {% else %}
-      <button type="submit" name="duration" value="hour" class="button-quiet">Trong 1 giờ</button>
+      <button type="submit" name="duration" value="quarter_hour" class="button-quiet">15 phút</button>
+      <button type="submit" name="duration" value="hour" class="button-quiet">1 giờ</button>
+      <button type="submit" name="duration" value="eight_hours" class="button-quiet">8 giờ</button>
+      <button type="submit" name="duration" value="day" class="button-quiet">24 giờ</button>
       <button type="submit" name="duration" value="morning" class="button-quiet">Tới 8 giờ sáng</button>
+      <button type="submit" name="duration" value="forever" class="button-quiet">Đến khi tôi bật lại</button>
       {% endif %}
     </div>
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">

@@ -1,5 +1,9 @@
+import re
+from datetime import UTC, datetime, timedelta
+
 import pytest
 
+from stoa_keep.core.clock import utc_now
 from stoa_keep.core.money import Money
 from stoa_keep.modules.groups import (
     conversations,
@@ -8,6 +12,7 @@ from stoa_keep.modules.groups import (
     router,
     service,
 )
+from stoa_keep.modules.groups.conversations import MuteStatus
 from stoa_keep.modules.groups.pushes import (
     added_to_group_push,
     expense_pushes,
@@ -68,13 +73,13 @@ def test_sending_from_the_page_pushes_to_the_others(
 
 
 def test_muted_conversation_stays_quiet_but_still_counts(db_session, binh, lan, group_id):
-    assert conversations.toggle_mute(db_session, lan.id, group_id)
+    conversations.mute(db_session, lan, group_id, "forever")
     service.list_changes(db_session, lan.id, group_id, 0)  # đã đọc dòng báo được thêm vào nhóm
     message = service.send_message(db_session, binh.id, group_id, "Chào")
     assert new_message_pushes(db_session, binh, message)[0][0] == []
     assert [item.count for item in conversations.unread_notifications(db_session, lan)] == [1]
-    assert not conversations.is_muted(db_session, binh.id, group_id)
-    assert not conversations.toggle_mute(db_session, lan.id, group_id)
+    assert not conversations.mute_status(db_session, binh, group_id).is_muted
+    conversations.mute(db_session, lan, group_id, "none")
     assert new_message_pushes(db_session, binh, message)[0][0] == [lan.id]
 
 
@@ -83,7 +88,7 @@ def test_mentioned_person_is_told_separately_even_when_muted(
 ):
     minh = make_user("minh@example.com")
     service.add_members(db_session, binh.id, group_id, [minh.id], None)
-    conversations.toggle_mute(db_session, lan.id, group_id)
+    conversations.mute(db_session, lan, group_id, "hour")
     message = service.send_message(db_session, binh.id, group_id, "@lan đặt bàn nhé")
 
     [(mentioned_ids, mention), (other_ids, push)] = new_message_pushes(db_session, binh, message)
@@ -159,9 +164,49 @@ def test_new_member_is_told_who_added_them(db_session, logged_in_client, lan, mo
     assert expected.body == "viet vừa thêm bạn vào nhóm"
 
 
-def test_mute_button_works_in_place_and_without_javascript(db_session, logged_in_client):
+def test_timed_mute_ends_by_itself(db_session, binh, lan, group_id):
+    message = service.send_message(db_session, binh.id, group_id, "Chào")
+    conversations.mute(db_session, lan, group_id, "eight_hours")
+    assert new_message_pushes(db_session, binh, message)[0][0] == []
+
+    conversations.mute(db_session, lan, group_id, "hour", now=utc_now() - timedelta(minutes=61))
+    assert not conversations.mute_status(db_session, lan, group_id).is_muted
+    assert new_message_pushes(db_session, binh, message)[0][0] == [lan.id]
+
+
+def test_choosing_again_replaces_the_previous_choice(db_session, lan, group_id):
+    now = datetime(2026, 12, 25, 7, tzinfo=UTC)
+    conversations.mute(db_session, lan, group_id, "forever")
+    assert conversations.mute_status(db_session, lan, group_id) == MuteStatus(True, None)
+    conversations.mute(db_session, lan, group_id, "hour", now=now)
+    status = conversations.mute_status(db_session, lan, group_id, now=now)
+    assert (status.until.hour, status.until.minute) == (15, 0)  # giờ Việt Nam
+    conversations.mute(db_session, lan, group_id, "none", now=now)
+    assert not conversations.mute_status(db_session, lan, group_id, now=now).is_muted
+
+
+def test_mute_button_offers_durations_and_turns_back_on_in_one_press(db_session, logged_in_client):
     group_id = service.create_group(db_session, logged_in_client.user.id, "Nhà mình").id
-    button = logged_in_client.post(f"/groups/{group_id}/partials/mute").text
+    choices = logged_in_client.get(f"/groups/{group_id}/partials/mute-choices").text
+    assert re.findall(r'name="duration" value="(\w+)"', choices) == [
+        "quarter_hour",
+        "hour",
+        "eight_hours",
+        "day",
+        "forever",
+    ]
+    address = f"/groups/{group_id}/partials/mute"
+    button = logged_in_client.post(address, data={"duration": "hour"}).text
     assert 'aria-pressed="true"' in button
-    logged_in_client.post(f"/groups/{group_id}/mute")
-    assert not conversations.is_muted(db_session, logged_in_client.user.id, group_id)
+    assert re.search(r"Tắt tới \d\d:\d\d<", button)
+    assert 'name="duration" value="none"' in button
+    assert 'aria-pressed="false"' in logged_in_client.post(address, data={"duration": "none"}).text
+    assert logged_in_client.post(address, data={"duration": "year"}).status_code == 422
+
+
+def test_mute_button_works_without_javascript(db_session, logged_in_client):
+    group_id = service.create_group(db_session, logged_in_client.user.id, "Nhà mình").id
+    page = logged_in_client.post(f"/groups/{group_id}/mute", data={"duration": "forever"}).text
+    assert "Đang tắt thông báo tới khi bạn bật lại" in page
+    logged_in_client.post(f"/groups/{group_id}/mute", data={"duration": "none"})
+    assert not conversations.mute_status(db_session, logged_in_client.user, group_id).is_muted

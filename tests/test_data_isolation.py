@@ -171,6 +171,7 @@ def test_other_users_records_return_404(method, path, attacker_client, victim_da
         "participants": str(attacker_client.user.id),
         "first_day": "01/12/2026",
         "is_all_day": "true",
+        "duration": "hour",
     }
     response = attacker_client.request(
         method,

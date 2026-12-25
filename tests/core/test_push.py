@@ -16,9 +16,11 @@ from stoa_keep.core.push import (
     InvalidPushDeviceError,
     PushDevice,
     PushMessage,
+    is_push_paused,
     pause_push,
     push_paused_until,
     push_public_key,
+    quiet_end,
     remove_push_device,
     save_push_device,
     send_push,
@@ -235,6 +237,35 @@ def test_pause_until_morning_ends_at_the_next_eight_oclock(
     pause_push(db_session, user, "morning", now=now)
     until = push_paused_until(user, now=now)
     assert (until.day, until.hour, until.minute) == (expected_day, 8, 0)
+
+
+@pytest.mark.parametrize(
+    ("duration", "expected_length"),
+    [
+        ("quarter_hour", timedelta(minutes=15)),
+        ("hour", timedelta(hours=1)),
+        ("eight_hours", timedelta(hours=8)),
+        ("day", timedelta(hours=24)),
+    ],
+)
+def test_pause_lasts_as_long_as_chosen(duration, expected_length):
+    now = datetime(2026, 12, 24, 15, tzinfo=UTC)
+    assert quiet_end(duration, "Asia/Ho_Chi_Minh", now) == now + expected_length
+
+
+def test_pause_without_an_end_lasts_until_it_is_lifted(
+    db_session, make_user, push_service, public_key
+):
+    user = make_user()
+    token = create_session(db_session, user)
+    save_push_device(db_session, token, ENDPOINT, public_key, AUTH_SECRET)
+    pause_push(db_session, user, "forever", now=utc_now() - timedelta(days=400))
+    send_push([user.id], MESSAGE)
+    assert push_service.requests == []
+    assert is_push_paused(user)
+    pause_push(db_session, user, "none")
+    send_push([user.id], MESSAGE)
+    assert len(push_service.requests) == 1
 
 
 def test_hidden_preview_keeps_the_text_out(

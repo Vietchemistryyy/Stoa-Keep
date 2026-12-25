@@ -1,7 +1,7 @@
 """Chuông thông báo, và việc bật tắt thông báo ngoài trang của từng trình duyệt (ADR-0020, 0027)."""
 
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, Form, HTTPException, Request
 from fastapi.responses import (
@@ -17,6 +17,7 @@ from stoa_keep.core.notifications import current_change_marker, list_notificatio
 from stoa_keep.core.push import (
     InvalidPushDeviceError,
     PushMessage,
+    QuietDuration,
     pause_push,
     remove_push_device,
     save_push_device,
@@ -116,7 +117,7 @@ def save_notification_choices(
 def pause_notifications(
     user: CurrentUser,
     session: DatabaseSession,
-    duration: Annotated[Literal["none", "hour", "morning"], Form()],
+    duration: Annotated[QuietDuration, Form()],
 ) -> RedirectResponse:
     pause_push(session, user, duration)
     return RedirectResponse("/profile#notifications", status_code=303)

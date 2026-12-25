@@ -45,3 +45,4 @@ Tên file: số thứ tự 4 chữ số (để xếp theo thời gian) + chủ �
 | [0037](0037-link-previews.md) | Thẻ xem trước của link do máy chủ tải, chặn địa chỉ nội bộ | Đề xuất |
 | [0038](0038-avatars-in-chat.md) | Bạn bè và người cùng cuộc trò chuyện thấy ảnh đại diện, app nhớ cuộc mở gần nhất | Đề xuất |
 | [0039](0039-seen-messages.md) | Ai đã xem tin tính từ vị trí đọc có sẵn, gộp ở tin cuối mỗi người đã xem | Đề xuất |
+| [0045](0045-timed-mute.md) | Tắt thông báo có giờ hết, so giờ lúc gửi thay vì chạy việc đúng giờ | Đề xuất |

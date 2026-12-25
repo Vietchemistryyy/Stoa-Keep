@@ -47,7 +47,7 @@ def test_own_message_is_never_announced(db_session, logged_in_client, group_id):
 def test_muted_conversation_is_announced_only_when_mentioned(
     db_session, logged_in_client, binh, group_id
 ):
-    conversations.toggle_mute(db_session, logged_in_client.user.id, group_id)
+    conversations.mute(db_session, logged_in_client.user, group_id, "day")
     service.send_message(db_session, binh.id, group_id, "Chào")
     assert ask(logged_in_client, group_id).status_code == 204
     service.send_message(db_session, binh.id, group_id, "@viet xem nhé")
