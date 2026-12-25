@@ -52,7 +52,7 @@ def new_message_pushes(
         key=f"group-{group.id}",
         title=sender.shown_name if is_direct else group.name,
         body=preview if is_direct else f"{sender.shown_name}: {preview}",
-        discreet_body="Có tin nhắn mới",
+        discreet_body="Có tin nhắn mới" if is_direct else f"{sender.shown_name} vừa nhắn tin",
         path=f"/groups/{group.id}",
     )
     mentioned_ids = list(list_mentions(session, [message.id]).get(message.id, {}))
@@ -61,7 +61,7 @@ def new_message_pushes(
     mention_push = replace(
         push,
         body=f"{sender.shown_name} nhắc tới bạn: {preview}",
-        discreet_body="Có người nhắc tới bạn",
+        discreet_body=f"{sender.shown_name} nhắc tới bạn",
     )
     others = set(_listeners(session, group.id, sender)) - set(mentioned_ids)
     return [(mentioned_ids, mention_push), (sorted(others), push)]

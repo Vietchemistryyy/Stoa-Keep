@@ -40,6 +40,8 @@ def test_guest_cannot_register(client):
 def test_choices_are_remembered(logged_in_client):
     page = logged_in_client.get("/notifications").text
     assert 'name="plays_sound" value="true" checked' in page
+    assert 'name="shows_preview" value="true">' in page  # nội dung tin ẩn sẵn (#235)
+    page = logged_in_client.post("/notifications/choices", data={"shows_preview": "true"}).text
     assert 'name="shows_preview" value="true" checked' in page
     page = logged_in_client.post("/notifications/choices", data={"plays_sound": "true"}).text
     assert 'name="plays_sound" value="true" checked' in page

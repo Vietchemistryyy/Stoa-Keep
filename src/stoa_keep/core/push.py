@@ -71,7 +71,7 @@ class PushMessage:
 
     `is_on_bell`: `key` trùng một `Notification.key`, nên thông báo tự đóng khi mục đó không còn
     trên chuông. Không có trên chuông thì đóng khi người dùng mở `path`. `discreet_body` thay cho
-    `body` với người đã chọn không hiện nội dung.
+    `body` với người không chọn hiện nội dung.
     """
 
     key: str
@@ -290,7 +290,7 @@ def _deliver(client: httpx2.Client, device: PushDevice, topic: str, content: str
 
 
 def body_for(message: PushMessage, user: User) -> str:
-    """Người đã chọn ẩn nội dung thì chỉ thấy `discreet_body`."""
+    """Chỉ người đã chọn hiện nội dung mới thấy `body`, những người khác thấy `discreet_body`."""
     if message.discreet_body is not None and not user.shows_message_preview:
         return message.discreet_body
     return message.body
