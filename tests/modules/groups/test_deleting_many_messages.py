@@ -48,9 +48,12 @@ def test_messages_of_others_and_of_other_groups_are_left_alone(db_session, viet,
     assert shown_bodies(db_session, viet, second_id) == ["Nơi khác"]
 
 
-def test_nothing_of_mine_to_delete_is_not_found(db_session, logged_in_client, viet, lan, group_id):
+def test_nothing_of_mine_to_delete_is_not_found(db_session, viet, lan, group_id):
     other = service.send_message(db_session, lan.id, group_id, "Của Lan")
     with pytest.raises(service.MessageNotFoundError):
         service.delete_messages(db_session, viet.id, group_id, [other.id])
+
+
+def test_deleting_without_choosing_any_message_is_not_found(logged_in_client, group_id):
     address = f"/groups/{group_id}/partials/messages/delete"
     assert logged_in_client.post(address, data={"after": 0}).status_code == 404
