@@ -1,6 +1,7 @@
-{# Một tin nhắn. Cần biến: message (MessageView), group_id, today, to_viewer_time. #}
+{# Một tin nhắn. Cần biến: message (MessageView), group_id, seen_people, today, to_viewer_time. #}
 {% from "groups/_message_text.html" import message_text %}
 {% from "groups/_avatars.html" import person_avatar %}
+{% from "groups/_seen_by.html" import seen_by %}
 {% set sent_at = to_viewer_time(message.sent_at) %}
 {% if message.is_activity %}
 <li id="message-{{ message.id }}" class="message-activity"><time datetime="{{ sent_at.isoformat() }}" title="{{ sent_at|time_and_date }}">{{ sent_at.strftime("%H:%M") }}</time>
@@ -43,5 +44,7 @@
       {% endif %}
     </div>
   </div>
+  {# Đổi luôn khi có người xem, nên không để trình đọc màn hình đọc lên như tin mới #}
+  <div class="message-seen" id="seen-{{ message.id }}" aria-live="off">{{ seen_by(message.id, seen_people.get(message.id)) }}</div>
 </li>
 {% endif %}
