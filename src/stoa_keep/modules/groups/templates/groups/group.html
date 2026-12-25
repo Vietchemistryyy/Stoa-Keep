@@ -1,6 +1,6 @@
 {% extends "groups/_chat_page.html" %}
 {% block title %}{{ group_name }} - Stoa Keep{% endblock %}
-{% block chat_page_class %}has-conversation has-info{% endblock %}
+{% block chat_page_class %}has-conversation{% endblock %}
 {% block chat_main %}
 <section class="chat-page-main" aria-label="{{ group_name }}">
   {% include "groups/_conversation_header.html" %}
@@ -12,5 +12,12 @@
     {% include "groups/_conversation.html" %}
   </div>
 </section>
-<aside class="chat-page-info" aria-label="Thông tin">{% include "groups/_info.html" %}</aside>
+{# Ẩn tới khi người dùng bấm mở, xem chat-info.js. Form gửi không qua JavaScript mà bị lỗi thì mở sẵn để thấy lỗi #}
+<aside class="chat-page-info" id="chat-info" aria-labelledby="chat-info-title"{% if not (person_error or name_error or avatar_error) %} hidden{% endif %}>
+  <header class="info-header">
+    <h2 id="chat-info-title">Thông tin</h2>
+    <button type="button" class="chat-window-button" data-closes-info aria-label="Đóng thông tin" title="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
+  </header>
+  {% include "groups/_info.html" %}
+</aside>
 {% endblock %}
