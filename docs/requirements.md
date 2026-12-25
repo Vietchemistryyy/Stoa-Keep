@@ -93,7 +93,7 @@ Mức ưu tiên dùng **MoSCoW**: *Must* (thiếu thì không ra mắt), *Should
 | Mã | Yêu cầu | Ưu tiên |
 |---|---|---|
 | GRP-01 | Tạo nhóm và thêm người bằng email của tài khoản. Trưởng nhóm là người vào sớm nhất hoặc người được trao vai trò, thêm và mời người ra; ai cũng đổi được tên nhóm; ai cũng tự rời được; người cuối cùng rời đi thì nhóm bị xóa. Tối đa 30 người mỗi nhóm, 20 nhóm mỗi người (ADR-0016, ADR-0030) | Should |
-| GRP-02 | Nhắn tin trong nhóm, tin mới tự hiện sau vài giây; xóa được tin của mình; trả lời được một tin cụ thể. Mỗi tin có ảnh và tên người gửi, kể cả của mình; có vạch chia ngày. Điện thoại vào Chat thấy danh sách, máy tính mở lại cuộc gần nhất (ADR-0035, #180). Tối đa 2.000 ký tự mỗi tin, 20 tin mỗi phút | Should |
+| GRP-02 | Nhắn tin trong nhóm, tin mới tự hiện sau vài giây; xóa được tin của mình; trả lời được một tin cụ thể. Mỗi tin có ảnh và tên người gửi, kể cả của mình; có vạch chia ngày. Điện thoại vào Chat thấy danh sách, máy tính mở lại cuộc gần nhất (ADR-0038, #180). Tối đa 2.000 ký tự mỗi tin, 20 tin mỗi phút | Should |
 | GRP-03 | Gửi một ảnh hoặc GIF trong mỗi tin, tối đa 500 KB; ảnh nặng hơn được trình duyệt tự thu nhỏ, GIF tối đa 800 x 800 điểm. Giới hạn hiện khi đang chọn ảnh, vượt thì báo file nặng bao nhiêu. Mỗi người lưu tối đa 30 MB, cả app 300 MB; chỉ người trong nhóm tải được (ADR-0017) | Should |
 | GRP-04 | Thả cảm xúc vào tin và chèn `:tên:` vào chữ, bằng 8 emoji có sẵn hoặc emoji nhóm tự thêm. Tối đa 50 emoji mỗi nhóm; ảnh tối đa 500 KB, được thu về 96 điểm; GIF tối đa 128 KB, 256 x 256 điểm; dung lượng tính chung với GRP-03 | Could |
 | GRP-05 | Ghi khoản chi chung, chia đều cho người tham gia, xem ai trả ai và đánh dấu đã trả. Chỉ dùng VND, tối đa 1 tỷ đồng mỗi khoản (ADR-0018) | Could |
@@ -112,7 +112,7 @@ Mức ưu tiên dùng **MoSCoW**: *Must* (thiếu thì không ra mắt), *Should
 | CORE-08 | Admin quản lý tài khoản tại `/admin`: đặt lại mật khẩu, khóa, mở khóa, xóa, bật tắt đăng ký, xem thống kê và nhật ký thao tác; người khác nhận 404. Chỉ nâng quyền được bằng lệnh `stoa-keep grant-admin`, không làm được trên web (ADR-0010) | Must |
 | CORE-09 | Người dùng tự đổi mật khẩu tại `/password`; đang dùng mật khẩu tạm thì phải đổi trước khi vào trang khác | Must |
 | CORE-10 | Cảnh nền tự đổi theo mùa và ngày lễ theo giờ Việt Nam, kể cả ngày âm lịch. Admin xem lịch cả năm, bật tắt, chỉnh số ngày, xem thử và chọn một chủ đề cho mọi người tại `/admin/scenes` (ADR-0011) | Should |
-| CORE-11 | Người dùng đổi tên hiển thị và ảnh đại diện tại `/profile`, lưu cả hai bằng một nút; ảnh cắt được trước khi lưu, bạn bè và người cùng cuộc trò chuyện cũng xem được (ADR-0035). Bấm vào ảnh ở đầu trang để mở menu tài khoản (ADR-0012) | Should |
+| CORE-11 | Người dùng đổi tên hiển thị và ảnh đại diện tại `/profile`, lưu cả hai bằng một nút; ảnh cắt được trước khi lưu, bạn bè và người cùng cuộc trò chuyện cũng xem được (ADR-0038). Bấm vào ảnh ở đầu trang để mở menu tài khoản (ADR-0012) | Should |
 | CORE-12 | Giới hạn thử mật khẩu ở trang đăng nhập trong 15 phút: 5 lần mỗi IP; 10 lần mỗi email từ thiết bị lạ; thiết bị từng đăng nhập đúng tài khoản đó có 5 lần riêng (ADR-0014) | Must |
 | CORE-13 | Bỏ không dùng app quá 14 ngày thì thiết bị đó tự đăng xuất; mỗi lần dùng thì đếm lại từ đầu, đổi được bằng `STOA_SESSION_DAYS` | Must |
 | CORE-14 | Người dùng gửi góp ý (ý tưởng, báo lỗi, chuyện khác) tại `/feedback`, xem lại góp ý của mình và biết cái nào đã xử lý; tối đa 20 góp ý trong 24 giờ. Admin đọc và đánh dấu tại `/admin/feedback` (#88) | Should |
