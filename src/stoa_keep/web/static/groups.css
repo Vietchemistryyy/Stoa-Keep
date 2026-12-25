@@ -342,6 +342,7 @@ a.message-quote:hover { color: var(--ink); }
 .chat-page-info { padding: 1.25rem; overflow-y: auto; scrollbar-width: thin; }
 aside.chat-page-info { border-left: 1px solid var(--line); background: color-mix(in oklab, var(--page) 22%, var(--surface)); }
 .chat-page-main > .chat-page-info { width: min(100%, 36rem); margin-inline: auto; }
+.chat-page-main > .chat-page-info:has(.sent-photos) { width: 100%; }
 .chat-start { gap: 0.5rem; justify-content: center; align-items: center; padding: 2rem; text-align: center; }
 .chat-start > * { margin: 0; }
 .chat-start .button { margin-top: 0.75rem; border-radius: 999px; }
