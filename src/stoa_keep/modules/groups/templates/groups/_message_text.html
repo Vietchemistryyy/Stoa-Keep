@@ -1,5 +1,6 @@
-{# Chữ của một tin: chữ thường, emoji thành hình, tên được nhắc nổi bật. `parts` là `body_parts`. #}
+{# Chữ của một tin: chữ thường, emoji thành hình, tên được nhắc nổi bật. `parts` là `body_parts`. Link chỉ bấm được
+   khi `opens_links`: đoạn trích và tin ghim đã nằm trong một đường dẫn khác. #}
 {% from "groups/_emoji_image.html" import emoji_image %}
-{% macro message_text(parts, group_id) -%}
-{% for part in parts %}{% if part is string %}{{ part }}{% elif part.text is defined %}<span class="mention{{ ' is-me' if part.is_me }}">{{ part.text }}</span>{% else %}{{ emoji_image(part, group_id) }}{% endif %}{% endfor %}
+{% macro message_text(parts, group_id, opens_links=false) -%}
+{% for part in parts %}{% if part is string %}{{ part }}{% elif part.url is defined %}{% if opens_links %}<a href="{{ part.url }}" target="_blank" rel="noopener noreferrer nofollow">{{ part.text }}</a>{% else %}{{ part.text }}{% endif %}{% elif part.text is defined %}<span class="mention{{ ' is-me' if part.is_me }}">{{ part.text }}</span>{% else %}{{ emoji_image(part, group_id) }}{% endif %}{% endfor %}
 {%- endmacro %}
