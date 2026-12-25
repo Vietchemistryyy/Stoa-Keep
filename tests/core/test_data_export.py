@@ -53,6 +53,7 @@ EXPORTED_AS = {
     "push_device": None,  # khóa của trình duyệt, chỉ có nghĩa với app
     "user_session": None,  # bảo mật
     "login_attempt_counter": None,  # bảo mật
+    "people_search_miss": None,  # chỉ có HMAC để đếm số lần tìm hụt
     "pending_signup": None,  # chưa thành tài khoản
     "admin_action": None,  # nhật ký quản trị của app
     "site_settings": None,  # cấu hình chung

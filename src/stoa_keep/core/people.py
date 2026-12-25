@@ -5,9 +5,11 @@ Mọi người đã đăng nhập tìm được nhau, nên kết quả chỉ có
 
 import unicodedata
 from dataclasses import dataclass, replace
+from datetime import datetime
 
 from sqlmodel import Session, col, select
 
+from stoa_keep.core.people_search_limit import is_email_search_paused, record_search_miss
 from stoa_keep.core.users import User
 
 
@@ -50,10 +52,17 @@ def list_people(session: Session, person_ids: list[int]) -> list[Person]:
     return [people[person_id] for person_id in person_ids if person_id in people]
 
 
-def find_people(session: Session, query: str, excluded_ids: set[int]) -> list[Person]:
+def find_people(
+    session: Session,
+    searcher_id: int,
+    query: str,
+    excluded_ids: set[int],
+    now: datetime | None = None,
+) -> list[Person]:
     """Tối đa 8 người có email bắt đầu bằng `query`, rồi tới người có tên chứa `query` (ADR-0046).
 
-    Email cần từ 3 ký tự, tên từ 2 ký tự.
+    Email cần từ 3 ký tự, tên từ 2 ký tự. `searcher_id` là người đang tìm: tìm hụt quá nhiều thì chỉ
+    còn tìm được theo tên.
 
     So trong Python vì SQLite không bỏ dấu được. App chỉ có vài chục tài khoản; tới hàng nghìn thì
     cần cột tên không dấu có index.
@@ -65,10 +74,11 @@ def find_people(session: Session, query: str, excluded_ids: set[int]) -> list[Pe
     users = session.exec(
         select(User.id, User.display_name, User.email).where(col(User.locked_at).is_(None))
     ).all()
+    searches_email = len(typed_email) > 2 and not is_email_search_paused(session, searcher_id, now)
     email_matches = {
         user_id
         for user_id, _, email in users
-        if len(typed_email) > 2 and email.lower().startswith(typed_email)
+        if searches_email and email.lower().startswith(typed_email)
     }
     matches = [
         (user_id not in email_matches, not name.startswith(wanted), name, user_id)
@@ -80,6 +90,8 @@ def find_people(session: Session, query: str, excluded_ids: set[int]) -> list[Pe
         )
     ]
     people = list_people(session, [user_id for *_, user_id in sorted(matches)[:8]])
+    if searches_email and not people:
+        record_search_miss(session, searcher_id, typed_email, now)
     emails = {user_id: email for user_id, _, email in users}
     return [
         replace(person, masked_email=mask_email(emails[person.id], typed_email))

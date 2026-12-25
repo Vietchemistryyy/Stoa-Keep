@@ -254,7 +254,7 @@ def _list_members_as_lead(session: Session, user_id: int, group_id: int) -> list
 def suggest_members(session: Session, user_id: int, group_id: int, query: str) -> list[Person]:
     """Người chưa ở trong nhóm có tên khớp với `query`; chỉ trưởng nhóm tìm được."""
     member_ids = {member.user_id for member in _list_members_as_lead(session, user_id, group_id)}
-    return find_people(session, query, excluded_ids=member_ids)
+    return find_people(session, user_id, query, excluded_ids=member_ids)
 
 
 def _hidden_up_to(session: Session, group: UserGroup, shared_since: datetime | None) -> int:
