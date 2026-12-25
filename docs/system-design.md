@@ -345,7 +345,8 @@ Các cột `created_at`, `updated_at` có ở mọi bảng nhưng không vẽ đ
 - Dữ liệu dùng chung: quyền đọc theo `group_membership`, không theo `user_id` của dòng.
 - `group_membership.last_opened_at` là lần gần nhất mở cuộc trò chuyện, để máy tính mở lại đúng cuộc đó (ADR-0038).
 - Ai đã xem tin tính từ `last_read_revision` của người đã có `last_opened_at`, không có bảng riêng (ADR-0039).
-- `last_revision` của nhóm tăng theo mỗi lần gửi, xóa tin hoặc đổi cảm xúc; mỗi tin giữ số lúc tạo và số
+- `group_message.edited_at` là lần sửa gần nhất, nội dung cũ không được giữ; `is_forwarded` là tin chuyển tiếp (ADR-0041).
+- `last_revision` của nhóm tăng theo mỗi lần gửi, sửa, xóa tin hoặc đổi cảm xúc; mỗi tin giữ số lúc tạo và số
   lúc đổi gần nhất, để trình duyệt hỏi đúng phần thay đổi sau lần trước.
 - `group_image` tách riêng để đọc danh sách tin không kéo theo nội dung ảnh; `byte_size` để tính mức trần
   ([ADR-0017](adr/0017-group-image-storage.md)).
@@ -757,6 +758,8 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 | groups | `POST /groups/direct` | Mở chat riêng với một người (GRP-06) |
 | groups | `POST /groups/{group_id}/members`, `POST /groups/{group_id}/members/{user_id}/remove` | Thêm người, mời ra hoặc tự rời |
 | groups | `POST /groups/{group_id}/messages`, `POST /groups/{group_id}/messages/{message_id}/delete` | Gửi khi không có JavaScript, xóa tin (GRP-02) |
+| groups | `POST /groups/{group_id}/partials/messages/{message_id}/edit` | Sửa tin của mình, trả các thay đổi như lúc gửi (ADR-0041) |
+| groups | `GET`, `POST /groups/{group_id}/partials/messages/{message_id}/forward` | Chọn nơi nhận, chuyển tiếp tin (ADR-0041) |
 | groups | `GET`, `POST /groups/{group_id}/partials/changes`, `GET /groups/{group_id}/partials/older-messages?before=` | Tin mới sau số thứ tự `after` và người vừa xem thêm so với `seen`, gửi tại chỗ, tin cũ hơn |
 | web | `POST /activity` | Trang báo đang có người dùng (ADR-0036) |
 | web | `POST /profile/activity-status` | Hiện hoặc ẩn trạng thái hoạt động của mình |

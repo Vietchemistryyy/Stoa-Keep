@@ -1,9 +1,11 @@
-{# Phần đã đổi của cuộc trò chuyện: tin mới được thêm vào cuối #message-list, tin bị xóa được gỡ, cảm
-   xúc vừa đổi được thay, thẻ xem trước của link vừa có được hiện, và số thứ tự cho lần hỏi sau được cập nhật. Tên và ảnh nhóm có thể vừa đổi. Cần biến:
+{# Phần đã đổi của cuộc trò chuyện: tin mới được thêm vào cuối #message-list, tin bị xóa được gỡ, chữ
+   và cảm xúc vừa đổi được thay, thẻ xem trước của link vừa có được hiện, và số thứ tự cho lần hỏi sau được cập nhật. Tên và ảnh nhóm có thể vừa đổi. Cần biến:
    group_name, is_direct, faces, group_avatar_version, changes (MessageChanges), các biến của _message.html và _seen_changes.html. #}
 {% from "groups/_avatars.html" import header_avatar %}
+{% from "groups/_message_text.html" import message_text %}
 {% with messages = changes.new_messages %}{% include "groups/_message_run.html" %}{% endwith %}
-{% for message in changes.changed_messages %}{% with is_changed = true %}{% include "groups/_reactions.html" %}{% include "groups/_pin_button.html" %}{% if message.link_preview %}{% include "groups/_link_preview.html" %}{% endif %}{% endwith %}{% endfor %}
+{% for message in changes.changed_messages %}{% with is_changed = true %}{% if message.edited_at %}{% include "groups/_message_content.html" %}{% endif %}{% include "groups/_reactions.html" %}{% include "groups/_pin_button.html" %}{% if message.link_preview or message.edited_at %}{% include "groups/_link_preview.html" %}{% endif %}{% endwith %}
+{% if message.edited_at %}<div hx-swap-oob="innerHTML:[data-quotes='{{ message.id }}'] .quoted-text">{{ message_text(message.body_parts, group_id) or "Ảnh" }}</div>{% endif %}{% endfor %}
 {% with is_changed = true %}{% include "groups/_pinned_messages.html" %}{% include "groups/_seen_changes.html" %}{% endwith %}
 {% for message_id in changes.deleted_ids %}<li id="message-{{ message_id }}" hx-swap-oob="delete"></li><div hx-swap-oob="innerHTML:[data-quotes='{{ message_id }}']">Tin gốc không còn xem được</div>{% endfor %}
 <h2 id="conversation-name" hx-swap-oob="true">{{ group_name }}</h2>

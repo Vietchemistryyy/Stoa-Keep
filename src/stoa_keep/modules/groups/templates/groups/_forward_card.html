@@ -1,0 +1,23 @@
+{# Chọn nơi nhận tin chuyển tiếp, mở trong #chat-card. Gửi xong thì chat-cards.js đóng thẻ và báo. Cần biến: group_id,
+   message_id, conversations, people, find. #}
+{% from "groups/_avatars.html" import conversation_avatar, person_avatar %}
+{% set address = "/groups/%s/partials/messages/%s/forward" % (group_id, message_id) %}
+{% macro choice(field, id, name, detail="") %}
+<li><form hx-post="{{ address }}" hx-target="#forward-problem" hx-disabled-elt="find button" data-closes-card data-forwards-to="{{ name }}">
+  <input type="hidden" name="{{ field }}" value="{{ id }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <button class="chat-row">{{ caller() }}<span class="chat-row-text"><strong>{{ name }}</strong>{% if detail %}<span>{{ detail }}</span>{% endif %}</span></button>
+</form></li>
+{% endmacro %}
+<h2>Chuyển tiếp tới</h2>
+<input type="search" name="find" value="{{ find }}" maxlength="100" autocomplete="off" placeholder="Tìm nhóm hoặc người" aria-label="Tìm nơi nhận" class="forward-find" hx-get="{{ address }}" hx-trigger="input changed delay:250ms, search" hx-target="#forward-choices" hx-select="#forward-choices" hx-swap="outerHTML" hx-sync="this:replace">
+<p class="field-message" id="forward-problem" role="alert"></p>
+<ul id="forward-choices" class="forward-choices">
+  {% for item in conversations %}
+  {% call choice("to_group", item.id, item.name) %}{{ conversation_avatar(item.id, item.avatar_version, item.faces, item.name, item.is_direct) }}{% endcall %}
+  {% endfor %}
+  {% for person in people %}
+  {% call choice("to_user", person.id, person.name, person.masked_email) %}{{ person_avatar(person.id, person.name) }}{% endcall %}
+  {% endfor %}
+  {% if not conversations and not people %}<li class="hint">Không tìm thấy ai hay nhóm nào.</li>{% endif %}
+</ul>

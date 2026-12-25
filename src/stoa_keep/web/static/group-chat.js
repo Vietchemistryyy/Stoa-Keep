@@ -104,7 +104,7 @@ htmx.onLoad((content) => {
     if (event.detail.requestConfig.elt === checker) lastActivity = Date.now();
     document.dispatchEvent(new Event("notifications-stale")); // vừa đọc tin mới, chuông phải bớt số ngay
     document.body.dispatchEvent(new Event("conversations-changed")); // tin cuối trong danh sách đã khác
-    if (followsLatest || event.detail.requestConfig.elt === form) scrollToLatest();
+    if (followsLatest || (event.detail.requestConfig.elt === form && !form.dataset.edits)) scrollToLatest();
   });
 
   let sentText = "";
@@ -113,7 +113,7 @@ htmx.onLoad((content) => {
     if (event.target !== form || !event.detail.successful) return;
     if (field.value === sentText) field.value = ""; // chưa gõ thêm gì trong lúc chờ gửi
     document.getElementById("message-message").hidden = true;
-    form.dispatchEvent(new CustomEvent("message-sent"));
+    form.dispatchEvent(new CustomEvent(form.dataset.edits ? "message-edited" : "message-sent"));
     editor.focus();
   });
 

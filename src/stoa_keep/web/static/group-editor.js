@@ -47,6 +47,12 @@ htmx.onLoad((content) => {
     if (textOf(editor) !== field.value) show(field.value);
   });
 
+  // group-edits.js đổi cả nội dung ô viết khi bắt đầu hoặc thôi sửa một tin
+  editor.addEventListener("text-replaced", (event) => {
+    field.value = event.detail;
+    show(field.value);
+  });
+
   // Chỉ nhận chữ và emoji: không in đậm, không kéo thả, xuống dòng không tạo khối mới
   editor.addEventListener("beforeinput", (event) => {
     if (event.inputType === "insertParagraph") {
