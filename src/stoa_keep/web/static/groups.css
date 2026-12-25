@@ -94,7 +94,7 @@
 .message.is-continued { margin-top: -0.65rem; }
 .is-continued .message-about { display: none; }
 .is-followed > .opens-person { visibility: hidden; }
-.opens-person { flex: none; padding: 0; border: 0; border-radius: 999px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.opens-person { display: grid; flex: none; padding: 0; border: 0; border-radius: 999px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .opens-person.member-name { display: flex; gap: 0.6rem; align-items: center; min-height: 2.75rem; }
 .opens-person.member-name:hover span:last-child { text-decoration: underline; }
 /* Thẻ cá nhân và người thả cảm xúc: cạnh chỗ vừa bấm trên máy tính, bảng ở đáy trên điện thoại */
