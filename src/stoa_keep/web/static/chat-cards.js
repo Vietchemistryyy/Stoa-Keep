@@ -2,28 +2,66 @@
 // Nghe ở document nên chạy được cả với tin tới sau và khung chat nhỏ. Không có JavaScript thì bấm cảm xúc là
 // thả cùng hoặc bỏ, và các nút của tin vẫn dùng được bằng bàn phím.
 (() => {
-  const openCard = async (opener) => {
+  let latestOpening = 0; // tải xong mà đã mở thẻ khác hoặc chuột đã rời đi thì bỏ
+
+  const openCard = async (opener, takesFocus) => {
+    latestOpening += 1;
+    const opening = latestOpening;
     const card = document.getElementById("chat-card");
     const anchor = opener.getBoundingClientRect();
     const address = opener.dataset.opensCard + (opener.closest("#chat-window") ? "?in_window=true" : "");
     card.replaceChildren();
     await htmx.ajax("GET", address, { source: card, target: card, swap: "innerHTML" });
-    if (!card.isConnected || !card.childElementCount) return; // đã sang chỗ khác, hoặc tải không được
+    if (opening !== latestOpening || !card.isConnected || !card.childElementCount) return; // đã sang chỗ khác, hoặc tải không được
     card.showPopover();
     // Đặt ngay trên chỗ bấm, thiếu chỗ thì xuống dưới. Điện thoại thì CSS đặt ở đáy màn hình
     const above = anchor.top - card.offsetHeight - 6;
     const below = Math.max(8, Math.min(anchor.bottom + 6, innerHeight - card.offsetHeight - 8));
     card.style.setProperty("--card-top", `${above >= 8 ? above : below}px`);
     card.style.setProperty("--card-left", `${Math.max(8, Math.min(anchor.left, innerWidth - card.offsetWidth - 8))}px`);
-    card.querySelector("a, button")?.focus({ preventScroll: true });
+    if (takesFocus) card.querySelector("a, button")?.focus({ preventScroll: true });
   };
 
   document.addEventListener("click", (event) => {
     const opener = event.target.closest("[data-opens-card]");
     if (!opener || !document.getElementById("chat-card")?.showPopover) return;
     event.preventDefault(); // nút cảm xúc nằm trong form, bấm chỉ để xem
-    openCard(opener);
+    clearTimeout(hoverTimer);
+    clearTimeout(leaveTimer);
+    hoveredPerson = null; // đã bấm thì thẻ ở lại tới khi bấm ra ngoài
+    openCard(opener, true);
   });
+
+  // ---------- Rê chuột vào ảnh đại diện, chỉ trên máy tính ----------
+
+  let hoverTimer = 0;
+  let leaveTimer = 0;
+  let hoveredPerson = null; // người có thẻ đang mở vì rê chuột
+
+  document.addEventListener("pointerover", (event) => {
+    const card = document.getElementById("chat-card");
+    if (event.pointerType !== "mouse" || !card?.showPopover || !matchMedia("(min-width: 861px)").matches) return;
+    const person = event.target.closest(".opens-person");
+    clearTimeout(hoverTimer);
+    clearTimeout(leaveTimer);
+    if (card.contains(event.target) || (person && person === hoveredPerson)) return;
+    if (hoveredPerson) {
+      // Chờ một chút để kịp đưa chuột từ ảnh sang thẻ
+      leaveTimer = setTimeout(() => {
+        hoveredPerson = null;
+        latestOpening += 1;
+        if (!card.matches(":focus-within")) card.hidePopover();
+      }, 250);
+    }
+    if (!person || event.buttons) return;
+    hoverTimer = setTimeout(() => {
+      // Không đóng mất bảng emoji hay thẻ người dùng đang dùng. Không lấy con trỏ khỏi ô đang gõ
+      if (!person.isConnected || document.querySelector(":popover-open")) return;
+      hoveredPerson = person;
+      openCard(person, false);
+    }, 400);
+  });
+
   // Trên điện thoại khung là bảng có nền tối: bấm ra ngoài chỉ để đóng, không bấm luôn thứ nằm bên dưới
   let isDismissing = false;
   document.addEventListener("pointerdown", (event) => {
