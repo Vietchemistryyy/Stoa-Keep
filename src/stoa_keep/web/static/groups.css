@@ -51,10 +51,26 @@
   .message-tools { left: max(0px, 100% - 5rem); }
   .is-mine .message-tools { right: max(0px, 100% - 6.5rem); }
 }
-.message:is(:hover, :focus-within) .message-tools, .message-tools:has([open]) { z-index: 2; opacity: 1; pointer-events: auto; }
-/* Trên màn chạm, cú chạm làm hiện nút không được bấm luôn vào nút vừa hiện dưới ngón tay */
-@media (hover: none) { .message:is(:hover, :focus-within) .message-tools { animation: message-tools-wait 0.4s; } }
-@keyframes message-tools-wait { from, 99% { pointer-events: none; } }
+.message-tools:is(:has([open]), :has(:focus-visible)) { z-index: 2; opacity: 1; pointer-events: auto; }
+.message-tools .copies-message { display: none; }
+@media (hover: hover) { .message:is(:hover, :focus-within) .message-tools { z-index: 2; opacity: 1; pointer-events: auto; } }
+/* Màn chạm: nhấn giữ để mở bảng bên dưới, nên không để trình duyệt bôi đen chữ. Chép tin bằng mục Sao chép */
+@media (hover: none) { .message-content { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } }
+.message .message-tools:popover-open { position: fixed; inset: auto 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(4.25rem, 1fr)); gap: 0.25rem; width: 100%; max-width: 34rem; margin: 0 auto; padding: 1rem 1rem max(1rem, env(safe-area-inset-bottom)); border: 0; border-radius: 24px 24px 0 0; background: var(--surface); color: var(--ink); opacity: 1; pointer-events: auto; }
+.message-tools:popover-open::backdrop { background: rgb(20 24 20 / 45%); }
+.message-tools:popover-open > :is(button, a), .message-tools:popover-open summary { display: grid; gap: 0.3rem; justify-items: center; align-content: center; width: auto; height: 4.25rem; border-radius: 16px; color: var(--ink); font: inherit; font-size: 0.8125rem; text-decoration: none; }
+.message-tools:popover-open > :is(button, a)::after, .message-tools:popover-open summary::after { content: attr(title); }
+.message-tools:popover-open .copies-message { display: grid; }
+.message-tools:popover-open svg { width: 1.5rem; height: 1.5rem; }
+.message-tools:popover-open .delete-task[open] { grid-column: 1 / -1; }
+.message-tools:popover-open .delete-task[open] summary { display: none; }
+.message-tools:popover-open .delete-task form { position: static; width: auto; justify-content: center; background: none; box-shadow: none; }
+.message-tools:popover-open .delete-task form span { text-align: center; }
+.quick-reactions { display: none; grid-column: 1 / -1; justify-content: space-between; padding-bottom: 0.5rem; }
+.message-tools:popover-open .quick-reactions { display: flex; }
+.quick-reactions button { display: grid; place-items: center; width: 3rem; height: 3rem; padding: 0; border: 0; border-radius: 50%; background: var(--field); font-size: 1.35rem; cursor: pointer; }
+.quick-reactions button[aria-pressed="true"] { background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.message.is-held :is(.message-body, .message-image) { outline: 3px solid var(--glow); outline-offset: 2px; }
 .message-tools .delete-task[open] .message-tool { display: inline-grid; margin: 0; }
 .message-tool { display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); list-style: none; cursor: pointer; }
 .message-tool:hover { background: var(--accent-soft); color: var(--accent-strong); }
@@ -75,12 +91,30 @@
 .pinned-messages li a:hover { background: var(--accent-soft); }
 .message.is-continued { margin-top: -0.65rem; }
 .is-continued .message-about { display: none; }
-.is-followed > .person-avatar { visibility: hidden; }
+.is-followed > .opens-person { visibility: hidden; }
+.opens-person { flex: none; padding: 0; border: 0; border-radius: 999px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.opens-person.member-name { display: flex; gap: 0.6rem; align-items: center; min-height: 2.75rem; }
+.opens-person.member-name:hover span:last-child { text-decoration: underline; }
+/* Thẻ cá nhân và người thả cảm xúc: cạnh chỗ vừa bấm trên máy tính, bảng ở đáy trên điện thoại */
+.chat-card { position: fixed; inset: var(--card-top, 1rem) auto auto var(--card-left, 1rem); width: 19rem; max-height: min(26rem, 100dvh - 2rem); margin: 0; padding: 1.1rem; overflow-y: auto; border: 1px solid var(--line); border-radius: 22px; background: var(--surface); box-shadow: 0 18px 44px rgb(60 46 22 / 32%); color: var(--ink); }
+.chat-card:popover-open::backdrop { background: none; }
+.chat-card h2 { margin: 0; font-family: inherit; font-size: 1.1rem; font-weight: 600; overflow-wrap: anywhere; }
+.chat-card section { margin-top: 0.9rem; }
+.chat-card section > form { display: flex; gap: 0.5rem; align-items: center; margin: 0 0 0.4rem; font-size: 1.05rem; }
+.chat-card section > form .pill { margin-left: auto; }
+.person-card { display: grid; gap: 0.5rem; justify-items: center; text-align: center; }
+.person-card > .person-avatar .avatar { width: 5rem; height: 5rem; font-size: 2rem; }
+.person-card p { margin: 0; color: var(--muted); }
+.person-card-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: center; margin-top: 0.5rem; }
+.person-card-actions form { margin: 0; }
+@media (max-width: 860px) {
+  .chat-card { inset: auto 0 0; width: 100%; max-width: 34rem; max-height: 75dvh; margin: 0 auto; padding-bottom: max(1.25rem, env(safe-area-inset-bottom)); border: 0; border-radius: 24px 24px 0 0; }
+  .chat-card:popover-open::backdrop { background: rgb(20 24 20 / 45%); }
+}
 .message-body { width: fit-content; max-width: 100%; margin: 0; padding: 0.5rem 0.95rem; border-radius: 19px 19px 19px 6px; background: var(--field); box-shadow: inset 0 0 0 1px var(--line); overflow-wrap: anywhere; text-wrap: pretty; white-space: pre-wrap; }
 .is-followed .message-body { border-radius: 19px; }
 .is-mine .message-body { border-radius: 19px 19px 6px; background: var(--button); box-shadow: none; color: var(--button-ink); }
 .is-mine.is-followed .message-body { border-radius: 19px; }
-.is-mine .message-body .mention { color: inherit; text-decoration: underline; }
 .message-quote { display: block; min-width: 0; max-width: 100%; margin: 0 0 0.2rem; padding: 0.1rem 0.3rem 0.1rem 0.6rem; overflow: hidden; border-left: 3px solid var(--bronze); color: var(--muted); font-size: 0.875rem; text-align: left; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
 a.message-quote:hover { color: var(--ink); }
 .message-quote strong { color: var(--ink); }
@@ -124,11 +158,10 @@ a.message-quote:hover { color: var(--ink); }
 .mention-choices li[aria-selected="true"] { background: var(--accent-soft); }
 .mention-choices .avatar { width: 1.9rem; height: 1.9rem; font-size: 0.85rem; }
 .mention-choices .hint { margin: 0 0 0 auto; font-size: 0.8125rem; }
-.mention { color: var(--accent-strong); font-weight: 600; }
 ::highlight(mention) { color: var(--accent-strong); background: color-mix(in oklab, var(--accent) 16%, transparent); }
 /* Tin nhắc tới mình: viền đồng, để lướt qua vẫn thấy */
 .mentions-me .message-body { box-shadow: inset 0 0 0 1.5px var(--bronze), 0 0 0 3px color-mix(in oklab, var(--glow) 40%, transparent); }
-.mention.is-me { padding: 0.05em 0.3em; border-radius: 6px; background: color-mix(in oklab, var(--glow) 55%, transparent); color: var(--ink); }
+.mention { padding: 0.05em 0.3em; border-radius: 6px; background: color-mix(in oklab, var(--glow) 55%, transparent); color: var(--ink); }
 .mention-mark { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--bronze); color: #fff; font-size: 0.85rem; font-weight: 700; }
 .message-editor { overflow-y: auto; overflow-wrap: anywhere; white-space: pre-wrap; cursor: text; }
 .message-editor:empty::before { content: attr(data-placeholder); color: var(--muted); }

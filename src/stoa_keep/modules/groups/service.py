@@ -795,7 +795,7 @@ def send_message(
     original = None
     if reply_to_id is not None:
         try:
-            original = _get_message(session, user_id, group_id, reply_to_id)
+            original = get_message(session, user_id, group_id, reply_to_id)
         except MessageNotFoundError as error:
             raise MessageNotSentError(
                 "Tin bạn đang trả lời không còn nữa. Hãy bỏ phần trả lời rồi gửi lại"
@@ -858,7 +858,7 @@ def get_image(session: Session, user_id: int, group_id: int, image_id: int) -> G
     return image
 
 
-def _get_message(session: Session, user_id: int, group_id: int, message_id: int) -> GroupMessage:
+def get_message(session: Session, user_id: int, group_id: int, message_id: int) -> GroupMessage:
     """Một tin đọc được; dòng báo thì coi như không tìm thấy."""
     message = session.exec(
         select(GroupMessage).where(
@@ -907,7 +907,7 @@ def toggle_pin(
     """Ghim một tin, hoặc bỏ ghim nếu tin đang được ghim. Thành viên nào cũng làm được."""
     now = now or utc_now()
     group = get_group(session, user_id, group_id, for_update=True)
-    message = _get_message(session, user_id, group_id, message_id)
+    message = get_message(session, user_id, group_id, message_id)
     if _is_too_fast(session, user_id, now):
         raise MessageNotPinnedError("Bạn thao tác hơi nhanh. Hãy chờ một phút rồi thử lại")
     if message.pinned_at is None:
@@ -938,7 +938,7 @@ def toggle_reaction(
 ) -> MessageView:
     """Thả một emoji vào tin, hoặc bỏ nếu mình đã thả emoji đó. Trả tin sau khi đổi."""
     group = get_group(session, user_id, group_id, for_update=True)
-    message = _get_message(session, user_id, group_id, message_id)
+    message = get_message(session, user_id, group_id, message_id)
     if all(emoji.name != emoji_name for emoji in list_emoji(session, user_id, group_id)):
         raise EmojiNotFoundError
     own_reaction = session.exec(

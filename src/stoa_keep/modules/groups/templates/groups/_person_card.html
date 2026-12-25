@@ -1,0 +1,31 @@
+{# Thẻ của một người trong cuộc trò chuyện. Cần biến: card (PersonCard), group_id, is_direct, in_window, error. #}
+{% from "groups/_avatars.html" import person_avatar %}
+{% from "_field_message.html" import form_message %}
+<div class="person-card">
+  {{ person_avatar(card.user_id, card.name, card.avatar_version) }}
+  <h2>{{ card.name }}</h2>
+  {% if card.relation == "self" %}<p>Đây là bạn</p>
+  {% elif not card.is_member %}<p>Đã rời nhóm</p>
+  {% elif card.relation == "friend" %}<p>Bạn bè</p>
+  {% elif card.relation == "received" %}<p>Đã gửi lời mời kết bạn cho bạn</p>
+  {% elif card.relation == "sent" %}<p>Đang chờ đồng ý kết bạn</p>{% endif %}
+  {{ form_message(error) }}
+  {% if card.relation == "self" %}
+  <a href="/profile" class="button button-quiet">Sửa tên và ảnh</a>
+  {% elif not card.is_locked %}
+  <div class="person-card-actions">
+    {% if not is_direct %}
+    <form method="post" action="/groups/direct"{% if in_window %} hx-post="/groups/partials/direct" hx-target="#chat-window-content"{% endif %}>
+      <button type="submit" name="user_id" value="{{ card.user_id }}" class="button">Nhắn riêng</button>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    </form>
+    {% endif %}
+    {% if card.relation in ("none", "received") %}
+    <form hx-post="/groups/{{ group_id }}/partials/people/{{ card.user_id }}/friend" hx-target="#chat-card" hx-swap="innerHTML">
+      <button type="submit" class="button button-quiet">{{ "Đồng ý kết bạn" if card.relation == "received" else "Kết bạn" }}</button>
+      {% if in_window %}<input type="hidden" name="in_window" value="true">{% endif %}
+    </form>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>

@@ -31,10 +31,11 @@ htmx.onLoad((content) => {
     const wasOpen = event.detail ? openWhenPressed : picker.matches(":popover-open"); // detail 0: bấm bằng phím
     if (wasOpen && openedBy === button) return picker.hidePopover();
     openedBy = button;
+    // Bấm từ bảng nhấn giữ tin: bảng đó sắp đóng lại, nên đặt theo chính tin
+    const anchor = (button.closest(".message-tools:popover-open")?.parentElement ?? button).getBoundingClientRect();
     showOwnReactions();
     picker.showPopover();
     // Đặt ngay trên nút, thiếu chỗ thì xuống dưới, và luôn nằm trọn trong màn hình
-    const anchor = button.getBoundingClientRect();
     const above = anchor.top - picker.offsetHeight - 6;
     const below = Math.min(anchor.bottom + 6, innerHeight - picker.offsetHeight - 8);
     picker.style.top = `${above >= 8 ? above : below}px`;
@@ -55,9 +56,12 @@ htmx.onLoad((content) => {
       });
     }).catch((error) => console.error("Không thả được cảm xúc", error)).finally(() => {
       waiting -= 1;
-      if (!waiting) showOwnReactions();
+      if (!waiting && openedBy) showOwnReactions();
     });
   }
+
+  // chat-cards.js gửi emoji chọn nhanh khi nhấn giữ một tin
+  picker.addEventListener("reaction-chosen", (event) => react(event.detail.formId, event.detail.emoji));
 
   picker.addEventListener("click", (event) => {
     if (event.target.closest("[data-closes]")) return picker.hidePopover();
