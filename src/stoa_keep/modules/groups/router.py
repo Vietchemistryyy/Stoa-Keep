@@ -125,6 +125,9 @@ def _conversation_context(
         "is_direct": is_direct,
         "member_count": len(members),
         "faces": conversations.list_faces(session, user.id, [group_id]).get(group_id, []),
+        "group_avatar_version": conversations.list_group_avatar_versions(
+            session, user.id, [group_id]
+        ).get(group_id),
         "is_favorite": conversations.is_favorite(session, user.id, group_id),
         "is_muted": conversations.is_muted(session, user.id, group_id),
         "revision": revision,
@@ -172,6 +175,7 @@ def _group_page(
     person_error: str | None = None,
     new_name: str | None = None,
     name_error: str | None = None,
+    avatar_error: str | None = None,
     reply_to: int | None = None,
     template: str = "groups/group.html",
 ) -> HTMLResponse:
@@ -197,8 +201,9 @@ def _group_page(
             "person_error": person_error,
             "new_name": conversation["group_name"] if new_name is None else new_name,
             "name_error": name_error,
+            "avatar_error": avatar_error,
         },
-        status_code=400 if message_error or person_error or name_error else 200,
+        status_code=400 if message_error or person_error or name_error or avatar_error else 200,
     )
 
 
@@ -244,6 +249,7 @@ def _changes_partial(
 
     Không có `known_seen_progress` thì không báo riêng lượt xem.
     """
+    group = service.get_group(session, user.id, group_id)
     changes = service.list_changes(session, user.id, group_id, after)
     seen_progress = seen.seen_progress(session, user.id, group_id)
     if changes is None:
@@ -264,9 +270,12 @@ def _changes_partial(
         "groups/_message_changes.html",
         {
             "group_id": group_id,
-            "group_name": conversations.conversation_name(
-                session, user.id, service.get_group(session, user.id, group_id)
-            ),
+            "group_name": conversations.conversation_name(session, user.id, group),
+            "is_direct": group.direct_key is not None,
+            "faces": conversations.list_faces(session, user.id, [group_id]).get(group_id, []),
+            "group_avatar_version": conversations.list_group_avatar_versions(
+                session, user.id, [group_id]
+            ).get(group_id),
             "changes": changes,
             "seen_progress": seen_progress,
             "seen_people": seen.list_seen_by(session, user.id, group_id),
@@ -435,6 +444,38 @@ def rename_group(
     except service.InvalidGroupNameError as error:
         return _group_page(request, session, user, group_id, new_name=name, name_error=str(error))
     return RedirectResponse(f"/groups/{group_id}", status_code=303)
+
+
+@router.post("/{group_id}/avatar")
+def change_group_avatar(
+    request: Request,
+    group_id: int,
+    user: CurrentUser,
+    session: DatabaseSession,
+    avatar: UploadFile | None = None,
+    remove_avatar: Annotated[bool, Form()] = False,
+) -> Response:
+    """Đặt hoặc gỡ ảnh nhóm. Có cả ảnh mới lẫn `remove_avatar` thì dùng ảnh mới."""
+    image_file = _file_content(avatar)
+    try:
+        if image_file is None and not remove_avatar:
+            raise service.InvalidGroupAvatarError("Bạn chưa chọn ảnh")
+        service.change_group_avatar(session, user.id, group_id, image_file)
+    except service.InvalidGroupAvatarError as error:
+        return _group_page(request, session, user, group_id, avatar_error=str(error))
+    return RedirectResponse(f"/groups/{group_id}", status_code=303)
+
+
+@router.get("/{group_id}/avatar/{version}")
+def group_avatar(
+    group_id: int, version: str, user: CurrentUser, session: DatabaseSession
+) -> Response:
+    """Ảnh đại diện của nhóm. Đổi ảnh là đổi địa chỉ nên trình duyệt nhớ được lâu."""
+    return Response(
+        conversations.get_group_avatar(session, user.id, group_id, version),
+        media_type="image/webp",
+        headers={"Cache-Control": "private, max-age=31536000, immutable"},
+    )
 
 
 @router.post("/{group_id}/mute")

@@ -1,10 +1,10 @@
 {# Tên và các nút của cuộc trò chuyện trên trang Chat. Tắt báo và yêu thích nằm ở phần thông tin. Cần biến: group_id,
-   group_name, is_direct, faces, member_count, presence_by_user. #}
-{% from "groups/_avatars.html" import conversation_avatar %}
+   group_name, is_direct, faces, group_avatar_version, member_count, presence_by_user. #}
+{% from "groups/_avatars.html" import header_avatar %}
 {% from "groups/_presence.html" import presence_line %}
 <header class="conversation-header">
   <a href="/groups" class="chat-window-button chat-back" aria-label="Về danh sách chat" title="Về danh sách chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></a>
-  {{ conversation_avatar(faces, group_name, is_direct, presence_by_user) }}
+  {{ header_avatar(group_id, group_avatar_version, faces, group_name, is_direct, presence_by_user) }}
   <div class="conversation-title">
     <h2 id="conversation-name">{{ group_name }}</h2>
     {% if not is_direct %}<p class="conversation-status">{{ member_count }} người</p>{% elif faces %}{{ presence_line(faces[0].user_id, presence_by_user, "conversation-status") }}{% endif %}

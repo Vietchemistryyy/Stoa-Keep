@@ -1,10 +1,10 @@
 {# Khung chat nhỏ lúc đang ở trong một nhóm. Cần biến: group_name, presence_by_user và các biến của _conversation.html. #}
-{% from "groups/_avatars.html" import conversation_avatar %}
+{% from "groups/_avatars.html" import header_avatar %}
 {% from "groups/_presence.html" import presence_line, presence_updates %}
 {{ presence_updates() }}
 <header class="chat-window-header" data-window-address="/groups/{{ group_id }}/partials/window">
   <a href="/groups" class="chat-window-button" id="chat-window-back" hx-get="/groups/partials/window" hx-target="#chat-window-content" aria-label="Về danh sách chat" title="Về danh sách chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></a>
-  {{ conversation_avatar(faces, group_name, is_direct, presence_by_user) }}
+  {{ header_avatar(group_id, group_avatar_version, faces, group_name, is_direct, presence_by_user) }}
   <div class="conversation-title">
     <h2 id="conversation-name">{{ group_name }}</h2>
     {% if not is_direct %}<p class="conversation-status">{{ member_count }} người</p>{% elif faces %}{{ presence_line(faces[0].user_id, presence_by_user, "conversation-status") }}{% endif %}

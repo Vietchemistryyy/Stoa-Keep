@@ -1,0 +1,19 @@
+{# Chọn, cắt và bỏ ảnh đại diện, cho trang Hồ sơ và nhóm chat. Ảnh hiện tại đặt giữa {% call %}. Form bao ngoài cần
+   `data-crops-avatar` và enctype multipart; trang cần avatar-crop.js. #}
+{% from "_field_message.html" import field_message, message_attributes %}
+{% macro avatar_editor(label, has_avatar, error, hint) %}
+<div class="avatar-editor">
+  <div data-current-avatar>{{ caller() }}</div>
+  {# Các phần có `hidden` chỉ dùng được khi có JavaScript; không có thì máy chủ tự cắt phần giữa ảnh #}
+  <canvas width="512" height="512" tabindex="0" role="img" aria-label="Phần ảnh sẽ dùng. Kéo hoặc bấm phím mũi tên để dịch ảnh" hidden></canvas>
+  <label class="zoom-field" hidden>Phóng to <input type="range" min="1" max="4" step="0.01" value="1" data-zoom></label>
+  <div class="avatar-buttons">
+    <input type="file" id="avatar" name="avatar" accept="image/jpeg,image/png,image/webp" aria-label="{{ label }}" {{ message_attributes("avatar", error, has_hint=true) }}>
+    <label for="avatar" class="button button-quiet" data-pick hidden>{{ "Đổi ảnh" if has_avatar else "Chọn ảnh" }}</label>
+    <button type="button" class="button-quiet" data-cancel hidden>Bỏ chọn</button>
+    {% if has_avatar %}<label class="button button-quiet" data-remove><input type="checkbox" name="remove_avatar" value="true"> Bỏ ảnh</label>{% endif %}
+  </div>
+  {{ field_message("avatar", error) }}
+  <p class="hint" id="avatar-hint">{{ hint }}</p>
+</div>
+{% endmacro %}

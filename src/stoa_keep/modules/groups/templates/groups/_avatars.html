@@ -8,9 +8,15 @@
   {%- else %}{{ name[0]|upper }}{% endif -%}
 </span>{{ presence_dot(user_id, presence_by_user) }}</span>
 {%- endmacro %}
-{# Chat riêng là ảnh người kia; nhóm là ảnh hai thành viên. `faces` rỗng khi trong nhóm chỉ còn mình. #}
-{% macro conversation_avatar(faces, name, is_direct, presence_by_user={}) -%}
-{% if faces and (is_direct or faces|length == 1) %}{{ person_avatar(faces[0].user_id, faces[0].name, faces[0].avatar_version, presence_by_user if is_direct else {}) }}
+{# Chat riêng là ảnh người kia; nhóm là ảnh đã đặt, chưa đặt thì là ảnh hai thành viên. `faces` rỗng khi trong nhóm
+   chỉ còn mình. #}
+{% macro conversation_avatar(group_id, group_avatar_version, faces, name, is_direct, presence_by_user={}) -%}
+{% if group_avatar_version %}<span class="avatar is-group" aria-hidden="true"><img src="/groups/{{ group_id }}/avatar/{{ group_avatar_version }}" alt="" width="384" height="384"></span>
+{%- elif faces and (is_direct or faces|length == 1) %}{{ person_avatar(faces[0].user_id, faces[0].name, faces[0].avatar_version, presence_by_user if is_direct else {}) }}
 {%- elif faces %}<span class="avatar-pair" aria-hidden="true">{% for face in faces %}{{ person_avatar(face.user_id, face.name, face.avatar_version) }}{% endfor %}</span>
 {%- else %}<span class="avatar{{ '' if is_direct else ' is-group' }}" aria-hidden="true">{{ name[0]|upper }}</span>{% endif %}
+{%- endmacro %}
+{# Ảnh ở đầu khung chat; _message_changes.html thay phần này khi nhóm vừa đổi ảnh. #}
+{% macro header_avatar(group_id, group_avatar_version, faces, name, is_direct, presence_by_user={}, is_changed=false) -%}
+<span id="conversation-avatar" class="conversation-avatar"{% if is_changed %} hx-swap-oob="true"{% endif %}>{{ conversation_avatar(group_id, group_avatar_version, faces, name, is_direct, presence_by_user) }}</span>
 {%- endmacro %}

@@ -145,6 +145,7 @@ erDiagram
     group_message ||--o| group_link_preview : "thẻ xem trước của link"
     group_message ||--o{ message_reaction : "nhận"
     user ||--o{ message_reaction : "thả"
+    user_group ||--o| group_avatar : "ảnh nhóm"
     user_group ||--o{ group_emoji : "tự thêm"
     user_group ||--o{ group_expense : "chi chung"
     user ||--o{ group_expense : "trả"
@@ -348,6 +349,8 @@ Các cột `created_at`, `updated_at` có ở mọi bảng nhưng không vẽ đ
   lúc đổi gần nhất, để trình duyệt hỏi đúng phần thay đổi sau lần trước.
 - `group_image` tách riêng để đọc danh sách tin không kéo theo nội dung ảnh; `byte_size` để tính mức trần
   ([ADR-0017](adr/0017-group-image-storage.md)).
+- `group_avatar` mỗi nhóm một dòng, xử lý ảnh như `user_avatar` (ADR-0012); `user_id` là người đặt, xóa tài khoản đó
+  thì ảnh mất theo. Chỉ thành viên xem được. Không tính vào mức trần vì mỗi ảnh chỉ vài chục KB.
 - `message_reaction` lưu tên emoji, không lưu id: emoji có sẵn là file trong `web/static/emoji/`, không nằm
   trong database, và tên là duy nhất trong một nhóm nên cũng dùng cho cách viết `:tên:` trong tin.
 - `group_message.body` và `group_image.content` được mã hóa trước khi lưu
@@ -748,6 +751,7 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 | groups | `GET /groups/{group_id}/photos?before=` | Ảnh đã gửi, mỗi trang 30 ảnh (GRP-07) |
 | groups | `GET /groups/avatars/{user_id}/{version}` | Ảnh đại diện của bạn bè và người cùng cuộc trò chuyện, người khác nhận 404 (ADR-0038) |
 | groups | `GET`, `POST /groups/friends`, `POST /groups/friends/{user_id}/accept`, `POST /groups/friends/{user_id}/remove` | Bạn bè và lời mời: xem và tìm, gửi, đồng ý, từ chối hoặc rút hoặc hủy (GRP-06) |
+| groups | `POST /groups/{group_id}/avatar`, `GET /groups/{group_id}/avatar/{version}` | Đặt hoặc gỡ ảnh nhóm, xem ảnh nhóm; chat riêng nhận 404 (GRP-01) |
 | groups | `POST /groups/direct` | Mở chat riêng với một người (GRP-06) |
 | groups | `POST /groups/{group_id}/members`, `POST /groups/{group_id}/members/{user_id}/remove` | Thêm người, mời ra hoặc tự rời |
 | groups | `POST /groups/{group_id}/messages`, `POST /groups/{group_id}/messages/{message_id}/delete` | Gửi khi không có JavaScript, xóa tin (GRP-02) |

@@ -356,6 +356,13 @@ aside.chat-page-info { border-left: 1px solid var(--line); background: color-mix
 .conversation-status:empty { display: none; }
 .page-body .conversation-header h2 { flex: 1; min-width: 0; margin: 0; overflow: hidden; font-family: inherit; font-size: 1.1rem; font-weight: 600; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
 .avatar.is-group { border-radius: 30%; background: var(--bronze); }
+.conversation-avatar { display: contents; }
+/* Khung cắt ảnh nhóm: cùng góc bo với ảnh nhóm */
+.group-members .avatar-editor { --pair-size: 6rem; }
+.group-members .avatar-editor .avatar.is-group { width: 6rem; height: 6rem; font-size: 2.5rem; }
+.group-members .avatar-editor [data-current-avatar] { display: grid; justify-items: center; margin-bottom: 1.1rem; }
+.group-members .avatar-editor [data-current-avatar] .avatar { margin: 0; }
+.group-members .avatar-editor canvas { width: min(13rem, 100%); border-radius: 30%; }
 /* Đầu phần thông tin: ảnh lớn, tên và hai nút có chữ */
 .info-summary { --pair-size: 5rem; display: grid; gap: 0.6rem; justify-items: center; margin-bottom: 1.25rem; font-size: 1.15rem; text-align: center; overflow-wrap: anywhere; }
 .info-summary > .person-avatar .avatar, .info-summary > .avatar { width: 5rem; height: 5rem; font-size: 2rem; }

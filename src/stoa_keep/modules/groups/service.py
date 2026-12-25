@@ -4,6 +4,7 @@ Dữ liệu ở đây dùng chung, nên mọi hàm nhận `user_id` của ngư�
 nhóm không (ADR-0016). Người ngoài nhận `GroupNotFoundError`, như thể nhóm không tồn tại.
 """
 
+import hashlib
 import re
 import unicodedata
 from collections import defaultdict
@@ -17,6 +18,7 @@ from sqlalchemy.orm import QueryableAttribute, defer
 from sqlmodel import Session, col, delete, func, select, update
 from sqlmodel.sql.expression import Select
 
+from stoa_keep.core.avatars import InvalidAvatarError, prepare_avatar
 from stoa_keep.core.clock import as_utc, utc_now
 from stoa_keep.core.people import Person, find_people
 from stoa_keep.core.pictures import InvalidPictureError
@@ -32,6 +34,7 @@ from stoa_keep.modules.groups.mentions import (
     split_mentions,
 )
 from stoa_keep.modules.groups.models import (
+    GroupAvatar,
     GroupEmoji,
     GroupImage,
     GroupLinkPreview,
@@ -73,6 +76,10 @@ class GroupLeadRequiredError(GroupError):
 
 
 class InvalidGroupNameError(GroupError):
+    pass
+
+
+class InvalidGroupAvatarError(GroupError):
     pass
 
 
@@ -192,6 +199,42 @@ def rename_group(
         raise InvalidGroupNameError("Bạn thao tác hơi nhanh. Hãy chờ một phút rồi đổi tên")
     group.name = name
     record_activity(session, group, user_id, "group_renamed", detail=name, now=now)
+    session.commit()
+
+
+def change_group_avatar(
+    session: Session,
+    user_id: int,
+    group_id: int,
+    image_file: bytes | None,
+    now: datetime | None = None,
+) -> None:
+    """Đặt ảnh nhóm, None là gỡ ảnh. Như tên nhóm: ai cũng đổi được, chat riêng thì không."""
+    now = now or utc_now()
+    get_group(session, user_id, group_id)
+    # Xử lý ảnh trước khi khóa nhóm, như lúc gửi tin
+    try:
+        image = prepare_avatar(image_file) if image_file is not None else None
+    except InvalidAvatarError as error:
+        raise InvalidGroupAvatarError(str(error)) from error
+
+    group = get_group(session, user_id, group_id, for_update=True)
+    if group.direct_key:
+        raise GroupNotFoundError
+    version = hashlib.sha256(image).hexdigest() if image else None
+    avatar = session.get(GroupAvatar, group_id, populate_existing=True)
+    if version == (avatar.version if avatar else None):
+        return
+    if _is_too_fast(session, user_id, now):
+        raise InvalidGroupAvatarError("Bạn thao tác hơi nhanh. Hãy chờ một phút rồi đổi ảnh")
+    if avatar:
+        session.delete(avatar)
+        session.flush()  # xóa dòng cũ trước khi thêm dòng mới cùng khóa
+    if image and version:
+        session.add(GroupAvatar(group_id=group_id, user_id=user_id, version=version, image=image))
+    record_activity(
+        session, group, user_id, "avatar_changed" if image else "avatar_removed", now=now
+    )
     session.commit()
 
 
@@ -827,7 +870,7 @@ def list_changes(
 
 
 def _is_too_fast(session: Session, user_id: int, now: datetime) -> bool:
-    """Đã gửi, ghim, bỏ ghim và đổi tên nhóm đủ 20 lần trong một phút."""
+    """Đã gửi, ghim, bỏ ghim, đổi tên và đổi ảnh nhóm đủ 20 lần trong một phút."""
     sent_last_minute = session.exec(
         select(func.count()).where(
             GroupMessage.user_id == user_id,
@@ -835,7 +878,13 @@ def _is_too_fast(session: Session, user_id: int, now: datetime) -> bool:
             or_(
                 col(GroupMessage.activity).is_(None),
                 col(GroupMessage.activity).in_(
-                    ["message_pinned", "message_unpinned", "group_renamed"]
+                    [
+                        "message_pinned",
+                        "message_unpinned",
+                        "group_renamed",
+                        "avatar_changed",
+                        "avatar_removed",
+                    ]
                 ),
             ),
         )

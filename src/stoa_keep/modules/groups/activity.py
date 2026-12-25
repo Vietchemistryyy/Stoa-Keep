@@ -20,6 +20,8 @@ from stoa_keep.modules.groups.models import GroupActivityPerson, GroupMessage, U
 type ActivityKind = Literal[
     "group_created",
     "group_renamed",
+    "avatar_changed",
+    "avatar_removed",
     "lead_changed",
     "members_added",
     "member_left",
@@ -99,6 +101,10 @@ def _sentence(line: GroupMessage, actor: str, people: str) -> str:
             return f"{actor} đã tạo nhóm"
         case "group_renamed":
             return f"{actor} đã đổi tên nhóm thành {detail}"
+        case "avatar_changed":
+            return f"{actor} đã đổi ảnh nhóm"
+        case "avatar_removed":
+            return f"{actor} đã gỡ ảnh nhóm"
         case "lead_changed":
             return f"{actor} đã trao vai trò trưởng nhóm cho {someone}"
         case "members_added":

@@ -22,6 +22,7 @@ from stoa_keep.modules.groups.activity import counts_as_unread, describe_activit
 from stoa_keep.modules.groups.mentions import Mention, list_mentions, mentions_user
 from stoa_keep.modules.groups.models import (
     Friendship,
+    GroupAvatar,
     GroupEmoji,
     GroupMembership,
     GroupMessage,
@@ -54,6 +55,7 @@ class Conversation:
     name: str
     is_direct: bool
     faces: list[Face]  # chat riêng: người kia; nhóm: tối đa hai người khác; rỗng khi chỉ còn mình
+    avatar_version: str | None  # ảnh nhóm; None là chưa đặt, khi đó vẽ theo `faces`
     other_user_id: int | None  # người kia trong chat riêng; None nếu là nhóm hoặc tài khoản đã xóa
     is_favorite: bool
     unread_count: int
@@ -86,6 +88,19 @@ def list_faces(session: Session, user_id: int, group_ids: list[int]) -> dict[int
         if len(faces[group_id]) < 2:
             faces[group_id].append(Face(member.id, member.shown_name, member.avatar_version))
     return faces
+
+
+def list_group_avatar_versions(
+    session: Session, user_id: int, group_ids: list[int]
+) -> dict[int, str]:
+    """Theo id nhóm; nhóm chưa đặt ảnh hoặc user này không ở trong thì không có."""
+    return dict(
+        session.exec(
+            select(GroupAvatar.group_id, GroupAvatar.version)
+            .join(GroupMembership, col(GroupMembership.group_id) == col(GroupAvatar.group_id))
+            .where(GroupMembership.user_id == user_id, col(GroupAvatar.group_id).in_(group_ids))
+        ).all()
+    )
 
 
 def _direct_name(other: User | None) -> str:
@@ -190,6 +205,7 @@ def list_conversations(
         session, user_id, [group.id for group, *_ in rows if group.direct_key]
     )
     faces = list_faces(session, user_id, group_ids)
+    avatar_versions = list_group_avatar_versions(session, user_id, group_ids)
     last_messages = _last_messages(
         session, user_id, [message_id for *_, message_id in rows if message_id], group_ids
     )
@@ -205,6 +221,7 @@ def list_conversations(
                 name=_direct_name(other) if group.direct_key else group.name,
                 is_direct=group.direct_key is not None,
                 faces=faces.get(group.id, []),
+                avatar_version=avatar_versions.get(group.id),
                 other_user_id=other.id if other else None,
                 is_favorite=is_favorite,
                 unread_count=unread,
@@ -303,6 +320,19 @@ def get_avatar(session: Session, viewer_id: int, owner_id: int, version: str) ->
     ).first()
     if image is None:
         raise service.MemberNotFoundError
+    return image
+
+
+def get_group_avatar(session: Session, user_id: int, group_id: int, version: str) -> bytes:
+    """Chỉ thành viên xem được. Đổi ảnh thì địa chỉ cũ hết tác dụng."""
+    service.get_group(session, user_id, group_id)
+    image = session.exec(
+        select(GroupAvatar.image).where(
+            GroupAvatar.group_id == group_id, GroupAvatar.version == version
+        )
+    ).first()
+    if image is None:
+        raise service.GroupNotFoundError
     return image
 
 

@@ -3,7 +3,8 @@
 {% extends "_app_layout.html" %}
 {% from "groups/_presence.html" import presence_updates %}
 {% block head %}{{ super() }}
-  <script src="{{ url_for('static', path='add-members.js') }}" defer></script>{% endblock %}
+  <script src="{{ url_for('static', path='add-members.js') }}" defer></script>
+  <script src="{{ url_for('static', path='avatar-crop.js') }}" defer></script>{% endblock %}
 {% block hero_class %}chat-hero{% endblock %}
 {% block hero_columns %}{% endblock %}
 {% block page %}
