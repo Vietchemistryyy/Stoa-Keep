@@ -1,0 +1,13 @@
+{# Nút kết bạn cạnh một người tìm thấy, bấm xong thì thay bằng trạng thái mới. Không có JavaScript thì sang trang
+   Bạn bè. Cần biến: person, relations; problem khi vừa gửi không được. #}
+{% set relation = relations.get(person.id, "none") %}
+{% if relation == "friend" %}<span class="befriend" role="status">Bạn bè</span>
+{% elif relation == "sent" %}<span class="befriend" role="status">Đã gửi lời mời</span>
+{% else %}
+<form method="post" action="/groups/friends" class="befriend" hx-post="/groups/friends/partials/request" hx-swap="outerHTML" hx-disabled-elt="find button">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <input type="hidden" name="user_id" value="{{ person.id }}">
+  <button type="submit" class="pill" aria-label="{{ "Đồng ý kết bạn" if relation == "received" else "Kết bạn" }} với {{ person.name }}">{{ "Đồng ý" if relation == "received" else "Kết bạn" }}</button>
+  {% if problem %}<p class="field-message" role="alert">{{ problem }}</p>{% endif %}
+</form>
+{% endif %}

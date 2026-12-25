@@ -14,6 +14,7 @@ from stoa_keep.core.notifications import Notification
 from stoa_keep.core.people import Person, find_people, list_people
 from stoa_keep.core.users import User
 from stoa_keep.modules.groups.models import Friendship, pair_key_for
+from stoa_keep.modules.groups.person_cards import Relation
 from stoa_keep.modules.groups.service import GroupError, MemberNotFoundError
 
 
@@ -66,6 +67,16 @@ def list_friendships(session: Session, user_id: int) -> Friendships:
 def count_received_requests(session: Session, user_id: int) -> int:
     """Số lời mời đang chờ mình trả lời, hiện cạnh mục Bạn bè."""
     return len(list_friendships(session, user_id).received)
+
+
+def list_relations(session: Session, user_id: int) -> dict[int, Relation]:
+    """Quan hệ với bạn bè và người đang có lời mời; ai không có trong đây là chưa có gì."""
+    friend_ids, received_ids, sent_ids = _other_ids(session, user_id)
+    return {
+        **dict.fromkeys(friend_ids, "friend"),
+        **dict.fromkeys(received_ids, "received"),
+        **dict.fromkeys(sent_ids, "sent"),
+    }
 
 
 def find_new_friends(session: Session, user_id: int, query: str) -> list[Person]:

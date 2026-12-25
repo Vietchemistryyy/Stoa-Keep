@@ -13,7 +13,7 @@
   <div class="new-conversation">
     {# Không có JavaScript thì tìm ở ô tìm của danh sách #}
     <form method="get" action="/groups" class="field" role="search">
-      <label for="person-to-message">Nhắn riêng cho</label>
+      <label for="person-to-message">Nhắn riêng hoặc kết bạn với</label>
       <input type="search" id="person-to-message" name="find" maxlength="60" autocomplete="off" placeholder="Gõ tên một người" hx-get="/groups/partials/people-to-message" hx-trigger="input changed delay:250ms, search" hx-target="#people-to-message" hx-sync="this:replace">
     </form>
     <div id="people-to-message"></div>

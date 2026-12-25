@@ -10,6 +10,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlmodel import Session
 
 from stoa_keep.core.auth import CurrentUser, DatabaseSession
+from stoa_keep.core.people import list_people
 from stoa_keep.core.push import send_push
 from stoa_keep.core.users import User
 from stoa_keep.modules.groups import friends
@@ -39,6 +40,15 @@ def _friends_page(
     )
 
 
+def _send_request(
+    session: Session, user: User, other_user_id: int, background: BackgroundTasks
+) -> None:
+    """Gửi lời mời, hoặc đồng ý nếu người kia đã mời mình, rồi báo cho người kia."""
+    is_accepted = friends.send_friend_request(session, user.id, other_user_id)
+    push = friend_accepted_push(user) if is_accepted else friend_request_push(user)
+    background.add_task(send_push, [other_user_id], push)
+
+
 @router.get("", response_class=HTMLResponse)
 def friends_page(
     request: Request, user: CurrentUser, session: DatabaseSession, find: str = ""
@@ -56,12 +66,35 @@ def send_friend_request(
     user_id: Annotated[int, Form()],
 ) -> Response:
     try:
-        is_accepted = friends.send_friend_request(session, user.id, user_id)
+        _send_request(session, user, user_id, background)
     except friends.FriendRequestNotSentError as error:
         return _friends_page(request, session, user, error=str(error))
-    push = friend_accepted_push(user) if is_accepted else friend_request_push(user)
-    background.add_task(send_push, [user_id], push)
     return RedirectResponse("/groups/friends", status_code=303)
+
+
+@router.post("/partials/request", response_class=HTMLResponse)
+def send_friend_request_in_place(
+    request: Request,
+    user: CurrentUser,
+    session: DatabaseSession,
+    background: BackgroundTasks,
+    user_id: Annotated[int, Form()],
+) -> HTMLResponse:
+    """Kết bạn từ kết quả tìm người, trả lại nút với trạng thái mới."""
+    problem = None
+    try:
+        _send_request(session, user, user_id, background)
+    except friends.FriendRequestNotSentError as error:
+        problem = str(error)
+    return templates.TemplateResponse(
+        request,
+        "groups/_befriend_button.html",
+        {
+            "person": list_people(session, [user_id])[0],
+            "relations": friends.list_relations(session, user.id),
+            "problem": problem,
+        },
+    )
 
 
 @router.post("/{user_id}/accept")

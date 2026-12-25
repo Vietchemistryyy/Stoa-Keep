@@ -158,3 +158,55 @@ def test_accepting_from_the_page_tells_the_sender(db_session, logged_in_client, 
     assert (receiver_ids, push.body) == ([lan.id], "Đã đồng ý kết bạn với bạn")
     page = logged_in_client.post(f"/groups/friends/{lan.id}/remove").text
     assert "Nhắn riêng cho lan" not in page
+
+
+@pytest.mark.parametrize(
+    "address", ["/groups", "/groups/partials/list", "/groups/partials/people-to-message"]
+)
+def test_search_results_offer_friendship_with_people_outside_my_groups(
+    db_session, logged_in_client, viet, lan, address
+):
+    def search() -> str:
+        return logged_in_client.get(address, params={"find": "lan"}).text
+
+    assert "Kết bạn với lan" in search()
+    friends.send_friend_request(db_session, lan.id, viet.id)
+    assert "Đồng ý kết bạn với lan" in search()
+    friends.accept_friend_request(db_session, viet.id, lan.id)
+    assert "Kết bạn với lan" not in search() and "Đồng ý kết bạn" not in search()
+
+
+def test_befriending_from_search_results_answers_with_the_new_state(
+    logged_in_client, lan, make_user, db_session, viet, pushes
+):
+    def press(user_id: int):
+        return logged_in_client.post("/groups/friends/partials/request", data={"user_id": user_id})
+
+    assert "Đã gửi lời mời" in press(lan.id).text
+    assert "Đã gửi lời mời" in press(lan.id).text  # bấm lại từ trang cũ thì không báo thêm lần nữa
+    minh = make_user("minh@example.com")
+    friends.send_friend_request(db_session, minh.id, viet.id)
+    assert "Bạn bè" in press(minh.id).text
+    assert [(receivers, push.body) for receivers, push in pushes] == [
+        ([lan.id], "Muốn kết bạn với bạn"),
+        ([minh.id], "Đã đồng ý kết bạn với bạn"),
+    ]
+    assert press(999).status_code == 404
+
+
+def test_search_results_say_why_a_request_was_not_sent(
+    db_session, logged_in_client, viet, lan, make_user
+):
+    for number in range(50):
+        person = make_user(f"nguoi{number}@example.com")
+        friends.send_friend_request(db_session, viet.id, person.id)
+    answer = logged_in_client.post("/groups/friends/partials/request", data={"user_id": lan.id})
+    assert "50 lời mời" in answer.text and "Kết bạn với lan" in answer.text
+
+
+def test_adding_friends_comes_first_on_the_friends_page(db_session, logged_in_client, viet, lan):
+    friends.send_friend_request(db_session, viet.id, lan.id)
+    friends.accept_friend_request(db_session, lan.id, viet.id)
+    page = logged_in_client.get("/groups/friends").text
+    assert page.index("Thêm bạn") < page.index("Nhắn riêng cho lan")
+    assert "không cần chung nhóm" in page

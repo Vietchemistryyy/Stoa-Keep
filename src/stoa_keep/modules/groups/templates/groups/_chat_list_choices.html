@@ -1,4 +1,4 @@
-{# Các dòng trong danh sách cuộc trò chuyện: yêu thích đứng trước, rồi tới cuộc mới có tin nhất. Cần biến: conversations, people, find, current_id, today,
+{# Các dòng trong danh sách cuộc trò chuyện: yêu thích đứng trước, rồi tới cuộc mới có tin nhất. Cần biến: conversations, people, relations, find, current_id, today,
    to_viewer_time, presence_by_user; in_window khi nằm trong khung chat nhỏ. #}
 {% from "groups/_message_text.html" import message_text %}
 {% from "groups/_avatars.html" import conversation_avatar %}
@@ -18,7 +18,7 @@
 <ul>{% for item in conversations|sort(attribute="is_favorite", reverse=true) %}{{ row(item) }}{% endfor %}</ul>
 {% endif %}
 {% if people %}
-<h2>Nhắn riêng cho</h2>
+<h2>Nhắn riêng hoặc kết bạn</h2>
 {% include "groups/_people_to_message.html" %}
 {% endif %}
 {% if not conversations and not people %}

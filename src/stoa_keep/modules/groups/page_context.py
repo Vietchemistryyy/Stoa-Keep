@@ -24,6 +24,7 @@ def chat_list_context(
     return {
         "conversations": found,
         "people": people,
+        "relations": friends.list_relations(session, user.id) if people else {},
         "find": find,
         "current_id": current_id,
         "friend_request_count": friends.count_received_requests(session, user.id),
