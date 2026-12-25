@@ -553,7 +553,7 @@ class MessageChanges:
 type MessageRow = tuple[GroupMessage, User, GroupImage]
 
 
-def _is_shared_with(user_id: int, group_id: int) -> ColumnElement[bool]:
+def is_shared_with(user_id: int, group_id: int) -> ColumnElement[bool]:
     """Bỏ các tin cũ mà người này không được chia sẻ khi vào nhóm. Mọi chỗ đọc tin đều phải dùng."""
     hidden_up_to = (
         select(GroupMembership.hidden_up_to_revision)
@@ -569,7 +569,7 @@ def _select_messages(user_id: int, group_id: int) -> Select[GroupMessage, User, 
         select(GroupMessage, User, GroupImage)
         .join(User, col(User.id) == col(GroupMessage.user_id))
         .outerjoin(GroupImage, col(GroupImage.message_id) == col(GroupMessage.id))
-        .where(GroupMessage.group_id == group_id, _is_shared_with(user_id, group_id))
+        .where(GroupMessage.group_id == group_id, is_shared_with(user_id, group_id))
         .options(defer(cast(QueryableAttribute[bytes], GroupImage.content)))
     )
 
@@ -756,6 +756,18 @@ def read_latest_messages(session: Session, user_id: int, group_id: int, up_to: i
     return page
 
 
+def list_message_views(
+    session: Session, user_id: int, group_id: int, message_ids: list[int]
+) -> list[MessageView]:
+    """Những tin trong `message_ids` mà người xem đọc được, mới nhất trước."""
+    rows = session.exec(
+        _select_messages(user_id, group_id)
+        .where(col(GroupMessage.id).in_(message_ids), col(GroupMessage.deleted_at).is_(None))
+        .order_by(col(GroupMessage.id).desc())
+    ).all()
+    return _message_views(session, user_id, group_id, rows)
+
+
 def read_older_messages(
     session: Session, user_id: int, group_id: int, before_id: int
 ) -> MessagePage:
@@ -912,7 +924,7 @@ def get_image(session: Session, user_id: int, group_id: int, image_id: int) -> G
         .where(
             GroupImage.id == image_id,
             GroupMessage.group_id == group_id,
-            _is_shared_with(user_id, group_id),
+            is_shared_with(user_id, group_id),
         )
     ).first()
     if image is None:
@@ -975,7 +987,7 @@ def get_message(session: Session, user_id: int, group_id: int, message_id: int) 
             GroupMessage.group_id == group_id,
             col(GroupMessage.deleted_at).is_(None),
             col(GroupMessage.activity).is_(None),
-            _is_shared_with(user_id, group_id),
+            is_shared_with(user_id, group_id),
         )
     ).first()
     if message is None:

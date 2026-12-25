@@ -30,6 +30,7 @@ from stoa_keep.modules.groups import (
     expense_service,
     friend_router,
     friends,
+    history,
     person_cards,
     seen,
     service,
@@ -361,6 +362,57 @@ def group_info_page(
 ) -> HTMLResponse:
     """Thành viên và các mục khác của nhóm, cho màn hình không đủ chỗ cho cột thứ ba."""
     return _group_page(request, session, user, group_id, template="groups/info.html")
+
+
+def _history_context(session: Session, user: User, group_id: int) -> dict[str, object]:
+    """Biến chung của trang tìm tin và trang ảnh."""
+    group = service.get_group(session, user.id, group_id)
+    return {
+        "group_id": group_id,
+        "group_name": conversations.conversation_name(session, user.id, group),
+        **chat_list_context(session, user, current_id=group_id),
+        **message_context(user),
+    }
+
+
+@router.get("/{group_id}/search", response_class=HTMLResponse)
+def search_messages(
+    request: Request,
+    group_id: int,
+    user: CurrentUser,
+    session: DatabaseSession,
+    words: str = "",
+    before: int | None = None,
+) -> HTMLResponse:
+    """Tìm tin trong cuộc trò chuyện; `before` để tìm tiếp các tin cũ hơn."""
+    return templates.TemplateResponse(
+        request,
+        "groups/search.html",
+        {
+            "words": words,
+            "results": history.search_messages(session, user.id, group_id, words, before),
+            **_history_context(session, user, group_id),
+        },
+    )
+
+
+@router.get("/{group_id}/photos", response_class=HTMLResponse)
+def photos_page(
+    request: Request,
+    group_id: int,
+    user: CurrentUser,
+    session: DatabaseSession,
+    before: int | None = None,
+) -> HTMLResponse:
+    """Ảnh và GIF đã gửi trong cuộc trò chuyện, mới nhất trước."""
+    return templates.TemplateResponse(
+        request,
+        "groups/photos.html",
+        {
+            "page": history.list_photos(session, user.id, group_id, before),
+            **_history_context(session, user, group_id),
+        },
+    )
 
 
 @router.post("/{group_id}/favorite")
