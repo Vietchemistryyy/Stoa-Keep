@@ -25,7 +25,7 @@ from stoa_keep.core.db import id_field, user_id_field
 from stoa_keep.core.passwords import hash_password, verify_password
 from stoa_keep.core.users import InvalidPasswordError, User, UserError, validate_password
 
-# Chỉ cập nhật last_seen_at và gia hạn phiên khi lần cuối đã cũ hơn khoảng này, để không ghi
+# Chỉ gia hạn phiên và cập nhật last_seen_at của nó khi lần cuối đã cũ hơn khoảng này, để không ghi
 # database mỗi request.
 LAST_SEEN_UPDATE_INTERVAL = timedelta(minutes=5)
 
@@ -93,8 +93,13 @@ def get_user_for_token(session: Session, token: str, now: datetime | None = None
     if now - as_utc(user_session.last_seen_at) > LAST_SEEN_UPDATE_INTERVAL:
         user_session.last_seen_at = now
         user_session.expires_at = now + timedelta(days=get_settings().session_days)
+        session.add(user_session)
+    # Dày hơn phiên vì người khác nhìn vào đây để biết ai đang hoạt động (ADR-0036). Trang đang mở
+    # hỏi máy chủ mỗi 60 giây lúc vắng người, nên mốc phải ngắn hơn thế để không lỡ nhịp
+    if user.last_active_at is None or now - as_utc(user.last_active_at) > timedelta(seconds=50):
         user.last_active_at = now
-        session.add_all([user_session, user])
+        session.add(user)
+    if session.dirty:
         session.commit()
         session.refresh(user)
     return user

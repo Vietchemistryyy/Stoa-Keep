@@ -1,0 +1,54 @@
+"""Trạng thái hoạt động của những người cùng trò chuyện (ADR-0036)."""
+
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+
+from sqlmodel import Session, col, select
+
+from stoa_keep.core.clock import as_utc, utc_now
+from stoa_keep.core.users import User
+from stoa_keep.modules.groups.models import GroupMembership
+
+
+@dataclass(frozen=True)
+class Presence:
+    is_active: bool
+    label: str  # rỗng khi không còn gì đáng nói
+
+
+def describe_presence(last_active_at: datetime | None, now: datetime) -> Presence:
+    """Trang đang mở có thể hai phút mới ghi một lần, nên dưới ba phút vẫn là đang hoạt động."""
+    if last_active_at is None:
+        return Presence(is_active=False, label="")
+    quiet_time = now - as_utc(last_active_at)
+    quiet_minutes = quiet_time // timedelta(minutes=1)
+    if quiet_minutes < 3:
+        return Presence(is_active=True, label="Đang hoạt động")
+    if quiet_minutes < 60:
+        return Presence(is_active=False, label=f"Hoạt động {quiet_minutes} phút trước")
+    if quiet_time < timedelta(days=1):
+        return Presence(is_active=False, label=f"Hoạt động {quiet_minutes // 60} giờ trước")
+    return Presence(is_active=False, label="")
+
+
+def list_presence(
+    session: Session, user_id: int, now: datetime | None = None
+) -> dict[int, Presence]:
+    """Trạng thái theo id của mọi người có chung nhóm hoặc chat riêng với user này.
+
+    Tài khoản bị khóa vẫn có trong kết quả nhưng không ghi gì, để trang đang mở gỡ được chấm cũ.
+    """
+    now = now or utc_now()
+    my_groups = select(GroupMembership.group_id).where(GroupMembership.user_id == user_id)
+    people_in_my_groups = select(GroupMembership.user_id).where(
+        col(GroupMembership.group_id).in_(my_groups)
+    )
+    rows = session.exec(
+        select(User.id, User.last_active_at, User.locked_at).where(
+            col(User.id).in_(people_in_my_groups), User.id != user_id
+        )
+    ).all()
+    return {
+        person_id: describe_presence(None if locked_at else last_active_at, now)
+        for person_id, last_active_at, locked_at in rows
+    }

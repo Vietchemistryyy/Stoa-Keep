@@ -26,6 +26,7 @@ from stoa_keep.core.people import list_people
 from stoa_keep.core.push import send_push
 from stoa_keep.core.users import User
 from stoa_keep.modules.groups import conversations, expense_router, expense_service, service
+from stoa_keep.modules.groups.presence import list_presence
 from stoa_keep.modules.groups.pushes import added_to_group_push, new_message_pushes
 from stoa_keep.modules.groups.templating import templates
 
@@ -76,6 +77,7 @@ def _chat_list_context(
         "people": people,
         "find": find,
         "current_id": current_id,
+        "presence_by_user": list_presence(session, user.id),
         **_message_context(user),
     }
 
@@ -103,11 +105,17 @@ def _conversation_context(
     group = service.get_group(session, user.id, group_id)
     revision = group.last_revision
     is_direct = group.direct_key is not None
+    others = [
+        member
+        for member in service.list_members(session, user.id, group_id)
+        if member.user_id != user.id
+    ]
     return {
         **({} if is_direct else expense_router.balance_context(session, user, group_id)),
         "group_id": group_id,
         "group_name": conversations.conversation_name(session, user.id, group),
         "is_direct": is_direct,
+        "other_user_id": others[0].user_id if is_direct and others else None,
         "is_favorite": conversations.is_favorite(session, user.id, group_id),
         "is_muted": conversations.is_muted(session, user.id, group_id),
         "revision": revision,
@@ -117,16 +125,7 @@ def _conversation_context(
         "is_older_page": bool(before),
         "pinned_messages": service.list_pinned_messages(session, user.id, group_id),
         "emoji_choices": service.list_emoji(session, user.id, group_id),
-        "mention_choices": []
-        if group.direct_key
-        else [
-            "mọi người",
-            *(
-                member.name
-                for member in service.list_members(session, user.id, group_id)
-                if member.user_id != user.id
-            ),
-        ],
+        "mention_choices": [] if is_direct else ["mọi người", *(member.name for member in others)],
         **_message_context(user),
     }
 
@@ -556,6 +555,16 @@ def chat_list_choices(
     )
 
 
+@router.get("/partials/presence", response_class=HTMLResponse)
+def presence_updates(request: Request, user: CurrentUser, session: DatabaseSession) -> HTMLResponse:
+    """Trạng thái hoạt động mới nhất, trang đang mở hỏi mỗi phút."""
+    return templates.TemplateResponse(
+        request,
+        "groups/_presence_updates.html",
+        {"presence_by_user": list_presence(session, user.id)},
+    )
+
+
 @router.post("/partials/direct", response_class=HTMLResponse)
 def open_direct_chat_in_window(
     request: Request,
@@ -576,7 +585,10 @@ def chat_window_conversation(
     return templates.TemplateResponse(
         request,
         "groups/_window_conversation.html",
-        _conversation_context(session, user, group_id),
+        {
+            **_conversation_context(session, user, group_id),
+            "presence_by_user": list_presence(session, user.id),
+        },
     )
 
 

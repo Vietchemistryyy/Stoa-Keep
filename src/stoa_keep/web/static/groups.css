@@ -338,3 +338,11 @@ aside.chat-page-info { border-left: 1px solid var(--line); background: color-mix
   :root:has(.chat-window-panel:not([hidden])) { overflow: hidden; }
   .shrinks-chat { display: none; }
 }
+
+/* Trạng thái hoạt động (ADR-0036). Chấm nằm ở mép nên ảnh đại diện có chấm phải thôi cắt phần tràn ra */
+.avatar:has(> [data-presence-dot]) { position: relative; overflow: visible; }
+.avatar:has(> [data-presence-dot]) img { border-radius: inherit; }
+.presence-dot { position: absolute; right: -1px; bottom: -1px; width: 0.75rem; height: 0.75rem; border: 2px solid var(--surface); border-radius: 50%; background: #2f9e57; }
+.conversation-title { display: grid; flex: 1; min-width: 0; }
+.presence-line { overflow: hidden; color: var(--muted); font-size: 0.8125rem; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+.presence-line:empty { display: none; }

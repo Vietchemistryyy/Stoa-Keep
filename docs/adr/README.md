@@ -39,3 +39,4 @@ Tên file: số thứ tự 4 chữ số (để xếp theo thời gian) + chủ �
 | [0031](0031-message-encryption-at-rest.md) | Mã hóa tin nhắn trước khi lưu, khóa để ngoài database | Đề xuất |
 | [0032](0032-password-reset-by-email.md) | Đặt lại mật khẩu bằng mã qua email, chỉ khi email đã xác minh | Đề xuất |
 | [0033](0033-google-sign-in.md) | Đăng nhập bằng Google, khi nào được tự nối với tài khoản có sẵn | Đề xuất |
+| [0036](0036-activity-status.md) | Trạng thái hoạt động tính từ lần dùng app gần nhất, ai được thấy | Đề xuất |

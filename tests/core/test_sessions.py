@@ -71,6 +71,19 @@ def test_last_seen_is_updated_at_most_every_five_minutes(db_session, make_user):
     assert stored.last_seen_at.replace(tzinfo=UTC) == NOW + timedelta(minutes=6)
 
 
+def test_activity_is_recorded_about_every_minute(db_session, make_user):
+    user = make_user()
+    token = create_session(db_session, user, now=NOW)
+
+    get_user_for_token(db_session, token, now=NOW + timedelta(seconds=30))
+    db_session.refresh(user)
+    assert user.last_active_at.replace(tzinfo=UTC) == NOW
+
+    get_user_for_token(db_session, token, now=NOW + timedelta(seconds=60))
+    db_session.refresh(user)
+    assert user.last_active_at.replace(tzinfo=UTC) == NOW + timedelta(seconds=60)
+
+
 def test_deleting_user_deletes_their_sessions(db_session, make_user):
     user = make_user()
     create_session(db_session, user)

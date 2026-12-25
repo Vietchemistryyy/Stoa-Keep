@@ -1,0 +1,23 @@
+{# Trạng thái hoạt động (ADR-0036). `presence_by_user` do router đưa vào mọi trang chat. Thẻ bao ngoài luôn có
+   mặt, kể cả khi rỗng, để _presence_updates.html có chỗ thay nội dung. #}
+
+{# Chấm xanh, đặt bên trong thẻ .avatar. #}
+{% macro presence_dot(user_id, presence_by_user) -%}
+{% if user_id in presence_by_user %}<span data-presence-dot="{{ user_id }}">{{ dot(presence_by_user[user_id]) }}</span>{% endif %}
+{%- endmacro %}
+
+{# Dòng "Đang hoạt động" hoặc "Hoạt động 5 phút trước". Chỗ chỉ có chấm thì thêm dòng này với
+   class_name="visually-hidden", vì trình đọc màn hình bỏ qua ảnh đại diện. #}
+{% macro presence_line(user_id, presence_by_user, class_name="presence-line") -%}
+{% if user_id in presence_by_user %}<span class="{{ class_name }}" data-presence-line="{{ user_id }}">{{ presence_by_user[user_id].label }}</span>{% endif %}
+{%- endmacro %}
+
+{% macro dot(presence) -%}
+{% if presence.is_active %}<span class="presence-dot"></span>{% endif %}
+{%- endmacro %}
+
+{# Mỗi trang có một thẻ này. Nó đi theo nhịp hỏi của chuông thông báo (notifications.js), nên cũng dừng khi
+   không ai dùng trang. #}
+{% macro presence_updates() -%}
+<div id="presence-updates" hx-get="/groups/partials/presence" hx-trigger="check-notifications from:#notification-menu throttle:50s" hx-swap="none" hidden></div>
+{%- endmacro %}

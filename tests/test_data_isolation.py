@@ -216,6 +216,7 @@ def test_other_users_records_return_404(method, path, attacker_client, victim_da
         "/schedule/calendar?day=2026-12-16",
         "/schedule/partials/daily-events?date=2026-12-16",
         "/groups",
+        "/groups/partials/presence",
         "/feedback",
     ],
 )
