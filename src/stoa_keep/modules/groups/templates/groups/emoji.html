@@ -1,10 +1,10 @@
 {% extends "_app_layout.html" %}
 {% from "_field_message.html" import form_message %}
 {% from "groups/_emoji_image.html" import emoji_image %}
-{% block title %}Emoji của {{ group_name }} - Stoa Keep{% endblock %}
+{% block title %}Kho emoji - Stoa Keep{% endblock %}
 {% block hero %}
-<h1>Emoji của nhóm</h1>
-<p class="group-breadcrumb"><a href="/groups/{{ group_id }}">Về {{ group_name }}</a> <span class="badge">Thử nghiệm</span></p>
+<h1>Kho emoji</h1>
+<p class="group-breadcrumb"><a href="/groups">Về trang chat</a> <span class="badge">Thử nghiệm</span></p>
 {% endblock %}
 {% block page %}
 <div class="groups-page">
@@ -13,13 +13,13 @@
     <ul class="emoji-list">
       {% for emoji in emoji_choices %}
       <li>
-        {{ emoji_image(emoji, group_id) }}
+        {{ emoji_image(emoji) }}
         <span class="emoji-name">:{{ emoji.name }}:</span>
-        {% if emoji.id and (is_lead or emoji.added_by == viewer_id) %}
+        {% if emoji.id and (is_admin or emoji.added_by == viewer_id) %}
         <details class="delete-task">
           <summary class="message-delete" aria-label="Xóa emoji {{ emoji.name }}">Xóa</summary>
-          <form method="post" action="/groups/{{ group_id }}/emoji/{{ emoji.id }}/delete" data-inline-messages data-saved-message="Đã xóa emoji {{ emoji.name }}.">
-            <span>Cảm xúc dùng emoji này cũng mất.</span>
+          <form method="post" action="/groups/emoji/{{ emoji.id }}/delete" data-inline-messages data-saved-message="Đã xóa emoji {{ emoji.name }}.">
+            <span>Emoji và cảm xúc dùng nó mất ở mọi cuộc trò chuyện.</span>
             <button type="submit" class="pill is-risky">Xóa hẳn</button>
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
           </form>
@@ -31,18 +31,18 @@
   </section>
   <section class="panel" aria-labelledby="new-emoji-title">
     <h2 id="new-emoji-title">Thêm emoji</h2>
-    <form method="post" action="/groups/{{ group_id }}/emoji" enctype="multipart/form-data" class="stacked-form" data-inline-messages data-saved-message="Đã thêm emoji cho nhóm.">
+    <form method="post" action="/groups/emoji" enctype="multipart/form-data" class="stacked-form" data-inline-messages data-saved-message="Đã thêm emoji vào kho.">
       <div class="field">
         <label for="name">Tên</label>
         <input id="name" name="name" value="{{ name }}" maxlength="32" autocomplete="off" required aria-describedby="name-hint">
-        <span id="name-hint" class="hint">Ví dụ: cười-lăn. Trong tin nhắn, gõ :cười-lăn: để dùng.</span>
+        <span id="name-hint" class="hint">Ví dụ: cười-lăn. Mọi người dùng Stoa Keep đều thấy và dùng được.</span>
       </div>
       <div class="field">
         <label for="image">Ảnh hoặc GIF</label>
         <input type="file" id="image" name="image" accept="image/jpeg,image/png,image/webp,image/gif" required aria-describedby="image-hint">
         <span id="image-hint" class="hint">Ảnh tối đa 500 KB, đẹp nhất là ảnh vuông nền trong suốt. GIF tối đa 128 KB, 256 x 256 điểm.</span>
       </div>
-      <button type="submit">Thêm vào nhóm</button>
+      <button type="submit">Thêm vào kho</button>
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       {{ form_message(error) }}
     </form>

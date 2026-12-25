@@ -139,7 +139,7 @@ def _conversation_context(
         else service.read_latest_messages(session, user.id, group_id, revision),
         "is_older_page": bool(before),
         "pinned_messages": service.list_pinned_messages(session, user.id, group_id),
-        "emoji_choices": service.list_emoji(session, user.id, group_id),
+        "emoji_choices": service.list_emoji(session),
         "mention_choices": []
         if group.direct_key
         else [
@@ -209,23 +209,15 @@ def _group_page(
 
 
 def _emoji_page(
-    request: Request,
-    session: Session,
-    user: User,
-    group_id: int,
-    name: str = "",
-    error: str | None = None,
+    request: Request, session: Session, user: User, name: str = "", error: str | None = None
 ) -> HTMLResponse:
-    group_name = service.get_group(session, user.id, group_id).name
     return templates.TemplateResponse(
         request,
         "groups/emoji.html",
         {
-            "group_id": group_id,
-            "group_name": group_name,
-            "emoji_choices": service.list_emoji(session, user.id, group_id),
+            "emoji_choices": service.list_emoji(session),
             "viewer_id": user.id,
-            "is_lead": service.list_members(session, user.id, group_id)[0].user_id == user.id,
+            "is_admin": user.is_admin,
             "name": name,
             "error": error,
         },
@@ -348,6 +340,44 @@ def open_direct_chat(
     """Mở cuộc chat riêng với một người, tạo mới nếu chưa có."""
     group_id = conversations.open_direct_chat(session, user.id, user_id)
     return RedirectResponse(f"/groups/{group_id}", status_code=303)
+
+
+@router.get("/emoji", response_class=HTMLResponse)
+def emoji_page(request: Request, user: CurrentUser, session: DatabaseSession) -> HTMLResponse:
+    """Kho emoji chung (ADR-0040)."""
+    return _emoji_page(request, session, user)
+
+
+@router.post("/emoji")
+def add_emoji(
+    request: Request,
+    user: CurrentUser,
+    session: DatabaseSession,
+    name: Annotated[str, Form()] = "",
+    image: UploadFile | None = None,
+) -> Response:
+    try:
+        service.add_emoji(session, user.id, name, _file_content(image) or b"")
+    except service.EmojiNotAddedError as error:
+        return _emoji_page(request, session, user, name, str(error))
+    return RedirectResponse("/groups/emoji", status_code=303)
+
+
+@router.get("/emoji/{emoji_id}")
+def emoji_image(emoji_id: int, user: CurrentUser, session: DatabaseSession) -> Response:
+    """Hình của một emoji trong kho; không bao giờ đổi, như ảnh trong tin."""
+    emoji = service.get_emoji(session, emoji_id)
+    return Response(
+        emoji.content,
+        media_type=emoji.content_type,
+        headers={"Cache-Control": "private, max-age=31536000, immutable"},
+    )
+
+
+@router.post("/emoji/{emoji_id}/delete")
+def delete_emoji(emoji_id: int, user: CurrentUser, session: DatabaseSession) -> RedirectResponse:
+    service.delete_emoji(session, user, emoji_id)
+    return RedirectResponse("/groups/emoji", status_code=303)
 
 
 @router.get("/{group_id}", response_class=HTMLResponse)
@@ -642,50 +672,6 @@ def toggle_pin(
     except service.MessageNotPinnedError as error:
         return _group_page(request, session, user, group_id, message_error=str(error))
     return RedirectResponse(f"/groups/{group_id}", status_code=303)
-
-
-@router.get("/{group_id}/emoji", response_class=HTMLResponse)
-def emoji_page(
-    request: Request, group_id: int, user: CurrentUser, session: DatabaseSession
-) -> HTMLResponse:
-    return _emoji_page(request, session, user, group_id)
-
-
-@router.post("/{group_id}/emoji")
-def add_emoji(
-    request: Request,
-    group_id: int,
-    user: CurrentUser,
-    session: DatabaseSession,
-    name: Annotated[str, Form()] = "",
-    image: UploadFile | None = None,
-) -> Response:
-    try:
-        service.add_emoji(session, user.id, group_id, name, _file_content(image) or b"")
-    except service.EmojiNotAddedError as error:
-        return _emoji_page(request, session, user, group_id, name, str(error))
-    return RedirectResponse(f"/groups/{group_id}/emoji", status_code=303)
-
-
-@router.get("/{group_id}/emoji/{emoji_id}")
-def emoji_image(
-    group_id: int, emoji_id: int, user: CurrentUser, session: DatabaseSession
-) -> Response:
-    """Hình của một emoji nhóm tự thêm; không bao giờ đổi, như ảnh trong tin."""
-    emoji = service.get_emoji(session, user.id, group_id, emoji_id)
-    return Response(
-        emoji.content,
-        media_type=emoji.content_type,
-        headers={"Cache-Control": "private, max-age=31536000, immutable"},
-    )
-
-
-@router.post("/{group_id}/emoji/{emoji_id}/delete")
-def delete_emoji(
-    group_id: int, emoji_id: int, user: CurrentUser, session: DatabaseSession
-) -> RedirectResponse:
-    service.delete_emoji(session, user.id, group_id, emoji_id)
-    return RedirectResponse(f"/groups/{group_id}/emoji", status_code=303)
 
 
 # ---------- Mảnh HTML cho HTMX ----------

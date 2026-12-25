@@ -1,6 +1,36 @@
-// Bảng chọn emoji của nhóm: thả vào một tin, hoặc chèn vào ô viết. Bảng ở yên để chọn nhiều cái liền nhau.
+// Bảng chọn emoji: thả vào một tin, hoặc chèn vào ô viết. Bảng ở yên để chọn nhiều cái liền nhau.
 // Không có JavaScript thì vẫn bấm được cảm xúc đã có và gõ được `:tên:`; các nút mở bảng chỉ hiện khi file
 // này chạy.
+
+// Tên emoji hiện ngay khi rê chuột, vì nhãn từ `title` phải chờ gần một giây. Cảm xúc thì kèm ai đã thả.
+const emojiLabel = document.createElement("div");
+emojiLabel.className = "emoji-label";
+emojiLabel.setAttribute("aria-hidden", "true"); // trình đọc màn hình đã đọc alt
+emojiLabel.popover = "manual"; // để nằm trên bảng chọn mà không đóng bảng
+function hideEmojiLabel() {
+  if (emojiLabel.isConnected) emojiLabel.hidePopover();
+}
+document.addEventListener("pointerover", (event) => {
+  const holder = event.pointerType === "mouse"
+    && (event.target.closest("button:has(> .emoji)") ?? event.target.closest(".emoji"));
+  if (!holder) return hideEmojiLabel();
+  const picture = holder.matches(".emoji") ? holder : holder.querySelector(".emoji");
+  const people = holder.querySelector(".visually-hidden")?.textContent;
+  // Bỏ title để trình duyệt không hiện thêm nhãn thứ hai
+  holder.removeAttribute("title");
+  picture.removeAttribute("title");
+  emojiLabel.textContent = people ? `${picture.alt} ${people}` : picture.alt;
+  document.body.append(emojiLabel);
+  emojiLabel.showPopover();
+  const place = holder.getBoundingClientRect();
+  const above = place.top - emojiLabel.offsetHeight - 6;
+  const left = place.left + (place.width - emojiLabel.offsetWidth) / 2;
+  emojiLabel.style.top = `${above >= 4 ? above : place.bottom + 6}px`;
+  emojiLabel.style.left = `${Math.max(4, Math.min(left, innerWidth - emojiLabel.offsetWidth - 4))}px`;
+});
+document.addEventListener("scroll", hideEmojiLabel, { capture: true, passive: true });
+document.documentElement.addEventListener("pointerleave", hideEmojiLabel);
+
 let stopPicking = new AbortController();
 htmx.onLoad((content) => {
   const picker = content.querySelector("#emoji-picker");

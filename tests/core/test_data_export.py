@@ -42,7 +42,8 @@ EXPORTED_AS = {
     "group_message": "sent_messages",
     "group_image": "sent_messages",
     "group_avatar": "conversations",
-    "group_emoji": "added_emoji",
+    "shared_emoji": "added_emoji",
+    "group_emoji": None,  # bảng cũ, nội dung đã chuyển sang shared_emoji
     "group_expense": "group_expenses",
     "group_expense_share": "group_expenses",
     "group_activity_person": None,  # dòng báo của nhóm, không phải nội dung người này viết
@@ -197,7 +198,7 @@ def test_other_peoples_personal_records_are_not_exported(db_session, export, use
     feedback.send_feedback(db_session, lan.id, FeedbackDraft(kind="idea", content="bi-mat"))
     group_id = groups.create_group(db_session, lan.id, "bi-mat").id
     groups.send_message(db_session, lan.id, group_id, "bi-mat", picture)
-    groups.add_emoji(db_session, lan.id, group_id, "bi-mat", picture)
+    groups.add_emoji(db_session, lan.id, "bi-mat", picture)
     db_session.commit()
 
     archive = export(user)
@@ -215,7 +216,7 @@ def test_shared_group_exports_only_my_own_part(db_session, export, user, lan, pi
     unwanted = groups.send_message(db_session, user.id, group_id, "gui-nham", None)
     groups.delete_message(db_session, user.id, group_id, unwanted.id)
     groups.send_message(db_session, lan.id, group_id, "tin-cua-lan", picture)
-    groups.add_emoji(db_session, user.id, group_id, "meo", picture)
+    groups.add_emoji(db_session, user.id, "meo", picture)
 
     def record(payer, participants, description):
         draft = group_expenses.SharedExpenseDraft(
