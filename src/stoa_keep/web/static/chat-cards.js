@@ -33,7 +33,7 @@
     openCard(opener, true);
   });
 
-  // ---------- Rê chuột vào ảnh đại diện, chỉ trên máy tính ----------
+  // ---------- Rê chuột vào ảnh đại diện hoặc tên được nhắc, chỉ trên máy tính ----------
 
   let hoverTimer = 0;
   let leaveTimer = 0;
@@ -198,7 +198,7 @@
     clearTimeout(holdTimer);
     const message = event.target.closest(".message");
     if (event.pointerType !== "touch" || !event.isPrimary || tools || !message) return;
-    if (event.target.closest(".reactions, .opens-person") || !message.querySelector(".message-tools")?.showPopover) return;
+    if (event.target.closest(".reactions, .message > .opens-person") || !message.querySelector(".message-tools")?.showPopover) return;
     pressedAt = [event.clientX, event.clientY];
     holdTimer = setTimeout(() => openTools(message), 450);
   });

@@ -1,4 +1,4 @@
-"""Thẻ cá nhân mở từ ảnh đại diện trong chat, và danh sách người đã thả cảm xúc vào một tin."""
+"""Thẻ cá nhân mở từ ảnh đại diện hoặc tên được nhắc trong chat, và ai đã thả cảm xúc vào tin."""
 
 from collections import defaultdict
 from dataclasses import dataclass
@@ -12,6 +12,7 @@ from stoa_keep.modules.groups.models import (
     Friendship,
     GroupMembership,
     GroupMessage,
+    GroupMessageMention,
     MessageReaction,
     pair_key_for,
 )
@@ -59,7 +60,7 @@ def _relation(session: Session, viewer_id: int, person_id: int) -> Relation:
 
 
 def get_person_card(session: Session, viewer_id: int, group_id: int, person_id: int) -> PersonCard:
-    """Chỉ mở được thẻ của người trong nhóm hoặc người có tin trong nhóm."""
+    """Chỉ mở được thẻ của người trong nhóm, người có tin hoặc từng được nhắc tên trong nhóm."""
     service.get_group(session, viewer_id, group_id)
     is_member = (
         exists()
@@ -71,8 +72,17 @@ def get_person_card(session: Session, viewer_id: int, group_id: int, person_id: 
         .where(col(GroupMessage.user_id) == person_id, col(GroupMessage.group_id) == group_id)
         .correlate(None)
     )
+    is_mentioned = (
+        exists()
+        .where(
+            col(GroupMessageMention.user_id) == person_id,
+            col(GroupMessageMention.message_id) == col(GroupMessage.id),
+            col(GroupMessage.group_id) == group_id,
+        )
+        .correlate(None)
+    )
     person = session.exec(
-        select(User).where(User.id == person_id, or_(is_member, has_messages))
+        select(User).where(User.id == person_id, or_(is_member, has_messages, is_mentioned))
     ).first()
     if person is None:
         raise service.MemberNotFoundError

@@ -17,7 +17,10 @@ htmx.onLoad((content) => {
     const message = button.closest(".message");
     bar.querySelector("strong").textContent = message.querySelector(".message-about strong").textContent;
     const body = message.querySelector(".message-body");
-    bar.querySelector(".quoted-text").replaceChildren(...(body ? body.cloneNode(true).childNodes : ["Ảnh"]));
+    const quoted = body?.cloneNode(true);
+    // Đoạn trích chỉ để đọc, nên tên được nhắc trở lại là chữ
+    for (const name of quoted?.querySelectorAll(".mentioned-person") ?? []) name.replaceWith(...name.childNodes);
+    bar.querySelector(".quoted-text").replaceChildren(...(quoted?.childNodes ?? ["Ảnh"]));
     field.value = button.dataset.repliesTo;
     bar.hidden = false;
     editor.focus();
