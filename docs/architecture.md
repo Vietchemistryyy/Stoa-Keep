@@ -169,6 +169,10 @@ Việc đáng báo cả khi người nhận không mở trang thì gửi thêm W
 `is_on_bell=False`, thông báo đóng khi người dùng mở `path`. Nội dung riêng tư thì kèm `discreet_body`. Tạm im và ẩn nội
 dung do `send_push` lo; module chỉ chọn người nhận, bỏ người vừa làm việc đó ra.
 
+Người đang nhìn vào app thì thấy tin mới bằng thẻ nhỏ trong trang, do `message-alerts.js` hiện khi số tin trên chuông tăng
+và cuộc trò chuyện đó chưa mở. Câu chữ và người nhận lấy từ `groups/pushes.py`, nên tạm im, tắt chuông và ẩn nội dung có
+hiệu lực như thông báo ngoài trang.
+
 ## Khung chat nhỏ
 
 `_app_layout.html` đặt khung chat ở góc dưới mọi trang (`_chat_window.html`, `chat-window.js`). `web/` không biết
