@@ -80,3 +80,8 @@ def test_swiping_messages_on_a_phone_can_scroll_the_whole_chat_page(client):
         ".chat-page :is(.message-scroll, .expense-sheet-body) { overscroll-behavior: auto; }"
         in phone_styles
     )
+
+
+def test_chat_page_reaches_both_edges_of_a_desktop_screen(client):
+    styles = client.get("/static/groups.css").text
+    assert ".page-body:has(.chat-page) { padding-inline: 0; padding-bottom: 0; }" in styles
