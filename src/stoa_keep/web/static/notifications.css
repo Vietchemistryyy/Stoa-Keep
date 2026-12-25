@@ -42,6 +42,7 @@ html:not([data-push="needs-install"]) [data-push-state="needs-install"],
 html:not([data-push="in-app"]) [data-push-state="in-app"],
 html:not([data-push="unsupported"]) [data-push-state="unsupported"],
 html:not([data-push-lost]) [data-push-lost-only],
+html[data-push-lost] :is(.push-strip, .push-callout, .push-invitation) p[data-push-state="off"],
 html:not([data-push-invited]) [data-push-invitation],
 html:is(:not([data-push]), [data-push="on"], [data-push="unsupported"]) .push-callout { display: none; }
 /* Dải mời trên danh sách cuộc trò chuyện, và ở đầu bảng của chuông */
