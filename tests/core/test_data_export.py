@@ -45,6 +45,7 @@ EXPORTED_AS = {
     "group_expense_share": "group_expenses",
     "group_activity_person": None,  # dòng báo của nhóm, không phải nội dung người này viết
     "group_message_mention": None,  # tên người khác; tin của mình đã có đủ chữ
+    "group_link_preview": None,  # lấy từ trang ngoài; tin của mình đã có link
     "message_reaction": None,  # không có nghĩa khi thiếu tin của người khác
     "push_device": None,  # khóa của trình duyệt, chỉ có nghĩa với app
     "user_session": None,  # bảo mật

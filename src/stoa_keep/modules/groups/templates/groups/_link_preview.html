@@ -1,0 +1,17 @@
+{# Thẻ xem trước của link trong tin. Khung ngoài luôn có mặt, để thẻ tới sau tin vài giây có chỗ hiện vào. Cần
+   biến: message (MessageView), group_id; is_changed khi gửi kèm trong _message_changes.html. #}
+{% set preview = message.link_preview %}
+<div id="link-preview-{{ message.id }}" class="link-preview-slot"{% if is_changed %} hx-swap-oob="true"{% endif %}>
+  {% if preview %}
+  <a class="link-preview" href="{{ preview.url }}" target="_blank" rel="noopener noreferrer nofollow">
+    {% if preview.image_width %}
+    <span class="link-preview-image"><img src="/groups/{{ group_id }}/messages/{{ message.id }}/link-image" width="{{ preview.image_width }}" height="{{ preview.image_height }}" loading="lazy" alt="">
+      {% if preview.is_video %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>{% endif %}</span>
+    {% endif %}
+    <span class="link-preview-text"><span class="link-preview-site">{% if preview.is_video %}Video trên {% endif %}{{ preview.site_name }}</span>
+      <strong>{{ preview.title }}</strong>
+      {% if preview.description %}<span class="link-preview-description">{{ preview.description }}</span>{% endif %}
+      <span class="visually-hidden">Mở trong thẻ mới</span></span>
+  </a>
+  {% endif %}
+</div>

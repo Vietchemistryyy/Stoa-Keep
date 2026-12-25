@@ -26,6 +26,7 @@ from stoa_keep.core.people import list_people
 from stoa_keep.core.push import send_push
 from stoa_keep.core.users import User
 from stoa_keep.modules.groups import conversations, expense_router, expense_service, service
+from stoa_keep.modules.groups.link_preview_jobs import queue_link_preview
 from stoa_keep.modules.groups.pushes import added_to_group_push, new_message_pushes
 from stoa_keep.modules.groups.templating import templates
 
@@ -425,6 +426,7 @@ def send_message(
             message_error=str(error),
             reply_to=reply_to,
         )
+    queue_link_preview(sent)
     for push in new_message_pushes(session, user, sent):
         background.add_task(send_push, *push)
     return RedirectResponse(f"/groups/{group_id}#message", status_code=303)
@@ -447,6 +449,18 @@ def group_image(
     return Response(
         image.content,
         media_type=image.content_type,
+        headers={"Cache-Control": "private, max-age=31536000, immutable"},
+    )
+
+
+@router.get("/{group_id}/messages/{message_id}/link-image")
+def link_preview_image(
+    group_id: int, message_id: int, user: CurrentUser, session: DatabaseSession
+) -> Response:
+    """Ảnh trong thẻ xem trước. Tải từ app để trang ngoài không biết ai đang xem."""
+    return Response(
+        service.get_link_image(session, user.id, group_id, message_id),
+        media_type="image/webp",
         headers={"Cache-Control": "private, max-age=31536000, immutable"},
     )
 
@@ -670,6 +684,7 @@ def send_message_in_place(
         return templates.TemplateResponse(
             request, "groups/_message_problem.html", {"message_error": str(error)}, status_code=400
         )
+    queue_link_preview(sent)
     for push in new_message_pushes(session, user, sent):
         background.add_task(send_push, *push)
     return _changes_partial(request, session, user, group_id, after)

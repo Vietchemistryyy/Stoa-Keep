@@ -171,6 +171,35 @@ class GroupImage(TimestampedModel, table=True):
     height: int = Field(nullable=False)
 
 
+class GroupLinkPreview(TimestampedModel, table=True):
+    """Thẻ xem trước của link đầu tiên trong một tin (ADR-0037); `user_id` là người gửi tin.
+
+    Thẻ cho biết link nào đã được gửi, nên chữ và ảnh đều được mã hóa như chính tin đó.
+    """
+
+    __tablename__ = "group_link_preview"
+    __table_args__ = (
+        UniqueConstraint("message_id", name="group_link_preview_message_id_key"),
+        Index("group_link_preview_user_id_idx", "user_id"),
+    )
+
+    id: int = id_field()
+    user_id: int = user_id_field()
+    message_id: int = Field(
+        foreign_key="group_message.id", ondelete="CASCADE", nullable=False, sa_type=BigIntegerId
+    )
+    url: str = Field(sa_type=EncryptedText, nullable=False)
+    site_name: str = Field(sa_type=EncryptedText, nullable=False)
+    title: str = Field(sa_type=EncryptedText, nullable=False)
+    description: str = Field(sa_type=EncryptedText, nullable=False)
+    is_video: bool = Field(nullable=False)
+    # Ảnh luôn là WebP. Trang không có ảnh thì nội dung rỗng và các số bên dưới là 0
+    image: bytes = Field(sa_type=EncryptedBytes, nullable=False)
+    byte_size: int = Field(nullable=False)
+    image_width: int = Field(nullable=False)
+    image_height: int = Field(nullable=False)
+
+
 class GroupEmoji(TimestampedModel, table=True):
     """Emoji do nhóm tự thêm; `user_id` là người thêm. `name` viết thường, không có dấu hai chấm."""
 

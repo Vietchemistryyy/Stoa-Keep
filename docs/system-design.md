@@ -141,6 +141,7 @@ erDiagram
     user_group ||--o{ group_message : "chứa"
     user ||--o{ group_message : "gửi"
     group_message ||--o| group_image : "kèm ảnh"
+    group_message ||--o| group_link_preview : "thẻ xem trước của link"
     group_message ||--o{ message_reaction : "nhận"
     user ||--o{ message_reaction : "thả"
     user_group ||--o{ group_emoji : "tự thêm"
@@ -340,7 +341,9 @@ Các cột `created_at`, `updated_at` có ở mọi bảng nhưng không vẽ đ
   trong database, và tên là duy nhất trong một nhóm nên cũng dùng cho cách viết `:tên:` trong tin.
 - `group_message.body` và `group_image.content` được mã hóa trước khi lưu
   ([ADR-0031](adr/0031-message-encryption-at-rest.md)); `byte_size` là cỡ ảnh trước khi mã hóa.
-- `group_emoji.byte_size` tính chung mức trần với `group_image`.
+- `group_emoji.byte_size` và `group_link_preview.byte_size` tính chung mức trần với `group_image`.
+- `group_link_preview` là thẻ của link đầu tiên trong tin, tạo sau khi gửi vài giây; chữ, link và ảnh đều được
+  mã hóa ([ADR-0037](adr/0037-link-previews.md)).
 - `group_expense.user_id` là người trả, `recorded_by` là người ghi. Số nợ cộng từ `group_expense_share`, không
   lưu sẵn; lần trả nợ là khoản có `is_settlement` ([ADR-0018](adr/0018-group-expenses.md)).
 

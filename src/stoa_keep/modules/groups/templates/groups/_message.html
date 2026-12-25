@@ -23,7 +23,8 @@
     {% if message.image %}
     <a href="/groups/{{ group_id }}/images/{{ message.image.id }}" class="message-image" target="_blank"><img src="/groups/{{ group_id }}/images/{{ message.image.id }}" width="{{ message.image.width }}" height="{{ message.image.height }}" style="--image-width: {{ message.image.width }}; --image-ratio: {{ message.image.width / message.image.height }}" loading="lazy" alt="Ảnh {{ 'bạn' if message.is_mine else message.author_name }} gửi, mở trong thẻ mới"></a>
     {% endif %}
-    {% if message.body %}<p class="message-body">{{ message_text(message.body_parts, group_id) }}</p>{% endif %}
+    {% if message.body %}<p class="message-body">{{ message_text(message.body_parts, group_id, opens_links=true) }}</p>{% endif %}
+    {% include "groups/_link_preview.html" %}
     {% include "groups/_reactions.html" %}
     {# Nổi lên khi đưa chuột vào hoặc chạm vào tin #}
     <div class="message-tools">
