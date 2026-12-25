@@ -8,7 +8,7 @@ from sqlmodel import select
 from stoa_keep.core.pictures import InvalidPictureError
 from stoa_keep.modules.groups import conversations, service
 from stoa_keep.modules.groups.images import prepare_emoji
-from stoa_keep.modules.groups.models import MessageReaction
+from stoa_keep.modules.groups.models import GroupEmoji, MessageReaction
 
 
 def picture_file(size=(200, 100), file_format="PNG") -> bytes:
@@ -226,3 +226,30 @@ def test_message_box_shows_pictures_only_when_scripts_run(logged_in_client, grou
 def test_every_builtin_emoji_has_a_drawing(logged_in_client):
     for emoji in service.BUILTIN_EMOJI:
         assert logged_in_client.get(f"/static/emoji/{emoji.drawing}.svg").status_code == 200
+
+
+def test_typed_emoticons_only_become_builtin_emoji(logged_in_client, group_id):
+    """`typed-emoticons.js` ghi tên emoji bằng chữ, nên đổi tên emoji thì phải sửa cả ở đó."""
+    assert "/static/typed-emoticons.js" in logged_in_client.get(f"/groups/{group_id}").text
+    script = logged_in_client.get("/static/typed-emoticons.js").text
+    names = re.findall(r'^  \["([\w-]+)", /', script, re.MULTILINE)
+    assert len(names) == 11
+    assert set(names) <= {emoji.name for emoji in service.BUILTIN_EMOJI}
+
+
+def test_group_keeps_its_own_picture_when_the_name_becomes_builtin(db_session, lead, group_id):
+    db_session.add(
+        GroupEmoji(
+            user_id=lead.id,
+            group_id=group_id,
+            name="cười",
+            content=b"anh",
+            content_type="image/webp",
+            byte_size=3,
+        )
+    )
+    db_session.commit()
+    [smile] = [
+        emoji for emoji in service.list_emoji(db_session, lead.id, group_id) if emoji.name == "cười"
+    ]
+    assert smile.id is not None

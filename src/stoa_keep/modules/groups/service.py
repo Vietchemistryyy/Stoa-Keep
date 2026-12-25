@@ -382,19 +382,29 @@ BUILTIN_EMOJI = (
     Emoji("giận", drawing="angry"),
     Emoji("hoan-hô", drawing="celebrate"),
     Emoji("cảm-ơn", drawing="thanks"),
+    Emoji("cười", drawing="smile"),
+    Emoji("nháy-mắt", drawing="wink"),
+    Emoji("lè-lưỡi", drawing="tongue"),
+    Emoji("hôn", drawing="kiss"),
+    Emoji("khóc", drawing="cry"),
+    Emoji("chán", drawing="bored"),
 )
 
 
 def list_emoji(session: Session, user_id: int, group_id: int) -> list[Emoji]:
-    """Emoji dùng được trong nhóm: có sẵn trước, rồi tới emoji nhóm tự thêm theo thứ tự thêm."""
+    """Emoji dùng được trong nhóm: có sẵn trước, rồi tới emoji nhóm tự thêm theo thứ tự thêm.
+
+    Nhóm có thể đã đặt một tên trước khi tên đó thành emoji có sẵn; khi ấy hình của nhóm được giữ.
+    """
     get_group(session, user_id, group_id)
     rows = session.exec(
         select(GroupEmoji.name, GroupEmoji.id, GroupEmoji.user_id)
         .where(GroupEmoji.group_id == group_id)
         .order_by(col(GroupEmoji.id))
     ).all()
+    group_names = {name for name, _, _ in rows}
     return [
-        *BUILTIN_EMOJI,
+        *(emoji for emoji in BUILTIN_EMOJI if emoji.name not in group_names),
         *(Emoji(name, id=emoji_id, added_by=added_by) for name, emoji_id, added_by in rows),
     ]
 
@@ -415,7 +425,7 @@ def add_emoji(session: Session, user_id: int, group_id: int, name: str, image_fi
     existing = list_emoji(session, user_id, group_id)
     if any(emoji.name == name for emoji in existing):
         raise EmojiNotAddedError(f"Nhóm đã có emoji tên {name}")
-    if len(existing) - len(BUILTIN_EMOJI) >= 50:
+    if sum(emoji.id is not None for emoji in existing) >= 50:
         raise EmojiNotAddedError("Nhóm đã có 50 emoji, là mức tối đa")
     if problem := _image_storage_problem(session, user_id, len(image.content)):
         raise EmojiNotAddedError(problem)
