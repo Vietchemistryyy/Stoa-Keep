@@ -1,0 +1,92 @@
+{# Bạn bè, lời mời đang chờ và người tìm thấy. in-place.js thay cả phần này sau mỗi thao tác. Cần biến:
+   friendships, find, found_people, error. #}
+{% from "_field_message.html" import form_message %}
+{% macro person_label(person) %}
+<span class="avatar" aria-hidden="true">{{ person.name[0]|upper }}</span>
+<span class="member-name person-label"><strong>{{ person.name }}</strong><span>{{ person.masked_email }}</span></span>
+{% endmacro %}
+{% macro remove_form(person, label, saved_message) %}
+<form method="post" action="/groups/friends/{{ person.id }}/remove" data-inline-messages data-in-place data-saved-message="{{ saved_message }}">
+  <button type="submit" class="pill" aria-label="{{ label }}: {{ person.name }}">{{ label }}</button>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+</form>
+{% endmacro %}
+<div id="friends" class="groups-page" data-live>
+  <section class="panel" aria-labelledby="friends-title">
+    {% if friendships.received %}
+    <h2>Lời mời kết bạn</h2>
+    <ul class="member-list">
+      {% for person in friendships.received %}
+      <li id="person-{{ person.id }}">
+        {{ person_label(person) }}
+        <form method="post" action="/groups/friends/{{ person.id }}/accept" data-inline-messages data-in-place data-saved-message="Bạn và {{ person.name }} đã là bạn bè.">
+          <button type="submit" class="pill" aria-label="Đồng ý: {{ person.name }}">Đồng ý</button>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        </form>
+        {{ remove_form(person, "Từ chối", "Đã từ chối lời mời.") }}
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    <h2 id="friends-title">Bạn bè</h2>
+    {% if friendships.friends %}
+    <ul class="member-list">
+      {% for person in friendships.friends %}
+      <li id="person-{{ person.id }}">
+        {{ person_label(person) }}
+        <form method="post" action="/groups/direct">
+          <button name="user_id" value="{{ person.id }}" class="pill" aria-label="Nhắn riêng cho {{ person.name }}">Nhắn riêng</button>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        </form>
+        <details class="delete-task">
+          <summary class="pill is-risky" aria-label="Hủy kết bạn với {{ person.name }}">Hủy kết bạn</summary>
+          <form method="post" action="/groups/friends/{{ person.id }}/remove" data-inline-messages data-in-place data-saved-message="Đã hủy kết bạn với {{ person.name }}.">
+            <span>Tin nhắn cũ vẫn còn.</span>
+            <button type="submit" class="pill is-risky">Hủy kết bạn</button>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          </form>
+        </details>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="hint">Chưa có ai trong danh sách. Tìm theo tên để gửi lời mời.</p>
+    {% endif %}
+  </section>
+  <section class="panel" aria-labelledby="find-friends-title">
+    <h2 id="find-friends-title">Tìm người</h2>
+    <form method="get" action="/groups/friends" class="stacked-form" role="search">
+      <div class="field">
+        <label for="find">Tên hiển thị</label>
+        <input type="search" id="find" name="find" value="{{ find }}" maxlength="60" autocomplete="off" aria-describedby="find-hint">
+        <span id="find-hint" class="hint">Gõ ít nhất 2 ký tự, không cần dấu.</span>
+      </div>
+      <button type="submit" class="button-quiet">Tìm</button>
+    </form>
+    {{ form_message(error) }}
+    {% if found_people %}
+    <ul class="member-list">
+      {% for person in found_people %}
+      <li id="person-{{ person.id }}">
+        {{ person_label(person) }}
+        <form method="post" action="/groups/friends" data-inline-messages data-in-place data-saved-message="Đã gửi lời mời cho {{ person.name }}.">
+          <input type="hidden" name="user_id" value="{{ person.id }}">
+          <button type="submit" class="pill" aria-label="Kết bạn với {{ person.name }}">Kết bạn</button>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+    {% elif find|trim|length > 1 %}
+    <p class="hint">Không có ai khác tên giống vậy.</p>
+    {% endif %}
+    {% if friendships.sent %}
+    <h2>Đang chờ trả lời</h2>
+    <ul class="member-list">
+      {% for person in friendships.sent %}
+      <li id="person-{{ person.id }}">{{ person_label(person) }}{{ remove_form(person, "Rút lời mời", "Đã rút lời mời.") }}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </section>
+</div>

@@ -108,6 +108,25 @@ def new_message_alert(session: Session, user: User, group_id: int) -> PushMessag
     return None
 
 
+def friend_request_push(sender: User) -> PushMessage:
+    return PushMessage(
+        key="friend-requests",
+        title=sender.shown_name,
+        body="Muốn kết bạn với bạn",
+        path="/groups/friends",
+    )
+
+
+def friend_accepted_push(accepter: User) -> PushMessage:
+    return PushMessage(
+        key=f"friend-{accepter.id}",
+        title=accepter.shown_name,
+        body="Đã đồng ý kết bạn với bạn",
+        path="/groups/friends",
+        is_on_bell=False,
+    )
+
+
 def expense_pushes(
     session: Session, actor: User, expense: GroupExpense
 ) -> list[tuple[list[int], PushMessage]]:

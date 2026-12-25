@@ -292,9 +292,13 @@ aside.chat-page-info { border-left: 1px solid var(--line); background: color-mix
 @media (max-width: 860px) {
   .page-hero.chat-hero { min-height: 11rem; }
   .page-body:has(.chat-page) { padding: 1rem 0 0; }
-  .chat-page, .chat-page.has-info { grid-template-columns: minmax(0, 1fr); height: calc(100svh - 8.5rem); margin-top: -3.75rem; border-radius: var(--radius-soft) var(--radius-soft) 0 0; }
+  .chat-page, .chat-page.has-info { grid-template-columns: minmax(0, 1fr); height: calc(100svh - 8.5rem); min-height: 22rem; margin-top: -3.75rem; border-radius: var(--radius-soft) var(--radius-soft) 0 0; }
   .chat-page:not(.has-conversation) { height: auto; min-height: calc(100svh - 8.5rem); }
   .chat-page-list { border-right: 0; }
+  /* Bàn phím hay màn hình thấp che bớt trang: vuốt trên các tin phải cuộn tiếp được cả trang. Chặn ở :root để
+     vuốt xuống ở tin đầu không làm trình duyệt tải lại trang */
+  .chat-page :is(.message-scroll, .expense-sheet-body) { overscroll-behavior: auto; }
+  :root:has(.chat-page) { overscroll-behavior-y: contain; }
   .has-conversation .chat-page-list, .chat-start > p { display: none; }
   .message { max-width: 78%; }
   .conversation-header { padding-left: 0.5rem; }

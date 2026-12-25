@@ -39,4 +39,5 @@ Tên file: số thứ tự 4 chữ số (để xếp theo thời gian) + chủ �
 | [0031](0031-message-encryption-at-rest.md) | Mã hóa tin nhắn trước khi lưu, khóa để ngoài database | Đề xuất |
 | [0032](0032-password-reset-by-email.md) | Đặt lại mật khẩu bằng mã qua email, chỉ khi email đã xác minh | Đề xuất |
 | [0033](0033-google-sign-in.md) | Đăng nhập bằng Google, khi nào được tự nối với tài khoản có sẵn | Đề xuất |
+| [0034](0034-friendships.md) | Kết bạn là một dòng cho mỗi cặp, không phải điều kiện để nhắn riêng | Đề xuất |
 | [0035](0035-notification-change-marker.md) | Trang hỏi mã thay đổi trước, có thay đổi mới đọc database | Đề xuất |
