@@ -27,6 +27,13 @@
 .conversation { display: flex; flex: 1; flex-direction: column; gap: 0.75rem; min-height: 0; padding: 0.75rem 1.25rem 1rem; }
 /* position: chữ ẩn cho trình đọc màn hình nằm trong khung cuộn, không kéo dài cả trang */
 .message-scroll { position: relative; flex: 1; min-height: 0; margin: 0 -0.75rem; padding: 0 0.75rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+/* Không chiếm chỗ: nút nổi trên mép dưới của khung cuộn. Lề âm bù khoảng cách của .conversation */
+.jump-place { position: relative; z-index: 2; flex: none; height: 0; margin-bottom: -0.75rem; }
+.jump-to-latest { position: absolute; bottom: 0.25rem; left: 50%; display: flex; gap: 0.4rem; justify-content: center; align-items: center; min-width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 999px; background: var(--field); box-shadow: 0 0 0 1px var(--line), 0 6px 16px rgb(60 46 22 / 18%); color: var(--accent-strong); font: inherit; font-size: 0.9375rem; font-weight: 600; white-space: nowrap; transform: translateX(-50%); cursor: pointer; }
+.jump-to-latest[hidden] { display: none; }
+.jump-to-latest svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.jump-to-latest:not(.has-new-messages) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.jump-to-latest.has-new-messages { padding: 0 1.1rem 0 0.8rem; background: var(--button); color: var(--button-ink); }
 .message-list { display: flex; flex-direction: column; gap: 0.9rem; justify-content: flex-end; min-height: 100%; }
 .no-messages { margin: auto; color: var(--muted); }
 .no-messages:not(:only-child) { display: none; }

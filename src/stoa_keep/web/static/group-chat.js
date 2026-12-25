@@ -14,14 +14,40 @@ htmx.onLoad((content) => {
   const checker = document.getElementById("message-check");
   const pausedNotice = document.getElementById("updates-paused");
   const scroller = document.querySelector(".message-scroll");
+  const messageList = document.getElementById("message-list");
+  const jumpButton = document.getElementById("jump-to-latest");
 
   // Đang đọc tin cũ thì tin mới không kéo trang xuống
   let followsLatest = true;
   const scrollToLatest = () => { scroller.scrollTop = scroller.scrollHeight; };
+  const distanceToLatest = () => scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight;
   const noteReadingPlace = () => {
     if (!scroller.clientHeight) return; // khung chat đang thu lại
-    followsLatest = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 80;
+    followsLatest = distanceToLatest() < 80;
+    offerJump();
   };
+  const showMessage = (message) => {
+    followsLatest = false;
+    message.scrollIntoView({ block: "center" });
+    message.classList.remove("is-found");
+    requestAnimationFrame(() => message.classList.add("is-found"));
+  };
+
+  // Mũi tên hiện khi đã kéo lên quá một màn hình, hoặc khi có tin của người khác vừa tới ở dưới chỗ đang đọc
+  let messagesBelow = [];
+  const offerJump = () => {
+    const visibleBottom = scroller.scrollTop + scroller.clientHeight;
+    messagesBelow = followsLatest ? [] : messagesBelow.filter((message) => message.isConnected && message.offsetTop >= visibleBottom);
+    const newCount = messagesBelow.length;
+    jumpButton.hidden = !newCount && distanceToLatest() <= scroller.clientHeight;
+    jumpButton.classList.toggle("has-new-messages", newCount > 0);
+    jumpButton.querySelector("span").textContent = newCount ? `${newCount} tin mới` : "Về tin mới nhất";
+  };
+  jumpButton.addEventListener("click", () => {
+    if (messagesBelow.length) showMessage(messagesBelow[0]);
+    else scrollToLatest();
+    scroller.focus({ preventScroll: true }); // nút sắp ẩn, người dùng bàn phím vẫn ở trong cuộc trò chuyện
+  });
   scrollToLatest();
   // Mở lại khung chat, bàn phím điện thoại bật lên hay ô viết cao thêm thì tin mới nhất vẫn phải thấy
   scroller.addEventListener("scroll", noteReadingPlace, { passive: true });
@@ -84,15 +110,14 @@ htmx.onLoad((content) => {
     if (!message) return;
     event.preventDefault();
     link.closest("details")?.removeAttribute("open");
-    followsLatest = false;
-    message.scrollIntoView({ block: "center" });
-    message.classList.remove("is-found");
-    requestAnimationFrame(() => message.classList.add("is-found"));
+    showMessage(message);
   });
 
+  let knownMessages = new Set(); // các dòng đã có trước khi thay nội dung, để biết dòng nào vừa tới
   let openPeopleId = null; // danh sách người đã xem đang mở, được thay mới thì mở lại
   conversation.addEventListener("htmx:beforeSwap", () => {
     noteReadingPlace();
+    knownMessages = new Set(messageList.children);
     openPeopleId = conversation.querySelector(".seen-people:popover-open")?.id;
   });
   conversation.addEventListener("htmx:afterSwap", (event) => {
@@ -105,6 +130,9 @@ htmx.onLoad((content) => {
     document.dispatchEvent(new Event("notifications-stale")); // vừa đọc tin mới, chuông phải bớt số ngay
     document.body.dispatchEvent(new Event("conversations-changed")); // tin cuối trong danh sách đã khác
     if (followsLatest || (event.detail.requestConfig.elt === form && !form.dataset.edits)) scrollToLatest();
+    else messagesBelow.push(...[...messageList.children].filter((line) => !knownMessages.has(line) && line.matches(".message:not(.is-mine)")));
+    knownMessages = new Set(messageList.children); // một phản hồi có thể gây ra nhiều lần afterSwap, mỗi tin chỉ đếm một lần
+    offerJump();
   });
 
   let sentText = "";

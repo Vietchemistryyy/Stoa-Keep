@@ -187,3 +187,22 @@ def test_search_and_group_expenses_are_reachable_without_the_info_column(
     direct_id = conversations.open_direct_chat(db_session, viet.id, lan.id)
     assert f'href="/groups/{direct_id}/search"' in header(direct_id)
     assert "/expenses" not in header(direct_id)
+
+
+@pytest.mark.parametrize("address", ["/groups/{}", "/groups/{}/partials/window"])
+def test_conversation_has_a_hidden_button_that_jumps_to_new_messages(
+    logged_in_client, group_id, address
+):
+    page = logged_in_client.get(address.format(group_id)).text
+    button = page.split('id="jump-to-latest"')[1].split("</button>")[0]
+    assert button.split(">")[0].strip() == "hidden"  # group-chat.js cho hiện khi đã kéo lên xa
+    assert "Về tin mới nhất" in button
+
+
+def test_old_messages_page_links_to_the_latest_instead_of_jumping(
+    db_session, logged_in_client, viet, group_id
+):
+    message_id = service.send_message(db_session, viet.id, group_id, "Tối nay ăn gì?").id
+    page = logged_in_client.get(f"/groups/{group_id}", params={"before": message_id + 1}).text
+    assert 'id="jump-to-latest"' not in page
+    assert f'<a href="/groups/{group_id}" class="button button-quiet">Về tin mới nhất</a>' in page
