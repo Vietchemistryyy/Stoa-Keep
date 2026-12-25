@@ -1,16 +1,44 @@
-// Thông báo nhỏ ở đáy màn hình cho việc người dùng vừa làm, dùng chung cho mọi trang.
+// Thông báo nhỏ ở đáy màn hình cho việc người dùng vừa làm, dùng chung cho mọi trang. Khi cuộc trò chuyện chiếm chỗ
+// chính trên màn hình thì đáy là ô viết tin, nên câu báo hiện ở dải dưới tên cuộc trò chuyện (_chat_notices.html).
 //
 // - Form khai báo `data-saved-message="Đã lưu."`: form-messages.js (form thường) và phần HTMX ở cuối file này
 //   tự hiện câu đó khi máy chủ báo đã làm xong.
 // - Script gọi thẳng: `showNotice("Đã lưu.")`, thêm `{ undo }` để có nút "Hoàn tác", hoặc `{ isProblem: true }`
 //   khi chưa làm được. Sắp chuyển trang thì gọi `keepNotice(...)`, trang sau sẽ hiện.
 let noticeTimer;
+let leavingNotice;
+
+// Chạy hiệu ứng rồi gọi `whenDone`. Người dùng muốn ít chuyển động thì xong ngay.
+function animateNotice(element, keyframes, whenDone) {
+  const animation = element.animate(keyframes, { duration: wantsCalm() ? 0 : 200, easing: "ease-out" });
+  animation.onfinish = whenDone;
+  return animation;
+}
+
+// Trong cuộc trò chuyện: dải mở dần chiều cao để các tin trượt xuống. Nơi khác: nhích lên từ đáy.
+function hiddenNoticeFrame(notice) {
+  if (notice.dataset.notice === "chat") return { height: "0px", paddingBlock: "0px", opacity: 0 };
+  return { translate: "0 1rem", opacity: 0 };
+}
+
+function hideNotice(notice) {
+  if (!notice.hasChildNodes()) return;
+  const shown = notice.dataset.notice === "chat" ? { height: `${notice.offsetHeight}px` } : {};
+  leavingNotice = animateNotice(notice, [shown, hiddenNoticeFrame(notice)], () => notice.replaceChildren());
+}
+
 function showNotice(text, { undo, isProblem = false } = {}) {
-  const notice = document.querySelector("[data-notice]");
+  const pageNotice = document.querySelector('[data-notice=""]');
+  const chatNotice = document.querySelector('[data-notice="chat"]');
+  const notice = chatNotice?.checkVisibility() ? chatNotice : pageNotice;
+  leavingNotice?.cancel(); // câu cũ đang ẩn dần thì không được xóa mất câu mới
+  if (notice === chatNotice) pageNotice.replaceChildren();
+  else chatNotice?.replaceChildren();
+  const isAlreadyShown = notice.hasChildNodes();
   const hideLater = () => {
     clearTimeout(noticeTimer);
     if (isProblem) return; // lỗi thì ở lại tới khi người dùng đóng, để kịp đọc
-    noticeTimer = setTimeout(() => notice.replaceChildren(), undo ? 10000 : 5000);
+    noticeTimer = setTimeout(() => hideNotice(notice), undo ? 10000 : 5000);
   };
   const addButton = (label, action) => {
     const button = document.createElement("button");
@@ -28,7 +56,11 @@ function showNotice(text, { undo, isProblem = false } = {}) {
   const lamp = document.querySelector("[data-notice-lamp]").content.cloneNode(true);
   notice.replaceChildren(lamp, message);
   if (undo) addButton("Hoàn tác", undo);
-  if (isProblem) addButton("Đóng", () => notice.replaceChildren());
+  if (isProblem) addButton("Đóng", () => hideNotice(notice));
+  if (!isAlreadyShown) {
+    const shown = notice === chatNotice ? { height: `${notice.offsetHeight}px` } : {};
+    animateNotice(notice, [hiddenNoticeFrame(notice), shown]);
+  }
   // Đang đưa chuột hoặc con trỏ vào thông báo thì chưa ẩn, để kịp bấm "Hoàn tác"
   notice.onpointerenter = notice.onfocusin = () => clearTimeout(noticeTimer);
   notice.onpointerleave = notice.onfocusout = hideLater;
@@ -93,9 +125,10 @@ document.addEventListener("htmx:beforeRequest", (event) => {
 });
 
 // Mất mạng thì báo suốt lúc đó, không đợi tới khi bấm lưu mới biết
-const connectionNotice = document.querySelector("[data-connection-notice]");
 function showConnection() {
-  connectionNotice.textContent = navigator.onLine ? "" : "Mất kết nối mạng. Hãy giữ trang này mở, có mạng lại rồi lưu tiếp.";
+  for (const connectionNotice of document.querySelectorAll("[data-connection-notice]")) {
+    connectionNotice.textContent = navigator.onLine ? "" : "Mất kết nối mạng. Hãy giữ trang này mở, có mạng lại rồi lưu tiếp.";
+  }
 }
 showConnection();
 window.addEventListener("offline", showConnection);

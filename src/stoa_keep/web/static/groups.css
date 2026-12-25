@@ -493,6 +493,24 @@ aside.chat-page-info { border-left: 1px solid var(--line); background: color-mix
   .conversation-header .chat-back { display: grid; }
 }
 
+/* Kết quả thao tác và mất mạng trong cuộc trò chuyện: một dải nằm trong luồng, không che tin và ô viết */
+.chat-notice { position: relative; display: flex; flex: none; gap: 0.75rem; align-items: center; box-sizing: border-box; padding: 0.45rem 1.25rem; overflow: hidden; border-bottom: 1px solid var(--line); background: var(--accent-soft); color: var(--ink); font-size: 0.9375rem; line-height: 1.4; }
+.chat-notice > span:not(.notice-lamp) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.chat-notice .notice-lamp { width: 1.3rem; margin: 0; }
+.chat-notice button { flex: none; padding: 0.25rem 0.9rem; border-radius: 999px; font-size: 0.875rem; }
+.chat-notice.is-problem { box-shadow: inset 4px 0 0 var(--danger); }
+.chat-connection-notice { flex: none; margin: 0; padding: 0.45rem 1.25rem; border-bottom: 1px solid var(--line); background: var(--field); color: var(--notice); font-size: 0.9375rem; line-height: 1.4; }
+/* Không ẩn hẳn khi trống: notice.js hỏi chỗ này có đang hiện không để chọn nơi đặt câu báo */
+.chat-notice:empty { padding: 0; border: 0; }
+.chat-connection-notice:empty { display: none; }
+:root:has(.chat-page .chat-notice, [data-is-detached] .chat-notice) .connection-notice { display: none; }
+/* Khung chat nhỏ trên máy tính chỉ là một góc của trang: câu báo vẫn ở đáy trang, nhưng né sang bên trái khung */
+@media (min-width: 861px) {
+  .chat-window:not([data-is-detached]) :is(.chat-notice, .chat-connection-notice) { display: none; }
+  :root:has(.chat-window:not([data-is-detached]) > .chat-window-panel:not([hidden])) .notice { left: calc((100vw - 24.75rem) / 2); max-width: calc(100vw - 27rem); }
+}
+@media (max-width: 860px) { :root:has(.chat-window-panel:not([hidden]) .chat-notice) .connection-notice { display: none; } }
+
 /* Khung chat nhỏ ở góc dưới mọi trang. z-index thấp hơn .notice để vẫn thấy thông báo lỗi */
 .chat-toggle, .chat-window-panel { position: fixed; right: max(1.25rem, env(safe-area-inset-right)); bottom: max(1.25rem, env(safe-area-inset-bottom)); z-index: 4; }
 .chat-toggle { display: grid; place-items: center; width: 3.6rem; height: 3.6rem; padding: 0; border: 0; border-radius: 50%; background: var(--button); box-shadow: 0 0 0 3px var(--surface), 0 10px 26px rgb(60 46 22 / 38%); color: var(--button-ink); cursor: pointer; }

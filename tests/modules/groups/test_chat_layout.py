@@ -142,3 +142,13 @@ def test_waiting_friend_requests_are_counted_on_the_friends_tab(
     friends.send_friend_request(db_session, lan.id, viet.id)
     tabs = logged_in_client.get("/groups").text.split('id="chat-tabs"')[1].split("</nav>")[0]
     assert '<span class="unread-count">1' in tabs
+
+
+@pytest.mark.parametrize("path", ["", "/partials/window"])
+def test_notices_have_a_strip_above_the_messages_so_they_do_not_cover_the_editor(
+    logged_in_client, group_id, path
+):
+    page = logged_in_client.get(f"/groups/{group_id}{path}").text
+    strip = page.index('data-notice="chat"')
+    assert page.index('id="conversation-name"') < strip < page.index('id="conversation"')
+    assert strip < page.index("data-connection-notice") < page.index('id="conversation"')

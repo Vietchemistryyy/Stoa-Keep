@@ -75,7 +75,7 @@ function isChatOnScreen(path) {
 
     // Đang đưa chuột hoặc con trỏ vào thì chưa ẩn
     let timer;
-    const hideLater = () => { timer = setTimeout(() => alert.remove(), 8000); };
+    const hideLater = () => { timer = setTimeout(() => animateNotice(alert, { opacity: 0 }, () => alert.remove()), 8000); };
     const keep = () => clearTimeout(timer);
     for (const name of ["pointerenter", "focusin"]) alert.addEventListener(name, keep);
     for (const name of ["pointerleave", "focusout"]) alert.addEventListener(name, () => { keep(); hideLater(); });
