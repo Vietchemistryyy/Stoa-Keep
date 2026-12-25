@@ -36,9 +36,13 @@ def list_presence(
 ) -> dict[int, Presence]:
     """Trạng thái theo id của bạn bè và mọi người ở cùng nhóm hoặc chat riêng với user này.
 
-    Tài khoản bị khóa vẫn có trong kết quả nhưng không ghi gì, để trang đang mở gỡ được chấm cũ.
+    Người tự ẩn trạng thái và tài khoản bị khóa vẫn có trong kết quả nhưng không ghi gì, để trang
+    đang mở gỡ được chấm cũ. User này tự ẩn thì cũng không thấy trạng thái của ai.
     """
     now = now or utc_now()
+    viewer_shows_status = session.exec(
+        select(User.shows_activity_status).where(User.id == user_id)
+    ).one()
     my_groups = select(GroupMembership.group_id).where(GroupMembership.user_id == user_id)
     people_in_my_groups = select(GroupMembership.user_id).where(
         col(GroupMembership.group_id).in_(my_groups)
@@ -50,7 +54,11 @@ def list_presence(
         Friendship.receiver_id == user_id, col(Friendship.accepted_at).is_not(None)
     )
     rows = session.exec(
-        select(User.id, User.last_active_at, User.locked_at).where(
+        select(
+            User.id,
+            User.last_active_at,
+            col(User.shows_activity_status) & col(User.locked_at).is_(None),
+        ).where(
             or_(
                 col(User.id).in_(people_in_my_groups),
                 col(User.id).in_(friends_i_invited),
@@ -60,6 +68,8 @@ def list_presence(
         )
     ).all()
     return {
-        person_id: describe_presence(None if locked_at else last_active_at, now)
-        for person_id, last_active_at, locked_at in rows
+        person_id: describe_presence(
+            last_active_at if viewer_shows_status and is_shown else None, now
+        )
+        for person_id, last_active_at, is_shown in rows
     }

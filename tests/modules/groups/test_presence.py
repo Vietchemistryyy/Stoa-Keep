@@ -95,3 +95,23 @@ def test_chat_pages_show_who_is_active(db_session, logged_in_client, make_user):
         assert status in page and dot in page and 'id="presence-updates"' in page
     for path in ("/groups/partials/list", "/groups/friends"):
         assert dot in logged_in_client.get(path).text
+
+
+def test_hiding_my_status_works_both_ways(db_session, logged_in_client, make_user):
+    viet, lan = logged_in_client.user, make_user("lan@example.com")
+    conversations.open_direct_chat(db_session, viet.id, lan.id)
+    viet.last_active_at = lan.last_active_at = NOON
+    db_session.commit()
+    hidden, active = Presence(False, ""), Presence(True, "Đang hoạt động")
+
+    page = logged_in_client.post("/profile/activity-status").text  # bỏ chọn thì ô không được gửi
+    assert 'name="shows_activity_status" value="true" aria' in page
+    assert list_presence(db_session, lan.id, now=NOON) == {viet.id: hidden}
+    assert list_presence(db_session, viet.id, now=NOON) == {lan.id: hidden}
+
+    page = logged_in_client.post(
+        "/profile/activity-status", data={"shows_activity_status": "true"}
+    ).text
+    assert 'name="shows_activity_status" value="true" checked' in page
+    assert list_presence(db_session, lan.id, now=NOON) == {viet.id: active}
+    assert list_presence(db_session, viet.id, now=NOON) == {lan.id: active}
