@@ -291,7 +291,7 @@ aside.chat-page-info { border-left: 1px solid var(--line); background: color-mix
 .conversation-header { display: flex; flex: none; gap: 0.6rem; align-items: center; min-height: 4rem; padding: 0.5rem 1rem 0.5rem 1.25rem; border-bottom: 1px solid var(--line); }
 .conversation-header { --pair-size: 2.6rem; }
 .conversation-title { flex: 1; min-width: 0; }
-.conversation-status { margin: 0; color: var(--muted); font-size: 0.875rem; line-height: 1.3; }
+.conversation-status { display: block; margin: 0; color: var(--muted); font-size: 0.875rem; line-height: 1.3; }
 .conversation-status:empty { display: none; }
 .page-body .conversation-header h2 { flex: 1; min-width: 0; margin: 0; overflow: hidden; font-family: inherit; font-size: 1.1rem; font-weight: 600; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
 .avatar.is-group { border-radius: 30%; background: var(--bronze); }
