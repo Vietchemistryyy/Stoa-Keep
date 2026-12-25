@@ -1,7 +1,9 @@
+import re
+
 import pytest
 
 from stoa_keep.modules.groups import conversations, service
-from stoa_keep.modules.groups.mentions import Mention, find_mentions
+from stoa_keep.modules.groups.mentions import Mention, find_mentions, split_mentions
 
 
 @pytest.fixture
@@ -56,10 +58,14 @@ def test_names_after_an_at_sign_are_mentions(body, mentioned):
 
 def test_mention_stands_out_and_is_marked_for_the_person(db_session, viet, lan, lan_anh, group_id):
     service.send_message(db_session, viet.id, group_id, "Nhờ @Lan Anh đặt bàn :yêu:")
-    for viewer, is_me in [(lan, False), (lan_anh, True)]:
+    for viewer, is_me in [(viet, False), (lan, False), (lan_anh, True)]:
         message = last_message(db_session, viewer, group_id)
         assert message.mentions_me == is_me
-        assert message.body_parts[:3] == ["Nhờ ", Mention("@Lan Anh", is_me), " đặt bàn "]
+        assert message.body_parts[:3] == [
+            "Nhờ ",
+            Mention("@Lan Anh", is_me, lan_anh.id),
+            " đặt bàn ",
+        ]
 
 
 def test_mentioned_person_is_told_separately_until_reading(
@@ -91,7 +97,25 @@ def test_old_mention_survives_a_new_name(db_session, viet, lan, group_id):
     service.send_message(db_session, viet.id, group_id, "@Lan ơi")
     lan.display_name = "Hoa Lan"
     db_session.commit()
-    assert last_message(db_session, lan, group_id).body_parts == [Mention("@Lan", True), " ơi"]
+    assert last_message(db_session, lan, group_id).body_parts == [
+        Mention("@Lan", True, lan.id),
+        " ơi",
+    ]
+
+
+def test_name_shared_by_two_people_points_to_nobody():
+    mentioned = {1: "Lan", 2: "lan", 3: "Hoa"}
+    assert split_mentions("@Lan @Hoa", mentioned, viewer_id=1) == [
+        Mention("@Lan", True, None),
+        " ",
+        Mention("@Hoa", False, 3),
+    ]
+
+
+def test_calling_everyone_points_to_nobody_even_with_one_other_member():
+    assert split_mentions("@mọi người", {2: "mọi người"}, viewer_id=1) == [
+        Mention("@mọi người", False, None)
+    ]
 
 
 def test_only_current_members_can_be_mentioned(db_session, viet, lan, lan_anh, group_id):
@@ -110,13 +134,24 @@ def test_suggestions_list_other_members_only_in_groups(
     assert "data-name=" not in logged_in_client.get(f"/groups/{direct_id}").text
 
 
-def test_mention_of_another_person_is_escaped_and_looks_like_plain_text(
+def test_mention_of_another_person_is_escaped_and_opens_their_card(
     db_session, logged_in_client, lan, group_id
 ):
     lan.display_name = "<b>Lan"
     db_session.commit()
     page = logged_in_client.post(f"/groups/{group_id}/messages", data={"message": "@<b>Lan ơi"})
-    assert '<p class="message-body">&lt;b&gt;Lan ơi</p>' in page.text
+    assert (
+        '<p class="message-body"><button type="button" class="opens-person mentioned-person"'
+        f' data-opens-card="/groups/{group_id}/partials/people/{lan.id}">&lt;b&gt;Lan</button>'
+        " ơi</p>"
+    ) in page.text
+
+
+def test_mentioned_names_in_a_quote_are_not_clickable(db_session, logged_in_client, lan, group_id):
+    original = service.send_message(db_session, lan.id, group_id, "Nhờ @Lan Anh đặt bàn")
+    service.send_message(db_session, lan.id, group_id, "Gấp nhé", reply_to_id=original.id)
+    page = logged_in_client.get(f"/groups/{group_id}").text
+    assert '<span class="quoted-text">Nhờ Lan Anh đặt bàn</span>' in page
 
 
 @pytest.mark.parametrize("name", ["viet", "mọi người"])
@@ -128,7 +163,12 @@ def test_mentioned_person_sees_the_name_highlighted_without_the_at_sign(
     service.add_members(db_session, lan.id, group_id, [viet.id], None)
     service.send_message(db_session, lan.id, group_id, f"Nhờ @{name} đặt bàn")
     page = logged_in_client.get(f"/groups/{group_id}").text
-    assert f'Nhờ <strong class="mention">{name}</strong> đặt bàn' in page
+    highlighted = re.search(
+        r'<p class="message-body">Nhờ <strong class="mention">(.+)</strong> đặt bàn', page
+    )
+    assert highlighted
+    assert re.sub(r"</?button[^>]*>", "", highlighted[1]) == name
+    assert ("data-opens-card" in highlighted[1]) == (name == "viet")
 
 
 def test_chat_list_shows_mentions_without_the_at_sign(db_session, logged_in_client, viet, group_id):

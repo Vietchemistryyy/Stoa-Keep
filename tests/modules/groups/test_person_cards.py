@@ -85,6 +85,12 @@ def test_card_remains_for_a_former_member_with_messages(db_session, viet, lan, g
     assert not get_person_card(db_session, viet.id, group_id, lan.id).is_member
 
 
+def test_card_remains_for_a_former_member_who_was_only_mentioned(db_session, viet, lan, group_id):
+    service.send_message(db_session, viet.id, group_id, f"@{lan.shown_name} ơi")
+    service.remove_member(db_session, viet.id, group_id, lan.id)
+    assert not get_person_card(db_session, viet.id, group_id, lan.id).is_member
+
+
 def test_card_of_someone_outside_the_group_is_not_found(logged_in_client, make_user, group_id):
     outsider = make_user("hoa@example.com")
     address = f"/groups/{group_id}/partials/people/{outsider.id}"

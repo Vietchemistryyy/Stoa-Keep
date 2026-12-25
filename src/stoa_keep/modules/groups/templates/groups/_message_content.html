@@ -3,6 +3,6 @@
    _message_changes.html. #}
 {% from "groups/_message_text.html" import message_text %}
 <div id="text-{{ message.id }}" class="message-text" data-text="{{ message.body }}"{% if is_changed %} hx-swap-oob="true"{% endif %}>
-  {% if message.body %}<p class="message-body">{{ message_text(message.body_parts, group_id, opens_links=true) }}</p>{% endif %}
+  {% if message.body %}<p class="message-body">{{ message_text(message.body_parts, group_id, is_interactive=true) }}</p>{% endif %}
   {% if message.edited_at %}<span class="message-edited" title="Sửa lúc {{ to_viewer_time(message.edited_at)|time_and_date }}">Đã chỉnh sửa</span>{% endif %}
 </div>
