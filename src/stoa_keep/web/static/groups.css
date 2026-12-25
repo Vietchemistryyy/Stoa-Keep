@@ -128,7 +128,7 @@
 .mute-choices button { justify-content: flex-start; min-height: 2.75rem; padding: 0.3rem 0.6rem; border: 0; border-radius: 12px; background: none; box-shadow: none; color: var(--ink); font-weight: 500; text-align: left; }
 .mute-choices button:hover { background: var(--accent-soft); }
 .person-card { display: grid; gap: 0.5rem; justify-items: center; text-align: center; }
-.person-card > .person-avatar .avatar { width: 5rem; height: 5rem; font-size: 2rem; }
+.person-card .avatar { width: 5rem; height: 5rem; font-size: 2rem; }
 .person-card :is(p, .person-card-presence) { margin: 0; color: var(--muted); }
 .person-card-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: center; margin-top: 0.5rem; }
 .person-card-actions form { margin: 0; }
@@ -445,8 +445,9 @@ aside .info-links .is-in-header { display: none; }
 /* Đầu phần thông tin: ảnh lớn, tên và hai nút có chữ */
 .info-summary { --pair-size: 5rem; display: grid; gap: 0.6rem; justify-items: center; margin-bottom: 1.25rem; font-size: 1.15rem; text-align: center; overflow-wrap: anywhere; }
 .info-summary > .person-avatar .avatar, .info-summary > .avatar, .info-summary > a .avatar { width: 5rem; height: 5rem; font-size: 2rem; }
-.info-summary > a { border-radius: 1.5rem; }
-.info-summary > a:hover .avatar { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+.opens-avatar { display: inline-grid; flex: none; border-radius: 999px; }
+.opens-avatar:has(.is-group) { border-radius: 1.5rem; }
+.opens-avatar:hover .avatar { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
 .action-label { display: none; }
 .conversation-actions { display: flex; gap: 0.5rem; justify-content: center; }
 .conversation-actions .chat-window-button { gap: 0.25rem; width: 7rem; height: auto; padding: 0.5rem 0.25rem; border-radius: 14px; color: var(--ink); font-size: 0.875rem; font-weight: 500; }
