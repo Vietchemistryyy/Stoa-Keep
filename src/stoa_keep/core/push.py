@@ -21,7 +21,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
-from sqlalchemy import Index, Text, UniqueConstraint, and_, true
+from sqlalchemy import Index, Text, UniqueConstraint, and_
 from sqlmodel import Field, Session, col, delete, or_, select
 
 from stoa_keep.core.clock import as_utc, to_local, utc_now
@@ -31,6 +31,9 @@ from stoa_keep.core.sessions import UserSession, hash_token
 from stoa_keep.core.users import User
 
 logger = logging.getLogger(__name__)
+
+# Dịch vụ của trình duyệt trả lời thế nào; "gone" là trình duyệt đã hủy đăng ký
+type Delivery = Literal["accepted", "gone", "throttled", "refused", "unreachable"]
 
 # Các mốc tắt thông báo, dùng cho cả tạm im trên mọi máy và tắt riêng một cuộc trò chuyện
 type QuietDuration = Literal[
@@ -149,9 +152,8 @@ def _is_push_service(endpoint: str) -> bool:
             "fcm.googleapis.com",  # Chrome, Edge trên Android, Opera, Samsung
             "jmt17.google.com",  # một số bản Chrome và Brave
             "updates.push.services.mozilla.com",  # Firefox
-            "web.push.apple.com",  # Safari
         }
-        or host.endswith(".notify.windows.com")  # Edge trên Windows
+        or host.endswith((".notify.windows.com", ".push.apple.com"))  # Edge trên Windows, Safari
     )
 
 
@@ -164,8 +166,12 @@ def save_push_device(
         has_valid_keys = len(_decode(auth_secret)) == 16
     except (ValueError, binascii.Error) as error:
         raise InvalidPushDeviceError("Khóa của trình duyệt không hợp lệ") from error
-    if not has_valid_keys or len(endpoint) > 2000 or not _is_push_service(endpoint):
+    if not _is_push_service(endpoint):
+        # Chỉ ghi tên miền, để biết còn thiếu trình duyệt nào mà không lộ địa chỉ của thiết bị
+        logger.warning("Dịch vụ thông báo chưa được hỗ trợ: %r", urlsplit(endpoint).hostname)
         raise InvalidPushDeviceError("Trình duyệt này dùng dịch vụ thông báo chưa được hỗ trợ")
+    if not has_valid_keys or len(endpoint) > 2000:
+        raise InvalidPushDeviceError("Trình duyệt gửi lên khóa hoặc địa chỉ không hợp lệ")
     user_session = session.exec(
         select(UserSession).where(UserSession.token_hash == hash_token(token))
     ).one()
@@ -245,8 +251,7 @@ def is_push_paused(user: User) -> bool:
 # ---------- Gửi ----------
 
 
-def _deliver(client: httpx2.Client, device: PushDevice, topic: str, content: str) -> bool:
-    """False là trình duyệt đã hủy đăng ký, không gửi tới nữa."""
+def _deliver(client: httpx2.Client, device: PushDevice, topic: str, content: str) -> Delivery:
     encrypted = http_ece.encrypt(
         content.encode(),
         private_key=ec.generate_private_key(ec.SECP256R1()),
@@ -269,13 +274,19 @@ def _deliver(client: httpx2.Client, device: PushDevice, topic: str, content: str
         )
     except httpx2.HTTPError as error:
         logger.warning("Không gửi được thông báo: %s", type(error).__name__)
-        return True
+        return "unreachable"
     if response.status_code in {404, 410}:
-        return False
+        return "gone"
     if response.is_error:
         # Không ghi địa chỉ của thiết bị: ai có nó cũng gửi rác tới được
-        logger.warning("Dịch vụ thông báo từ chối, mã %s", response.status_code)
-    return True
+        logger.warning(
+            "Dịch vụ thông báo %s từ chối, mã %s",
+            urlsplit(device.endpoint).hostname,
+            response.status_code,
+        )
+        # Edge trả 406 thay cho 429 khi một máy nhận quá nhiều thông báo
+        return "throttled" if response.status_code in {406, 429} else "refused"
+    return "accepted"
 
 
 def body_for(message: PushMessage, user: User) -> str:
@@ -298,9 +309,7 @@ def _payload(message: PushMessage, user: User) -> str:
     )
 
 
-def send_push(
-    user_ids: Sequence[int], message: PushMessage, *, ignores_pause: bool = False
-) -> None:
+def send_push(user_ids: Sequence[int], message: PushMessage) -> None:
     """Gửi tới mọi thiết bị của những người này. Chạy sau khi đã trả lời request (BackgroundTasks),
     và không giữ kết nối database trong lúc gọi mạng."""
     with Session(get_engine()) as session:
@@ -316,7 +325,7 @@ def send_push(
             .where(
                 col(PushDevice.user_id).in_(user_ids),
                 col(UserSession.expires_at) > now,
-                true() if ignores_pause else is_listening,
+                is_listening,
             )
         ).all()
     if not devices:
@@ -325,14 +334,31 @@ def send_push(
         gone_ids = [
             device.id
             for device, user in devices
-            if not _deliver(
-                client,
-                device,
-                message.key,
-                _payload(message, user),
-            )
+            if _deliver(client, device, message.key, _payload(message, user)) == "gone"
         ]
     if gone_ids:
         with Session(get_engine()) as session:
             session.exec(delete(PushDevice).where(col(PushDevice.id).in_(gone_ids)))
             session.commit()
+
+
+def send_test_push(
+    session: Session, token: str, message: PushMessage
+) -> Delivery | Literal["unregistered"]:
+    """Gửi ngay tới riêng trình duyệt đang đăng nhập và cho biết kết quả, để người dùng thấy vì sao
+    máy mình không nhận được. "unregistered" là máy chủ không có trình duyệt này."""
+    registered = session.exec(
+        select(PushDevice, User)
+        .join(UserSession, col(UserSession.id) == col(PushDevice.session_id))
+        .join(User, col(User.id) == col(PushDevice.user_id))
+        .where(UserSession.token_hash == hash_token(token))
+    ).first()
+    if registered is None:
+        return "unregistered"
+    device, user = registered
+    with httpx2.Client(timeout=5) as client:
+        delivery = _deliver(client, device, message.key, _payload(message, user))
+    if delivery == "gone":
+        session.delete(device)
+        session.commit()
+    return delivery

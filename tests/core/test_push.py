@@ -24,6 +24,7 @@ from stoa_keep.core.push import (
     remove_push_device,
     save_push_device,
     send_push,
+    send_test_push,
 )
 from stoa_keep.core.sessions import create_session, delete_session
 
@@ -179,6 +180,58 @@ def test_only_unsubscribed_devices_are_forgotten(
     assert "thiet-bi" not in caplog.text
 
 
+@pytest.mark.parametrize(
+    ("status", "delivery"),
+    [(201, "accepted"), (406, "throttled"), (429, "throttled"), (403, "refused"), (410, "gone")],
+)
+def test_test_push_tells_what_the_service_answered(
+    db_session, make_user, push_service, public_key, status, delivery
+):
+    token = create_session(db_session, make_user())
+    assert send_test_push(db_session, token, MESSAGE) == "unregistered"
+    save_push_device(db_session, token, ENDPOINT, public_key, AUTH_SECRET)
+    push_service.status = status
+    assert send_test_push(db_session, token, MESSAGE) == delivery
+    assert count_devices(db_session) == (0 if delivery == "gone" else 1)
+
+
+def test_test_push_goes_only_to_the_browser_that_asked(
+    db_session, make_user, push_service, public_key
+):
+    user = make_user()
+    here, elsewhere = create_session(db_session, user), create_session(db_session, user)
+    save_push_device(db_session, here, ENDPOINT, public_key, AUTH_SECRET)
+    save_push_device(db_session, elsewhere, f"{ENDPOINT}-2", public_key, AUTH_SECRET)
+    send_test_push(db_session, here, MESSAGE)
+    assert [str(request.url) for request in push_service.requests] == [ENDPOINT]
+
+
+@pytest.mark.parametrize(
+    "endpoint",
+    [
+        "https://web.push.apple.com/thiet-bi",
+        "https://api.push.apple.com/thiet-bi",
+        "https://wns2-sg2p.notify.windows.com/w/?token=thiet-bi",
+    ],
+)
+def test_push_services_with_many_hosts_are_accepted(db_session, make_user, public_key, endpoint):
+    token = create_session(db_session, make_user())
+    save_push_device(db_session, token, endpoint, public_key, AUTH_SECRET)
+    assert count_devices(db_session) == 1
+
+
+def test_unknown_service_is_logged_without_the_device_address(
+    db_session, make_user, public_key, caplog
+):
+    token = create_session(db_session, make_user())
+    with pytest.raises(InvalidPushDeviceError):
+        save_push_device(
+            db_session, token, "https://push.example.com/thiet-bi", public_key, AUTH_SECRET
+        )
+    assert "push.example.com" in caplog.text
+    assert "thiet-bi" not in caplog.text
+
+
 def test_unreachable_service_does_not_fail(
     db_session, make_user, push_service, public_key, monkeypatch
 ):
@@ -214,7 +267,7 @@ def test_paused_user_gets_nothing_until_the_pause_ends(
     pause_push(db_session, user, "hour")
     send_push([user.id], MESSAGE)
     assert push_service.requests == []
-    send_push([user.id], MESSAGE, ignores_pause=True)  # nút "Gửi thử"
+    assert send_test_push(db_session, token, MESSAGE) == "accepted"  # nút "Gửi thử"
     assert len(push_service.requests) == 1
 
     pause_push(db_session, user, "hour", now=utc_now() - timedelta(hours=2))  # đã hết giờ

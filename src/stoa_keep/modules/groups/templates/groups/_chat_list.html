@@ -1,5 +1,6 @@
 {# Ô tìm và danh sách cuộc trò chuyện, dùng cho trang Chat và khung chat nhỏ. Cần biến: find, current_id và
    các biến của _chat_list_choices.html. #}
+{% include "_push_strip.html" %}
 <form method="get" action="/groups" class="chat-find" role="search">
   <label for="chat-find" class="visually-hidden">Tìm người hoặc nhóm</label>
   <input type="search" id="chat-find" name="find" value="{{ find }}" maxlength="254" autocomplete="off" placeholder="Tìm người hoặc nhóm" hx-get="/groups/partials/list" hx-trigger="input changed delay:250ms, search" hx-include="#chat-list-state" hx-target="#chat-list-choices" hx-sync="#chat-list-choices:replace">
