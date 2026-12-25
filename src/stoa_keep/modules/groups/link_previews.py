@@ -1,15 +1,17 @@
 """Đọc ảnh, tiêu đề của trang mà một link trỏ tới (ADR-0037).
 
-TikTok và YouTube có oEmbed, là cách chính thức để trang khác lấy thông tin bài đăng. Các trang còn
-lại dùng thẻ Open Graph trong HTML, thứ mà mọi mạng xã hội đều đọc.
+YouTube có oEmbed, là cách chính thức để trang khác lấy thông tin video. TikTok thì oEmbed không còn
+tiêu đề và ảnh, trang cũng không có Open Graph, nên đọc từ dữ liệu mà trang bài đăng mang theo. Các
+trang còn lại dùng thẻ Open Graph trong HTML.
 """
 
+import json
 import re
 from dataclasses import dataclass
 from html.parser import HTMLParser
 from urllib.parse import quote, urljoin, urlsplit
 
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, Field, ValidationError
 
 from stoa_keep.core.pictures import InvalidPictureError
 from stoa_keep.core.public_web import PublicPage, PublicWebError, fetch_public_page
@@ -30,8 +32,24 @@ class _OEmbed(BaseModel):
 
     title: str = ""
     author_name: str = ""
-    provider_name: str = ""
     thumbnail_url: str = ""
+
+
+class _TikTokAuthor(BaseModel):
+    nickname: str = ""
+
+
+class _TikTokVideo(BaseModel):
+    cover: str = ""
+
+
+class _TikTokPost(BaseModel):
+    """Phần dùng tới của một bài đăng; `image_post` chỉ có ở bài ảnh, khi đó `cover` là ảnh đầu."""
+
+    desc: str = ""
+    author: _TikTokAuthor = _TikTokAuthor()
+    video: _TikTokVideo = _TikTokVideo()
+    image_post: dict[str, object] | None = Field(default=None, alias="imagePost")
 
 
 class _HeadReader(HTMLParser):
@@ -78,41 +96,74 @@ def _image(url: str) -> PreparedImage | None:
     return image if min(image.width, image.height) >= 100 else None
 
 
-def _oembed_address(url: str) -> str | None:
-    """Nơi hỏi thông tin của một bài đăng; None khi trang này không có oEmbed mà app biết."""
-    address = urlsplit(url)
-    host = (address.hostname or "").removeprefix("www.").removeprefix("m.")
-    if host == "tiktok.com" and (
-        post := re.match(r"/(@[^/]+)/(?:video|photo)/(\d+)", address.path)
-    ):
-        # oEmbed của TikTok chỉ nhận dạng /video/, kể cả với bài ảnh
-        post_url = f"https://www.tiktok.com/{post[1]}/video/{post[2]}"
-        return f"https://www.tiktok.com/oembed?url={quote(post_url, safe='')}"
-    if host == "youtu.be" or (
-        host == "youtube.com" and re.match(r"/(watch|shorts/|live/|playlist)", address.path)
-    ):
-        return f"https://www.youtube.com/oembed?format=json&url={quote(url, safe='')}"
-    return None
+def _host(url: str) -> str:
+    return (urlsplit(url).hostname or "").removeprefix("www.").removeprefix("m.")
 
 
-def _oembed_preview(url: str) -> PagePreview | None:
-    oembed_address = _oembed_address(url)
-    if oembed_address is None:
-        return None
+def _youtube_preview(url: str) -> PagePreview | None:
     try:
-        page = fetch_public_page(oembed_address, max_bytes=100 * 1024)
-        post = _OEmbed.model_validate_json(page.content)
+        page = fetch_public_page(
+            f"https://www.youtube.com/oembed?format=json&url={quote(url, safe='')}",
+            max_bytes=100 * 1024,
+        )
+        video = _OEmbed.model_validate_json(page.content)
     except (PublicWebError, ValidationError):
         return None
-    if not page.is_ok or not (post.title or post.thumbnail_url):
+    if not page.is_ok or not video.title:
         return None
     return PagePreview(
-        site_name=_clean(post.provider_name, 80),
-        title=_clean(post.title or post.author_name, 200),
-        description=_clean(post.author_name if post.title else "", 200),
-        is_video="/photo/" not in url,
-        image=_image(post.thumbnail_url),
+        site_name="YouTube",
+        title=_clean(video.title, 200),
+        description=_clean(video.author_name, 200),
+        is_video=True,
+        image=_image(video.thumbnail_url),
     )
+
+
+def _tiktok_post(content: str) -> _TikTokPost | None:
+    """None khi trang không mang theo bài đăng, ví dụ bài đã xóa hoặc TikTok đổi cách làm trang."""
+    data = re.search(
+        r'<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>(.*?)</script>', content, re.DOTALL
+    )
+    if data is None:
+        return None
+    try:
+        post = json.loads(data[1])["__DEFAULT_SCOPE__"]["webapp.video-detail"]["itemInfo"]
+        return _TikTokPost.model_validate(post["itemStruct"])
+    except (ValueError, KeyError, TypeError):  # ValidationError là một loại ValueError
+        return None
+
+
+def _tiktok_preview(author: str, post_id: str) -> PagePreview | None:
+    """Mở bài theo dạng /video/ kể cả với bài ảnh, vì trang /photo/ không mang theo bài đăng."""
+    try:
+        page = fetch_public_page(
+            f"https://www.tiktok.com/{author}/video/{post_id}", max_bytes=1024 * 1024
+        )
+    except PublicWebError:
+        return None
+    post = _tiktok_post(page.content.decode(errors="replace"))
+    if post is None or not (post.desc or post.author.nickname):
+        return None
+    return PagePreview(
+        site_name="TikTok",
+        title=_clean(post.desc or post.author.nickname, 200),
+        description=_clean(post.author.nickname if post.desc else "", 200),
+        is_video=post.image_post is None,
+        image=_image(post.video.cover),
+    )
+
+
+def _known_site_preview(url: str) -> PagePreview | None:
+    """None khi đây không phải bài đăng của trang mà app có cách đọc riêng, hoặc không đọc được."""
+    host, path = _host(url), urlsplit(url).path
+    if host == "tiktok.com" and (post := re.match(r"/(@[^/]*)/(?:video|photo)/(\d+)", path)):
+        return _tiktok_preview(post[1], post[2])
+    if host == "youtu.be" or (
+        host == "youtube.com" and re.match(r"/(watch|shorts/|live/|playlist)", path)
+    ):
+        return _youtube_preview(url)
+    return None
 
 
 def _open_graph_preview(page: PublicPage) -> PagePreview | None:
@@ -127,16 +178,16 @@ def _open_graph_preview(page: PublicPage) -> PagePreview | None:
         reader.feed(head.decode(errors="replace"))
     values = reader.values
     title = values.get("og:title") or values.get("twitter:title") or values.get("title", "")
-    if not title.strip():
+    # Tiêu đề chung của TikTok khi không đọc được bài: có thẻ cũng không nói được gì
+    if not title.strip() or title == "TikTok - Make Your Day":
         return None
     image_url = values.get("og:image") or values.get("og:image:url") or values.get("twitter:image")
     try:
         image = _image(urljoin(page.url, image_url)) if image_url else None
     except ValueError:  # địa chỉ ảnh viết sai
         image = None
-    host = urlsplit(page.url).hostname or ""
     return PagePreview(
-        site_name=_clean(values.get("og:site_name") or host.removeprefix("www."), 80),
+        site_name=_clean(values.get("og:site_name") or _host(page.url), 80),
         title=_clean(title, 200),
         description=_clean(values.get("og:description") or values.get("description", ""), 200),
         is_video=values.get("og:type", "").startswith("video") or "og:video" in values,
@@ -146,12 +197,12 @@ def _open_graph_preview(page: PublicPage) -> PagePreview | None:
 
 def fetch_page_preview(url: str) -> PagePreview | None:
     """None khi không lấy được gì để hiện. Link rút gọn như vt.tiktok.com được mở ra trước."""
-    if preview := _oembed_preview(url):
+    if preview := _known_site_preview(url):
         return preview
     try:
         page = fetch_public_page(url, max_bytes=512 * 1024)
     except PublicWebError:
         return None
-    if page.url != url and (preview := _oembed_preview(page.url)):
+    if page.url != url and (preview := _known_site_preview(page.url)):
         return preview
     return _open_graph_preview(page)

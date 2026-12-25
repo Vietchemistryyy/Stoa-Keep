@@ -1,5 +1,6 @@
 """Link trong tin bấm được và có thẻ xem trước (ADR-0037)."""
 
+import json
 from io import BytesIO
 
 import pytest
@@ -93,35 +94,43 @@ def page(url, content, media_type="text/html", **options) -> PublicPage:
     return PublicPage(url=url, media_type=media_type, content=content, **values)
 
 
-TIKTOK_OEMBED = (
-    "https://www.tiktok.com/oembed?url=https%3A%2F%2Fwww.tiktok.com%2F%40_a2%2Fvideo%2F76"
-)
-
-
-@pytest.mark.parametrize(
-    ("url", "is_video"),
-    [
-        ("https://www.tiktok.com/@_a2/video/76?_r=1", True),
-        ("https://www.tiktok.com/@_a2/photo/76?_r=1&image_index=1", False),
-        ("https://vt.tiktok.com/ZS9/", True),
-    ],
-    ids=["video", "bài ảnh", "link rút gọn"],
-)
-def test_tiktok_post_uses_oembed(web, url, is_video):
-    web["https://vt.tiktok.com/ZS9/"] = page("https://www.tiktok.com/@_a2/video/76?_t=1", "")
-    web[TIKTOK_OEMBED] = page(
-        TIKTOK_OEMBED,
-        '{"title": "Hoàng hôn\\n #bien", "author_name": "Mai", "provider_name": "TikTok",'
-        ' "thumbnail_url": "https://anh.vn/1.jpg", "width": "100%"}',
-        "application/json",
+def tiktok_page(post: dict[str, object]) -> str:
+    """Trang bài đăng như TikTok trả về: tiêu đề chung, còn bài nằm trong JSON."""
+    scope = {"webapp.video-detail": {"itemInfo": {"itemStruct": post}}}
+    return (
+        "<title>TikTok - Make Your Day</title><body>"
+        '<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__" type="application/json">'
+        f"{json.dumps({'__DEFAULT_SCOPE__': scope})}</script>"
     )
+
+
+@pytest.mark.parametrize("is_photo", [False, True], ids=["video", "bài ảnh"])
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://www.tiktok.com/@_a2/video/76?_r=1",
+        "https://www.tiktok.com/@_a2/photo/76?_r=1&image_index=1",
+        "https://vt.tiktok.com/ZS9/",
+    ],
+    ids=["dạng video", "dạng photo", "link rút gọn"],
+)
+def test_tiktok_post_is_read_from_its_page(web, url, is_photo):
+    address = "https://www.tiktok.com/@_a2/video/76"
+    web["https://vt.tiktok.com/ZS9/"] = page("https://www.tiktok.com/@_a2/photo/76?_t=1", "")
+    post = {
+        "desc": "Hoàng hôn\n #bien",
+        "author": {"nickname": "Mai", "id": "1"},
+        "video": {"cover": "https://anh.vn/1.jpg", "duration": 10},
+        **({"imagePost": {"images": []}} if is_photo else {}),
+    }
+    web[address] = page(address, tiktok_page(post))
     web["https://anh.vn/1.jpg"] = page("https://anh.vn/1.jpg", picture_file(), "image/jpeg")
     preview = fetch_page_preview(url)
     assert (preview.site_name, preview.title, preview.description, preview.is_video) == (
         "TikTok",
         "Hoàng hôn #bien",
         "Mai",
-        is_video,
+        not is_photo,
     )
     assert (preview.image.content_type, preview.image.width, preview.image.height) == (
         "image/webp",
@@ -130,16 +139,32 @@ def test_tiktok_post_uses_oembed(web, url, is_video):
     )
 
 
+@pytest.mark.parametrize(
+    "content",
+    [
+        "<title>TikTok - Make Your Day</title>",
+        tiktok_page({"desc": 5}),
+        tiktok_page({}),
+        tiktok_page({}).replace("webapp.video-detail", "webapp.ten-moi"),
+        tiktok_page({}).replace("}</script>", "</script>"),
+    ],
+    ids=["không có dữ liệu", "sai kiểu", "rỗng", "đổi tên mục", "JSON hỏng"],
+)
+def test_unreadable_tiktok_page_has_no_card(web, content):
+    url = "https://www.tiktok.com/@_a2/video/76"
+    web[url] = page(url, content)
+    assert fetch_page_preview(url) is None
+
+
 def test_youtube_video_uses_oembed(web):
     address = "https://www.youtube.com/oembed?format=json&url=https%3A%2F%2Fyoutu.be%2Fabc"
-    web[address] = page(address, '{"title": "Bài giảng", "provider_name": "YouTube"}')
+    web[address] = page(address, '{"title": "Bài giảng", "author_name": "Mai", "width": 200}')
     preview = fetch_page_preview("https://youtu.be/abc")
-    assert (preview.title, preview.is_video, preview.image) == ("Bài giảng", True, None)
+    assert (preview.site_name, preview.title, preview.is_video) == ("YouTube", "Bài giảng", True)
 
 
 def test_page_falls_back_to_open_graph_when_oembed_fails(web):
-    url = "https://www.tiktok.com/@_a2/video/76"
-    web[TIKTOK_OEMBED] = page(TIKTOK_OEMBED, '{"code": 400, "message": "Something went wrong"}')
+    url = "https://www.youtube.com/watch?v=abc"
     web[url] = page(url, '<meta property="og:title" content="Video của Mai">')
     assert fetch_page_preview(url).title == "Video của Mai"
 
