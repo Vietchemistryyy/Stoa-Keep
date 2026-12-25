@@ -94,15 +94,24 @@ def get_user_for_token(session: Session, token: str, now: datetime | None = None
         user_session.last_seen_at = now
         user_session.expires_at = now + timedelta(days=get_settings().session_days)
         session.add(user_session)
-    # Dày hơn phiên vì người khác nhìn vào đây để biết ai đang hoạt động (ADR-0036). Trang đang mở
-    # hỏi máy chủ mỗi 60 giây lúc vắng người, nên mốc phải ngắn hơn thế để không lỡ nhịp
-    if user.last_active_at is None or now - as_utc(user.last_active_at) > timedelta(seconds=50):
-        user.last_active_at = now
-        session.add(user)
-    if session.dirty:
         session.commit()
         session.refresh(user)
     return user
+
+
+def record_activity(session: Session, user: User, now: datetime | None = None) -> None:
+    """Ghi là user vừa dùng app, để người khác thấy ai đang hoạt động (ADR-0036).
+
+    Không đổi mã thay đổi (ADR-0035): không ai có thông báo mới, mà đổi thì mọi trang đang mở
+    đều hỏi lại chuông mỗi phút. Mở nhiều thẻ thì chỉ ghi một lần.
+    """
+    now = now or utc_now()
+    if user.last_active_at and now - as_utc(user.last_active_at) < timedelta(seconds=50):
+        return
+    user.last_active_at = now
+    session.add(user)
+    session.info["keeps_change_marker"] = True
+    session.commit()
 
 
 def delete_session(session: Session, token: str) -> None:

@@ -22,7 +22,7 @@ from sqlmodel import Session
 from stoa_keep.core.auth import CurrentUser, DatabaseSession
 from stoa_keep.core.login_throttle import LoginThrottle
 from stoa_keep.core.people import find_people, list_people
-from stoa_keep.core.push import send_push
+from stoa_keep.core.push import body_for, send_push
 from stoa_keep.core.users import User
 from stoa_keep.modules.groups import (
     conversations,
@@ -32,9 +32,14 @@ from stoa_keep.modules.groups import (
     friends,
     service,
 )
+from stoa_keep.modules.groups.link_preview_jobs import queue_link_preview
 from stoa_keep.modules.groups.page_context import chat_list_context, message_context
 from stoa_keep.modules.groups.presence import list_presence
-from stoa_keep.modules.groups.pushes import added_to_group_push, new_message_pushes
+from stoa_keep.modules.groups.pushes import (
+    added_to_group_push,
+    new_message_alert,
+    new_message_pushes,
+)
 from stoa_keep.modules.groups.templating import templates
 
 
@@ -446,6 +451,7 @@ def send_message(
             message_error=str(error),
             reply_to=reply_to,
         )
+    queue_link_preview(sent)
     for push in new_message_pushes(session, user, sent):
         background.add_task(send_push, *push)
     return RedirectResponse(f"/groups/{group_id}#message", status_code=303)
@@ -468,6 +474,18 @@ def group_image(
     return Response(
         image.content,
         media_type=image.content_type,
+        headers={"Cache-Control": "private, max-age=31536000, immutable"},
+    )
+
+
+@router.get("/{group_id}/messages/{message_id}/link-image")
+def link_preview_image(
+    group_id: int, message_id: int, user: CurrentUser, session: DatabaseSession
+) -> Response:
+    """Ảnh trong thẻ xem trước. Tải từ app để trang ngoài không biết ai đang xem."""
+    return Response(
+        service.get_link_image(session, user.id, group_id, message_id),
+        media_type="image/webp",
         headers={"Cache-Control": "private, max-age=31536000, immutable"},
     )
 
@@ -557,6 +575,19 @@ def chat_window_groups(
         request,
         "groups/_window_groups.html",
         {"in_window": True, **chat_list_context(session, user)},
+    )
+
+
+@router.get("/{group_id}/partials/alert", response_class=HTMLResponse)
+def message_alert(
+    request: Request, group_id: int, user: CurrentUser, session: DatabaseSession
+) -> Response:
+    """Thẻ báo tin mới cho người đang ở trang khác. Không có gì cần báo thì trả 204."""
+    alert = new_message_alert(session, user, group_id)
+    if alert is None:
+        return Response(status_code=204)
+    return templates.TemplateResponse(
+        request, "groups/_message_alert.html", {"alert": alert, "body": body_for(alert, user)}
     )
 
 
@@ -716,6 +747,7 @@ def send_message_in_place(
         return templates.TemplateResponse(
             request, "groups/_message_problem.html", {"message_error": str(error)}, status_code=400
         )
+    queue_link_preview(sent)
     for push in new_message_pushes(session, user, sent):
         background.add_task(send_push, *push)
     return _changes_partial(request, session, user, group_id, after)

@@ -5,9 +5,11 @@ Thông báo không được lưu riêng. Mỗi module tự tính từ dữ liệ
 hết, nên số trên chuông không bao giờ lệch với dữ liệu thật.
 """
 
+import secrets
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from sqlalchemy import event
 from sqlmodel import Session
 
 from stoa_keep.core.users import User
@@ -39,3 +41,29 @@ def register_notification_source(source: NotificationSource) -> None:
 
 def list_notifications(session: Session, user: User) -> list[Notification]:
     return [item for source in _notification_sources for item in source(session, user)]
+
+
+class _ChangeMarker:
+    """Mã đổi sau mỗi lần ghi database, trừ lần chỉ ghi ai đang hoạt động.
+
+    Giữ trong bộ nhớ để đọc mà không đánh thức database.
+
+    Mã ngẫu nhiên nên máy chủ khởi động lại thì mã cũng khác, và không lộ đã có bao nhiêu lần ghi.
+    """
+
+    def __init__(self) -> None:
+        self.value = secrets.token_hex(8)
+
+    def renew(self, session: Session) -> None:
+        if session.info.pop("keeps_change_marker", False):  # xem `record_activity`
+            return
+        self.value = secrets.token_hex(8)
+
+
+_change_marker = _ChangeMarker()
+event.listen(Session, "after_commit", _change_marker.renew)
+
+
+def current_change_marker() -> str:
+    """Còn giống lần trước thì không ai có thông báo mới, khỏi phải tính lại (ADR-0035)."""
+    return _change_marker.value

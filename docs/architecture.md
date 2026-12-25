@@ -160,13 +160,18 @@ kiểm tra người nhận (ví dụ `user.is_admin`). Thông báo hết khi d�
 (ADR-0020).
 
 Script của trang vừa làm số thay đổi thì phát `notifications-stale` trên `document` để chuông hỏi lại ngay;
-muốn biết khi nào có số mới thì nghe `notifications-updated`.
+muốn biết khi nào có số mới thì nghe `notifications-updated`. Trang tự hỏi lại khi máy chủ vừa có lần ghi database nào
+đó, kể cả khi thẻ bị ẩn (ADR-0035), nên module không phải báo gì thêm.
 
 Việc đáng báo cả khi người nhận không mở trang thì gửi thêm Web Push (ADR-0027): route gọi
 `background.add_task(send_push, user_ids, PushMessage(...))` sau khi lưu xong. `key` phải trùng `key` của
 `Notification` trên chuông, vì thông báo tự đóng khi mục đó không còn trên chuông. Việc không có trên chuông thì đặt
 `is_on_bell=False`, thông báo đóng khi người dùng mở `path`. Nội dung riêng tư thì kèm `discreet_body`. Tạm im và ẩn nội
 dung do `send_push` lo; module chỉ chọn người nhận, bỏ người vừa làm việc đó ra.
+
+Người đang nhìn vào app thì thấy tin mới bằng thẻ nhỏ trong trang, do `message-alerts.js` hiện khi số tin trên chuông tăng
+và cuộc trò chuyện đó chưa mở. Câu chữ và người nhận lấy từ `groups/pushes.py`, nên tạm im, tắt chuông và ẩn nội dung có
+hiệu lực như thông báo ngoài trang.
 
 ## Khung chat nhỏ
 
@@ -181,7 +186,8 @@ Trang Chat (`/groups`, `/groups/{id}`) và khung nhỏ dùng chung danh sách `_
 mới, hoặc khi server hay script phát sự kiện `conversations-changed`.
 
 Trạng thái hoạt động tính ở `groups/presence.py` từ `user.last_active_at` (ADR-0036), hiện bằng các macro trong
-`_presence.html`. Trang đang mở làm mới mọi chấm và dòng trạng thái cùng lúc, theo nhịp hỏi của chuông thông báo.
+`_presence.html`. Trang đang mở làm mới mọi chấm và dòng trạng thái cùng lúc, mỗi khi
+`activity.js` báo xong là trang đang được dùng (`POST /activity`).
 
 Chat còn mở được ở cửa sổ riêng (`/groups/window`, ADR-0026). Đó là một trang chỉ có khung chat, dùng lại
 `chat-window.js` và các mảnh HTML của khung nhỏ. Cửa sổ và các trang đang mở báo cho nhau qua `BroadcastChannel`

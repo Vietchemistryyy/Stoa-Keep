@@ -11,11 +11,13 @@ Cột `user.last_active_at` đã có, nhưng mỗi 5 phút mới ghi một lần
 
 ## Quyết định
 
-- Không lưu thêm gì. `last_active_at` được ghi lại khi đã cũ hơn 50 giây. Dưới 3 phút là "Đang hoạt động", sau đó
-  là "Hoạt động 5 phút trước", quá một ngày thì không ghi gì.
-- Hạn của phiên đăng nhập vẫn dời mỗi 5 phút như cũ.
-- Trang đang mở làm mới trạng thái khoảng mỗi phút, đi theo nhịp hỏi của chuông thông báo, nên cũng dừng khi không
-  ai dùng trang trong 10 phút.
+- Trang đang được dùng báo cho máy chủ (`POST /activity`) khi mở, khi quay lại thẻ và mỗi phút. Thẻ bị ẩn hoặc 5 phút
+  không ai đụng tới thì thôi báo. Đây là chỗ duy nhất ghi `last_active_at`, ngoài lúc đăng nhập: các lần trang tự
+  hỏi thông báo hay tin mới không tính, vì thẻ bỏ quên vẫn hỏi (ADR-0035).
+- Dưới 3 phút là "Đang hoạt động", sau đó là "Hoạt động 5 phút trước", quá một ngày thì không ghi gì.
+- Báo xong thì trang chat lấy lại trạng thái của mọi người.
+- Lần ghi này không đổi mã thay đổi của ADR-0035. Nếu đổi thì mỗi phút mọi trang đang mở lại hỏi chuông, và database
+  không bao giờ được ngủ.
 - Bạn bè và người ở cùng nhóm hoặc chat riêng thấy trạng thái của nhau, cùng nhóm người thấy ảnh đại diện
   (ADR-0038). Tài khoản bị khóa không có trạng thái.
 
@@ -26,9 +28,10 @@ Cột `user.last_active_at` đã có, nhưng mỗi 5 phút mới ghi một lần
 
 ## Hệ quả
 
-- Trạng thái trễ: người vừa rời đi còn hiện đang hoạt động tối đa khoảng 4 phút.
-- Mỗi người đang dùng app tốn một lệnh ghi mỗi phút. Các lần hỏi vốn đã đọc database nên không làm nó thức thêm.
-- "Hoạt động" nghĩa là trang còn mở và còn hỏi máy chủ. Rời máy mà để trang mở thì vẫn hiện thêm khoảng 10 phút;
-  cửa sổ chat riêng để mở thì tới 2 giờ (ADR-0026).
+- Trạng thái trễ: người vừa đóng trang còn hiện đang hoạt động tối đa khoảng 4 phút, người rời máy mà để trang mở thì
+  khoảng 9 phút.
+- Mỗi người đang dùng app tốn một lệnh ghi mỗi phút.
+- Trang để yên quá 5 phút thì trạng thái trên đó đứng lại, chạm vào là cập nhật.
+- Không có JavaScript thì chỉ lúc đăng nhập được tính.
 - Ai cũng mở được chat riêng với người khác, nên ai cũng xem được trạng thái của người mình tìm thấy. Chưa có nút
   ẩn trạng thái.

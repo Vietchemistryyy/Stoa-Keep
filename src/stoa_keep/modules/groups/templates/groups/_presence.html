@@ -16,8 +16,7 @@
 {% if presence.is_active %}<span class="presence-dot"></span>{% endif %}
 {%- endmacro %}
 
-{# Mỗi trang có một thẻ này. Nó đi theo nhịp hỏi của chuông thông báo (notifications.js), nên cũng dừng khi
-   không ai dùng trang. #}
+{# Mỗi trang có một thẻ này. activity.js phát sự kiện activity-noted mỗi phút khi trang đang được dùng. #}
 {% macro presence_updates() -%}
-<div id="presence-updates" hx-get="/groups/partials/presence" hx-trigger="check-notifications from:#notification-menu throttle:50s" hx-swap="none" hidden></div>
+<div id="presence-updates" hx-get="/groups/partials/presence" hx-trigger="activity-noted from:body" hx-swap="none" hidden></div>
 {%- endmacro %}

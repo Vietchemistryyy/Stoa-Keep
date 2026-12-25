@@ -25,7 +25,7 @@ async function deliver(message) {
   // Chỉ một trang được hỏi, nên mở nhiều cửa sổ cũng chỉ kêu một lần
   const page = pickWindow(windows);
   const { isShown, hasPlayed } = page ? await ask(page, message) : {};
-  if (isShown) return; // đang nhìn đúng cuộc trò chuyện đó
+  if (isShown) return; // đang nhìn đúng cuộc trò chuyện đó, hoặc trang đã tự báo
   await self.registration.showNotification(message.title, {
     body: message.body,
     icon: "/static/app-icon-192.png",

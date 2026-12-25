@@ -1,0 +1,11 @@
+{# Lời mời bật thông báo ngoài trang. push-notifications.js hiện ra khi trình duyệt này bật được mà chưa bật. #}
+<aside class="push-invitation" aria-labelledby="push-invitation-title" data-push-invitation hidden>
+  <p id="push-invitation-title"><strong>Có tin nhắn là biết ngay</strong></p>
+  <p data-push-state="off">Bật thông báo để thấy tin mới cả khi bạn đang ở thẻ khác hay ứng dụng khác.</p>
+  <p data-push-state="needs-install">Thêm Stoa Keep vào màn hình chính để iPhone, iPad báo được tin mới.</p>
+  <div class="form-buttons">
+    <button type="button" data-push-state="off" data-push-enable>Bật thông báo</button>
+    <a href="/profile#notifications" class="button" data-push-state="needs-install">Xem cách làm</a>
+    <button type="button" class="button-quiet" data-push-later>Để sau</button>
+  </div>
+</aside>

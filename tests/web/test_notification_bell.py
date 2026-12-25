@@ -1,6 +1,7 @@
 import re
 
 import pytest
+from sqlalchemy import event
 
 from stoa_keep.modules.feedback import service as feedback
 from stoa_keep.modules.feedback.schemas import FeedbackDraft
@@ -67,6 +68,53 @@ def test_only_admin_is_told_about_waiting_feedback(
     page = logged_in_client.get("/").text
     assert shown_version(page) == "feedback:1"
     assert 'href="/admin/feedback" class="menu-item" data-notification="feedback"' in page
+
+
+def current_marker(client) -> str:
+    return client.get("/notifications/change-marker").text
+
+
+def test_change_marker_differs_only_after_something_was_written(
+    db_session, logged_in_client, sender, group_id
+):
+    marker = current_marker(logged_in_client)
+    logged_in_client.get("/partials/notifications")
+    assert current_marker(logged_in_client) == marker
+
+    groups.send_message(db_session, sender.id, group_id, "Tối nay ăn gì?")
+    after_message = current_marker(logged_in_client)
+    assert after_message != marker
+
+    logged_in_client.get(f"/groups/{group_id}")  # đọc tin ở máy khác thì số cũng phải bớt
+    assert current_marker(logged_in_client) != after_message
+
+
+def test_recording_activity_does_not_make_every_page_ask_again(db_session, logged_in_client):
+    user = logged_in_client.user
+    user.last_active_at = None
+    db_session.commit()
+    marker = current_marker(logged_in_client)
+    assert logged_in_client.post("/activity").status_code == 204
+    db_session.refresh(user)
+    assert user.last_active_at is not None
+    assert current_marker(logged_in_client) == marker
+    # Lần ghi khác ngay sau đó vẫn đổi mã
+    db_session.commit()
+    user.display_name = "Việt"
+    db_session.add(user)
+    db_session.commit()
+    assert current_marker(logged_in_client) != marker
+
+
+def test_asking_for_the_change_marker_never_touches_the_database(client, migrated_database):
+    def refuse_connection(*_details):
+        pytest.fail("Hỏi mã thay đổi đã đọc database")
+
+    event.listen(migrated_database, "checkout", refuse_connection)
+    try:
+        assert client.get("/notifications/change-marker").status_code == 200
+    finally:
+        event.remove(migrated_database, "checkout", refuse_connection)
 
 
 def test_guest_cannot_read_notifications(client):
