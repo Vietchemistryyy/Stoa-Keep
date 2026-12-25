@@ -25,7 +25,14 @@ from stoa_keep.core.login_throttle import LoginThrottle
 from stoa_keep.core.people import list_people
 from stoa_keep.core.push import send_push
 from stoa_keep.core.users import User
-from stoa_keep.modules.groups import conversations, expense_router, expense_service, service
+from stoa_keep.modules.groups import (
+    conversations,
+    expense_router,
+    expense_service,
+    friend_router,
+    friends,
+    service,
+)
 from stoa_keep.modules.groups.pushes import added_to_group_push, new_message_pushes
 from stoa_keep.modules.groups.templating import templates
 
@@ -45,6 +52,7 @@ def translate_group_errors() -> Iterator[None]:
         service.MessageNotFoundError,
         service.EmojiNotFoundError,
         expense_service.GroupExpenseNotFoundError,
+        friends.FriendshipNotFoundError,
     ) as error:
         raise HTTPException(status_code=404) from error
 
@@ -53,6 +61,8 @@ router = APIRouter(
     prefix="/groups", tags=["groups"], dependencies=[Depends(translate_group_errors)]
 )
 router.include_router(expense_router.router)
+# Trước các route `/{group_id}`, để `/friends` không bị đọc thành id của nhóm
+router.include_router(friend_router.router)
 
 # Đếm số lần thêm một email không có tài khoản, theo id của user: không dò được ai đang dùng app
 member_lookup_throttle = LoginThrottle(max_failures=20)

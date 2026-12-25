@@ -97,6 +97,7 @@ Mức ưu tiên dùng **MoSCoW**: *Must* (thiếu thì không ra mắt), *Should
 | GRP-03 | Gửi một ảnh hoặc GIF trong mỗi tin, tối đa 500 KB; ảnh nặng hơn được trình duyệt tự thu nhỏ, GIF tối đa 800 x 800 điểm. Giới hạn ghi sẵn dưới ô viết, vượt thì báo file nặng bao nhiêu. Mỗi người lưu tối đa 30 MB, cả app 300 MB; chỉ người trong nhóm tải được (ADR-0017) | Should |
 | GRP-04 | Thả cảm xúc vào tin và chèn `:tên:` vào chữ, bằng 8 emoji có sẵn hoặc emoji nhóm tự thêm. Tối đa 50 emoji mỗi nhóm; ảnh tối đa 500 KB, được thu về 96 điểm; GIF tối đa 128 KB, 256 x 256 điểm; dung lượng tính chung với GRP-03 | Could |
 | GRP-05 | Ghi khoản chi chung, chia đều cho người tham gia, xem ai trả ai và đánh dấu đã trả. Chỉ dùng VND, tối đa 1 tỷ đồng mỗi khoản (ADR-0018) | Could |
+| GRP-06 | Kết bạn: gửi, rút, đồng ý, từ chối lời mời, hủy kết bạn; lời mời báo trên chuông và ngoài trang. Nhắn riêng được với mọi người trong app, không cần là bạn bè. Tối đa 50 lời mời đang chờ (ADR-0022, ADR-0034, #174) | Should |
 
 ### 3.6. Yêu cầu chung (thuộc `core`)
 
