@@ -45,6 +45,9 @@
         <button type="button" class="message-choice needs-script" data-copies-message><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V7A2.5 2.5 0 0 0 13 4.5H7A2.5 2.5 0 0 0 4.5 7v6A2.5 2.5 0 0 0 7 15.5h1.5"/></svg><span>Sao chép</span></button>
         <button type="button" class="message-choice translates-message" data-translates-message><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M8.5 4v2M11 6c-.8 3.4-3 6-6.5 7.5M6 8.5c1 2.2 2.8 3.9 5 5M12 20l4-9.5L20 20M13.3 17h5.4"/></svg><span>Dịch</span></button>
         {% endif %}
+        {% if message.is_mine and not is_older_page %}
+        <button type="button" class="message-choice needs-script" data-selects-messages><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l1.5 1.5L8.5 5M4 16l1.5 1.5L8.5 14M12.5 7H20M12.5 16H20"/></svg><span>Chọn nhiều</span></button>
+        {% endif %}
         {% if message.is_mine %}
         <details class="delete-task">
           <summary class="message-choice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4.5h4V7M7 7l.8 12.5h8.4L17 7M10.3 10.5v5.5M13.7 10.5v5.5"/></svg><span>Xóa</span></summary>
