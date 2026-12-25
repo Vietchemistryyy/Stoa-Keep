@@ -94,8 +94,9 @@ def test_mentioned_person_is_told_separately_even_when_muted(
 
     [(mentioned_ids, mention), (other_ids, push)] = new_message_pushes(db_session, binh, message)
     assert (mentioned_ids, mention.body) == ([lan.id], "binh nhắc tới bạn: @lan đặt bàn nhé")
-    assert mention.discreet_body == "Có người nhắc tới bạn"
+    assert mention.discreet_body == "binh nhắc tới bạn"
     assert (other_ids, push.body) == ([minh.id], "binh: @lan đặt bàn nhé")
+    assert push.discreet_body == "binh vừa nhắn tin"
     assert mention.key == push.key
 
 

@@ -91,9 +91,9 @@ class User(TimestampedModel, table=True):
     plays_notification_sound: bool = Field(
         nullable=False, default=True, sa_column_kwargs={"server_default": true()}
     )
-    # Tắt thì thông báo chỉ nói là có tin mới, cho người hay chia sẻ màn hình
+    # Tắt sẵn: thông báo chỉ nói ai vừa nhắn, để người đứng cạnh không đọc được
     shows_message_preview: bool = Field(
-        nullable=False, default=True, sa_column_kwargs={"server_default": true()}
+        nullable=False, default=False, sa_column_kwargs={"server_default": false()}
     )
     # Tắt thì người khác không thấy mình đang hoạt động, và mình cũng không thấy của họ (ADR-0036)
     shows_activity_status: bool = Field(

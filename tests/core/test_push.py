@@ -268,11 +268,13 @@ def test_pause_without_an_end_lasts_until_it_is_lifted(
     assert len(push_service.requests) == 1
 
 
-def test_hidden_preview_keeps_the_text_out(
-    db_session, make_user, push_service, public_key, browser_key
+@pytest.mark.parametrize(("shows_preview", "body"), [(None, "Có tin nhắn mới"), (True, "Bí mật")])
+def test_text_stays_out_of_the_push_until_the_user_asks_for_it(
+    db_session, make_user, push_service, public_key, browser_key, shows_preview, body
 ):
     user = make_user()
-    user.shows_message_preview = False
+    if shows_preview is not None:
+        user.shows_message_preview = shows_preview
     token = create_session(db_session, user)
     save_push_device(db_session, token, ENDPOINT, public_key, AUTH_SECRET)
     send_push(
@@ -285,4 +287,4 @@ def test_hidden_preview_keeps_the_text_out(
         auth_secret=decode(AUTH_SECRET),
         version="aes128gcm",
     )
-    assert json.loads(content)["body"] == "Có tin nhắn mới"
+    assert json.loads(content)["body"] == body

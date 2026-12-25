@@ -1,4 +1,4 @@
-"""Migration 0042 giữ nguyên khoản đã ghi và số nợ, cả khi nâng cấp lẫn khi lùi lại."""
+"""Migration 0043 giữ nguyên khoản đã ghi và số nợ, cả khi nâng cấp lẫn khi lùi lại."""
 
 from alembic import command
 from sqlalchemy import text
@@ -15,7 +15,7 @@ def test_existing_expenses_keep_their_debts(
     group_id = service.create_group(db_session, viet.id, "Nhà mình").id
     service.add_members(db_session, viet.id, group_id, user_ids[1:], None)
     db_session.close()
-    command.downgrade(alembic_config, "0041")
+    command.downgrade(alembic_config, "0042")
     # Việt trả 300.000 và Lan trả 90.000, đều chia ba: Minh còn trả Việt 130.000, Lan trả 40.000
     with get_engine().begin() as connection:
         for payer_id, amount in [(user_ids[0], 300_000), (user_ids[1], 90_000)]:
@@ -42,7 +42,7 @@ def test_existing_expenses_keep_their_debts(
     } == {user_ids[1]: -40_000, user_ids[2]: -130_000}
     db_session.close()
 
-    command.downgrade(alembic_config, "0041")
+    command.downgrade(alembic_config, "0042")
     try:
         with get_engine().connect() as connection:
             kept = connection.execute(text("SELECT count(*) FROM group_expense_share")).scalar_one()
