@@ -142,6 +142,7 @@ erDiagram
     user_group ||--o{ group_message : "chứa"
     user ||--o{ group_message : "gửi"
     group_message ||--o| group_image : "kèm ảnh"
+    group_message ||--o| group_link_preview : "thẻ xem trước của link"
     group_message ||--o{ message_reaction : "nhận"
     user ||--o{ message_reaction : "thả"
     user_group ||--o{ group_emoji : "tự thêm"
@@ -341,6 +342,7 @@ Các cột `created_at`, `updated_at` có ở mọi bảng nhưng không vẽ đ
 **`user_group`, `group_membership`, `group_message`** (thử nghiệm, [ADR-0016](adr/0016-shared-group-data.md))
 - Dữ liệu dùng chung: quyền đọc theo `group_membership`, không theo `user_id` của dòng.
 - `group_membership.last_opened_at` là lần gần nhất mở cuộc trò chuyện, để máy tính mở lại đúng cuộc đó (ADR-0038).
+- Ai đã xem tin tính từ `last_read_revision` của người đã có `last_opened_at`, không có bảng riêng (ADR-0039).
 - `last_revision` của nhóm tăng theo mỗi lần gửi, xóa tin hoặc đổi cảm xúc; mỗi tin giữ số lúc tạo và số
   lúc đổi gần nhất, để trình duyệt hỏi đúng phần thay đổi sau lần trước.
 - `group_image` tách riêng để đọc danh sách tin không kéo theo nội dung ảnh; `byte_size` để tính mức trần
@@ -349,7 +351,9 @@ Các cột `created_at`, `updated_at` có ở mọi bảng nhưng không vẽ đ
   trong database, và tên là duy nhất trong một nhóm nên cũng dùng cho cách viết `:tên:` trong tin.
 - `group_message.body` và `group_image.content` được mã hóa trước khi lưu
   ([ADR-0031](adr/0031-message-encryption-at-rest.md)); `byte_size` là cỡ ảnh trước khi mã hóa.
-- `group_emoji.byte_size` tính chung mức trần với `group_image`.
+- `group_emoji.byte_size` và `group_link_preview.byte_size` tính chung mức trần với `group_image`.
+- `group_link_preview` là thẻ của link đầu tiên trong tin, tạo sau khi gửi vài giây; chữ, link và ảnh đều được
+  mã hóa ([ADR-0037](adr/0037-link-previews.md)).
 - `group_expense.user_id` là người trả, `recorded_by` là người ghi. Số nợ cộng từ `group_expense_share`, không
   lưu sẵn; lần trả nợ là khoản có `is_settlement` ([ADR-0018](adr/0018-group-expenses.md)).
 
@@ -746,7 +750,9 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 | groups | `POST /groups/direct` | Mở chat riêng với một người (GRP-06) |
 | groups | `POST /groups/{group_id}/members`, `POST /groups/{group_id}/members/{user_id}/remove` | Thêm người, mời ra hoặc tự rời |
 | groups | `POST /groups/{group_id}/messages`, `POST /groups/{group_id}/messages/{message_id}/delete` | Gửi khi không có JavaScript, xóa tin (GRP-02) |
-| groups | `GET`, `POST /groups/{group_id}/partials/changes`, `GET /groups/{group_id}/partials/older-messages?before=` | Tin mới sau số thứ tự `after`, gửi tại chỗ, tin cũ hơn |
+| groups | `GET`, `POST /groups/{group_id}/partials/changes`, `GET /groups/{group_id}/partials/older-messages?before=` | Tin mới sau số thứ tự `after` và người vừa xem thêm so với `seen`, gửi tại chỗ, tin cũ hơn |
+| web | `POST /activity` | Trang báo đang có người dùng (ADR-0036) |
+| groups | `GET /groups/partials/presence` | Trạng thái hoạt động của bạn bè và người cùng trò chuyện, trang đang mở hỏi mỗi phút (ADR-0036) |
 | groups | `GET /groups/{group_id}/images/{image_id}` | Ảnh của một tin (GRP-03) |
 | groups | `POST /groups/{group_id}/messages/{message_id}/reactions`, `POST /groups/{group_id}/partials/messages/{message_id}/reactions` | Thả hoặc bỏ cảm xúc (GRP-04), không và có JavaScript |
 | groups | `GET /groups/{group_id}/partials/messages/{message_id}/reaction-people` | Ai đã thả cảm xúc vào một tin (GRP-04) |

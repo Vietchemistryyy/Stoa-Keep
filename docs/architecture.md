@@ -185,6 +185,10 @@ Trang Chat (`/groups`, `/groups/{id}`) và khung nhỏ dùng chung danh sách `_
 `groups/conversations.py`. Chat riêng là một nhóm đúng hai người (ADR-0022). Danh sách tải lại khi chuông báo có tin
 mới, hoặc khi server hay script phát sự kiện `conversations-changed`.
 
+Trạng thái hoạt động tính ở `groups/presence.py` từ `user.last_active_at` (ADR-0036), hiện bằng các macro trong
+`_presence.html`. Trang đang mở làm mới mọi chấm và dòng trạng thái cùng lúc, mỗi khi
+`activity.js` báo xong là trang đang được dùng (`POST /activity`).
+
 Chat còn mở được ở cửa sổ riêng (`/groups/window`, ADR-0026). Đó là một trang chỉ có khung chat, dùng lại
 `chat-window.js` và các mảnh HTML của khung nhỏ. Cửa sổ và các trang đang mở báo cho nhau qua `BroadcastChannel`
 tên `chat`; các loại tin ghi ở đầu `chat-window.js`.
