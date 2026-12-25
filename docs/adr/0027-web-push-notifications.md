@@ -13,8 +13,9 @@ kể cả khi đang ở thẻ khác. Nếu để thẻ bị ẩn hỏi máy ch�
 
 - Dùng Web Push: có tin mới thì máy chủ giao cho dịch vụ thông báo của hãng trình duyệt (Google, Mozilla, Apple,
   Microsoft), dịch vụ đó đánh thức service worker trên máy người dùng. Không có tin thì không tốn gì.
-- Nội dung thông báo có tên người gửi và 140 ký tự đầu của tin. Nội dung được mã hóa bằng khóa riêng của từng
-  trình duyệt (RFC 8291), nên dịch vụ trung gian không đọc được.
+- Thông báo chỉ nói ai vừa nhắn hoặc nhóm nào có tin. Ai tự bật "Hiện nội dung tin" mới thấy 140 ký tự đầu của tin.
+  Lúc đầu nội dung hiện sẵn, và người dùng góp ý là bị lộ tin (2026-12-25). Thông báo được mã hóa bằng khóa
+  riêng của từng trình duyệt (RFC 8291), nên dịch vụ trung gian không đọc được.
 - Khóa ký của app (VAPID) suy ra từ `STOA_SECRET_KEY`, không thêm biến môi trường. Đổi khóa đó thì trình duyệt
   tự đăng ký lại bằng khóa mới ở lần mở trang sau.
 - Trình duyệt nhận thông báo được lưu ở `push_device`, gắn với phiên đăng nhập. Đăng xuất, đổi mật khẩu hay bị khóa thì
@@ -26,7 +27,7 @@ kể cả khi đang ở thẻ khác. Nếu để thẻ bị ẩn hỏi máy ch�
 - Tiếng kêu do đúng một cửa sổ phát; không cửa sổ nào phát được thì hệ điều hành kêu. Đang nhìn đúng cuộc trò chuyện
   thì không báo. Đọc ở đâu xong thì thông báo của mục đó tự đóng.
 - Người dùng tự giảm bớt được mà không phải tắt hẳn: tạm im tới một giờ định trước trên mọi máy, tắt riêng từng cuộc
-  trò chuyện, tắt tiếng, hoặc ẩn nội dung tin. Các lựa chọn này chỉ ảnh hưởng thông báo ngoài trang, chuông vẫn đếm đủ.
+  trò chuyện, hoặc tắt tiếng. Các lựa chọn này chỉ ảnh hưởng thông báo ngoài trang, chuông vẫn đếm đủ.
   Máy chủ lọc trước khi gửi, nên nội dung bị ẩn không rời khỏi máy chủ.
 - Chỉ báo việc do người khác làm và có liên quan tới người nhận. Khoản chi chung chỉ báo người trả và người có phần.
 

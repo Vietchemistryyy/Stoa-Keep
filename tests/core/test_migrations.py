@@ -68,3 +68,18 @@ def test_only_builtin_categories_receive_their_own_icon(
     assert icons["Ăn uống"] == "food"
     assert icons["Khác"] == "other"
     assert icons["Học tập"] == "tag"
+
+
+def test_message_text_is_hidden_again_for_existing_users(
+    alembic_config, migrated_database, make_user, db_session
+):
+    """Trước đây nội dung tin hiện sẵn trong thông báo, nên phải ẩn cho cả người đang dùng."""
+    make_user()
+    db_session.close()
+    command.downgrade(alembic_config, "0041")
+    with get_engine().begin() as connection:
+        connection.execute(text('UPDATE "user" SET shows_message_preview = true'))
+    command.upgrade(alembic_config, "head")
+    with get_engine().connect() as connection:
+        shown = connection.execute(text('SELECT shows_message_preview FROM "user"')).scalars().all()
+    assert [bool(value) for value in shown] == [False]
