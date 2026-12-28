@@ -442,7 +442,8 @@ a.message-quote:hover { color: var(--ink); }
 .bills-list { padding-top: 4.75rem; }
 .bills { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: 1.5rem; align-items: start; margin: 0; padding: 0; list-style: none; }
 .bills .slip-shadow { width: 100%; }
-.settlement-line { display: flex; flex-wrap: wrap; grid-column: 1 / -1; gap: 0.25rem 1rem; justify-content: center; align-items: center; color: var(--muted); font-size: 0.95rem; }
+.bills > li:has(.settlement-line) { grid-column: 1 / -1; }
+.settlement-line { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; justify-content: center; align-items: center; color: var(--muted); font-size: 0.95rem; }
 .debt-sheet .settlement-line { padding: 1.5rem 2rem 0; text-align: center; }
 .settlement-line summary { list-style: none; }
 .settlement-line summary::-webkit-details-marker { display: none; }
