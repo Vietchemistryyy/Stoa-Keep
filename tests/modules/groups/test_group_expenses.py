@@ -398,6 +398,7 @@ def test_only_who_paid_can_change_a_bill(logged_in_client, db_session, lead, gro
         with pytest.raises(expenses.ExpenseOwnerRequiredError):
             expenses.delete_expense(db_session, user.id, group_id, expense.id)
         assert not bill_of(db_session, user, group_id, expense.id).can_change
+    db_session.rollback()  # nhả khóa nhóm mà các lần bị từ chối ở trên còn giữ
     address = f"/groups/{group_id}/expenses/{expense.id}"
     assert f"{address}/edit" not in logged_in_client.get(f"/groups/{group_id}/expenses").text
     assert logged_in_client.get(f"{address}/edit").status_code == 403
