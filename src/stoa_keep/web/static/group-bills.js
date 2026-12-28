@@ -34,18 +34,6 @@
 
   // ---------- Tính sẵn phần của từng người, cùng cách với bills.py ----------
 
-  // Đọc số tiền như core/money.py với tiền đồng. NaN là chưa đọc được
-  function readAmount(text) {
-    const cleaned = text.replace(/\s/g, "").toLowerCase().replace(/(đ|₫|vnd)$/, "");
-    if (!cleaned) return 0;
-    const [, number, thousands] = cleaned.match(/^(\d[\d.,]*)(k?)$/) ?? [];
-    if (!number) return NaN;
-    const decimal = thousands && number.match(/^(\d+)[.,](\d{1,3})$/);
-    if (decimal) return Number(decimal[1]) * 1000 + Number(decimal[2].padEnd(3, "0"));
-    if (!/^\d+([.,]\d{3})*$/.test(number)) return NaN;
-    return Number(number.replace(/[.,]/g, "")) * (thousands ? 1000 : 1);
-  }
-
   const formatAmount = (amount) => `${amount.toLocaleString("vi-VN")} ₫`;
 
   function splitEvenly(amount, count) {

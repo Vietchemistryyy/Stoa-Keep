@@ -218,7 +218,7 @@ def _draft_from_form(currency: str, form: dict[str, str]) -> service.ExpenseDraf
         money = Money.parse(form["amount"], currency)
     except MoneyError:
         errors["amount"] = (
-            "Số tiền không hợp lệ. Ví dụ hợp lệ: 50000, 50.000 hoặc 50k."
+            "Số tiền không hợp lệ. Ví dụ hợp lệ: 50.000, 50k hoặc 1tr2."
             if form["amount"].strip()
             else "Bạn chưa nhập số tiền."
         )

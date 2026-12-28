@@ -42,6 +42,13 @@ def spend(db_session, user, note, category_name="Ăn uống", amount=45_000, day
         ("nhà 2 triệu rưỡi", 2_500_000, "Nhà"),
         ("trà đá 4k5", 4_500, "Trà đá"),
         ("tủ lạnh 1.250k", 1_250_000, "Tủ lạnh"),
+        ("tủ lạnh 4.500k, trả góp", 4_500_000, "Tủ lạnh trả góp"),
+        ("kẹo 0.500k", 500, "Kẹo"),
+        ("áo 1tr200k", 1_200_000, "Áo"),
+        ("áo 1 triệu 200 nghìn", 1_200_000, "Áo"),
+        ("đất 1,2 tỷ", 1_200_000_000, "Đất"),
+        ("cơm 50.000 VNĐ", 50_000, "Cơm"),
+        ("cơm ₫50.000", 50_000, "Cơm"),
         ("gửi xe 5 nghìn", 5_000, "Gửi xe"),
         ("kẹo 500đ", 500, "Kẹo"),
         ("45k", 45_000, ""),
@@ -50,6 +57,8 @@ def spend(db_session, user, note, category_name="Ăn uống", amount=45_000, day
         ("2 ly cà phê 58k", 58_000, "2 ly cà phê"),
         ("2 trà sữa 60k", 60_000, "2 trà sữa"),
         ("3 đĩa cơm 90k", 90_000, "3 đĩa cơm"),
+        ("1 đồng hồ 500k", 500_000, "1 đồng hồ"),
+        ("vé 5$ 120k", 120_000, "Vé 5$"),
         ("chạy 5km 20k", 20_000, "Chạy 5km"),
         ("gạch 2000 viên 500k", 500_000, "Gạch 2000 viên"),
         ("iphone 15 20tr", 20_000_000, "Iphone 15"),
@@ -96,6 +105,9 @@ def test_impossible_day_stays_in_the_note():
         ("bún bò 0k", "Chưa thấy số tiền"),
         ("bún 45.00", "Chưa thấy số tiền"),
         ("cơm 45k trà 20k", "hai số tiền"),
+        ("cơm 45k 20k", "hai số tiền"),
+        ("áo 1,5tr2", "Chưa thấy số tiền"),
+        ("cà phê 5$", "Chưa thấy số tiền"),
         ("cơm 45000 trà 20000", "hai số tiền"),
     ],
 )
@@ -106,6 +118,8 @@ def test_unclear_amount_is_never_guessed(line, problem):
 
 def test_other_currencies_keep_their_decimals():
     assert parse_quick_entry("coffee 4,50", "USD", TODAY).amount == Money(450, "USD")
+    entry = parse_quick_entry("coffee $4.50", "USD", TODAY)
+    assert (entry.amount, entry.note) == (Money(450, "USD"), "Coffee")
     assert parse_quick_entry("laptop 1k", "USD", TODAY).amount == Money(100_000, "USD")
 
 

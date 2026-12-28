@@ -11,7 +11,13 @@ from datetime import date, datetime, timedelta
 
 from sqlmodel import Session, col, select
 
-from stoa_keep.core.money import Money, MoneyError, format_amount
+from stoa_keep.core.money import (
+    CURRENCY_PATTERN,
+    SHORTHAND_PATTERN,
+    Money,
+    MoneyError,
+    format_amount,
+)
 from stoa_keep.core.people import without_accents
 from stoa_keep.core.users import User, logical_today_for
 from stoa_keep.modules.expenses.models import Expense, ExpenseCategory
@@ -38,11 +44,10 @@ FAMILIAR_WORDS = {
     "study": "sách, vở, bút, học, học phí, khóa học, tiếng anh",
 }
 
+# "1 đồng hồ" là đồ vật, không phải một đồng
 _AMOUNT = re.compile(
-    r"(?<![\w.,/])(?P<number>\d[\d.,]*)"
-    r"(?:\s?(?P<unit>k|nghìn|ngàn|nghin|ngan|triệu|trieu|tr)(?P<rest>\d{1,3})?"
-    r"(?P<half>\s(?:rưỡi|ruoi))?)?"
-    r"\s?(?P<currency>đồng|đ|₫|vnd|usd|us\$|\$|eur|€|jpy|¥)?(?![\w/])",
+    rf"(?<![\w.,/])(?P<amount>(?:(?:us\$|[$€¥₫])\s?)?{SHORTHAND_PATTERN}"
+    rf"(?:\s?(?!đồng\s?hồ){CURRENCY_PATTERN})?)[.,]*(?![\w/])",
     re.IGNORECASE,
 )
 _WEEKDAYS = {"2": 0, "hai": 0, "3": 1, "ba": 1, "4": 2, "tu": 2, "5": 3, "nam": 3}
@@ -137,10 +142,11 @@ def _find_amount(line: str, currency: str) -> tuple[Money, int, int]:
     """
     with_unit, plain = [], []
     for match in _AMOUNT.finditer(line):
-        amount = _read_amount(match, currency)
-        if amount is None:
+        try:
+            amount = Money.parse(match["amount"], currency)
+        except MoneyError:
             continue
-        if match["unit"] or match["currency"]:
+        if re.search(r"[^0-9.,]", match["amount"]):
             with_unit.append((amount, match.start(), match.end()))
         elif currency != "VND" or amount.amount_minor >= 1_000:
             plain.append((amount, match.start(), match.end()))
@@ -154,27 +160,6 @@ def _find_amount(line: str, currency: str) -> tuple[Money, int, int]:
     if len(found) > 1:
         raise QuickEntryError("Dòng này có hai số tiền. Hãy ghi từng khoản một")
     return found[0]
-
-
-def _read_amount(match: re.Match[str], currency: str) -> Money | None:
-    number = match["number"].rstrip(".,")
-    try:
-        if not match["unit"]:
-            return Money.parse(number, currency)
-        is_million = match["unit"].lower().startswith("tr")
-        thousands = Money.parse("1k", currency).amount_minor
-        unit = thousands * 1_000 if is_million else thousands
-        if re.fullmatch(r"\d{1,3}([.,]\d{3})+", number) and not is_million:
-            number = re.sub(r"[.,]", "", number)  # 1.250k là một triệu hai trăm năm mươi nghìn
-        parts = re.fullmatch(r"(\d+)(?:[.,](\d{1,3}))?", number)
-        if parts is None:
-            return None
-        # 1tr2 là 1,2 triệu; 4k5 là 4,5 nghìn
-        fraction = parts[2] or match["rest"] or ("5" if match["half"] else "")
-        amount = int(parts[1]) * unit + int(fraction.ljust(3, "0")) * unit // 1_000
-        return Money(amount, currency) if amount else None
-    except MoneyError:
-        return None
 
 
 # ---------- Đoán danh mục ----------
