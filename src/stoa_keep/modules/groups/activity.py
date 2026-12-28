@@ -114,9 +114,11 @@ def _sentence(line: GroupMessage, actor: str, people: str) -> str:
         case "lead_changed":
             return f"{actor} đã trao vai trò trưởng nhóm cho {someone}"
         case "members_added":
-            shared = {"0": ", không chia sẻ tin cũ", "all": " và chia sẻ toàn bộ tin cũ"}.get(
-                detail, f" và chia sẻ tin {detail} ngày gần đây"
-            )
+            shared = {
+                "": "",  # thêm ngay lúc tạo nhóm
+                "0": ", không chia sẻ tin cũ",
+                "all": " và chia sẻ toàn bộ tin cũ",
+            }.get(detail, f" và chia sẻ tin {detail} ngày gần đây")
             return f"{actor} đã thêm {someone}{shared}"
         case "member_left":
             new_lead = f". Trưởng nhóm mới là {people}" if people else ""

@@ -174,16 +174,60 @@ def _clean_group_name(name: str) -> str:
     return name
 
 
-def create_group(session: Session, user_id: int, name: str) -> UserGroup:
-    """Tạo nhóm; người tạo vào đầu tiên nên là trưởng nhóm."""
+def _find_addable_users(
+    session: Session, new_user_ids: list[int], member_ids: set[int]
+) -> list[User]:
+    """Các tài khoản sắp vào nhóm đang có `member_ids`, theo thứ tự đã chọn.
+
+    Một người không thêm được thì báo lỗi cho cả lượt, để không ai bị bỏ sót mà không hay.
+    """
+    new_users = session.exec(
+        select(User).where(col(User.id).in_(new_user_ids), col(User.locked_at).is_(None))
+    ).all()
+    if not new_users or len(new_users) < len(set(new_user_ids)):
+        raise MemberNotAddedError("Bạn chưa chọn ai trong danh sách gợi ý")
+    if any(new_user.id in member_ids for new_user in new_users):
+        raise MemberNotAddedError("Người này đã ở trong nhóm")
+    if len(member_ids) + len(new_users) > 30:
+        raise MemberNotAddedError("Nhóm có tối đa 30 người")
+    for new_user in new_users:
+        if _count_groups(session, new_user.id) >= 20:
+            raise MemberNotAddedError(f"{new_user.shown_name} đang ở trong quá nhiều nhóm")
+    return sorted(new_users, key=lambda user: new_user_ids.index(user.id))
+
+
+def create_group(
+    session: Session, user_id: int, name: str, new_user_ids: Sequence[int] = ()
+) -> UserGroup:
+    """Tạo nhóm cùng những người được chọn; người tạo vào đầu tiên nên là trưởng nhóm.
+
+    Có người không thêm được thì không tạo nhóm.
+    """
     name = _clean_group_name(name)
     if _count_groups(session, user_id) >= 20:
         raise InvalidGroupNameError("Bạn đang ở trong 20 nhóm, là mức tối đa")
+    new_users = _find_addable_users(session, list(new_user_ids), {user_id}) if new_user_ids else []
     group = UserGroup(name=name)
     session.add(group)
     session.flush()  # để có group.id
     session.add(GroupMembership(user_id=user_id, group_id=group.id))
+    session.flush()  # để người tạo có id nhỏ nhất, tức là vào sớm nhất
     record_activity(session, group, user_id, "group_created")
+    if new_users:
+        session.add_all(
+            GroupMembership(
+                user_id=new_user.id, group_id=group.id, last_read_revision=group.last_revision
+            )
+            for new_user in new_users
+        )
+        # `detail` để trống: nhóm vừa tạo chưa có tin cũ nào để nói có chia sẻ hay không
+        record_activity(
+            session,
+            group,
+            user_id,
+            "members_added",
+            people_ids=[new_user.id for new_user in new_users],
+        )
     session.commit()
     session.refresh(group)
     return group
@@ -286,25 +330,12 @@ def add_members(
     members = _list_members_as_lead(session, user_id, group_id)
     if shared_days is not None and not 0 <= shared_days <= 365:
         raise MemberNotAddedError("Số ngày chia sẻ phải từ 1 tới 365")
-    new_users = session.exec(
-        select(User).where(col(User.id).in_(new_user_ids), col(User.locked_at).is_(None))
-    ).all()
-    if not new_users or len(new_users) < len(set(new_user_ids)):
-        raise MemberNotAddedError("Bạn chưa chọn ai trong danh sách gợi ý")
-    member_ids = {member.user_id for member in members}
-    if any(new_user.id in member_ids for new_user in new_users):
-        raise MemberNotAddedError("Người này đã ở trong nhóm")
-    if len(members) + len(new_users) > 30:
-        raise MemberNotAddedError("Nhóm có tối đa 30 người")
-    for new_user in new_users:
-        if _count_groups(session, new_user.id) >= 20:
-            raise MemberNotAddedError(f"{new_user.shown_name} đang ở trong quá nhiều nhóm")
+    new_users = _find_addable_users(session, new_user_ids, {member.user_id for member in members})
     if shared_days == 0:
         hidden_up_to = group.last_revision
     else:
         shared_since = None if shared_days is None else now - timedelta(days=shared_days)
         hidden_up_to = _hidden_up_to(session, group, shared_since)
-    new_users = sorted(new_users, key=lambda user: new_user_ids.index(user.id))
     for new_user in new_users:
         session.add(
             GroupMembership(

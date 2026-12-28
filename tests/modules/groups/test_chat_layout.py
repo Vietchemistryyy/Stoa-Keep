@@ -62,13 +62,13 @@ def test_first_screen_has_no_group_form(logged_in_client):
     assert 'name="name"' in logged_in_client.get("/groups/new").text
 
 
-def test_invalid_group_name_returns_to_the_new_conversation_page(logged_in_client):
+def test_invalid_group_name_returns_to_the_new_group_page(logged_in_client):
     answer = logged_in_client.post("/groups", data={"name": " "})
-    assert answer.status_code == 400 and 'id="new-conversation-title"' in answer.text
+    assert answer.status_code == 400 and 'id="new-group-title"' in answer.text
 
 
 def test_people_to_message_are_found_by_name(logged_in_client, lan):
-    found = logged_in_client.get("/groups/partials/people-to-message", params={"find": "la"}).text
+    found = logged_in_client.get("/groups/partials/list", params={"find": "la"}).text
     assert f'name="user_id" value="{lan.id}"' in found and lan.email not in found
     assert "/groups/avatars/" not in found  # chưa cùng cuộc trò chuyện nào
 

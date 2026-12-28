@@ -1,9 +1,9 @@
 {# Người đã chọn và gợi ý cho chữ đang gõ. Đã chọn thì gõ tên khác vẫn còn. Cần biến: person,
-   chosen_people, suggestions. #}
+   chosen_people, suggestions; friend_ids để hiện ảnh của bạn bè. #}
 {% from "groups/_avatars.html" import person_avatar %}
 {% macro choice(someone, is_chosen) %}
 <label><input type="checkbox" name="chosen" value="{{ someone.id }}"{% if is_chosen %} checked{% endif %}>
-  {{ person_avatar(someone.id, someone.name) }}
+  {{ person_avatar(someone.id, someone.name, someone.avatar_version if someone.id in friend_ids|default([]) else none) }}
   <span class="person-label"><strong>{{ someone.name }}</strong><span>{{ someone.masked_email }}</span></span></label>
 {% endmacro %}
 {% for someone in chosen_people %}{{ choice(someone, true) }}{% endfor %}

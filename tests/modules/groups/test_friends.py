@@ -160,9 +160,7 @@ def test_accepting_from_the_page_tells_the_sender(db_session, logged_in_client, 
     assert "Nhắn riêng cho lan" not in page
 
 
-@pytest.mark.parametrize(
-    "address", ["/groups", "/groups/partials/list", "/groups/partials/people-to-message"]
-)
+@pytest.mark.parametrize("address", ["/groups", "/groups/partials/list"])
 def test_search_results_offer_friendship_with_people_outside_my_groups(
     db_session, logged_in_client, viet, lan, address
 ):
@@ -238,9 +236,10 @@ def test_repeating_an_invitation_notifies_the_receiver_once(logged_in_client, la
 
 
 @pytest.mark.parametrize(
-    "address", ["/groups", "/groups/friends", "/groups/partials/people-to-message"]
+    "address", ["/groups", "/groups/friends", "/groups/partials/people-for-new-group"]
 )
 def test_page_says_when_email_search_is_paused(logged_in_client, address):
     for number in range(30):
-        page = logged_in_client.get(address, params={"find": f"{number:02d}-khong-co-ai"}).text
+        words = f"{number:02d}-khong-co-ai"
+        page = logged_in_client.get(address, params={"find": words, "person": words}).text
         assert ("chỉ tìm được theo tên" in page) == (number == 29)

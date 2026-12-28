@@ -95,14 +95,47 @@ def _groups_page(
     )
 
 
-def _new_conversation_page(
-    request: Request, session: Session, user: User, name: str = "", error: str | None = None
+def _new_group_people_context(
+    session: Session, user: User, person: str, chosen: list[int]
+) -> dict[str, object]:
+    """Biến mà `_people_choices.html` cần khi tạo nhóm: chưa gõ gì thì gợi ý bạn bè."""
+    friend_list = friends.list_friendships(session, user.id).friends
+    suggestions = (
+        find_people(session, user.id, person, excluded_ids={user.id})
+        if person.strip()
+        else friend_list
+    )
+    return {
+        "person": person,
+        "chosen_people": list_people(session, chosen),
+        "is_email_search_paused": bool(person) and is_email_search_paused(session, user.id),
+        "suggestions": [found for found in suggestions if found.id not in chosen],
+        "friend_ids": {friend.id for friend in friend_list},
+    }
+
+
+def _new_group_page(
+    request: Request,
+    session: Session,
+    user: User,
+    *,
+    name: str = "",
+    person: str = "",
+    chosen: list[int] | None = None,
+    name_error: str | None = None,
+    person_error: str | None = None,
 ) -> HTMLResponse:
     return templates.TemplateResponse(
         request,
         "groups/new.html",
-        {"name": name, "error": error, **chat_list_context(session, user)},
-        status_code=400 if error else 200,
+        {
+            **chat_list_context(session, user),
+            **_new_group_people_context(session, user, person, chosen or []),
+            "name": name,
+            "name_error": name_error,
+            "person_error": person_error,
+        },
+        status_code=400 if name_error or person_error else 200,
     )
 
 
@@ -294,21 +327,47 @@ def create_group(
     request: Request,
     user: CurrentUser,
     session: DatabaseSession,
+    background: BackgroundTasks,
     name: Annotated[str, Form()] = "",
+    person: Annotated[str, Form()] = "",
+    chosen: Annotated[list[int] | None, Form()] = None,
 ) -> Response:
+    """`chosen` là những người được chọn; `person` là chữ còn trong ô tìm."""
+    chosen = chosen or []
+
+    def page_with_problem(
+        name_error: str | None = None, person_error: str | None = None
+    ) -> HTMLResponse:
+        return _new_group_page(
+            request,
+            session,
+            user,
+            name=name,
+            person=person,
+            chosen=chosen,
+            name_error=name_error,
+            person_error=person_error,
+        )
+
+    if person.strip() and not chosen:
+        return page_with_problem(
+            person_error="Bạn chưa chọn ai. Hãy chọn trong danh sách, hoặc xóa chữ ở ô này"
+        )
     try:
-        group = service.create_group(session, user.id, name)
+        group = service.create_group(session, user.id, name, chosen)
     except service.InvalidGroupNameError as error:
-        return _new_conversation_page(request, session, user, name, str(error))
+        return page_with_problem(name_error=str(error))
+    except service.MemberNotAddedError as error:
+        return page_with_problem(person_error=str(error))
+    if chosen:
+        background.add_task(send_push, chosen, added_to_group_push(session, user, group.id))
     return RedirectResponse(f"/groups/{group.id}", status_code=303)
 
 
 @router.get("/new", response_class=HTMLResponse)
-def new_conversation_page(
-    request: Request, user: CurrentUser, session: DatabaseSession
-) -> HTMLResponse:
-    """Tìm một người để nhắn riêng, hoặc tạo nhóm."""
-    return _new_conversation_page(request, session, user)
+def new_group_page(request: Request, user: CurrentUser, session: DatabaseSession) -> HTMLResponse:
+    """Đặt tên nhóm và chọn người trên cùng một màn hình."""
+    return _new_group_page(request, session, user)
 
 
 @router.get("/avatars/{user_id}/{version}")
@@ -726,20 +785,19 @@ def chat_list_choices(
     )
 
 
-@router.get("/partials/people-to-message", response_class=HTMLResponse)
-def people_to_message(
-    request: Request, user: CurrentUser, session: DatabaseSession, find: str = ""
+@router.get("/partials/people-for-new-group", response_class=HTMLResponse)
+def people_for_new_group(
+    request: Request,
+    user: CurrentUser,
+    session: DatabaseSession,
+    person: str = "",
+    chosen: Annotated[list[int] | None, Query()] = None,
 ) -> HTMLResponse:
-    """Người tìm thấy khi đang gõ ở trang tin nhắn mới, kể cả người đã nhắn rồi."""
+    """Người để chọn khi đang gõ ở trang tạo nhóm."""
     return templates.TemplateResponse(
         request,
-        "groups/_people_to_message.html",
-        {
-            "people": find_people(session, user.id, find, excluded_ids={user.id}),
-            "is_email_search_paused": is_email_search_paused(session, user.id),
-            "relations": friends.list_relations(session, user.id),
-            "find": find,
-        },
+        "groups/_people_choices.html",
+        _new_group_people_context(session, user, person, chosen or []),
     )
 
 
