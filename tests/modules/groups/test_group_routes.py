@@ -69,14 +69,57 @@ def test_browser_receives_only_new_changes(logged_in_client, group_id, friend, d
     assert problem.status_code == 400 and "Bạn chưa viết gì" in problem.text
 
 
-def test_deleted_message_is_removed_from_open_pages(logged_in_client, group_id, db_session):
+def test_deleted_message_leaves_a_recalled_placeholder_on_open_pages(
+    logged_in_client, group_id, db_session
+):
     message = service.send_message(db_session, logged_in_client.user.id, group_id, "Gửi nhầm")
     response = logged_in_client.post(f"/groups/{group_id}/messages/{message.id}/delete")
     assert response.status_code == 200 and "Gửi nhầm" not in response.text
     changes = logged_in_client.get(
         f"/groups/{group_id}/partials/changes?after={message.created_revision}"
     )
-    assert f'id="message-{message.id}" hx-swap-oob="delete"' in changes.text
+    for page in (response.text, changes.text):
+        assert page.count("Tin nhắn đã thu hồi") == 1
+        assert f'id="message-{message.id}" class="message is-deleted' in page
+        assert f'data-replies-to="{message.id}"' not in page
+    assert 'hx-swap-oob="true"' in changes.text
+
+
+def test_deleting_in_place_returns_only_the_placeholder(logged_in_client, group_id, db_session):
+    message = service.send_message(db_session, logged_in_client.user.id, group_id, "Gửi nhầm")
+    url = f"/groups/{group_id}/partials/messages/{message.id}/delete"
+    placeholder = logged_in_client.post(url).text
+    assert placeholder.count("<li") == 1 and "Tin nhắn đã thu hồi" in placeholder
+    assert "Gửi nhầm" not in placeholder and "hx-swap-oob" not in placeholder
+    assert logged_in_client.post(url).status_code == 404
+
+
+def test_placeholder_stays_in_place_for_everyone(logged_in_client, group_id, db_session, friend):
+    for body in ("Trước", "Gửi nhầm", "Sau"):
+        service.send_message(db_session, friend.id, group_id, body)
+    page = service.read_older_messages(db_session, friend.id, group_id, 10**9)
+    service.delete_message(db_session, friend.id, group_id, page.messages[-2].id)
+    page = service.read_older_messages(db_session, logged_in_client.user.id, group_id, 10**9)
+    assert [(message.body, message.is_deleted) for message in page.messages[-3:]] == [
+        ("Trước", False),
+        ("", True),
+        ("Sau", False),
+    ]
+
+
+def test_chat_list_says_the_last_message_was_recalled(
+    logged_in_client, group_id, db_session, friend
+):
+    service.send_message(db_session, friend.id, group_id, "Tin trước đó")
+    own = service.send_message(db_session, logged_in_client.user.id, group_id, "Gửi nhầm")
+    service.delete_message(db_session, logged_in_client.user.id, group_id, own.id)
+    assert "Bạn đã thu hồi một tin nhắn" in logged_in_client.get("/groups/partials/list").text
+
+    message = service.send_message(db_session, friend.id, group_id, "Cũng gửi nhầm")
+    service.delete_message(db_session, friend.id, group_id, message.id)
+    chat_list = logged_in_client.get("/groups/partials/list").text
+    assert f"{friend.shown_name} đã thu hồi một tin nhắn" in chat_list
+    assert 'class="unread-count">1<' in chat_list  # chỉ còn "Tin trước đó"
 
 
 def test_older_messages_page_and_partial(logged_in_client, group_id, db_session):

@@ -112,7 +112,7 @@ class GroupMembership(TimestampedModel, table=True):
 class GroupMessage(TimestampedModel, table=True):
     """Một tin nhắn; `user_id` là người gửi. Có `activity` thì là dòng báo, `user_id` là người làm.
 
-    Xóa tin thì nội dung mất hẳn, dòng trống ở lại để các trình duyệt đang mở biết mà gỡ tin đó.
+    Xóa tin thì nội dung mất hẳn, dòng trống ở lại để hiện thành ô "Tin nhắn đã thu hồi".
     """
 
     __tablename__ = "group_message"

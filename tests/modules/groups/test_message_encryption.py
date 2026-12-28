@@ -54,7 +54,11 @@ def shown_bodies(session, user, group_id) -> list[str]:
     """Đọc lại từ database, bỏ những gì session đang nhớ."""
     session.expire_all()
     page = service.read_latest_messages(session, user.id, group_id, 1000)
-    return [message.body for message in page.messages if not message.is_activity]
+    return [
+        message.body
+        for message in page.messages
+        if not message.is_activity and not message.is_deleted
+    ]
 
 
 def test_database_holds_neither_message_nor_image_in_the_clear(db_session, user, group_id):

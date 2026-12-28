@@ -47,6 +47,7 @@ class LastMessage:
     is_mine: bool
     body_parts: list[str | Emoji | Mention]  # rỗng khi tin chỉ có ảnh
     is_activity: bool  # dòng báo: `body_parts` đã có tên người làm
+    is_deleted: bool
 
 
 @dataclass(frozen=True)
@@ -144,6 +145,7 @@ def _last_messages(
                     user_id,
                 ),
                 message.activity is not None,
+                message.deleted_at is not None,
             ),
             as_utc(message.created_at),
         )
@@ -161,13 +163,13 @@ def list_conversations(
     """
     readable_message = (
         GroupMessage.group_id == UserGroup.id,
-        col(GroupMessage.deleted_at).is_(None),
         col(GroupMessage.created_revision) > col(GroupMembership.hidden_up_to_revision),
     )
     unread_count = (
         select(func.count())
         .where(
             *readable_message,
+            col(GroupMessage.deleted_at).is_(None),
             GroupMessage.user_id != user_id,
             counts_as_unread(user_id),
             col(GroupMessage.created_revision) > col(GroupMembership.last_read_revision),

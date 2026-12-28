@@ -130,7 +130,7 @@ htmx.onLoad((content) => {
     document.dispatchEvent(new Event("notifications-stale")); // vừa đọc tin mới, chuông phải bớt số ngay
     document.body.dispatchEvent(new Event("conversations-changed")); // tin cuối trong danh sách đã khác
     if (followsLatest || (event.detail.requestConfig.elt === form && !form.dataset.edits)) scrollToLatest();
-    else messagesBelow.push(...[...messageList.children].filter((line) => !knownMessages.has(line) && line.matches(".message:not(.is-mine)")));
+    else messagesBelow.push(...[...messageList.children].filter((line) => !knownMessages.has(line) && line.matches(".message:not(.is-mine, .is-deleted)")));
     knownMessages = new Set(messageList.children); // một phản hồi có thể gây ra nhiều lần afterSwap, mỗi tin chỉ đếm một lần
     offerJump();
   });

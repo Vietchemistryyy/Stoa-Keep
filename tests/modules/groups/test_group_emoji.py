@@ -188,7 +188,7 @@ def test_reaction_is_toggled_and_reaches_open_pages(db_session, lead, group_id, 
     ]
 
     changes = service.list_changes(db_session, friend.id, group_id, revision)
-    assert changes.new_messages == [] and changes.deleted_ids == []
+    assert changes.new_messages == []
     assert [changed.id for changed in changes.changed_messages] == [message.id]
 
     service.toggle_reaction(db_session, lead.id, group_id, message.id, "yêu")
