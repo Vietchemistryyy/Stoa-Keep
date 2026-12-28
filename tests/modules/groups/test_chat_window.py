@@ -1,5 +1,6 @@
 import pytest
 
+from stoa_keep.core.scene_schedule import SceneSchedule
 from stoa_keep.modules.groups import service
 
 
@@ -90,3 +91,18 @@ def test_chat_page_reaches_both_edges_of_a_desktop_screen(client):
 def test_sent_photos_use_the_whole_width_of_the_chat_page(client):
     styles = client.get("/static/groups.css").text
     assert ".chat-page-info:has(.sent-photos) { width: 100%; }" in styles
+
+
+def test_conversation_shows_the_scene_of_the_current_theme(logged_in_client, group_id):
+    logged_in_client.cookies.set("stoa_scene_preview", "christmas")
+    for path in [f"/groups/{group_id}", f"/groups/{group_id}/partials/window"]:
+        page = logged_in_client.get(path).text
+        scene = page.split('class="chat-scene" aria-hidden="true"')[1].split('role="log"')[0]
+        assert 'href="#theme-particle"' in scene and 'class="fir"' in scene
+
+
+def test_conversation_has_a_plain_scene_without_a_theme(logged_in_client, group_id, monkeypatch):
+    monkeypatch.setattr(SceneSchedule, "theme_on", lambda schedule, day: None)
+    page = logged_in_client.get(f"/groups/{group_id}/partials/window")
+    assert page.status_code == 200
+    assert 'class="scene-tree"' in page.text and "theme-particle" not in page.text

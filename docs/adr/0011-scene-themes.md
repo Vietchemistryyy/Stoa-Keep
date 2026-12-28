@@ -19,6 +19,9 @@ chủ đề, chỉnh số ngày và chọn một chủ đề cho mọi người.
   nên không che tiêu đề hay cột chi tiêu. Tối đa 24 ký tự để vừa thanh xà trên điện thoại.
 - Chuyển động chỉ dùng CSS với `transform` và `opacity`, nằm sau chữ, và tắt khi người dùng chọn giảm
   chuyển động.
+- Cuộc trò chuyện cũng có cảnh này ở sau các tin (`groups/_chat_scene.html`), dùng lại đúng hình và hạt bay của chủ
+  đề. Cảnh được phủ một lớp màu của khung chat, và chữ không nằm trong bong bóng có nền mờ riêng, để chủ đề nào, sáng
+  hay tối, cũng đọc được.
 - Danh sách chủ đề và lịch mặc định nằm trong code. Database chỉ lưu những gì admin đã đổi
   (`scene_theme_setting`) và chủ đề admin đang chọn cho mọi người (`scene_theme_choice`).
 - Hai dịp trùng ngày thì dịp có `importance` lớn hơn được hiện, ví dụ Tết trước Valentine. Không có dịp
