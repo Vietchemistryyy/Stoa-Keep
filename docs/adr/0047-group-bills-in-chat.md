@@ -23,10 +23,12 @@ chưa từng trả gì cho mình, và app không giải thích được vì sao.
   tiền phải khớp với số tính lại trong lúc khóa nhóm, như ADR-0018.
 - Số nợ vẫn chỉ cộng từ phần chia. `settled_at` và `settlement_id` ghi hóa đơn nào đã được lần trả nào bao gồm, chỉ
   để hiện. Phần chênh giữa số nợ và các hóa đơn còn mở hiện thành một dòng "từ trước".
-- Sửa số tiền của một phần đã trả thì phần đó mở lại, số đã trả vẫn được trừ nên chỉ còn phải trả phần chênh. Đổi
-  người trả thì mọi phần mở lại. Hoàn tác một lần trả thì các hóa đơn nó bao gồm mở lại.
+- Sửa số tiền của một phần đã trả thì phần đó mở lại, số đã trả vẫn được trừ nên chỉ còn phải trả phần chênh. Hoàn tác một lần trả thì các hóa đơn nó bao gồm mở lại.
 - Mọi thành viên xem được bảng ai nợ ai của cả nhóm (#250), mỗi cặp người một dòng đã trừ qua lại. Họ vốn đã thấy mọi
   hóa đơn và ai đã trả, nên bảng không lộ thêm gì. Chỉ hai người trong cặp mới ghi được là đã trả.
+- Hóa đơn thuộc về người đã trả tiền: chỉ họ ghi, sửa và xóa được (#265). Trước đó người khác ghi hộ được và trưởng
+  nhóm sửa được, tức là một người đổi được món nợ giữa hai người khác. Lần trả nợ thì một trong hai bên ghi là đủ, và
+  cả hai bên đều hoàn tác được, để chủ nợ có cách phản đối khi chưa nhận tiền.
 - Khoản có từ trước được đánh dấu `is_netted_in_group` và vẫn bù trừ chung cả nhóm. Nhờ vậy nâng cấp không đổi số nợ
   của ai. Giá trị mặc định trong database là `true`, để khoản do bản cũ ghi trong lúc deploy cũng được tính như cũ.
 

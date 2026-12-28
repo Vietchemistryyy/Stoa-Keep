@@ -71,7 +71,7 @@
     preview.classList.toggle("is-blank", !description && !paid);
     preview.querySelector("[data-preview-description]").textContent = description || "Hóa đơn";
     preview.querySelector("[data-preview-amount]").textContent = formatAmount(paid);
-    preview.querySelector("[data-preview-payment]").textContent = `${form.elements.payer.selectedOptions[0].text} trả ngày ${form.elements.spent_on.value}${method === "even" ? `, chia đều ${entries.length} người` : ""}`;
+    preview.querySelector("[data-preview-payment]").textContent = `Bạn trả ngày ${form.elements.spent_on.value}${method === "even" ? `, chia đều ${entries.length} người` : ""}`;
     const lines = entries.map(({ name, share }) => previewLine(name, share === undefined ? "" : formatAmount(share)));
     if (difference) lines.push(previewLine("Tiền món " + formatAmount(paid + difference), `${difference > 0 ? "giảm" : "phụ thu"} ${formatAmount(Math.abs(difference))}`, "slip-note"));
     preview.querySelector("[data-preview-shares]").replaceChildren(...lines);

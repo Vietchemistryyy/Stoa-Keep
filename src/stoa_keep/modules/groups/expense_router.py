@@ -35,7 +35,6 @@ class BillFields(BaseModel):
     amount: str = ""
     description: str = ""
     spent_on: str = ""
-    payer: int = 0
     split_method: SplitMethod = "even"
     participants: list[int] = []
     part_owners: list[int] = []
@@ -49,7 +48,6 @@ class BillForm:
     amount: str
     description: str
     spent_on: str
-    payer_id: int
     split_method: SplitMethod
     participant_ids: list[int]  # người phải trả phần của mình
     part_by_person: dict[int, str]  # chữ trong ô tiền của từng người
@@ -123,7 +121,6 @@ def _blank_form(user: User, members: list[service.GroupMember]) -> BillForm:
         amount="",
         description="",
         spent_on=format_date(logical_today_for(user)),
-        payer_id=user.id,
         split_method="even",
         participant_ids=[member.user_id for member in members],
         part_by_person={},
@@ -135,7 +132,6 @@ def _form_from_bill(bill: Bill) -> BillForm:
         amount=format_amount(bill.amount),
         description=bill.description,
         spent_on=format_date(bill.spent_on),
-        payer_id=bill.payer_id,
         split_method=bill.split_method,
         participant_ids=[share.user_id for share in bill.shares],
         part_by_person={}
@@ -149,7 +145,6 @@ def _form_from_fields(fields: BillFields) -> BillForm:
         amount=fields.amount,
         description=fields.description,
         spent_on=fields.spent_on,
-        payer_id=fields.payer,
         split_method=fields.split_method,
         participant_ids=fields.participants,
         # Hai danh sách dài khác nhau thì phần thừa bỏ đi: trang của mình luôn gửi đủ cặp
@@ -197,7 +192,6 @@ def _draft_from_form(form: BillForm) -> expense_service.SharedExpenseDraft | Non
     return expense_service.SharedExpenseDraft(
         amount=amount,
         description=form.description,
-        payer_id=form.payer_id,
         participant_ids=frozenset(form.participant_ids if form.split_method == "even" else parts),
         spent_on=spent_on,
         split_method=form.split_method,

@@ -18,16 +18,9 @@
         {{ field_message("bill-description", form.errors.description) }}
       </div>
       <div class="field">
-        <label for="bill-amount">Số tiền đã trả</label>
+        <label for="bill-amount">Bạn đã trả bao nhiêu</label>
         <input id="bill-amount" name="amount" value="{{ form.amount }}" inputmode="text" autocomplete="off" autocapitalize="off" placeholder="266.600 hoặc 266k" {{ message_attributes("bill-amount", form.errors.amount) }}>
         {{ field_message("bill-amount", form.errors.amount) }}
-      </div>
-      <div class="field">
-        <label for="bill-payer">Người đã trả</label>
-        <select id="bill-payer" name="payer" {{ message_attributes("bill-payer", form.errors.payer) }}>
-          {% for person in people %}<option value="{{ person.user_id }}"{% if person.user_id == form.payer_id %} selected{% endif %}>{{ "Bạn" if person.user_id == viewer_id else person.name }}</option>{% endfor %}
-        </select>
-        {{ field_message("bill-payer", form.errors.payer) }}
       </div>
       {{ date_field("spent_on", "Ngày", form.spent_on, today, form.errors.spent_on, prefix="bill-") }}
     </div>
