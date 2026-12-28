@@ -27,7 +27,7 @@ def group_id(db_session, lead, lan) -> int:
 
 def record(db_session, group_id, payer, participants) -> None:
     draft = expenses.SharedExpenseDraft(
-        Money(90_000, "VND"), "Ăn lẩu", payer.id, frozenset(person.id for person in participants)
+        Money(90_000, "VND"), "Ăn lẩu", frozenset(person.id for person in participants)
     )
     expenses.record_expense(db_session, payer, group_id, draft)
 

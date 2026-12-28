@@ -32,5 +32,5 @@ sang app ngân hàng (#267). Việt Nam không có một link chung mở đượ
 - App không kiểm tra được số tài khoản có thật. Người trả so tên chủ tài khoản với tên hiện trong app ngân hàng.
 - Danh sách ngân hàng và 5 app là bản chép tay, phải tự cập nhật. VietQR đổi hoặc ngừng link thì nút hỏng, mã QR vẫn dùng
   được. VietQR giới hạn 5 lần mở mỗi phút cho một địa chỉ IP.
-- Ai trong nhóm cũng ghi được hóa đơn, nên về kỹ thuật một thành viên có thể tự tạo khoản nợ để xem tài khoản của người
-  khác trong nhóm. Hóa đơn đó hiện cho cả nhóm.
+- Chỉ người đã trả tiền mới ghi được hóa đơn, nên không ai tự tạo được khoản nợ để xem tài khoản của người khác. Nới quy
+  tắc đó thì phải xem lại chỗ này.
