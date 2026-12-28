@@ -1,21 +1,36 @@
-"""Chi tiêu nhóm: ghi khoản chi chung, chia đều, tính ai trả ai (ADR-0018). Không biết gì về HTTP.
+"""Chi tiêu nhóm: ghi, sửa, xóa khoản chi chung (ADR-0018, ADR-0047). Không biết gì về HTTP.
 
-Như phần tin nhắn, mọi hàm nhận người đang thao tác và kiểm tra họ ở trong nhóm.
+Như phần tin nhắn, mọi hàm nhận người đang thao tác và kiểm tra họ ở trong nhóm. Số nợ nằm ở
+debts.py, hóa đơn để hiện nằm ở bills.py.
 """
 
-from collections import defaultdict
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from datetime import date, datetime
 
-from sqlmodel import Session, col, func, select
+from sqlmodel import Session, col, select
 
 from stoa_keep.core.money import Money
 from stoa_keep.core.users import User, has_day_started, logical_today_for
 from stoa_keep.modules.groups.activity import record_activity
-from stoa_keep.modules.groups.models import GroupExpense, GroupExpenseShare
+from stoa_keep.modules.groups.bills import (
+    Bill,
+    SplitMethod,
+    find_lead_id,
+    list_bills,
+    split_by_items,
+    split_evenly,
+)
+from stoa_keep.modules.groups.models import (
+    GroupExpense,
+    GroupExpenseShare,
+    GroupMessage,
+    UserGroup,
+)
 from stoa_keep.modules.groups.service import (
     GroupError,
     GroupLeadRequiredError,
+    announce_bill_changes,
     get_group,
     list_members,
 )
@@ -34,11 +49,6 @@ class ExpenseNotRecordedError(GroupError):
         self.field = field
 
 
-class SettlementOutdatedError(GroupError):
-    def __init__(self) -> None:
-        super().__init__("Số nợ vừa thay đổi. Hãy xem lại số mới bên dưới")
-
-
 @dataclass(frozen=True)
 class SharedExpenseDraft:
     amount: Money
@@ -46,52 +56,72 @@ class SharedExpenseDraft:
     payer_id: int
     participant_ids: frozenset[int]
     spent_on: date | None = None  # None: ngày logic hôm nay của người ghi
-
-
-@dataclass(frozen=True)
-class SharedExpenseView:
-    id: int
-    amount: Money
-    description: str
-    payer_name: str
-    participant_names: list[str]
-    own_share: Money | None  # None: người xem không tham gia khoản này
-    spent_on: date
-    is_settlement: bool
-    can_delete: bool
+    split_method: SplitMethod = "even"
+    # Tiền món ("items") hoặc phần phải gánh ("exact") của từng người tham gia; chia đều thì trống
+    parts: Mapping[int, Money] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
 class SharedExpensePage:
-    expenses: list[SharedExpenseView]  # ghi sau đứng trước
+    expenses: list[Bill]  # ghi sau đứng trước
     has_older: bool
 
 
-@dataclass(frozen=True)
-class Balance:
-    """`amount` dương là được nhận lại, âm là còn phải trả."""
-
-    user_id: int
-    name: str
-    is_member: bool
-    amount: Money
+def _clean_description(draft: SharedExpenseDraft) -> str:
+    return " ".join(draft.description.replace("\0", " ").split())
 
 
-@dataclass(frozen=True)
-class Transfer:
-    payer: Balance
-    receiver: Balance
-    amount: Money
+def _check_draft(draft: SharedExpenseDraft, allowed_ids: set[int]) -> None:
+    """`allowed_ids` là những người trả hoặc tham gia được khoản này."""
+    if draft.amount.currency != "VND":
+        raise ExpenseNotRecordedError("amount", "Chi tiêu nhóm mới chỉ dùng tiền đồng")
+    if draft.amount.amount_minor > 1_000_000_000:
+        raise ExpenseNotRecordedError("amount", "Mỗi khoản tối đa 1 tỷ đồng")
+    if not _clean_description(draft):
+        raise ExpenseNotRecordedError("description", "Bạn chưa viết khoản này là gì")
+    if len(_clean_description(draft)) > 200:
+        raise ExpenseNotRecordedError("description", "Nội dung dài quá, tối đa 200 ký tự")
+    if draft.payer_id not in allowed_ids:
+        raise ExpenseNotRecordedError("payer", "Hãy chọn người trả đang ở trong nhóm")
+    if not draft.participant_ids:
+        raise ExpenseNotRecordedError("participants", "Hãy chọn ít nhất một người tham gia")
+    if not draft.participant_ids <= allowed_ids:
+        raise ExpenseNotRecordedError("participants", "Có người vừa rời nhóm. Hãy tải lại trang")
+    if draft.split_method != "even":
+        _check_parts(draft)
 
 
-def split_evenly(amount: Money, participant_ids: list[int]) -> dict[int, int]:
-    """Chia đều bằng số nguyên. Phần lẻ thì mấy người đầu mỗi người thêm một đơn vị nhỏ nhất,
-    nên tổng các phần luôn đúng bằng số tiền."""
-    share, remainder = divmod(amount.amount_minor, len(participant_ids))
-    return {
-        participant_id: share + (1 if position < remainder else 0)
-        for position, participant_id in enumerate(participant_ids)
-    }
+def _check_parts(draft: SharedExpenseDraft) -> None:
+    if set(draft.parts) != draft.participant_ids or any(
+        not 0 < part.amount_minor <= 1_000_000_000 for part in draft.parts.values()
+    ):
+        raise ExpenseNotRecordedError("participants", "Mỗi người tối đa 1 tỷ đồng")
+    total = sum(part.amount_minor for part in draft.parts.values())
+    if draft.split_method == "exact" and total != draft.amount.amount_minor:
+        difference = Money(abs(draft.amount.amount_minor - total), draft.amount.currency)
+        raise ExpenseNotRecordedError(
+            "participants",
+            f"Cộng các phần còn {'thiếu' if total < draft.amount.amount_minor else 'thừa'} "
+            f"{difference} so với số tiền đã trả",
+        )
+
+
+def _split(draft: SharedExpenseDraft, ordered_ids: list[int]) -> dict[int, int]:
+    """Phần của từng người theo cách chia đã chọn, tổng luôn đúng bằng số tiền."""
+    participant_ids = [user_id for user_id in ordered_ids if user_id in draft.participant_ids]
+    if draft.split_method == "even":
+        return split_evenly(draft.amount, participant_ids)
+    parts = {user_id: draft.parts[user_id].amount_minor for user_id in participant_ids}
+    return split_by_items(draft.amount, parts) if draft.split_method == "items" else parts
+
+
+def _expense_label(expense: GroupExpense) -> str:
+    return f"{expense.description}, {Money(expense.amount_minor, expense.currency)}"
+
+
+def _check_day(user: User, spent_on: date, now: datetime | None) -> None:
+    if not has_day_started(user, spent_on, now):
+        raise ExpenseNotRecordedError("spent_on", "Ngày phải là hôm nay hoặc đã qua")
 
 
 def record_expense(
@@ -101,223 +131,177 @@ def record_expense(
     draft: SharedExpenseDraft,
     now: datetime | None = None,
 ) -> GroupExpense:
-    """Thành viên nào cũng ghi được, kể cả ghi hộ khoản người khác trả."""
+    """Thành viên nào cũng ghi được, kể cả ghi hộ khoản người khác trả. Hóa đơn hiện trong chat."""
     group = get_group(session, user.id, group_id, for_update=True)
     member_ids = [member.user_id for member in list_members(session, user.id, group_id)]
-    description = " ".join(draft.description.replace("\0", " ").split())
-    if draft.amount.currency != "VND":
-        raise ExpenseNotRecordedError("amount", "Chi tiêu nhóm mới chỉ dùng tiền đồng")
-    if draft.amount.amount_minor > 1_000_000_000:
-        raise ExpenseNotRecordedError("amount", "Mỗi khoản tối đa 1 tỷ đồng")
-    if not description:
-        raise ExpenseNotRecordedError("description", "Bạn chưa viết khoản này là gì")
-    if len(description) > 200:
-        raise ExpenseNotRecordedError("description", "Nội dung dài quá, tối đa 200 ký tự")
-    if draft.payer_id not in member_ids:
-        raise ExpenseNotRecordedError("payer", "Hãy chọn người trả đang ở trong nhóm")
-    if not draft.participant_ids:
-        raise ExpenseNotRecordedError("participants", "Hãy chọn ít nhất một người tham gia")
-    if not draft.participant_ids <= set(member_ids):
-        raise ExpenseNotRecordedError("participants", "Có người vừa rời nhóm. Hãy tải lại trang")
+    _check_draft(draft, set(member_ids))
     spent_on = draft.spent_on or logical_today_for(user, now)
-    if not has_day_started(user, spent_on, now):
-        raise ExpenseNotRecordedError("spent_on", "Ngày phải là hôm nay hoặc đã qua")
+    _check_day(user, spent_on, now)
     expense = GroupExpense(
         user_id=draft.payer_id,
         group_id=group_id,
         recorded_by=user.id,
         amount_minor=draft.amount.amount_minor,
         currency=draft.amount.currency,
-        description=description,
+        description=_clean_description(draft),
         spent_on=spent_on,
+        split_method=draft.split_method,
     )
-    shares = split_evenly(
-        draft.amount, [user_id for user_id in member_ids if user_id in draft.participant_ids]
-    )
-    record_activity(session, group, user.id, "expense_added", detail=_expense_label(expense))
-    return _save_expense(session, expense, shares)
-
-
-def _expense_label(expense: GroupExpense) -> str:
-    return f"{expense.description}, {Money(expense.amount_minor, expense.currency)}"
-
-
-def _save_expense(session: Session, expense: GroupExpense, shares: dict[int, int]) -> GroupExpense:
     session.add(expense)
     session.flush()  # để có expense.id
-    session.add_all(
-        GroupExpenseShare(user_id=user_id, expense_id=expense.id, amount_minor=amount_minor)
-        for user_id, amount_minor in shares.items()
+    _save_shares(session, expense, draft, _split(draft, member_ids), [])
+    record_activity(
+        session,
+        group,
+        user.id,
+        "expense_added",
+        detail=_expense_label(expense),
+        expense_id=expense.id,
+        now=now,
     )
     session.commit()
     session.refresh(expense)
     return expense
 
 
-def list_expenses(
-    session: Session, user_id: int, group_id: int, before_id: int | None = None
-) -> SharedExpensePage:
-    """50 khoản ghi gần nhất, hoặc 50 khoản ghi trước khoản `before_id`."""
-    is_lead = list_members(session, user_id, group_id)[0].user_id == user_id
-    query = (
-        select(GroupExpense, User)
-        .join(User, col(User.id) == col(GroupExpense.user_id))
-        .where(GroupExpense.group_id == group_id)
-        .order_by(col(GroupExpense.id).desc())
-        .limit(51)
-    )
-    if before_id is not None:
-        query = query.where(col(GroupExpense.id) < before_id)
-    rows = session.exec(query).all()
-    share_rows = session.exec(
-        select(GroupExpenseShare, User)
-        .join(User, col(User.id) == col(GroupExpenseShare.user_id))
-        .where(col(GroupExpenseShare.expense_id).in_([expense.id for expense, _ in rows[:50]]))
-        .order_by(col(GroupExpenseShare.id))
-    ).all()
-    participants: defaultdict[int, list[str]] = defaultdict(list)
-    own_shares: dict[int, int] = {}
-    for share, participant in share_rows:
-        participants[share.expense_id].append(participant.shown_name)
-        if participant.id == user_id:
-            own_shares[share.expense_id] = share.amount_minor
-    return SharedExpensePage(
-        expenses=[
-            SharedExpenseView(
-                id=expense.id,
-                amount=Money(expense.amount_minor, expense.currency),
-                description=expense.description,
-                payer_name=payer.shown_name,
-                participant_names=participants[expense.id],
-                own_share=Money(own_shares[expense.id], expense.currency)
-                if expense.id in own_shares
-                else None,
-                spent_on=expense.spent_on,
-                is_settlement=expense.is_settlement,
-                can_delete=is_lead or user_id in (expense.user_id, expense.recorded_by),
-            )
-            for expense, payer in rows[:50]
-        ],
-        has_older=len(rows) > 50,
-    )
+def _save_shares(
+    session: Session,
+    expense: GroupExpense,
+    draft: SharedExpenseDraft,
+    amounts: dict[int, int],
+    old_shares: list[GroupExpenseShare],
+) -> None:
+    """Ghi phần của từng người, dùng lại dòng cũ. Phần đổi số tiền thì trở lại chưa trả: số đã trả
+    trước đó vẫn được trừ khi tính nợ."""
+    shares = {share.user_id: share for share in old_shares}
+    for user_id in shares.keys() - amounts.keys():
+        session.delete(shares[user_id])
+    for user_id, amount_minor in amounts.items():
+        share = shares.get(user_id) or GroupExpenseShare(
+            user_id=user_id, expense_id=expense.id, amount_minor=amount_minor
+        )
+        if share.amount_minor != amount_minor:
+            share.settled_at = share.settlement_id = None
+        share.amount_minor = amount_minor
+        share.item_minor = (
+            draft.parts[user_id].amount_minor if draft.split_method == "items" else None
+        )
+        session.add(share)
 
 
-def delete_expense(session: Session, user_id: int, group_id: int, expense_id: int) -> None:
-    """Người ghi, người trả hoặc trưởng nhóm xóa được. Xóa một lần trả nợ thì món nợ trở lại."""
+def edit_expense(
+    session: Session,
+    user: User,
+    group_id: int,
+    expense_id: int,
+    draft: SharedExpenseDraft,
+    now: datetime | None = None,
+) -> GroupExpense:
+    """Người ghi, người trả hoặc trưởng nhóm sửa được. Lần trả nợ thì không sửa, chỉ hoàn tác.
+
+    Người đã rời nhóm mà có trong khoản này thì vẫn giữ lại được.
+    """
+    group, expense = _get_changeable_expense(session, user.id, group_id, expense_id)
+    if expense.is_settlement:
+        raise GroupExpenseNotFoundError
+    old_shares = list(
+        session.exec(
+            select(GroupExpenseShare)
+            .where(GroupExpenseShare.expense_id == expense_id)
+            .order_by(col(GroupExpenseShare.id))
+        ).all()
+    )
+    member_ids = [member.user_id for member in list_members(session, user.id, group_id)]
+    # Không trùng và giữ thứ tự: thành viên trước, rồi tới người đã rời nhóm
+    ordered_ids = list(
+        dict.fromkeys([*member_ids, expense.user_id, *(share.user_id for share in old_shares)])
+    )
+    _check_draft(draft, set(ordered_ids))
+    spent_on = draft.spent_on or expense.spent_on
+    if spent_on != expense.spent_on:
+        _check_day(user, spent_on, now)
+    if draft.payer_id != expense.user_id:
+        for share in old_shares:  # ai đã trả là trả cho người trước, không phải người này
+            share.settled_at = share.settlement_id = None
+    expense.user_id = draft.payer_id
+    expense.amount_minor = draft.amount.amount_minor
+    expense.description = _clean_description(draft)
+    expense.spent_on = spent_on
+    expense.split_method = draft.split_method
+    session.add(expense)
+    _save_shares(session, expense, draft, _split(draft, ordered_ids), old_shares)
+    announce_bill_changes(session, group, [expense_id])
+    record_activity(
+        session, group, user.id, "expense_edited", detail=_expense_label(expense), now=now
+    )
+    session.commit()
+    session.refresh(expense)
+    return expense
+
+
+def _get_changeable_expense(
+    session: Session, user_id: int, group_id: int, expense_id: int
+) -> tuple[UserGroup, GroupExpense]:
+    """Khóa nhóm, rồi lấy khoản mà người này được sửa và xóa."""
     group = get_group(session, user_id, group_id, for_update=True)
     expense = session.exec(
         select(GroupExpense).where(GroupExpense.id == expense_id, GroupExpense.group_id == group_id)
     ).first()
     if expense is None:
         raise GroupExpenseNotFoundError
-    lead = list_members(session, user_id, group_id)[0]
-    if user_id not in (expense.user_id, expense.recorded_by, lead.user_id):
+    if user_id not in (expense.user_id, expense.recorded_by, find_lead_id(session, group_id)):
         raise GroupLeadRequiredError
+    return group, expense
+
+
+def get_changeable_bill(session: Session, user_id: int, group_id: int, expense_id: int) -> Bill:
+    """Hóa đơn sắp được sửa. Không thấy thì báo lỗi, không có quyền sửa thì cũng báo lỗi."""
+    get_group(session, user_id, group_id)
+    bill = list_bills(session, user_id, group_id, [expense_id]).get(expense_id)
+    if bill is None or bill.is_settlement:
+        raise GroupExpenseNotFoundError
+    if not bill.can_change:
+        raise GroupLeadRequiredError
+    return bill
+
+
+def list_expenses(
+    session: Session, user_id: int, group_id: int, before_id: int | None = None
+) -> SharedExpensePage:
+    """50 khoản ghi gần nhất, hoặc 50 khoản ghi trước khoản `before_id`."""
+    get_group(session, user_id, group_id)
+    query = (
+        select(GroupExpense.id)
+        .where(GroupExpense.group_id == group_id)
+        .order_by(col(GroupExpense.id).desc())
+        .limit(51)
+    )
+    if before_id is not None:
+        query = query.where(col(GroupExpense.id) < before_id)
+    expense_ids = session.exec(query).all()
+    bills = list_bills(session, user_id, group_id, expense_ids[:50])
+    return SharedExpensePage(
+        expenses=[bills[expense_id] for expense_id in expense_ids[:50] if expense_id in bills],
+        has_older=len(expense_ids) > 50,
+    )
+
+
+def delete_expense(session: Session, user_id: int, group_id: int, expense_id: int) -> None:
+    """Người ghi, người trả hoặc trưởng nhóm xóa được. Xóa một lần trả nợ thì món nợ trở lại, và các
+    hóa đơn nó đã trả lại thành chưa trả."""
+    group, expense = _get_changeable_expense(session, user_id, group_id, expense_id)
+    reopened = session.exec(
+        select(GroupExpenseShare).where(GroupExpenseShare.settlement_id == expense_id)
+    ).all()
+    for share in reopened:
+        share.settled_at = share.settlement_id = None
+        session.add(share)
+    announce_bill_changes(session, group, {expense_id, *(share.expense_id for share in reopened)})
+    for message in session.exec(
+        select(GroupMessage).where(GroupMessage.expense_id == expense_id)
+    ).all():
+        message.expense_id = None
+        session.add(message)
     record_activity(session, group, user_id, "expense_deleted", detail=_expense_label(expense))
     session.delete(expense)
     session.commit()
-
-
-def list_balances(session: Session, user_id: int, group_id: int) -> list[Balance]:
-    """Số dư của mọi thành viên, và của người đã rời nhóm mà chưa hết nợ.
-
-    Cả hai chiều đều cộng từ phần chia, nên tổng luôn bằng 0, kể cả khi tài khoản của một người tham
-    gia đã bị xóa và phần của họ mất theo.
-    """
-    members = list_members(session, user_id, group_id)
-    names = {member.user_id: member.name for member in members}
-    paid = select(GroupExpense.user_id, func.sum(col(GroupExpenseShare.amount_minor)))
-    owed = select(GroupExpenseShare.user_id, func.sum(col(GroupExpenseShare.amount_minor)))
-    totals: defaultdict[int, int] = defaultdict(int)
-    for query, payer_or_participant, sign in (
-        (paid, GroupExpense.user_id, 1),
-        (owed, GroupExpenseShare.user_id, -1),
-    ):
-        rows = session.exec(
-            query.join_from(
-                GroupExpense,
-                GroupExpenseShare,
-                col(GroupExpenseShare.expense_id) == col(GroupExpense.id),
-            )
-            .where(GroupExpense.group_id == group_id)
-            .group_by(col(payer_or_participant))
-        ).all()
-        for person_id, amount_minor in rows:
-            totals[person_id] += sign * int(amount_minor)  # Postgres cộng bigint ra Decimal
-    former_ids = [
-        person_id for person_id, total in totals.items() if total and person_id not in names
-    ]
-    former_members = session.exec(
-        select(User).where(col(User.id).in_(former_ids)).order_by(col(User.id))
-    ).all()
-    return [
-        Balance(person_id, name, is_member, Money(totals[person_id], "VND"))
-        for person_id, name, is_member in [
-            *((member.user_id, member.name, True) for member in members),
-            *((person.id, person.shown_name, False) for person in former_members),
-        ]
-    ]
-
-
-def suggest_transfers(balances: list[Balance]) -> list[Transfer]:
-    """Ai trả ai để cả nhóm hết nợ: người nợ nhiều nhất trả người được nhận nhiều nhất trước.
-
-    Mỗi lần chuyển làm ít nhất một người hết nợ, nên nhiều nhất là số người trừ một lần.
-    """
-    remaining = {balance.user_id: balance.amount.amount_minor for balance in balances}
-    people = {balance.user_id: balance for balance in balances}
-    transfers = []
-    while any(remaining.values()):
-        payer_id = min(remaining, key=lambda person_id: (remaining[person_id], person_id))
-        receiver_id = max(remaining, key=lambda person_id: (remaining[person_id], -person_id))
-        amount_minor = min(-remaining[payer_id], remaining[receiver_id])
-        remaining[payer_id] += amount_minor
-        remaining[receiver_id] -= amount_minor
-        transfers.append(
-            Transfer(people[payer_id], people[receiver_id], Money(amount_minor, "VND"))
-        )
-    return transfers
-
-
-def settle(
-    session: Session,
-    user: User,
-    group_id: int,
-    payer_id: int,
-    receiver_id: int,
-    amount: Money,
-    now: datetime | None = None,
-) -> GroupExpense:
-    """Ghi rằng người nợ đã trả. Người trả hoặc người nhận bấm được.
-
-    Chỉ nhận đúng một dòng đang được gợi ý, tính lại trong lúc khóa nhóm. Nhờ vậy hai người cùng bấm
-    thì chỉ lần đầu được ghi.
-    """
-    group = get_group(session, user.id, group_id, for_update=True)
-    if user.id not in (payer_id, receiver_id):
-        raise SettlementOutdatedError
-    transfers = suggest_transfers(list_balances(session, user.id, group_id))
-    if (payer_id, receiver_id, amount) not in [
-        (transfer.payer.user_id, transfer.receiver.user_id, transfer.amount)
-        for transfer in transfers
-    ]:
-        raise SettlementOutdatedError
-    expense = GroupExpense(
-        user_id=payer_id,
-        group_id=group_id,
-        recorded_by=user.id,
-        amount_minor=amount.amount_minor,
-        currency=amount.currency,
-        description="Trả nợ",
-        spent_on=logical_today_for(user, now),
-        is_settlement=True,
-    )
-    record_activity(
-        session,
-        group,
-        user.id,
-        "debt_paid" if user.id == payer_id else "debt_received",
-        people_ids=[receiver_id if user.id == payer_id else payer_id],
-        detail=str(amount),
-    )
-    return _save_expense(session, expense, {receiver_id: amount.amount_minor})

@@ -7,6 +7,7 @@ from stoa_keep.core.clock import utc_now
 from stoa_keep.core.money import Money
 from stoa_keep.modules.groups import (
     conversations,
+    debts,
     expense_router,
     expense_service,
     router,
@@ -126,16 +127,14 @@ def test_settlement_tells_the_other_side(db_session, binh, lan, group_id, actor_
     )
     expense_service.record_expense(db_session, binh, group_id, draft)
     actor, other = (lan, binh) if actor_name == "lan" else (binh, lan)
-    settlement = expense_service.settle(
-        db_session, actor, group_id, lan.id, binh.id, Money(150_000, "VND")
-    )
+    settlement = debts.settle(db_session, actor, group_id, lan.id, binh.id, Money(150_000, "VND"))
     [(recipient_ids, push)] = expense_pushes(db_session, actor, settlement)
     assert (recipient_ids, push.body) == ([other.id], body)
 
 
-@pytest.mark.parametrize("prefix", ["", "partials/"])
+@pytest.mark.parametrize("headers", [{}, {"HX-Request": "true"}])
 def test_expenses_and_settlements_push_from_the_page_and_the_conversation(
-    db_session, logged_in_client, lan, monkeypatch, prefix
+    db_session, logged_in_client, lan, monkeypatch, headers
 ):
     pushes = []
     monkeypatch.setattr(expense_router, "send_push", lambda *arguments: pushes.append(arguments))
@@ -143,12 +142,12 @@ def test_expenses_and_settlements_push_from_the_page_and_the_conversation(
     group_id = service.create_group(db_session, viet.id, "Nhà mình").id
     service.add_members(db_session, viet.id, group_id, [lan.id], shared_days=None)
     expense = {"description": "Ăn tối", "payer": viet.id, "participants": [viet.id, lan.id]}
-    address = f"/groups/{group_id}/{prefix}"
-    logged_in_client.post(f"{address}expenses", data=expense | {"amount": "nhiều"})
+    address = f"/groups/{group_id}/"
+    logged_in_client.post(f"{address}expenses", data=expense | {"amount": "nhiều"}, headers=headers)
     assert pushes == []  # khoản lỗi thì không báo ai
-    logged_in_client.post(f"{address}expenses", data=expense | {"amount": "100k"})
+    logged_in_client.post(f"{address}expenses", data=expense | {"amount": "100k"}, headers=headers)
     debt = {"payer": lan.id, "receiver": viet.id, "amount_minor": 50_000}
-    logged_in_client.post(f"{address}settlements", data=debt)
+    logged_in_client.post(f"{address}settlements", data=debt, headers=headers)
     assert [(recipient_ids, push.body) for recipient_ids, push in pushes] == [
         ([lan.id], "Ăn tối: viet trả 100.000 ₫, phần của bạn 50.000 ₫"),
         ([lan.id], "viet đã nhận 50.000 ₫ bạn trả"),

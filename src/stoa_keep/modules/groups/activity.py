@@ -32,9 +32,11 @@ type ActivityKind = Literal[
     "emoji_added",
     "emoji_deleted",
     "expense_added",
+    "expense_edited",
     "expense_deleted",
     "debt_paid",
     "debt_received",
+    "debts_offset",
 ]
 
 
@@ -47,6 +49,7 @@ def record_activity(
     people_ids: Iterable[int] = (),
     detail: str = "",
     about_message_id: int | None = None,
+    expense_id: int | None = None,
     now: datetime | None = None,
 ) -> None:
     """Thêm một dòng báo. Nhóm phải đang được khóa; nơi gọi tự commit cùng việc vừa làm.
@@ -60,6 +63,7 @@ def record_activity(
         body=detail,
         activity=kind,
         about_message_id=about_message_id,
+        expense_id=expense_id,
         created_revision=group.last_revision,
         changed_revision=group.last_revision,
         created_at=now or utc_now(),
@@ -128,12 +132,16 @@ def _sentence(line: GroupMessage, actor: str, people: str) -> str:
             return f"{actor} đã xóa emoji {detail} của nhóm"
         case "expense_added":
             return f"{actor} đã ghi khoản chi {detail}"
+        case "expense_edited":
+            return f"{actor} đã sửa khoản chi {detail}"
         case "expense_deleted":
             return f"{actor} đã xóa khoản chi {detail}"
         case "debt_paid":
             return f"{actor} đã trả {someone} {detail}"
         case "debt_received":
             return f"{actor} đã nhận {detail} từ {someone}"
+        case "debts_offset":
+            return f"{actor} và {someone} nợ nhau bằng nhau, đã trừ hết"
         case _:
             raise ValueError(f"Không có loại dòng báo {line.activity}")
 

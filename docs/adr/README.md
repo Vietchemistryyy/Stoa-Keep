@@ -23,7 +23,7 @@ Tên file: số thứ tự 4 chữ số (để xếp theo thời gian) + chủ �
 | [0014](0014-login-attempt-limits.md) | Giới hạn đăng nhập theo IP và theo tài khoản, nhận ra thiết bị quen | Đề xuất |
 | [0016](0016-shared-group-data.md) | Dữ liệu dùng chung của nhóm và cách cập nhật tin nhắn | Đề xuất |
 | [0017](0017-group-image-storage.md) | Lưu ảnh và GIF của nhóm trong database, có mức trần | Đề xuất |
-| [0018](0018-group-expenses.md) | Chi tiêu nhóm chia đều, số nợ tính từ phần chia | Đề xuất |
+| [0018](0018-group-expenses.md) | Chi tiêu nhóm chia đều, số nợ tính từ phần chia | Đề xuất, một phần thay thế bởi 0047 |
 | [0019](0019-email-delivery-and-signup-verification.md) | Gửi thư qua Brevo, xác minh email bằng mã 6 số | Đề xuất |
 | [0020](0020-in-app-notifications.md) | Thông báo trong app tính từ dữ liệu có sẵn, trình duyệt tự hỏi lại | Đề xuất, nhịp hỏi thay thế bởi 0035 |
 | [0021](0021-people-search-and-shared-history.md) | Tìm người trong app và lịch sử chat được chia sẻ | Đề xuất |
@@ -50,3 +50,4 @@ Tên file: số thứ tự 4 chữ số (để xếp theo thời gian) + chủ �
 | [0042](0042-on-device-translation.md) | Dịch tin bằng bộ dịch có sẵn trong trình duyệt | Chấp nhận |
 | [0045](0045-timed-mute.md) | Tắt thông báo có giờ hết, so giờ lúc gửi thay vì chạy việc đúng giờ | Đề xuất |
 | [0046](0046-people-search-by-email.md) | Tìm người bằng phần đầu của email là chính, tên hiển thị là phụ | Đề xuất |
+| [0047](0047-group-bills-in-chat.md) | Hóa đơn nhóm nằm trong chat, số nợ tính theo từng cặp người | Đề xuất |

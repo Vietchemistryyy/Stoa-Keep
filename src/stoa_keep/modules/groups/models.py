@@ -17,6 +17,7 @@ from sqlalchemy import (
     String,
     UniqueConstraint,
     false,
+    true,
 )
 from sqlmodel import Field
 
@@ -120,6 +121,7 @@ class GroupMessage(TimestampedModel, table=True):
             "group_id", "changed_revision", name="group_message_group_id_changed_revision_key"
         ),
         Index("group_message_user_id_created_at_idx", "user_id", "created_at"),
+        Index("group_message_expense_id_idx", "expense_id"),
     )
 
     id: int = id_field()
@@ -142,6 +144,9 @@ class GroupMessage(TimestampedModel, table=True):
     # Tin vừa được ghim, hoặc tin mà tin này trả lời. Không có khóa ngoại: tin đó mất thì chỉ mất
     # đường dẫn và đoạn trích
     about_message_id: int | None = Field(default=None, sa_type=BigIntegerId)
+    # Khoản chi mà dòng báo này hiện thành hóa đơn, cũng không có khóa ngoại. Khoản bị xóa thì còn
+    # lại câu báo
+    expense_id: int | None = Field(default=None, sa_type=BigIntegerId)
 
 
 class GroupActivityPerson(TimestampedModel, table=True):
@@ -330,7 +335,7 @@ class MessageReaction(TimestampedModel, table=True):
 
 
 class GroupExpense(TimestampedModel, table=True):
-    """Một khoản chi chung; `user_id` là người trả tiền (ADR-0018).
+    """Một khoản chi chung; `user_id` là người trả tiền (ADR-0018, ADR-0047).
 
     `is_settlement` là lần trả nợ: người nợ trả, người nhận là người duy nhất trong phần chia.
     """
@@ -356,10 +361,21 @@ class GroupExpense(TimestampedModel, table=True):
     description: str = Field(max_length=200, nullable=False)
     spent_on: date = Field(nullable=False)
     is_settlement: bool = Field(default=False, nullable=False)
+    # Một `SplitMethod` của bills.py, để mở lại form sửa đúng cách chia đã dùng
+    split_method: str = Field(
+        default="even", max_length=10, nullable=False, sa_column_kwargs={"server_default": "even"}
+    )
+    # Khoản ghi trước ADR-0047: số nợ của chúng được bù trừ chung cả nhóm, không theo từng cặp
+    is_netted_in_group: bool = Field(
+        default=False, nullable=False, sa_column_kwargs={"server_default": true()}
+    )
 
 
 class GroupExpenseShare(TimestampedModel, table=True):
-    """Phần của một người tham gia. Số nợ luôn cộng từ bảng này, không lưu sẵn ở đâu."""
+    """Phần của một người tham gia. Số nợ luôn cộng từ bảng này, không lưu sẵn ở đâu.
+
+    `settled_at` chỉ để hiện ai đã trả hóa đơn nào, không dùng để tính số nợ.
+    """
 
     __tablename__ = "group_expense_share"
     __table_args__ = (
@@ -368,6 +384,7 @@ class GroupExpenseShare(TimestampedModel, table=True):
             "expense_id", "user_id", name="group_expense_share_expense_id_user_id_key"
         ),
         Index("group_expense_share_user_id_idx", "user_id"),
+        Index("group_expense_share_settlement_id_idx", "settlement_id"),
     )
 
     id: int = id_field()
@@ -376,3 +393,9 @@ class GroupExpenseShare(TimestampedModel, table=True):
         foreign_key="group_expense.id", ondelete="CASCADE", nullable=False, sa_type=BigIntegerId
     )
     amount_minor: int = Field(nullable=False, sa_type=BigInteger)
+    # Tiền món trước khi giảm giá, chỉ có khi chia theo món
+    item_minor: int | None = Field(default=None, sa_type=BigInteger)
+    settled_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
+    # Lần trả đã bao gồm phần này, không có khóa ngoại vì chỉ dùng khi hoàn tác lần trả đó. Trống mà
+    # vẫn có `settled_at`: hai bên nợ nhau vừa bằng nhau
+    settlement_id: int | None = Field(default=None, sa_type=BigIntegerId)

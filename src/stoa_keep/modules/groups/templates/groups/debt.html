@@ -1,0 +1,58 @@
+{# Tấm trả tiền: vì sao ra số này, và nút ghi là đã trả. Bên nào phải trả thì số tiền đứng tên bên đó. Cần biến:
+   is_in_place, debt (Debt, None là hai bên không còn gì), settlement_error, viewer_id và các biến của _slip_page.html. #}
+{% extends "groups/_slip_dialog.html" if is_in_place else "groups/_slip_page.html" %}
+{% from "groups/_avatars.html" import person_avatar %}
+{% macro settle_button(payer_id, receiver_id, amount, label, offsets=true, class="button") %}
+<form method="post" action="/groups/{{ group_id }}/settlements"{% if is_in_place %} hx-post="/groups/{{ group_id }}/settlements" hx-target="#slip-dialog-content" hx-disabled-elt="find button"{% endif %} data-saved-message="Đã ghi nhận.">
+  <input type="hidden" name="payer" value="{{ payer_id }}">
+  <input type="hidden" name="receiver" value="{{ receiver_id }}">
+  <input type="hidden" name="amount_minor" value="{{ amount.amount_minor }}">
+  <input type="hidden" name="offsets_debts" value="{{ 'true' if offsets else 'false' }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <button type="submit" class="{{ class }}">{{ label }}</button>
+</form>
+{% endmacro %}
+{% block slip %}
+<section class="debt-sheet" aria-labelledby="debt-title">
+  {% if settlement_error %}<p class="field-message" role="alert">{{ settlement_error }}</p>{% endif %}
+  {% if not debt %}
+  <h2 id="debt-title" class="debt-sheet-title">Hai bên không nợ nhau</h2>
+  <p class="slip-note">Mọi khoản giữa bạn và người này đã xong.</p>
+  {% else %}
+  {% set is_paying = debt.to_pay.amount_minor > 0 %}
+  {% set is_even = debt.to_pay.amount_minor == 0 %}
+  {% set amount = debt.to_pay if is_paying else -debt.to_pay %}
+  {# Hàng cộng vào và hàng trừ đi, nhìn từ bên phải trả #}
+  {% set added = debt.own_shares if is_paying or is_even else debt.their_shares %}
+  {% set taken = debt.their_shares if is_paying or is_even else debt.own_shares %}
+  {% set carried = debt.carried if is_paying or is_even else -debt.carried %}
+  <header class="debt-sheet-header">
+    {{ person_avatar(debt.user_id, debt.name, debt.avatar_version) }}
+    <div>
+      <h2 id="debt-title">{% if is_even %}Bạn và {{ debt.name }}{% elif is_paying %}Trả {{ debt.name }}{% else %}{{ debt.name }} trả bạn{% endif %}</h2>
+      <p class="debt-total">{{ "Bằng nhau" if is_even else amount|money }}</p>
+    </div>
+  </header>
+  <ul class="debt-reasons">
+    {% for share in added %}<li><span>{{ share.description }}, phần của {{ "bạn" if is_paying or is_even else debt.name }}</span><span>{{ share.amount|money }}</span></li>{% endfor %}
+    {% if carried.amount_minor > 0 %}<li><span>Còn nợ từ trước</span><span>{{ carried|money }}</span></li>{% endif %}
+    {% for share in taken %}<li><span>{{ share.description }}, {{ debt.name ~ " nợ bạn" if is_paying or is_even else "bạn nợ " ~ debt.name }}</span><span>trừ {{ share.amount|money }}</span></li>{% endfor %}
+    {% if carried.amount_minor < 0 %}<li><span>Phần dư từ trước</span><span>trừ {{ (-carried)|money }}</span></li>{% endif %}
+    <li class="is-result"><span>{% if is_even %}Không ai phải chuyển{% else %}{{ "Bạn" if is_paying else debt.name }} {{ "chỉ cần chuyển" if taken or carried.amount_minor < 0 else "cần chuyển" }}{% endif %}</span><span>{{ amount|money }}</span></li>
+  </ul>
+  <div class="debt-choices">
+    {% if is_even %}{{ settle_button(viewer_id, debt.user_id, debt.to_pay, "Trừ hết cho nhau") }}
+    {% elif is_paying %}{{ settle_button(viewer_id, debt.user_id, amount, "Mình đã chuyển") }}
+    {% else %}{{ settle_button(debt.user_id, viewer_id, amount, "Mình đã nhận đủ") }}{% endif %}
+    {# Không trừ qua lại: bên đang phải trả đứng trước, chiều ngược lại hiếm dùng nên chỉ là dòng chữ #}
+    {% if debt.own_total.amount_minor and debt.their_total.amount_minor %}
+    {% set quiet, text = "button button-quiet", "is-text" %}
+    {% if not is_paying %}{{ settle_button(debt.user_id, viewer_id, debt.their_total, debt.name ~ " đã trả đủ " ~ debt.their_total|money ~ ", không trừ", offsets=false, class=quiet) }}{% endif %}
+    {{ settle_button(viewer_id, debt.user_id, debt.own_total, "Mình trả đủ " ~ debt.own_total|money ~ ", không trừ", offsets=false, class=quiet if is_paying else text) }}
+    {% if is_paying %}{{ settle_button(debt.user_id, viewer_id, debt.their_total, debt.name ~ " đã trả đủ " ~ debt.their_total|money ~ ", không trừ", offsets=false, class=text) }}{% endif %}
+    {% endif %}
+  </div>
+  <p class="hint">App chỉ ghi lại, không chuyển tiền thay bạn.</p>
+  {% endif %}
+</section>
+{% endblock %}
