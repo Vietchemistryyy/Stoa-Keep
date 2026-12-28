@@ -1,7 +1,10 @@
 {# Chữ của một tin: chữ thường, emoji thành hình, tên được nhắc bỏ dấu @ và chỉ nổi bật với
-   người được nhắc. `parts` là `body_parts`. Link chỉ bấm được khi `opens_links`: đoạn trích và tin ghim đã nằm trong
-   một đường dẫn khác. #}
+   người được nhắc. `parts` là `body_parts`. Link và tên chỉ bấm được khi `is_interactive`: đoạn trích và tin ghim
+   đã nằm trong một đường dẫn khác. Bấm tên thì mở thẻ cá nhân. #}
 {% from "groups/_emoji_image.html" import emoji_image %}
-{% macro message_text(parts, group_id, opens_links=false) -%}
-{% for part in parts %}{% if part is string %}{{ part }}{% elif part.url is defined %}{% if opens_links %}<a href="{{ part.url }}" target="_blank" rel="noopener noreferrer nofollow">{{ part.text }}</a>{% else %}{{ part.text }}{% endif %}{% elif part.text is defined %}{% if part.is_me %}<strong class="mention">{{ part.text[1:] }}</strong>{% else %}{{ part.text[1:] }}{% endif %}{% else %}{{ emoji_image(part) }}{% endif %}{% endfor %}
+{% macro mentioned_name(mention, group_id, is_interactive) -%}
+{% if is_interactive and mention.user_id %}<button type="button" class="opens-person mentioned-person" data-opens-card="/groups/{{ group_id }}/partials/people/{{ mention.user_id }}">{{ mention.text[1:] }}</button>{% else %}{{ mention.text[1:] }}{% endif %}
+{%- endmacro %}
+{% macro message_text(parts, group_id, is_interactive=false) -%}
+{% for part in parts %}{% if part is string %}{{ part }}{% elif part.url is defined %}{% if is_interactive %}<a href="{{ part.url }}" target="_blank" rel="noopener noreferrer nofollow">{{ part.text }}</a>{% else %}{{ part.text }}{% endif %}{% elif part.text is defined %}{% if part.is_me %}<strong class="mention">{{ mentioned_name(part, group_id, is_interactive) }}</strong>{% else %}{{ mentioned_name(part, group_id, is_interactive) }}{% endif %}{% else %}{{ emoji_image(part) }}{% endif %}{% endfor %}
 {%- endmacro %}
