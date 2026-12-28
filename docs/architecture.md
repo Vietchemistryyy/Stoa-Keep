@@ -73,6 +73,8 @@ Thêm một module:
   host, vì nơi host gọi thẳng vào container. `/docs` và `/openapi.json` chỉ có ở `development`.
 - Chữ và ảnh trong chat được mã hóa trước khi lưu bằng kiểu cột `EncryptedText`, `EncryptedBytes` trong
   `core/encryption.py` (ADR-0031). Không tìm hay so sánh các cột đó bằng SQL được.
+- Tài khoản nhận tiền (`core/bank_accounts.py`) cũng mã hóa như vậy. Hiện cho người khác thì phải kiểm tra người đó đang
+  nợ tiền, như `groups/transfers.py` (ADR-0049).
 - Lỗi database trong log không kèm giá trị của câu lệnh hay dòng dữ liệu (`core/db.py`). Tự ghi log thì cũng
   không đưa nội dung người dùng viết vào.
 

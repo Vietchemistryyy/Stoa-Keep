@@ -428,6 +428,23 @@ a.message-quote:hover { color: var(--ink); }
 .debt-reasons li > :first-child { min-width: 0; overflow-wrap: anywhere; }
 .debt-reasons li > :last-child { flex: none; }
 .debt-reasons .is-result { font-weight: 700; }
+/* Chuyển khoản: mã QR cạnh số tài khoản. Mã QR luôn nền trắng, kể cả chế độ tối, để máy quét đọc được */
+.transfer-details { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: 0.6rem 1.1rem; align-items: center; margin-bottom: 1.25rem; }
+.transfer-qr { display: block; width: 100%; border-radius: 12px; background: #fff; image-rendering: pixelated; }
+.transfer-details p { margin: 0; }
+.transfer-account p { color: var(--muted); font-size: 0.9375rem; overflow-wrap: anywhere; }
+.transfer-account .transfer-number { color: var(--ink); font-size: 1.2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.transfer-account .pill { margin-top: 0.6rem; }
+.transfer-details > :is(.hint, .transfer-on-phone) { grid-column: 1 / -1; }
+.transfer-on-phone { display: none; gap: 0.6rem; font-size: 0.9375rem; }
+.transfer-apps { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.transfer-apps .pill { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.transfer-details .hint { text-wrap: balance; }
+@media (hover: none) and (pointer: coarse) {
+  .transfer-on-phone { display: grid; }
+  .transfer-scanning { display: none; }
+}
+.debt-sheet .hint.transfer-missing { margin: 0 0 1.1rem; }
 .debt-choices { display: grid; gap: 0.6rem; }
 .debt-choices form { margin: 0; }
 .debt-choices button { width: 100%; }

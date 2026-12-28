@@ -1,0 +1,27 @@
+{# Chỗ chuyển khoản trong tấm trả tiền. Cần biến: debt, transfer_details (None là chưa có gì để hiện),
+   needs_bank_account (người xem đang được nhận tiền mà chưa thêm tài khoản). #}
+{% if transfer_details %}
+{% set transfer = transfer_details.transfer %}
+<section class="transfer-details" aria-label="Chuyển khoản cho {{ debt.name }}">
+  <img class="transfer-qr" src="{{ transfer_details.qr_image }}" alt="Mã QR chuyển {{ transfer.amount|money }} cho {{ debt.name }}">
+  <div class="transfer-account">
+    <p>{{ transfer.bank.name }}</p>
+    <p class="transfer-number">{{ transfer.account_number }}</p>
+    <p>{{ transfer_details.holder_name }}</p>
+    <button type="button" class="pill" data-copies="{{ transfer.account_number }}">Chép số tài khoản</button>
+  </div>
+  <p class="hint transfer-scanning">Quét bằng app ngân hàng trên điện thoại, số tiền đã có sẵn.</p>
+  {# Chỉ hiện trên màn hình cảm ứng: máy tính không có app ngân hàng để mở #}
+  <div class="transfer-on-phone">
+    <p>Mở app ngân hàng của bạn, thông tin điền sẵn:</p>
+    <p class="transfer-apps">{% for app in transfer_details.app_links %}<a href="{{ app.url }}" class="pill" target="_blank" rel="noreferrer">{{ app.name }}</a>{% endfor %}</p>
+    <p>Ngân hàng khác: lưu ảnh QR, rồi trong app ngân hàng chọn quét mã từ thư viện ảnh.</p>
+    <p class="transfer-apps"><a href="{{ transfer_details.qr_image }}" class="pill" download="ma-qr-chuyen-khoan.png" data-saves-picture>Lưu ảnh QR</a></p>
+    <p class="hint">Mở app qua VietQR, nên VietQR nhận số tài khoản, số tiền và nội dung.</p>
+  </div>
+</section>
+{% elif debt.to_pay.amount_minor > 0 %}
+<p class="hint transfer-missing">{{ debt.name }} chưa thêm tài khoản nhận tiền nên chưa có mã QR.</p>
+{% elif needs_bank_account %}
+<p class="hint transfer-missing"><a href="/profile#bank-account">Thêm tài khoản nhận tiền</a> để {{ debt.name }} quét mã QR là chuyển được.</p>
+{% endif %}

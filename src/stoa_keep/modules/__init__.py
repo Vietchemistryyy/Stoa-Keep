@@ -11,6 +11,7 @@ def import_all_models() -> None:
     """
     importlib.import_module("stoa_keep.core.users")
     importlib.import_module("stoa_keep.core.avatars")
+    importlib.import_module("stoa_keep.core.bank_accounts")
     importlib.import_module("stoa_keep.core.sessions")
     importlib.import_module("stoa_keep.core.push")
     importlib.import_module("stoa_keep.core.login_attempts")

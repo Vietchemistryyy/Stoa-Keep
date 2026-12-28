@@ -1,5 +1,5 @@
 {# Tấm trả tiền: vì sao ra số này, và nút ghi là đã trả. Bên nào phải trả thì số tiền đứng tên bên đó. Cần biến:
-   is_in_place, debt (Debt, None là hai bên không còn gì), settlement_error, viewer_id và các biến của _slip_page.html. #}
+   is_in_place, các biến của _transfer_details.html, debt (Debt, None là hai bên không còn gì), settlement_error, viewer_id và các biến của _slip_page.html. #}
 {% extends "groups/_slip_dialog.html" if is_in_place else "groups/_slip_page.html" %}
 {% from "groups/_avatars.html" import person_avatar %}
 {% macro settle_button(payer_id, receiver_id, amount, label, offsets=true, class="button") %}
@@ -40,6 +40,7 @@
     {% if carried.amount_minor < 0 %}<li><span>Trừ phần đã trả dư</span><span>-{{ (-carried)|money }}</span></li>{% endif %}
     {% if added|length + taken|length + (1 if carried.amount_minor else 0) > 1 %}<li class="is-result"><span>{% if is_even %}Không ai phải chuyển{% else %}{{ "Bạn" if is_paying else debt.name }} chuyển{% endif %}</span><span>{{ amount|money }}</span></li>{% endif %}
   </ul>
+  {% include "groups/_transfer_details.html" %}
   <div class="debt-choices">
     {% if is_even %}{{ settle_button(viewer_id, debt.user_id, debt.to_pay, "Trừ hết cho nhau") }}
     {% elif is_paying %}{{ settle_button(viewer_id, debt.user_id, amount, "Mình đã chuyển " ~ amount|money) }}

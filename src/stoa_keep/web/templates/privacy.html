@@ -13,6 +13,7 @@
   <li><strong>Trong nhóm và chat riêng:</strong> tin nhắn, ảnh, cảm xúc, khoản chi chung và bạn đã đọc tới tin nào. Tin có link thì app lưu thêm tiêu đề và ảnh của trang đó để hiện trước.{% if encrypts_messages %} Chữ và ảnh trong tin nhắn được mã hóa trước khi lưu, khóa để riêng ngoài database, nên chỉ lấy được database thì không đọc được tin.{% endif %}</li>
   <li><strong>Kho emoji:</strong> emoji bạn thêm và việc bạn là người thêm.</li>
   <li><strong>Bạn bè:</strong> bạn đã kết bạn với ai và các lời mời đang chờ.</li>
+  <li><strong>Tài khoản nhận tiền:</strong> nếu bạn thêm, app lưu ngân hàng, số tài khoản và tên chủ tài khoản.{% if encrypts_messages %} Số tài khoản và tên chủ được mã hóa như tin nhắn.{% endif %}</li>
   <li><strong>Thông báo:</strong> nếu bạn bật, app lưu địa chỉ nhận thông báo của trình duyệt đó.</li>
   <li><strong>Vận hành:</strong> nhật ký máy chủ có địa chỉ IP, thời điểm và trang được mở, không gồm chữ bạn gõ vào ô tìm, để tìm lỗi và chặn dò mật khẩu. App cũng đếm số lần bạn tìm người mà không ra ai, để không ai dò được email.</li>
 </ul>
@@ -27,6 +28,7 @@
   <li>Quan hệ bạn bè và lời mời kết bạn: chỉ hai người liên quan.</li>
   <li>Ảnh đại diện: bạn bè, và những người ở cùng nhóm hoặc cùng cuộc trò chuyện với bạn.</li>
   <li>Tin nhắn, ảnh và khoản chi chung: những người trong cùng nhóm hoặc cùng cuộc trò chuyện.</li>
+  <li>Tài khoản nhận tiền: chỉ người trong nhóm đang có khoản phải trả bạn, tới khi khoản đó được ghi là đã trả.</li>
   <li>Emoji bạn thêm: mọi người dùng Stoa Keep, vì kho emoji là của chung. App không cho người khác biết ai đã thêm.</li>
   <li>Bạn đã xem tới tin nào: những người trong cùng nhóm hoặc cùng cuộc trò chuyện. Họ không thấy bạn xem lúc nào.</li>
   <li>Trạng thái hoạt động (đang hoạt động, hoặc lần dùng gần nhất trong vòng một ngày): bạn bè, và những người ở cùng nhóm hoặc cùng cuộc trò chuyện với bạn. Bạn ẩn được trạng thái này ở trang Hồ sơ.</li>
@@ -41,6 +43,7 @@
   <li><strong>Brevo</strong> gửi thư, nên nhận email của bạn và nội dung thư. Thư không chứa chi tiêu hay bài suy ngẫm.</li>
   <li><strong>Google</strong> xác nhận bạn là ai, chỉ khi bạn chọn đăng nhập bằng Google.</li>
   <li><strong>Dịch vụ thông báo của trình duyệt</strong> (Google, Mozilla, Apple, Microsoft) chuyển thông báo, chỉ khi bạn bật. Nội dung được mã hóa nên họ không đọc được.</li>
+  <li><strong>VietQR</strong> mở app ngân hàng điền sẵn thông tin, chỉ khi người trả tiền bấm nút của một ngân hàng. Khi đó VietQR nhận số tài khoản của người nhận, số tiền và nội dung chuyển khoản. Mã QR thì app tự tạo, không gửi cho ai.</li>
   <li><strong>Trang có link được gửi trong chat</strong> (ví dụ TikTok, YouTube): máy chủ của app mở link một lần để lấy tiêu đề và ảnh. Trang đó thấy địa chỉ của máy chủ, không biết ai gửi hay ai xem, trừ khi bạn tự bấm vào link.</li>
 </ul>
 <p>Máy chủ và database đặt tại Singapore. Các dịch vụ trên có thể xử lý dữ liệu ở nước khác.</p>

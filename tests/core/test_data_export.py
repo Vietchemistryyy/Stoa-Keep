@@ -29,6 +29,7 @@ from stoa_keep.modules.schedule.schemas import EventDraft, Recurrence, TaskDraft
 EXPORTED_AS = {
     "user": "account",
     "user_avatar": "account",
+    "user_bank_account": "account",
     "expense_category": "expense_categories",
     "expense": "expenses",
     "reflection_entry": "reflections",

@@ -99,6 +99,7 @@ Mức ưu tiên dùng **MoSCoW**: *Must* (thiếu thì không ra mắt), *Should
 | GRP-05 | Ghi khoản chi chung thành hóa đơn, báo một dòng trong cuộc trò chuyện và ghim tới khi trả xong (#268), chia đều hoặc mỗi người một số tiền, phần giảm giá hay phụ thu tự chia theo (#261); chỉ người đã trả tiền ghi, sửa và xóa được hóa đơn (#265); bỏ chọn người không trả rồi mới nhập tiền; xem mình trả ai, ai trả mình, bảng ai nợ ai của cả nhóm (#250) và đánh dấu đã trả. Chỉ dùng VND, tối đa 1 tỷ đồng mỗi khoản (ADR-0018, ADR-0047) | Could |
 | GRP-06 | Kết bạn: gửi, rút, đồng ý, từ chối lời mời, hủy kết bạn; lời mời báo trên chuông và ngoài trang. Nhắn riêng được với mọi người trong app, không cần là bạn bè; bấm ảnh đại diện hoặc tên được nhắc trong chat, hoặc rê chuột vào trên máy tính, để mở thẻ có nút nhắn riêng và kết bạn. Người không chung nhóm thì tìm bằng phần đầu email hoặc tên ở mục Bạn bè hoặc ở ô tìm của Chat, kết quả có sẵn nút kết bạn (ADR-0046, #218, #222). Tối đa 50 lời mời đang chờ (ADR-0022, ADR-0034, #174) | Should |
 | GRP-07 | Tìm tin nhắn trong một cuộc trò chuyện, không cần gõ dấu; xem lại ảnh và GIF đã gửi. Chỉ thấy những tin mình đọc được (#180) | Could |
+| GRP-08 | Nhận tiền trả nợ: lưu một tài khoản ngân hàng ở Hồ sơ, người đang phải trả thấy mã QR có sẵn số tiền và chép được số tài khoản; trên điện thoại mở được app ngân hàng điền sẵn với 5 ngân hàng, ngân hàng khác thì lưu ảnh QR để quét (ADR-0049, #267) | Could |
 
 ### 3.6. Yêu cầu chung (thuộc `core`)
 
