@@ -356,20 +356,28 @@ a.message-quote:hover { color: var(--ink); }
 .split-methods span { display: grid; place-items: center; min-height: 2.35rem; border-radius: 999px; font-size: 0.95rem; }
 .split-methods :checked + span { background: var(--paper); box-shadow: 0 1px 4px rgb(60 40 10 / 22%); font-weight: 700; }
 .split-methods :focus-visible + span { outline: 3px solid var(--paper-green); outline-offset: 1px; }
+.bill-joining { display: flex; flex-wrap: wrap; gap: 0.4rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.bill-joining legend { padding: 0 0 0.4rem; font-size: 0.9rem; }
+.slip .bill-joining .slip-link { order: 1; min-height: 2.75rem; margin: 0; padding: 0 0.4rem; border: 0; background: none; font-family: inherit; }
+.slip .bill-joining .slip-link[hidden] { display: none; }
+.bill-person { position: relative; display: inline-flex; gap: 0.45rem; align-items: center; min-width: 0; min-height: 2.75rem; padding: 0 0.85rem 0 0.4rem; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--paper-line); color: var(--paper-muted); line-height: 1.3; overflow-wrap: anywhere; cursor: pointer; }
+.bill-person input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.bill-person .avatar { width: 1.9rem; height: 1.9rem; font-size: 0.85rem; }
+.bill-person:has(:checked) { background: var(--paper-own); box-shadow: none; color: var(--paper-ink); }
+.bill-person:not(:has(:checked)) { text-decoration: line-through; }
+.bill-person:not(:has(:checked)) .person-avatar { opacity: 0.45; }
+.bill-person:has(:focus-visible) { outline: 3px solid var(--paper-green); outline-offset: 1px; }
+.bill-even-share { margin: 0; font-weight: 700; }
 .bill-people { margin: 0; padding: 0; list-style: none; }
 .bill-people li { display: flex; gap: 0.6rem; align-items: center; min-height: 3rem; }
-.bill-form .bill-people .bill-part { height: 2.6rem; }
-.bill-person { display: flex; flex: 1; gap: 0.6rem; align-items: center; min-width: 0; min-height: 2.75rem; cursor: pointer; }
-.bill-person input { flex: none; width: 1.2rem; height: 1.2rem; margin: 0; accent-color: var(--paper-green); }
-.bill-person .avatar { width: 1.9rem; height: 1.9rem; font-size: 0.85rem; }
-.bill-person-name { min-width: 0; overflow-wrap: anywhere; line-height: 1.3; }
-.is-left-out :is(.bill-person-name, .person-avatar) { opacity: 0.55; }
+.bill-people li[hidden] { display: none; }
+.bill-person-name { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.3; }
 .bill-people output { white-space: nowrap; }
-.bill-form .bill-part { flex: none; width: 6.25rem; font-weight: 700; text-align: right; }
-.bill-form:has([value="even"]:checked) :is(.bill-part, .is-for-items, .is-for-exact),
-.bill-form:has([value="items"]:checked) :is(.is-for-exact, .bill-person input),
-.bill-form:has([value="exact"]:checked) :is(.is-for-items, .bill-person input) { display: none; }
-.bill-form .bill-person:not(:has(input:not([hidden]))) { cursor: auto; }
+.bill-form .bill-people .bill-part { flex: none; width: 6.25rem; height: 2.75rem; font-weight: 700; text-align: right; }
+.bill-form [data-missing-parts] { margin: 0; }
+.bill-form:has([value="even"]:checked) :is(.bill-people, .is-for-items),
+.bill-form:has([value="items"]:checked) .is-for-even,
+.bill-form:has([value="exact"]:checked) :is(.is-for-items, .is-for-even) { display: none; }
 .bill-sums { margin: 0; padding-top: 0.6rem; border-top: 2px dashed var(--paper-line); }
 .bill-sums[hidden], .bill-sums [hidden] { display: none; }
 .bill-sums dd { margin: 0; }
@@ -388,6 +396,15 @@ a.message-quote:hover { color: var(--ink); }
 .debt-about { display: grid; flex: 1; min-width: 0; line-height: 1.4; overflow-wrap: anywhere; }
 .debt-about > span { display: -webkit-box; overflow: hidden; color: var(--muted); font-size: 0.875rem; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .debt-amount { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Bảng nợ cả nhóm: ai, bao nhiêu, nợ ai */
+.group-debts { width: 100%; margin-top: 1.75rem; border-collapse: collapse; font-size: 0.95rem; line-height: 1.35; }
+.group-debts caption { padding-bottom: 0.35rem; color: var(--muted); font-weight: 500; text-align: left; }
+.group-debts :is(th, td) { padding: 0.6rem 0.5rem; border-top: 1px solid var(--line); overflow-wrap: anywhere; text-align: left; vertical-align: top; }
+.group-debts th { color: var(--muted); font-size: 0.875rem; font-weight: 500; }
+.group-debts :is(th, td):nth-child(2) { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.group-debts td:nth-child(2) { font-weight: 700; }
+.group-debts :is(th, td):nth-child(3) { padding-left: 1rem; }
+.group-debts .is-own { background: var(--accent-soft); }
 .debt-actions { display: grid; gap: 0.5rem; margin: 1.5rem 0 0; }
 .debt-actions .button { text-align: center; }
 .debt-clear { display: grid; margin: 0.5rem 0; color: var(--muted); }

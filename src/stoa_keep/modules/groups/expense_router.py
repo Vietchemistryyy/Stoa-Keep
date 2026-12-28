@@ -49,7 +49,7 @@ class BillForm:
     spent_on: str
     payer_id: int
     split_method: SplitMethod
-    participant_ids: list[int]  # người được chọn khi chia đều
+    participant_ids: list[int]  # người phải trả phần của mình
     part_by_person: dict[int, str]  # chữ trong ô tiền của từng người
     errors: dict[str, str] = field(default_factory=dict)
 
@@ -64,7 +64,7 @@ class BillPerson:
 
 
 def debt_context(session: Session, user: User, group_id: int) -> dict[str, object]:
-    """Biến mà `_expense_position.html` và `_debt_overview.html` cần: mình trả ai, ai trả mình."""
+    """Biến mà `_expense_position.html` cần: mình trả ai, ai trả mình."""
     all_debts = debts.list_debts(session, user.id, group_id)
     to_pay = [debt for debt in all_debts if debt.to_pay.amount_minor > 0]
     to_receive = [debt for debt in all_debts if debt.to_pay.amount_minor < 0]
@@ -75,6 +75,15 @@ def debt_context(session: Session, user: User, group_id: int) -> dict[str, objec
         "even_debts": [debt for debt in all_debts if debt.to_pay.amount_minor == 0],
         "total_to_pay": sum_money([debt.to_pay for debt in to_pay], "VND"),
         "total_to_receive": sum_money([-debt.to_pay for debt in to_receive], "VND"),
+    }
+
+
+def _overview_context(session: Session, user: User, group_id: int) -> dict[str, object]:
+    """Biến của `_debt_overview.html`: số nợ của mình và bảng nợ cả nhóm."""
+    return {
+        **debt_context(session, user, group_id),
+        "viewer_id": user.id,
+        "group_debts": debts.list_group_debts(session, user.id, group_id),
     }
 
 
@@ -151,10 +160,12 @@ def _form_from_fields(fields: BillFields) -> BillForm:
 
 
 def _read_parts(form: BillForm) -> dict[int, Money]:
-    """Tiền của từng người; ô trống hay số 0 là người đó không tham gia."""
+    """Tiền của từng người được chọn; ô trống hay số 0 là người đó không tham gia.
+
+    Người bị bỏ chọn thì chữ trong ô vẫn được giữ lại trong form nhưng không tính."""
     parts = {}
     for user_id, text in form.part_by_person.items():
-        if text.strip() in ("", "0"):
+        if user_id not in form.participant_ids or text.strip() in ("", "0"):
             continue
         try:
             parts[user_id] = Money.parse(text, "VND")
@@ -403,7 +414,7 @@ def expenses_page(
         request,
         "groups/expenses.html",
         {
-            **debt_context(session, user, group_id),
+            **_overview_context(session, user, group_id),
             "group_name": service.get_group(session, user.id, group_id).name,
             "page": expense_service.list_expenses(session, user.id, group_id, before),
             "is_older_page": bool(before),
@@ -416,5 +427,5 @@ def expense_sheet(
     request: Request, group_id: int, user: CurrentUser, session: DatabaseSession
 ) -> HTMLResponse:
     return templates.TemplateResponse(
-        request, "groups/_expense_sheet.html", debt_context(session, user, group_id)
+        request, "groups/_expense_sheet.html", _overview_context(session, user, group_id)
     )
