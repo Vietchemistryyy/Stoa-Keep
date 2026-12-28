@@ -8,6 +8,11 @@
   {%- else %}{{ name[0]|upper }}{% endif -%}
 </span>{{ presence_dot(user_id, presence_by_user) }}</span>
 {%- endmacro %}
+{# Như person_avatar, và bấm vào ảnh thì photo-viewer.js mở ảnh lớn. Người chưa có ảnh thì không có gì để bấm. #}
+{% macro opening_person_avatar(user_id, name, avatar_version=none, presence_by_user={}) -%}
+{% if avatar_version %}<a href="/groups/avatars/{{ user_id }}/{{ avatar_version }}" class="opens-avatar" data-opens-photo="Ảnh đại diện của {{ name }}" aria-label="Xem ảnh của {{ name }}" title="Xem ảnh">{{ person_avatar(user_id, name, avatar_version, presence_by_user) }}</a>
+{%- else %}{{ person_avatar(user_id, name, avatar_version, presence_by_user) }}{% endif %}
+{%- endmacro %}
 {# Chat riêng là ảnh người kia; nhóm là ảnh đã đặt, chưa đặt thì là ảnh hai thành viên. `faces` rỗng khi trong nhóm
    chỉ còn mình. #}
 {% macro conversation_avatar(group_id, group_avatar_version, faces, name, is_direct, presence_by_user={}) -%}

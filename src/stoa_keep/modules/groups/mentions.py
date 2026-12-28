@@ -21,6 +21,7 @@ class Mention:
 
     text: str
     is_me: bool
+    user_id: int | None  # None khi là "@mọi người" hoặc hai người trùng tên
 
 
 def _mention_pattern(names: Iterable[str]) -> re.Pattern[str]:
@@ -59,12 +60,20 @@ def split_mentions(text: str, mentioned: dict[int, str], viewer_id: int) -> list
     if not mentioned:
         return [text]
     my_name = mentioned.get(viewer_id, "").lower()
+    user_ids_by_name: defaultdict[str, list[int]] = defaultdict(list)
+    for user_id, name in mentioned.items():
+        user_ids_by_name[name.lower()].append(user_id)
     parts: list[str | Mention] = []
     position = 0
     for match in _mention_pattern(set(mentioned.values())).finditer(text):
         if match.start() > position:
             parts.append(text[position : match.start()])
-        parts.append(Mention(match[0], is_me=match[1].lower() == my_name))
+        name = match[1].lower()
+        user_ids = user_ids_by_name[name]
+        is_one_person = len(user_ids) == 1 and name != "mọi người"
+        parts.append(
+            Mention(match[0], name == my_name, user_id=user_ids[0] if is_one_person else None)
+        )
         position = match.end()
     if position < len(text):
         parts.append(text[position:])

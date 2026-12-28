@@ -13,6 +13,8 @@ Người dùng muốn gõ @ để gọi tên một người trong nhóm, và ng�
   thấy tên nổi bật (#180). Lúc gửi, máy chủ so các tên sau dấu @ với tên thành viên đang ở
   trong nhóm, không phân biệt hoa thường, tên dài trước (`groups/mentions.py`). "@mọi người" gọi cả nhóm.
 - Ai được nhắc lưu ở `group_message_mention` kèm tên lúc nhắc. Đổi tên hay rời nhóm thì tin cũ vẫn tô đúng chữ.
+- Ai trong nhóm cũng bấm được vào tên được nhắc để mở thẻ cá nhân, kể cả khi người đó đã rời nhóm. "@mọi người" và
+  tên trùng của hai người thì không bấm được, vì không chỉ đúng một người.
 - Trả lời một tin cũng là nhắc người viết tin đó, nên họ được báo dù không ai gõ tên. Tin gốc được chỉ tới bằng
   `group_message.about_message_id`; đoạn trích đọc lại từ tin gốc mỗi lần, nên xóa tin gốc thì đoạn trích mất theo.
 - Người được nhắc nhận thông báo ngoài trang riêng, kể cả khi đã tắt cuộc trò chuyện. Tạm im thì vẫn không nhận.

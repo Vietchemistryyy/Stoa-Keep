@@ -128,7 +128,7 @@
 .mute-choices button { justify-content: flex-start; min-height: 2.75rem; padding: 0.3rem 0.6rem; border: 0; border-radius: 12px; background: none; box-shadow: none; color: var(--ink); font-weight: 500; text-align: left; }
 .mute-choices button:hover { background: var(--accent-soft); }
 .person-card { display: grid; gap: 0.5rem; justify-items: center; text-align: center; }
-.person-card > .person-avatar .avatar { width: 5rem; height: 5rem; font-size: 2rem; }
+.person-card .avatar { width: 5rem; height: 5rem; font-size: 2rem; }
 .person-card :is(p, .person-card-presence) { margin: 0; color: var(--muted); }
 .person-card-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: center; margin-top: 0.5rem; }
 .person-card-actions form { margin: 0; }
@@ -213,6 +213,9 @@ a.message-quote:hover { color: var(--ink); }
 /* Tin nhắc tới mình: viền đồng, để lướt qua vẫn thấy */
 .mentions-me .message-body { box-shadow: inset 0 0 0 1.5px var(--bronze), 0 0 0 3px color-mix(in oklab, var(--glow) 40%, transparent); }
 .mention { padding: 0.05em 0.3em; border-radius: 6px; background: #f0cd90; color: #33260f; }
+/* Tên được nhắc bấm được nhưng vẫn trông như chữ của tin */
+.mentioned-person { display: inline; border-radius: 4px; user-select: text; }
+.mentioned-person:hover { background: none; color: inherit; text-decoration: underline; }
 .chat-row .mention { padding: 0; background: none; color: inherit; font-weight: inherit; }
 .mention-mark { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--bronze); color: #fff; font-size: 0.85rem; font-weight: 700; }
 .message-editor { overflow-y: auto; overflow-wrap: anywhere; white-space: pre-wrap; cursor: text; }
@@ -536,7 +539,8 @@ a.message-quote:hover { color: var(--ink); }
 .page-body:has(.chat-page) { padding-inline: 0; padding-bottom: 0; }
 /* Phần đầu trang thấp nên cây và đồi nằm ngay sau chữ của menu */
 @media (min-width: 861px) { .chat-hero .page-scene > svg { display: none; } }
-.chat-page { position: relative; display: grid; grid-template-columns: 21.5rem minmax(0, 1fr); height: calc(100svh - 6.5rem); min-height: 28rem; margin-top: -5.25rem; overflow: hidden; background: var(--surface); box-shadow: 0 0 0 1px var(--line), var(--shadow); }
+/* z-index: giữ thứ tự chồng lớp của các cột ở trong trang chat, để bảng tài khoản và thông báo ở đầu trang luôn nằm trên */
+.chat-page { position: relative; z-index: 0; display: grid; grid-template-columns: 21.5rem minmax(0, 1fr); height: calc(100svh - 6.5rem); min-height: 28rem; margin-top: -5.25rem; overflow: hidden; background: var(--surface); box-shadow: 0 0 0 1px var(--line), var(--shadow); }
 /* Cột thông tin chỉ có khi người dùng bấm mở. Màn vừa thì cột nổi lên trên các tin, không ép cuộc trò chuyện hẹp lại */
 @media (min-width: 1101px) { .chat-page:has(> aside:not([hidden])) { grid-template-columns: 21.5rem minmax(0, 1fr) 21rem; } }
 @media (max-width: 1100px) { aside.chat-page-info { position: absolute; inset: 0 0 0 auto; z-index: 4; width: 21rem; box-shadow: var(--shadow); } }
@@ -579,8 +583,9 @@ aside .info-links .is-in-header { display: none; }
 /* Đầu phần thông tin: ảnh lớn, tên và hai nút có chữ */
 .info-summary { --pair-size: 5rem; display: grid; gap: 0.6rem; justify-items: center; margin-bottom: 1.25rem; font-size: 1.15rem; text-align: center; overflow-wrap: anywhere; }
 .info-summary > .person-avatar .avatar, .info-summary > .avatar, .info-summary > a .avatar { width: 5rem; height: 5rem; font-size: 2rem; }
-.info-summary > a { border-radius: 1.5rem; }
-.info-summary > a:hover .avatar { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+.opens-avatar { display: inline-grid; flex: none; border-radius: 999px; }
+.opens-avatar:has(.is-group) { border-radius: 1.5rem; }
+.opens-avatar:hover .avatar { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
 .action-label { display: none; }
 .conversation-actions { display: flex; gap: 0.5rem; justify-content: center; }
 .conversation-actions .chat-window-button { gap: 0.25rem; width: 7rem; height: auto; padding: 0.5rem 0.25rem; border-radius: 14px; color: var(--ink); font-size: 0.875rem; font-weight: 500; }

@@ -1070,7 +1070,7 @@ def person_card(
     session: DatabaseSession,
     in_window: bool = False,
 ) -> HTMLResponse:
-    """Thẻ của một người trong cuộc trò chuyện, mở từ ảnh đại diện."""
+    """Thẻ của một người trong cuộc trò chuyện, mở từ ảnh đại diện hoặc tên được nhắc."""
     return _person_card(request, session, user, group_id, user_id, in_window)
 
 
