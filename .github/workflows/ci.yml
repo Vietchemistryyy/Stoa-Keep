@@ -23,8 +23,33 @@ concurrency:
 # PR nháp (draft) không chạy CI: đẩy code nhiều lần lúc đang làm không tốn lượt chạy.
 # CI chạy khi bấm "Ready for review". Push vào main luôn chạy.
 jobs:
+  # Merge PR đã cập nhật theo main thì code trên main giống hệt code PR vừa test xanh, không cần test lại
+  find-tested-code:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      already-tested: ${{ steps.lookup.outputs.already-tested }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Tìm lần test xanh của PR với đúng code này
+        id: lookup
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tested=$(.github/scripts/is-code-already-tested.sh "$GITHUB_REPOSITORY")
+          echo "already-tested=$tested" >> "$GITHUB_OUTPUT"
+          echo "Code đã được test ở PR: $tested" >> "$GITHUB_STEP_SUMMARY"
+
   test:
-    if: github.event_name == 'push' || github.event.pull_request.draft == false
+    needs: find-tested-code
+    # PR thì job trên bị bỏ qua. Job trên lỗi thì kết quả để trống, nên vẫn chạy đủ test
+    if: >-
+      !cancelled() && needs.find-tested-code.outputs.already-tested != 'true' &&
+      (github.event_name == 'push' || github.event.pull_request.draft == false)
     runs-on: ubuntu-latest
     # Job treo thì dừng sau 20 phút thay vì chờ tới mặc định 6 tiếng của GitHub. Bộ test chạy hết 7 tới 10 phút
     timeout-minutes: 20
@@ -75,6 +100,20 @@ jobs:
         run: |
           echo "## Độ phủ test: $(uv run coverage report --format=total --fail-under=0)%" >> "$GITHUB_STEP_SUMMARY"
           uv run coverage report --format=markdown --fail-under=0 >> "$GITHUB_STEP_SUMMARY"
+      # Để cuối job: chỉ tới được đây khi mọi bước trên đều xanh. Tên artifact là mã của code vừa test
+      - name: Ghi lại code đã test xanh
+        if: github.event_name == 'pull_request'
+        id: tested
+        run: |
+          git rev-parse "HEAD^{tree}" > "$RUNNER_TEMP/tested-tree"
+          echo "tree=$(cat "$RUNNER_TEMP/tested-tree")" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'pull_request'
+        with:
+          name: tested-tree-${{ steps.tested.outputs.tree }}
+          path: ${{ runner.temp }}/tested-tree
+          retention-days: 14
+          overwrite: true
 
   docker:
     if: github.event_name == 'push' || github.event.pull_request.draft == false
@@ -118,8 +157,13 @@ jobs:
 
   # Chỉ đẩy image của commit đã merge vào main và đã qua hết các bước kiểm tra ở trên
   publish-image:
-    if: github.event_name == 'push'
-    needs: [test, docker, secret-scan]
+    needs: [find-tested-code, test, docker, secret-scan]
+    # Phải ghi rõ từng kết quả: mặc định GitHub bỏ qua job này khi job test được bỏ qua
+    if: >-
+      !cancelled() && github.event_name == 'push' &&
+      needs.docker.result == 'success' && needs.secret-scan.result == 'success' &&
+      (needs.test.result == 'success' ||
+      (needs.test.result == 'skipped' && needs.find-tested-code.outputs.already-tested == 'true'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -159,7 +203,10 @@ jobs:
   # Merge vào main chỉ lên staging. Chưa có job nào deploy production (ADR-0013)
   deploy-staging:
     # Biến STAGING_URL đặt sau khi dựng xong Render (docs/runbook.md); chưa đặt thì bỏ qua
-    if: github.event_name == 'push' && vars.STAGING_URL != ''
+    # Ghi rõ kết quả của publish-image vì job test ở phía trước có thể được bỏ qua
+    if: >-
+      !cancelled() && needs.publish-image.result == 'success' &&
+      github.event_name == 'push' && vars.STAGING_URL != ''
     needs: publish-image
     permissions:
       contents: read
