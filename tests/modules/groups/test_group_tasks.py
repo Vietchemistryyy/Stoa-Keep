@@ -132,16 +132,23 @@ def test_recent_names_are_unique_and_short(db_session, viet, group_id):
 # ---------- Trên trang ----------
 
 
-def test_first_debt_has_the_qr_code_and_the_button_to_settle_it(
-    db_session, logged_in_client, viet, group_id, lan
+def test_each_debt_is_one_row_and_its_button_opens_the_qr_code(
+    db_session, logged_in_client, viet, group_id, lan, minh
 ):
-    page = logged_in_client.get(f"/groups/{group_id}/partials/expenses").text
-    assert "Xong hết rồi" in page and "first-task" not in page
+    address = f"/groups/{group_id}/partials/expenses"
+    page = logged_in_client.get(address).text
+    assert "Xong hết rồi" in page and "Bạn cần trả" not in page
     record(db_session, lan, group_id, [viet, lan], 60_000)
+    record(db_session, viet, group_id, [viet, minh], 40_000)
     save_bank_account(db_session, lan, "VCB", "0011002233445", "Lan")
-    page = logged_in_client.get(f"/groups/{group_id}/partials/expenses").text
-    assert "Còn 1 việc" in page and "Mình đã chuyển" in page
-    assert "0011002233445" in page and "transfer-qr" in page
+    page = logged_in_client.get(address).text
+    assert "Bạn cần trả" in page and "Người khác nợ bạn" in page
+    assert f'aria-label="Trả, {lan.shown_name}"' in page
+    assert f'aria-label="Mình đã nhận, {minh.shown_name}"' in page
+    assert "0011002233445" not in page
+    debt = f"/groups/{group_id}/debts/{lan.id}"
+    assert f'href="{debt}"' in page
+    assert "0011002233445" in logged_in_client.get(debt).text
 
 
 def test_old_bill_can_be_repeated_with_today_and_current_members(
@@ -163,10 +170,11 @@ def test_a_bill_of_another_group_cannot_be_repeated(db_session, logged_in_client
     assert page.status_code == 404
 
 
-def test_form_opens_at_the_question_that_has_a_problem(logged_in_client, viet, group_id):
+def test_date_is_folded_away_until_it_is_not_today(db_session, logged_in_client, viet, group_id):
     address = f"/groups/{group_id}/expenses"
-    form = {"amount": "50k", "description": "Taxi", "spent_on": "28/12/2026"}
-    page = logged_in_client.post(address, data=form)
-    assert 'data-step="2"' in page.text and "ít nhất một người" in page.text
-    page = logged_in_client.post(address, data=form | {"spent_on": "x", "participants": [viet.id]})
-    assert 'data-step="3"' in page.text and "Ngày chưa đúng" in page.text
+    assert "Trả hôm nay" in logged_in_client.get(f"{address}/new").text
+    old = record(db_session, viet, group_id, [viet], day=date(2026, 1, 5))
+    assert "Trả hôm nay" not in logged_in_client.get(f"{address}/{old.id}/edit").text
+    form = {"amount": "50k", "description": "Taxi", "spent_on": "x", "participants": [viet.id]}
+    page = logged_in_client.post(address, data=form).text
+    assert "Ngày chưa đúng" in page and "Trả hôm nay" not in page

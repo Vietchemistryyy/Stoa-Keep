@@ -10,6 +10,7 @@
   {% if not is_older_page %}<div class="panel bills-overview">{% include "groups/_group_tasks.html" %}</div>{% endif %}
   <section class="bills-list" aria-labelledby="bills-title">
     <h2 id="bills-title">{{ "Các hóa đơn cũ hơn" if is_older_page else "Lịch sử" }}</h2>
+    {% if not is_older_page and summary.month_bill_count %}<p class="group-month">Tháng này cả nhóm chi {{ summary.month_total|money }}</p>{% endif %}
     {% if page.expenses %}
     <ul class="bills">
       {% for bill in page.expenses %}

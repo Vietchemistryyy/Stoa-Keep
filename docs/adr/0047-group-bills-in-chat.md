@@ -33,14 +33,16 @@ chưa từng trả gì cho mình, và app không giải thích được vì sao.
 - Hóa đơn thuộc về người đã trả tiền: chỉ họ ghi, sửa và xóa được (#265). Trước đó người khác ghi hộ được và trưởng
   nhóm sửa được, tức là một người đổi được món nợ giữa hai người khác. Lần trả nợ thì một trong hai bên ghi là đủ, và
   cả hai bên đều hoàn tác được, để chủ nợ có cách phản đối khi chưa nhận tiền.
-- Màn chi tiêu nhóm mở ra bằng danh sách việc của riêng người xem: chuyển cho ai (kèm mã QR của ADR-0049), nhắc ai, bữa
+- Màn chi tiêu nhóm mở ra bằng danh sách việc của riêng người xem: chuyển cho ai (bấm vào thì có mã QR của ADR-0049), nhắc ai, bữa
   sau tới lượt ai, tạo lại hóa đơn gần nhất. Lịch sử nằm phía dưới. Bản trước chỉ là bảng nợ và lịch sử nên không có lý
   do để mở. "Tới lượt" là người có tổng đã trả trước trừ phần của mình thấp nhất trong các thành viên; đó chỉ là gợi ý.
 - Nhắc là một lần bấm gửi thông báo riêng tới từng người đang nợ mình, không hiện trong chat để không ai bị nêu tên trước
   nhóm. Mỗi người nhắc được một lần mỗi 24 giờ trong một nhóm (`group_membership.debts_reminded_at`), tính cho cả nhóm
   chứ không cho từng người nợ, để không thành quấy rầy.
-- Form hóa đơn chia thành ba câu hỏi: hết bao nhiêu, chia với ai, đúng chưa. Máy tính hiện cả ba cạnh nhau, điện thoại
-  hiện từng câu.
+- Form hóa đơn là một màn duy nhất: số tiền, tên, chia với ai; phần mỗi người hiện cạnh nút lưu. Bản trước chia thành ba
+  câu hỏi có số thứ tự, kèm bàn phím số và tờ hóa đơn xem trước. Người dùng thấy rối vì cùng một con số hiện ở nhiều chỗ.
+- Màn việc cần làm không hiện mã QR, lý do nợ hay số liệu ngay trên danh sách, mỗi người chỉ một hàng một nút. Những thứ
+  đó nằm trong tấm mở ra khi bấm nút, tức là đúng lúc cần.
 - Khoản có từ trước được đánh dấu `is_netted_in_group` và vẫn bù trừ chung cả nhóm. Nhờ vậy nâng cấp không đổi số nợ
   của ai. Giá trị mặc định trong database là `true`, để khoản do bản cũ ghi trong lúc deploy cũng được tính như cũ.
 
