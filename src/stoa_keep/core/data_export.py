@@ -16,6 +16,7 @@ from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 from sqlmodel import Session
 
 from stoa_keep.core.avatars import UserAvatar
+from stoa_keep.core.bank_accounts import get_bank_account
 from stoa_keep.core.clock import as_utc, to_local, utc_now
 from stoa_keep.core.users import User
 
@@ -38,7 +39,8 @@ class ExportTable:
     files: Callable[[Session, User], Iterator[tuple[str, bytes]]] | None = None
 
 
-def _account_rows(_session: Session, user: User) -> Iterator[ExportRow]:
+def _account_rows(session: Session, user: User) -> Iterator[ExportRow]:
+    bank_account = get_bank_account(session, user.id)
     yield (
         user.email,
         user.display_name,
@@ -52,6 +54,9 @@ def _account_rows(_session: Session, user: User) -> Iterator[ExportRow]:
         user.has_large_text,
         user.has_still_scene,
         user.own_inscription,
+        bank_account.bank.name if bank_account else None,
+        bank_account.account_number if bank_account else None,
+        bank_account.holder_name if bank_account else None,
     )
 
 
@@ -77,6 +82,9 @@ _ACCOUNT = ExportTable(
         "has_large_text": "Chữ lớn",
         "has_still_scene": "Cảnh đứng yên",
         "own_inscription": "Câu khắc trên đá",
+        "bank": "Ngân hàng nhận tiền",
+        "bank_account_number": "Số tài khoản nhận tiền",
+        "bank_account_holder": "Tên chủ tài khoản nhận tiền",
     },
     rows=_account_rows,
     files=_avatar_file,

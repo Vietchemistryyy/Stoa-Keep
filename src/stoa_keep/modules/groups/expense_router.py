@@ -14,6 +14,7 @@ from pydantic import BaseModel
 from sqlmodel import Session
 
 from stoa_keep.core.auth import CurrentUser, DatabaseSession
+from stoa_keep.core.bank_accounts import get_bank_account
 from stoa_keep.core.money import Money, MoneyError, format_amount, sum_money
 from stoa_keep.core.push import send_push
 from stoa_keep.core.users import User, logical_today_for
@@ -23,6 +24,7 @@ from stoa_keep.modules.groups.bills import Bill, SplitMethod
 from stoa_keep.modules.groups.models import GroupExpense
 from stoa_keep.modules.groups.pushes import expense_pushes
 from stoa_keep.modules.groups.templating import templates
+from stoa_keep.modules.groups.transfers import get_transfer_details
 
 router = APIRouter()
 
@@ -337,6 +339,10 @@ def _debt_response(
     person_id: int,
     error: str | None = None,
 ) -> HTMLResponse:
+    all_debts = debts.list_debts(session, user.id, group_id)
+    # None là hai bên không còn gì
+    debt = next((debt for debt in all_debts if debt.user_id == person_id), None)
+    return_url = str(request.url_for("debt_page", group_id=group_id, user_id=person_id))
     return _slip_response(
         request,
         "groups/debt.html",
@@ -344,14 +350,9 @@ def _debt_response(
             "group_id": group_id,
             "group_name": service.get_group(session, user.id, group_id).name,
             "viewer_id": user.id,
-            "debt": next(
-                (
-                    debt
-                    for debt in debts.list_debts(session, user.id, group_id)
-                    if debt.user_id == person_id
-                ),
-                None,  # hai bên không còn gì
-            ),
+            "debt": debt,
+            "transfer_details": get_transfer_details(session, user, debt, return_url),
+            "needs_bank_account": get_bank_account(session, user.id) is None,
             "settlement_error": error,
         },
         has_problem=error is not None,
