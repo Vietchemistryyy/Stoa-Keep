@@ -537,7 +537,7 @@ a.message-quote:hover { color: var(--ink); }
 .expense-sheet-body { flex: 1; min-height: 0; padding: 0 1.25rem 1rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 /* Màn rộng: bảng nằm ở cột bên phải, vừa xem số nợ vừa nhắn tin */
 @media (min-width: 1281px) {
-  .chat-page.has-conversation:has(.expense-sheet) { grid-template-columns: 21.5rem minmax(0, 1fr) 24rem; }
+  .chat-page.has-conversation:has(.expense-sheet) { --chat-side-width: 24rem; grid-template-columns: var(--chat-list-width) minmax(0, 1fr) 24rem; }
   .chat-page .conversation { position: static; }
   .chat-page .expense-sheet-place { inset: 0 0 0 auto; width: 24rem; border-left: 1px solid var(--line); }
   .chat-page .expense-sheet-place ~ * { visibility: visible; }
@@ -624,11 +624,19 @@ a.message-quote:hover { color: var(--ink); }
 /* Phần đầu trang thấp nên cây và đồi nằm ngay sau chữ của menu */
 @media (min-width: 861px) { .chat-hero .page-scene > svg { display: none; } }
 /* z-index: giữ thứ tự chồng lớp của các cột ở trong trang chat, để bảng tài khoản và thông báo ở đầu trang luôn nằm trên */
-.chat-page { position: relative; z-index: 0; display: grid; grid-template-columns: 21.5rem minmax(0, 1fr); height: calc(100svh - 6.5rem); min-height: 28rem; margin-top: -5.25rem; overflow: hidden; background: var(--surface); box-shadow: 0 0 0 1px var(--line), var(--shadow); }
+/* Người dùng kéo rìa danh sách thì chat-list-width.js đặt --chosen-list-width. Cuộc trò chuyện luôn còn ít nhất 24rem */
+.chat-page { position: relative; z-index: 0; --chat-side-width: 0rem; --chat-list-width: max(15rem, min(var(--chosen-list-width, 21.5rem), 36rem, 100% - 24rem - var(--chat-side-width))); display: grid; grid-template-columns: var(--chat-list-width) minmax(0, 1fr); height: calc(100svh - 6.5rem); min-height: 28rem; margin-top: -5.25rem; overflow: hidden; background: var(--surface); box-shadow: 0 0 0 1px var(--line), var(--shadow); }
 /* Cột thông tin chỉ có khi người dùng bấm mở. Màn vừa thì cột nổi lên trên các tin, không ép cuộc trò chuyện hẹp lại */
-@media (min-width: 1101px) { .chat-page:has(> aside:not([hidden])) { grid-template-columns: 21.5rem minmax(0, 1fr) 21rem; } }
+@media (min-width: 1101px) { .chat-page:has(> aside:not([hidden])) { --chat-side-width: 21rem; grid-template-columns: var(--chat-list-width) minmax(0, 1fr) 21rem; } }
 @media (max-width: 1100px) { aside.chat-page-info { position: absolute; inset: 0 0 0 auto; z-index: 4; width: 21rem; box-shadow: var(--shadow); } }
 .chat-page-list { display: flex; flex-direction: column; min-height: 0; padding: 1.1rem 0.75rem 0; border-right: 1px solid var(--line); }
+.chat-list-edge { position: absolute; inset: 0 auto 0 calc(var(--chat-list-width) - 0.375rem); z-index: 3; width: 0.75rem; cursor: col-resize; touch-action: none; outline: none; }
+.chat-list-edge::before, .chat-list-edge::after { content: ""; position: absolute; left: 50%; translate: -50%; background: var(--accent); opacity: 0; transition: opacity 0.15s; }
+.chat-list-edge::before { inset-block: 0; width: 2px; }
+.chat-list-edge::after { top: calc(50% - 1.5rem); width: 6px; height: 3rem; border-radius: 999px; }
+.chat-list-edge:is(:hover, :focus-visible, .is-dragging)::before, .chat-list-edge:is(:hover, :focus-visible, .is-dragging)::after { opacity: 1; }
+/* Màn cảm ứng không có lúc đưa chuột vào nên tay nắm luôn hiện */
+@media (hover: none) { .chat-list-edge::after { opacity: 0.6; } }
 .chat-page-title { display: flex; justify-content: space-between; align-items: center; padding: 0 0.6rem 0.8rem; }
 .chat-page-title h1 { margin: 0; font-size: 1.75rem; line-height: 1.2; }
 .chat-page-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
@@ -748,6 +756,7 @@ aside .info-links .is-in-header { display: none; }
   .chat-page { grid-template-columns: minmax(0, 1fr); height: calc(100svh - 8.5rem); min-height: 22rem; margin-top: -3.75rem; border-radius: var(--radius-soft) var(--radius-soft) 0 0; }
   .chat-page:not(.has-conversation) { height: auto; min-height: calc(100svh - 8.5rem); }
   .chat-page-list { border-right: 0; }
+  .chat-list-edge { display: none; }
   /* Bàn phím hay màn hình thấp che bớt trang: vuốt trên các tin phải cuộn tiếp được cả trang. Chặn ở :root để
      vuốt xuống ở tin đầu không làm trình duyệt tải lại trang */
   .chat-page :is(.message-scroll, .expense-sheet-body) { overscroll-behavior: auto; }

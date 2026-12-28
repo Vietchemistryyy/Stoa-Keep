@@ -214,3 +214,10 @@ def test_info_column_stays_below_the_account_menu(client):
     assert "\n.chat-page { position: relative; z-index: 0;" in styles
     header = client.get("/static/style.css").text.split("\n.site-header {")[1].split("}")[0]
     assert "z-index: 1;" in header
+
+
+def test_chat_list_edge_can_be_dragged_on_every_chat_page(logged_in_client, group_id):
+    for address in ["/groups", "/groups/new", f"/groups/{group_id}"]:
+        page = logged_in_client.get(address).text
+        assert 'role="separator"' in page and 'aria-controls="chat-list"' in page
+        assert "chat-list-width.js" in page

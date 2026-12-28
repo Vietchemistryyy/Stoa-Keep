@@ -11,7 +11,7 @@
 {% block page %}
 {{ presence_updates() }}
 <div class="chat-page {% block chat_page_class %}{% endblock %}">
-  <section class="chat-page-list" aria-labelledby="chat-title">
+  <section class="chat-page-list" id="chat-list" aria-labelledby="chat-title">
     <div class="chat-page-title">
       <h1 id="chat-title">Chat</h1>
       <a href="/groups/new" class="chat-window-button is-filled" aria-label="Viết tin nhắn mới" title="Tin nhắn mới"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></svg></a>
@@ -19,6 +19,9 @@
     {% include "groups/_chat_tabs.html" %}
     {% block chat_list %}{% include "groups/_chat_list.html" %}{% endblock %}
   </section>
+  {# Ẩn khi không có JavaScript, xem chat-list-width.js #}
+  <div class="chat-list-edge" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="chat-list" aria-label="Độ rộng danh sách chat" title="Kéo để đổi độ rộng, nhấp đúp để về như cũ" hidden></div>
+  <script src="{{ url_for('static', path='chat-list-width.js') }}"></script>
   {% block chat_main %}{% endblock %}
 </div>
 {% endblock %}
