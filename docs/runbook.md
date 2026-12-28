@@ -153,6 +153,7 @@ Chưa làm mục này thì tin nhắn nằm dạng chữ thường trong databas
    khẩu**, rồi lưu. App tự khởi động lại và mã hóa cả tin cũ. Trong khoảng một phút chuyển bản, có thể thấy câu
    "[Không giải mã được nội dung này]"; tải lại trang là hết.
 5. Trong **Logs**, tìm dòng `Đã mã hóa ... tin nhắn và ảnh cũ`. Mở app xem một tin cũ và gửi một tin mới.
+   Trang `/privacy` chỉ nói tin nhắn được mã hóa khi app đang có khóa, nên xem ở đó cũng biết.
 
 Sau đó không đổi hay xóa biến này. Lỡ đổi thì đặt lại đúng khóa cũ: tin đọc được lại, chỉ mất những tin gửi trong lúc
 dùng khóa khác. App báo `STOA_MESSAGE_ENCRYPTION_KEY phải là 32 byte` và không khởi động là do khóa chép thiếu.

@@ -7,6 +7,7 @@ from fastapi.responses import HTMLResponse, PlainTextResponse
 
 from stoa_keep.core.auth import DatabaseSession, OptionalUser
 from stoa_keep.core.clock import to_local, utc_now
+from stoa_keep.core.config import get_settings
 from stoa_keep.core.home_cards import build_home_cards
 from stoa_keep.core.site_settings import is_signup_allowed
 from stoa_keep.core.users import logical_today_for
@@ -41,7 +42,12 @@ def home(request: Request, user: OptionalUser, session: DatabaseSession) -> HTML
 @router.get("/privacy", response_class=HTMLResponse)
 def privacy(request: Request) -> HTMLResponse:
     """Mở cho mọi người: Google đòi địa chỉ này để cho người ngoài đăng nhập (ADR-0033)."""
-    return templates.TemplateResponse(request, "privacy.html")
+    return templates.TemplateResponse(
+        request,
+        "privacy.html",
+        # Chưa đặt khóa thì tin được lưu nguyên (ADR-0031), nên trang không được nói là đã mã hóa
+        {"encrypts_messages": get_settings().message_encryption_key is not None},
+    )
 
 
 @router.get("/terms", response_class=HTMLResponse)
