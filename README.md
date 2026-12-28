@@ -75,6 +75,7 @@ uv run stoa-keep create-user      # tạo tài khoản (mật khẩu hỏi khi c
 uv run stoa-keep grant-admin      # nâng một tài khoản có sẵn thành admin (hỏi email khi chạy)
 docker compose exec app stoa-keep grant-admin  # như trên, khi app chạy bằng Docker
 uv run pytest                     # chạy test (dùng SQLite tạm, không cần Postgres)
+uv run pytest -n auto             # chạy test song song trên mọi nhân CPU, nhanh hơn khi chạy toàn bộ
 uv run pytest --cov               # chạy test và đo độ phủ, dưới 80% thì báo lỗi
 uv run mypy                       # kiểm tra kiểu dữ liệu trong src/
 uv run ruff check .               # tìm lỗi code
@@ -88,7 +89,8 @@ docker compose down               # dừng container, giữ dữ liệu
 
 Chạy test với Postgres thật (như CI): đặt
 `STOA_TEST_DATABASE_URL=postgresql+psycopg://stoa_keep:stoa_keep@localhost:5432/stoa_keep_test`
-sau khi tạo database `stoa_keep_test`.
+sau khi tạo database `stoa_keep_test`. Thêm `-n auto` thì mỗi tiến trình tự tạo database riêng (`stoa_keep_test_gw0`,
+`stoa_keep_test_gw1`...), nên user trong địa chỉ trên phải có quyền tạo database.
 
 ## Cấu trúc thư mục
 
