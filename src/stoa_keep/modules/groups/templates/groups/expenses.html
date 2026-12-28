@@ -7,12 +7,9 @@
 {% block page %}
 {# Ghi, sửa, trả hay xóa xong thì thay cả vùng này, vì số nợ và danh sách liên quan tới nhau #}
 <div class="bills-page" id="group-expenses" hx-get="{{ request.url.path }}{% if request.url.query %}?{{ request.url.query }}{% endif %}" hx-trigger="expense-recorded from:body" hx-select="#group-expenses" hx-swap="outerHTML">
-  <section class="panel bills-overview" aria-label="Số nợ của bạn">
-    {% include "groups/_debt_overview.html" %}
-    <p class="debt-actions"><a href="/groups/{{ group_id }}/expenses/new" class="button" data-opens-slip>Thêm hóa đơn</a></p>
-  </section>
+  {% if not is_older_page %}<div class="panel bills-overview">{% include "groups/_group_tasks.html" %}</div>{% endif %}
   <section class="bills-list" aria-labelledby="bills-title">
-    <h2 id="bills-title">{{ "Các hóa đơn cũ hơn" if is_older_page else "Mọi hóa đơn" }}</h2>
+    <h2 id="bills-title">{{ "Các hóa đơn cũ hơn" if is_older_page else "Lịch sử" }}</h2>
     {% if page.expenses %}
     <ul class="bills">
       {% for bill in page.expenses %}

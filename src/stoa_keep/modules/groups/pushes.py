@@ -4,6 +4,7 @@ Không ai nhận thông báo về việc do chính mình làm. Ai đã tắt cu�
 được nhắc tên.
 """
 
+from collections.abc import Iterable
 from dataclasses import replace
 
 from sqlmodel import Session, col, or_, select
@@ -13,6 +14,7 @@ from stoa_keep.core.money import Money
 from stoa_keep.core.push import PushMessage, is_push_paused
 from stoa_keep.core.users import User
 from stoa_keep.modules.groups.activity import counts_as_unread
+from stoa_keep.modules.groups.debts import Debt
 from stoa_keep.modules.groups.mentions import list_mentions
 from stoa_keep.modules.groups.models import (
     GroupExpense,
@@ -130,6 +132,29 @@ def friend_accepted_push(accepter: User) -> PushMessage:
         path="/groups/friends",
         is_on_bell=False,
     )
+
+
+def reminder_pushes(
+    session: Session, creditor: User, group_id: int, debts: Iterable[Debt]
+) -> list[tuple[list[int], PushMessage]]:
+    """Mỗi người nợ nhận số tiền của riêng mình. Bấm vào thì mở luôn chỗ trả."""
+    group = session.get_one(UserGroup, group_id)
+    listeners = set(_listeners(session, group_id, creditor))
+    return [
+        (
+            [debt.user_id],
+            PushMessage(
+                key=f"group-{group_id}-reminder-{creditor.id}",
+                title=group.name,
+                body=f"{creditor.shown_name} nhắc bạn trả lại {-debt.to_pay}",
+                discreet_body="Có người nhắc bạn trả tiền chung",
+                path=f"/groups/{group_id}/debts/{creditor.id}",
+                is_on_bell=False,
+            ),
+        )
+        for debt in debts
+        if debt.user_id in listeners
+    ]
 
 
 def expense_pushes(

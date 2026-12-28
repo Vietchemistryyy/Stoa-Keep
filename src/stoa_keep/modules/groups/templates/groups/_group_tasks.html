@@ -1,0 +1,107 @@
+{# Việc cần làm của người xem: trả ai, ai nợ mình. Xong việc nào thì việc đó tự mất. Dưới là gợi ý cho bữa sau và số
+   của cả nhóm. Dùng cho cột bên cuộc trò chuyện và trang Chi tiêu nhóm. Cần các biến của _overview_context. #}
+{% from "groups/_avatars.html" import person_avatar %}
+{% from "groups/_settle_button.html" import settle_button with context %}
+{% macro reasons(own, other) %}{{ own|map(attribute="description")|join(", ") or "Nợ cũ" }}{% if other %}, trừ {{ other|map(attribute="description")|join(", ") }}{% endif %}{% endmacro %}
+{% macro person_name(debt) %}{{ debt.name }}{% if not debt.is_member %} (đã rời nhóm){% endif %}{% endmacro %}
+{% set task_count = debts_to_pay|length + even_debts|length + (1 if debts_to_receive else 0) %}
+<div class="group-tasks">
+<section class="task-list" aria-labelledby="tasks-title">
+  <h2 id="tasks-title">{{ "Còn " ~ task_count ~ " việc" if task_count else "Xong hết rồi" }}</h2>
+  {% if not task_count %}
+  <p class="task-clear">Bạn không nợ ai, cũng không ai nợ bạn.</p>
+  {% endif %}
+  {% for debt in debts_to_pay[:1] %}
+  <section class="first-task" aria-label="Trả {{ debt.name }}">
+    <div class="first-task-about">
+      {{ person_avatar(debt.user_id, debt.name, debt.avatar_version) }}
+      <div>
+        <p>Chuyển cho {{ person_name(debt) }}</p>
+        <p class="first-task-amount">{{ debt.to_pay|money }}</p>
+        <p class="first-task-reason">{{ reasons(debt.own_shares, debt.their_shares) }}</p>
+        {% if debt.user_id in reminder_ids %}<p class="task-reminded">{{ debt.name }} vừa nhắc bạn</p>{% endif %}
+      </div>
+    </div>
+    {% include "groups/_transfer_details.html" %}
+    <div class="first-task-actions">
+      {{ settle_button(viewer_id, debt.user_id, debt.to_pay, "Mình đã chuyển", true) }}
+      {% if transfer_details %}<a href="/groups/{{ group_id }}/debts/{{ debt.user_id }}" class="opens-bank" data-opens-slip>Mở app ngân hàng</a>{% endif %}
+      <a href="/groups/{{ group_id }}/debts/{{ debt.user_id }}" class="{{ 'explains-debt' if transfer_details }}" data-opens-slip>Xem cách tính</a>
+    </div>
+  </section>
+  {% endfor %}
+  {% if debts_to_receive %}
+  <section class="task" aria-label="Người khác nợ bạn">
+    <div class="task-about">
+      <span class="task-faces">{% for debt in debts_to_receive[:3] %}{{ person_avatar(debt.user_id, debt.name, debt.avatar_version) }}{% endfor %}</span>
+      <div><strong>{{ person_name(debts_to_receive[0]) if debts_to_receive|length == 1 else debts_to_receive|length ~ " người" }} nợ bạn {{ total_to_receive|money }}</strong>
+        <span>Nhận được tiền thì bấm vào tên người đó.</span></div>
+      <form method="post" action="/groups/{{ group_id }}/reminders" hx-post="/groups/{{ group_id }}/reminders" hx-swap="none" hx-disabled-elt="find button" data-saved-message="Đã nhắc. Chỉ người nợ bạn thấy lời nhắc này.">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit" class="button"{% if not can_remind %} disabled{% endif %}>{{ ("Nhắc" if debts_to_receive|length == 1 else "Nhắc cả " ~ debts_to_receive|length) if can_remind else "Đã nhắc" }}</button>
+      </form>
+    </div>
+    <ul class="task-people">
+      {% for debt in debts_to_receive %}
+      <li><a href="/groups/{{ group_id }}/debts/{{ debt.user_id }}" data-opens-slip><span><strong>{{ person_name(debt) }}</strong> <span>{{ reasons(debt.their_shares, debt.own_shares) }}</span></span><span>{{ (-debt.to_pay)|money }}</span></a></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+  {% for debt in debts_to_pay[1:] %}
+  <section class="task" aria-label="Trả {{ debt.name }}">
+    <div class="task-about">
+      {{ person_avatar(debt.user_id, debt.name, debt.avatar_version) }}
+      <div><strong>Trả {{ person_name(debt) }} {{ debt.to_pay|money }}</strong>
+        <span>{{ reasons(debt.own_shares, debt.their_shares) }}</span>
+        {% if debt.user_id in reminder_ids %}<span class="task-reminded">{{ debt.name }} vừa nhắc bạn</span>{% endif %}</div>
+      <a href="/groups/{{ group_id }}/debts/{{ debt.user_id }}" class="button button-quiet" data-opens-slip>Trả</a>
+    </div>
+  </section>
+  {% endfor %}
+  {% for debt in even_debts %}
+  <section class="task" aria-label="Trừ nợ với {{ debt.name }}">
+    <div class="task-about">
+      {{ person_avatar(debt.user_id, debt.name, debt.avatar_version) }}
+      <div><strong>Bạn và {{ person_name(debt) }} nợ nhau bằng nhau</strong><span>Không ai phải chuyển tiền.</span></div>
+      <a href="/groups/{{ group_id }}/debts/{{ debt.user_id }}" class="button button-quiet" data-opens-slip>Trừ hết</a>
+    </div>
+  </section>
+  {% endfor %}
+</section>
+<div class="group-facts">
+  {% if summary.next_payer %}
+  {% set next = summary.next_payer %}
+  <section class="next-payer" aria-label="Bữa sau tới lượt ai">
+    {{ person_avatar(next.member.user_id, next.member.name, next.member.avatar_version) }}
+    <div><p>Bữa sau tới lượt</p>
+      <p class="next-payer-name">{{ "Bạn" if next.member.user_id == viewer_id else next.member.name }}</p>
+      <p>{% if next.paid.amount_minor %}Mới trả trước {{ next.paid|money }}{% else %}Chưa trả trước lần nào{% endif %}, trong khi phần của {{ "bạn" if next.member.user_id == viewer_id else "người này" }} đã là {{ next.own_share|money }}</p></div>
+  </section>
+  {% endif %}
+  {% if summary.latest_bill %}
+  <a class="bill-again" href="/groups/{{ group_id }}/expenses/new?like={{ summary.latest_bill.id }}" data-opens-slip>
+    <span>Lại giống lần trước?</span>
+    <strong>{{ summary.latest_bill.description }}, {{ summary.latest_bill.shares|length }} người</strong>
+    <span class="bill-again-action">Tạo lại hóa đơn này</span>
+  </a>
+  {% endif %}
+  <a href="/groups/{{ group_id }}/expenses/new" class="button" data-opens-slip>Thêm hóa đơn</a>
+  <p class="group-month"><strong>Tháng này cả nhóm chi {{ summary.month_total|money }}</strong> <span>{{ summary.month_bill_count }} hóa đơn</span></p>
+  {% if group_debts %}
+  <table class="group-debts">
+    <caption>Cả nhóm, ai nợ ai</caption>
+    <thead><tr><th scope="col">Ai nợ</th><th scope="col">Số tiền</th><th scope="col">Nợ ai</th></tr></thead>
+    <tbody>
+      {% for debt in group_debts %}
+      <tr{% if viewer_id in (debt.debtor_id, debt.creditor_id) %} class="is-own"{% endif %}>
+        <td>{{ "Bạn" if debt.debtor_id == viewer_id else debt.debtor_name }}</td>
+        <td>{{ debt.amount|money }}</td>
+        <td>{{ "Bạn" if debt.creditor_id == viewer_id else debt.creditor_name }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</div>
+</div>

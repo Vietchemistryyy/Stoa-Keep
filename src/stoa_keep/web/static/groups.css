@@ -318,95 +318,151 @@ a.message-quote:hover { color: var(--ink); }
 .slip-close:hover { background: rgb(120 100 60 / 16%); color: var(--paper-ink); }
 .slip-close svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 #slip-dialog-content:has(.debt-sheet) .slip-close { color: var(--muted); }
-/* Form hóa đơn: bên trái nhập, bên phải tờ hóa đơn chui ra từ khe máy in. Cả form vừa trong màn hình; nhóm đông thì chỉ
-   danh sách người và các dòng của tờ hóa đơn tự cuộn, nên nút gửi luôn ở trước mắt */
-.app-page dialog.slip-dialog:has(.bill-form) { width: min(66rem, 100vw - 3rem); max-height: calc(100dvh - 3rem); overflow: hidden; border-radius: var(--radius-soft); }
+/* Form hóa đơn: ba câu hỏi cạnh nhau, mỗi câu một tấm. Nhóm đông thì chỉ danh sách người và các dòng của tờ hóa đơn
+   tự cuộn, nên nút lưu luôn ở trước mắt */
+.app-page dialog.slip-dialog:has(.bill-form) { width: min(68rem, 100vw - 3rem); max-height: calc(100dvh - 2rem); overflow: hidden; border-radius: var(--radius-soft); }
 #slip-dialog-content:has(.bill-form) { padding: 0; }
-.slip-page:has(.bill-form) { max-width: 66rem; }
-.bill-form { display: grid; grid-template-columns: minmax(0, 1fr) 23rem; overflow: hidden; border-radius: var(--radius-soft); background: var(--surface); }
-.slip-dialog .bill-form { height: min(46rem, 100dvh - 3rem); }
-.bill-entry { display: flex; flex-direction: column; gap: 1rem; min-width: 0; min-height: 0; padding: 1.5rem 1.75rem; }
+#slip-dialog-content:has(.bill-form) .slip-close { color: var(--muted); }
+.slip-page:has(.bill-form) { max-width: 68rem; }
+.bill-form { display: flex; flex-direction: column; gap: 1rem; padding: 1.25rem 1.5rem 1.5rem; border-radius: var(--radius-soft); background: var(--surface); }
+.slip-dialog .bill-form { height: min(45rem, 100dvh - 2rem); }
 .slip-page .bill-form { box-shadow: var(--shadow); }
-.slip-page .bill-print .slip-lines { max-height: 24rem; }
-.slip-page .bill-print .slip-button { margin-top: 0; }
-/* Màn hình thấp: cả bên trái cuộn chung, để danh sách người không bị ép còn một hai hàng */
-@media (min-width: 861px) and (max-height: 820px) {
-  .slip-dialog .bill-entry { overflow-y: auto; }
-  .slip-dialog .bill-entry > * { flex: none; }
-}
-.bill-entry h2, .page-body .bill-entry h2 { margin: 0; font-family: var(--display); font-size: 1.8rem; font-weight: 400; line-height: 1.2; }
-.bill-basics { display: grid; grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr)); gap: 0.8rem 1rem; align-items: start; }
-.bill-entry .field > :is(label, .field-message) { padding-inline: 0; font-size: 0.9rem; }
-.bill-entry fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
-.bill-entry legend { padding: 0 0 0.35rem; font-size: 0.9rem; font-weight: 600; }
-.bill-entry .field-message { margin: 0; }
-#bill-amount { font-weight: 700; }
-#bill-amount::placeholder { font-weight: 400; }
-.split-methods { display: grid; grid-template-columns: 2fr 3fr; gap: 0.6rem; }
-.split-methods label { display: flex; gap: 0.65rem; padding: 0.7rem 0.9rem; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--field-line); color: var(--muted); font-size: 0.9rem; line-height: 1.4; cursor: pointer; }
-.split-methods label:hover { background: color-mix(in oklab, var(--accent-soft) 45%, transparent); }
-.split-methods label:has(:checked) { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); color: var(--ink); }
-.split-methods label:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
-.split-methods input { flex: none; width: 1.15rem; height: 1.15rem; margin: 0.1rem 0 0; accent-color: var(--accent); }
-.split-methods strong { display: block; color: var(--ink); font-size: 1rem; }
-.bill-joining { display: flex; flex: 1; flex-direction: column; min-height: 0; }
-.bill-joining-header { display: flex; gap: 0 1rem; justify-content: space-between; align-items: center; font-size: 0.9rem; }
-.bill-joining-header strong { margin-right: 0.35rem; font-weight: 600; }
-.bill-joining-header button { flex: none; min-height: 2.75rem; padding: 0 0.25rem; border: 0; background: none; color: var(--accent-strong); font-size: 0.9rem; font-weight: 600; text-decoration: underline; cursor: pointer; }
-.bill-joining-header button:hover { background: none; color: var(--ink); }
-.bill-people { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.35rem; align-content: start; min-height: 0; margin: 0; padding: 0; overflow-y: auto; list-style: none; scrollbar-width: thin; }
-.bill-people li { display: flex; gap: 0.5rem; align-items: center; min-width: 0; min-height: 3rem; padding: 0 0.4rem 0 0.7rem; border-radius: 12px; background: color-mix(in oklab, var(--accent-soft) 55%, transparent); }
-.bill-person { display: flex; flex: 1; gap: 0.55rem; align-items: center; min-width: 0; min-height: 2.75rem; cursor: pointer; }
-.bill-person input { flex: none; width: 1.15rem; height: 1.15rem; margin: 0; accent-color: var(--accent); }
-.bill-person .avatar { width: 1.9rem; height: 1.9rem; font-size: 0.85rem; }
-.bill-person-name { display: -webkit-box; min-width: 0; overflow: hidden; overflow-wrap: anywhere; line-height: 1.25; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.bill-person-about { min-width: 0; }
+.bill-form h2, .page-body .bill-form h2 { margin: 0; font-family: var(--display); font-size: 2rem; font-weight: 400; line-height: 1.2; }
+.bill-steps { display: grid; flex: 1; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.9rem; min-height: 0; }
+.bill-step { display: flex; flex-direction: column; gap: 0.8rem; min-width: 0; min-height: 0; padding: 1.1rem; border-radius: 20px; background: color-mix(in oklab, var(--accent-soft) 45%, var(--surface)); }
+.bill-step > * { flex: none; }
+.bill-step > h3, .page-body .bill-step > h3 { display: flex; gap: 0.6rem; align-items: center; margin: 0; font-family: inherit; font-size: 1.15rem; font-weight: 700; outline: none; }
+.step-number { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%; background: var(--accent); color: var(--surface); font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+.is-done .step-number { font-size: 0; }
+.is-done .step-number::after { content: ""; width: 0.8rem; height: 0.4rem; border: solid currentColor; border-width: 0 0 2.5px 2.5px; transform: translateY(-0.1rem) rotate(-45deg); }
+.bill-step .field-message { margin: 0; }
+.bill-step .field > :is(label, .field-message) { padding-inline: 0; font-size: 0.9rem; }
+.bill-form .bill-amount { width: 100%; height: 4.25rem; padding: 0 0.5rem; border: 0; border-bottom: 2px solid var(--field-line); border-radius: 0; background: none; box-shadow: none; color: var(--ink); font-family: var(--display); font-size: 2.9rem; font-variant-numeric: lining-nums tabular-nums; text-align: center; }
+.bill-form .bill-amount:focus { border-bottom-color: var(--accent); outline: none; }
+.bill-names { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.bill-names[hidden], .bill-keys[hidden] { display: none; }
+.bill-form :is(.bill-names, .bill-keys) button { min-height: 2.75rem; border: 0; background: var(--field); box-shadow: none; color: var(--ink); font-weight: 600; cursor: pointer; }
+.bill-form .bill-names button { max-width: 100%; padding: 0.3rem 0.95rem; overflow: hidden; border-radius: 999px; font-size: 0.9375rem; text-overflow: ellipsis; white-space: nowrap; }
+.bill-form .bill-names button[aria-pressed="true"] { background: var(--accent); color: var(--surface); }
+.bill-form .bill-names button:hover:not([aria-pressed="true"]), .bill-form .bill-keys button:hover { background: var(--glow); color: #26312b; }
+.bill-keys { display: grid; flex: 1 1 auto; grid-template-columns: repeat(3, 1fr); grid-auto-rows: minmax(2.75rem, 3.6rem); gap: 0.45rem; align-content: end; }
+.bill-form .bill-keys button { display: grid; place-items: center; padding: 0; border-radius: 14px; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.bill-form .bill-keys button:active { transform: scale(0.96); }
+.bill-keys svg { width: 1.6rem; height: 1.6rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.split-methods { display: grid; grid-template-columns: 2fr 3fr; gap: 0.25rem; padding: 0.25rem; border-radius: 999px; background: var(--field); }
+.split-methods label { position: relative; display: grid; place-items: center; min-height: 2.5rem; padding: 0.2rem 0.5rem; border-radius: 999px; font-size: 0.9375rem; font-weight: 600; line-height: 1.2; text-align: center; cursor: pointer; }
+.split-methods label:has(:checked) { background: var(--accent); color: var(--surface); }
+.split-methods label:has(:focus-visible), .bill-people li:has([type="checkbox"]:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+.split-methods input { position: absolute; opacity: 0; }
+.bill-step .bill-people { display: grid; flex: 1 1 auto; grid-template-columns: repeat(auto-fill, minmax(5.25rem, 1fr)); gap: 0.35rem; align-content: start; min-height: 0; margin: 0 -0.4rem; padding: 0.3rem 0.4rem; overflow-y: auto; list-style: none; scrollbar-width: thin; }
+.bill-people li { min-width: 0; border-radius: 16px; }
+.bill-people li:hover { background: var(--field); }
+.bill-person { position: relative; display: grid; gap: 0.35rem; justify-items: center; padding: 0.6rem 0.15rem; font-size: 0.9rem; text-align: center; cursor: pointer; }
+.bill-person .avatar { width: 3.1rem; height: 3.1rem; font-size: 1.25rem; }
+.bill-people .person-avatar { border-radius: 50%; box-shadow: 0 0 0 3px var(--surface), 0 0 0 6px var(--glow); transition: box-shadow 0.15s, opacity 0.15s; }
+.bill-people li:not(:has([type="checkbox"]:checked)) { color: var(--muted); }
+.bill-people li:not(:has([type="checkbox"]:checked)) .person-avatar { box-shadow: none; opacity: 0.4; }
+.bill-person-name { display: -webkit-box; overflow: hidden; overflow-wrap: anywhere; line-height: 1.25; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.bill-person-about { min-width: 0; margin-top: 0.15rem; }
 .bill-person-about small { display: none; color: var(--muted); font-size: 0.8125rem; }
-.bill-people li:not(:has([type="checkbox"]:checked)) { background: none; color: var(--muted); }
-.bill-people li:not(:has([type="checkbox"]:checked)) .person-avatar { opacity: 0.45; }
-.bill-people .bill-part { flex: none; width: 6.5rem; height: 2.4rem; padding-inline: 0.7rem; background: var(--field); font-weight: 700; text-align: right; }
+.bill-people .bill-part { flex: none; width: 6.75rem; height: 2.6rem; padding-inline: 0.7rem; background: var(--field); font-weight: 700; text-align: right; }
 .bill-form:has([value="even"]:checked) .bill-part, .bill-people li:not(:has([type="checkbox"]:checked)) .bill-part { display: none; }
-/* Nhập tiền thì cần ô rộng hơn, và người không phải trả lùi xuống cuối danh sách */
-.bill-form:has([value="items"]:checked) .bill-people { grid-template-columns: repeat(auto-fill, minmax(min(100%, 16.5rem), 1fr)); }
+/* Mỗi người một giá thì mỗi người một hàng, và người không tham gia lùi xuống cuối danh sách */
+.bill-form:has([value="items"]:checked) .bill-people { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.bill-form:has([value="items"]:checked) .bill-people li { display: flex; gap: 0.5rem; align-items: center; }
 .bill-form:has([value="items"]:checked) .bill-people li:not(:has([type="checkbox"]:checked)) { order: 1; }
-.bill-difference { margin: 0; padding: 0.6rem 0.9rem; border-radius: 12px; background: color-mix(in oklab, var(--glow) 30%, var(--surface)); color: var(--ink); font-size: 0.9rem; line-height: 1.45; }
-.bill-print { display: flex; flex-direction: column; gap: 1rem; min-height: 0; padding: 4rem 1.75rem 1.5rem; background: #2c4a3e; color: #f4ecda; }
-.bill-print .slip-shadow { position: relative; display: flex; flex-direction: column; width: 100%; min-height: 0; }
-.bill-print .slip-shadow[hidden] { display: none; }
-/* Khe máy in */
-.bill-print .slip-shadow::before { content: ""; position: absolute; top: -0.45rem; right: -0.6rem; left: -0.6rem; height: 0.75rem; border-radius: 999px; background: #14241d; }
-.bill-print .slip { display: flex; flex-direction: column; min-height: 0; }
-.bill-print .slip-lines { min-height: 0; margin-top: 0.5rem; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--paper-line) transparent; }
-.bill-print .slip-line.slip-note { margin-top: 0.3rem; white-space: nowrap; }
-.bill-print .is-blank :is(h3, .slip-total) { color: var(--paper-muted); }
-.bill-print .slip-button { flex: none; min-height: 3.1rem; margin-top: auto; background: var(--glow); color: #26312b; font-size: 1.05rem; }
-.bill-print .slip-button:hover { background: color-mix(in oklab, var(--glow) 82%, #fff); color: #26312b; }
-.bill-print :focus-visible { outline-color: #f4ecda; }
-.bill-summary { display: none; margin: 0; }
-.bill-delete summary { min-height: 2.25rem; color: #f4ecda; font-size: 0.9rem; text-align: center; text-decoration: underline; list-style: none; cursor: pointer; }
-.bill-delete p { margin: 0 0 0.5rem; font-size: 0.9rem; }
-.bill-delete[open] { text-align: center; }
-.bill-delete .pill { margin: 0 0.2rem; }
+.bill-form:has([value="items"]:checked) .bill-person { flex: 1; grid-template-columns: auto minmax(0, 1fr); gap: 0.8rem; align-items: center; justify-items: start; min-height: 3.1rem; padding: 0.3rem 0 0.3rem 0.4rem; font-size: 0.9375rem; text-align: left; }
+.bill-form:has([value="items"]:checked) .bill-person .avatar { width: 2rem; height: 2rem; font-size: 0.9rem; }
+.bill-form:has([value="items"]:checked) .bill-people .person-avatar { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--glow); }
+.bill-form:has([value="items"]:checked) .bill-people li:not(:has([type="checkbox"]:checked)) .person-avatar { box-shadow: none; }
+.bill-form:has([value="items"]:checked) .bill-person-about { margin: 0; }
+.bill-form:has([value="items"]:checked) .bill-person-about small { display: block; }
+.bill-joining { display: flex; gap: 0.75rem; justify-content: space-between; align-items: center; min-height: 2.75rem; }
+.bill-joining p { margin: 0; font-weight: 600; line-height: 1.35; }
+.bill-form .bill-joining button { flex: none; min-height: 2.75rem; padding: 0; border: 0; background: none; box-shadow: none; color: var(--accent-strong); font-size: 0.9rem; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.bill-step .slip-shadow { display: flex; flex: 0 1 auto; flex-direction: column; min-height: 6rem; }
+.bill-step .slip-shadow[hidden] { display: none; }
+.bill-step .slip { display: flex; flex-direction: column; min-height: 0; padding-inline: 1.1rem; }
+.bill-step .slip-lines { min-height: 0; margin-top: 0.4rem; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--paper-line) transparent; }
+.slip-page .bill-step :is(.slip-lines, .bill-people) { max-height: 24rem; }
+.bill-step .is-blank :is(h3, .slip-total) { color: var(--paper-muted); }
+.bill-difference { margin: 0; padding: 0.6rem 0.9rem; border-radius: 12px; background: color-mix(in oklab, var(--glow) 30%, var(--surface)); color: var(--ink); font-size: 0.875rem; line-height: 1.4; }
+.bill-step:last-child > .field { margin-top: auto; }
+.bill-form .bill-save { min-height: 3.25rem; border: 0; border-radius: 14px; background: var(--glow); color: #26312b; font-size: 1.1rem; font-weight: 700; cursor: pointer; }
+.bill-form .bill-save:hover { background: color-mix(in oklab, var(--glow) 82%, #fff); color: #26312b; }
+.bill-delete { text-align: center; }
+.bill-delete summary { display: grid; place-items: center; min-height: 2.25rem; color: var(--danger); font-size: 0.9rem; text-decoration: underline; list-style: none; cursor: pointer; }
 .bill-delete summary::-webkit-details-marker { display: none; }
-#slip-dialog-content:has(.bill-form) .slip-close { color: #f4ecda; }
-#slip-dialog-content:has(.bill-form) .slip-close:hover { background: rgb(255 255 255 / 14%); }
+.bill-delete p { margin: 0 0 0.5rem; font-size: 0.9rem; }
+.bill-steps-moves { display: none; }
+@media (min-width: 861px) and (max-height: 700px) {
+  .slip-dialog .bill-step { overflow-y: auto; }
+  .bill-keys { flex: none; }
+}
 
-/* Ai nợ ai: tổng bằng chữ lớn, dưới là từng người */
-.debt-side + .debt-side { margin-top: 1.75rem; }
-.debt-side h4 { margin: 0; color: var(--muted); font-size: 0.95rem; font-weight: 500; }
-.debt-total { margin: 0; font-family: var(--display); font-size: 2.2rem; font-variant-numeric: lining-nums tabular-nums; line-height: 1.3; }
-.is-owing .debt-total { color: var(--danger); }
-.is-owed .debt-total { color: var(--accent-strong); }
-.debt-list { margin: 0.25rem 0 0; padding: 0; list-style: none; }
-.debt-list li + li { border-top: 1px solid var(--line); }
-.debt-list a { display: flex; gap: 0.75rem; align-items: center; margin: 0 -0.6rem; padding: 0.65rem 0.6rem; border-radius: 12px; color: var(--ink); text-decoration: none; }
-.debt-list a:hover { background: var(--accent-soft); }
-.debt-list .avatar, .debt-sheet .avatar { width: 2.4rem; height: 2.4rem; }
-.debt-about { display: grid; flex: 1; min-width: 0; line-height: 1.4; overflow-wrap: anywhere; }
-.debt-about > span { display: -webkit-box; overflow: hidden; color: var(--muted); font-size: 0.875rem; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.debt-amount { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Việc cần làm: khoản phải trả đầu tiên là tấm lớn có mã QR, mọi việc khác là một thẻ một nút */
+#group-expense-overview, .bills-overview { container-type: inline-size; }
+.group-tasks { display: grid; gap: 1.25rem; }
+.task-list { display: grid; gap: 0.75rem; align-content: start; min-width: 0; }
+.task-list > h2, .page-body .task-list > h2 { margin: 0 0 0.2rem; font-family: var(--display); font-size: 2rem; font-weight: 400; line-height: 1.2; }
+.task-clear { margin: 0; color: var(--muted); }
+.group-tasks p { margin: 0; }
+.first-task { --ink: #f4ecda; --muted: #cbd5c9; --accent-strong: #f0cf98; padding: 1.25rem; border-radius: 22px; background: #2c4a3e; color: #f4ecda; }
+.first-task :focus-visible { outline-color: #f4ecda; }
+.first-task-about { display: flex; gap: 0.9rem; align-items: flex-start; margin-bottom: 1.1rem; overflow-wrap: anywhere; }
+.first-task-about .avatar { width: 2.75rem; height: 2.75rem; }
+.first-task-amount { font-family: var(--display); font-size: 2.6rem; font-variant-numeric: lining-nums tabular-nums; line-height: 1.2; }
+.first-task-reason { color: var(--muted); font-size: 0.9375rem; }
+.first-task .transfer-missing { margin-bottom: 1rem; color: var(--muted); }
+.first-task .transfer-details { grid-template-columns: 8.25rem minmax(0, 1fr); gap: 0.6rem 0.9rem; }
+.first-task .transfer-number { font-size: 1.05rem; }
+.first-task .transfer-account .pill { padding-inline: 0.7rem; }
+.first-task .transfer-details .pill { background: #f4ecda; color: #26312b; }
+.first-task-actions { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; align-items: center; }
+.first-task-actions form { flex: 1 1 11rem; margin: 0; }
+.first-task-actions button { width: 100%; min-height: 3rem; background: var(--glow); color: #26312b; font-weight: 700; }
+.first-task-actions button:hover { background: color-mix(in oklab, var(--glow) 82%, #fff); color: #26312b; }
+.first-task-actions a { display: inline-flex; align-items: center; min-height: 2.75rem; color: #f4ecda; }
+.first-task-actions .opens-bank { display: none; }
+/* Điện thoại không tự quét được mã trên màn hình của mình, nên mở tấm trả tiền có đường dẫn tới app ngân hàng */
+@media (hover: none) and (pointer: coarse) {
+  .first-task .transfer-details, .first-task-actions .explains-debt { display: none; }
+  .first-task-actions .opens-bank { display: inline-flex; }
+}
+.task { padding: 0.9rem 1rem; border-radius: 18px; background: var(--field); box-shadow: inset 0 0 0 1px var(--line); }
+.task-about { display: flex; flex-wrap: wrap; gap: 0.6rem 0.8rem; align-items: center; }
+.task-about .avatar { width: 2.4rem; height: 2.4rem; }
+.task-about > div { display: grid; flex: 1 1 9rem; min-width: 0; line-height: 1.4; overflow-wrap: anywhere; }
+.task-about > div > span { color: var(--muted); font-size: 0.875rem; }
+.task-about form { margin: 0; }
+.group-tasks .task-reminded, .task-about > div > .task-reminded { color: var(--danger); font-size: 0.875rem; font-weight: 600; }
+.first-task .task-reminded { color: var(--glow); }
+.task-faces { display: flex; }
+.task-faces > * + * { margin-left: -0.8rem; }
+.task-faces .avatar { box-shadow: 0 0 0 2px var(--field); }
+.task-people { margin: 0.6rem 0 -0.4rem; padding: 0; border-top: 1px solid var(--line); list-style: none; }
+.task-people a { display: flex; gap: 1rem; justify-content: space-between; align-items: center; min-height: 2.75rem; margin: 0 -0.5rem; padding: 0.3rem 0.5rem; border-radius: 10px; color: var(--ink); line-height: 1.35; text-decoration: none; overflow-wrap: anywhere; }
+.task-people a:hover { background: var(--accent-soft); }
+.task-people a > :last-child { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; }
+.task-people a > :first-child > span { display: block; color: var(--muted); font-size: 0.875rem; }
+.group-facts { display: grid; gap: 0.75rem; align-content: start; min-width: 0; }
+.group-facts > .button { text-align: center; }
+.next-payer { display: flex; gap: 0.9rem; align-items: center; padding: 1.1rem 1.2rem; border-radius: 18px; background: var(--glow); color: #26312b; font-size: 0.9rem; line-height: 1.4; }
+.next-payer .avatar { width: 3.25rem; height: 3.25rem; font-size: 1.3rem; }
+.next-payer .next-payer-name { font-family: var(--display); font-size: 1.7rem; line-height: 1.25; overflow-wrap: anywhere; }
+.bill-again { display: grid; padding: 1rem 1.2rem; border-radius: 18px; background: var(--field); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); line-height: 1.45; text-decoration: none; overflow-wrap: anywhere; }
+.bill-again:hover { background: var(--accent-soft); color: var(--ink); }
+.bill-again > :first-child { color: var(--muted); font-size: 0.9rem; }
+.bill-again strong { font-size: 1.1rem; }
+.bill-again-action { color: var(--accent-strong); font-size: 0.9375rem; font-weight: 600; text-decoration: underline; }
+.group-month { display: flex; flex-wrap: wrap; gap: 0 0.6rem; }
+.group-month span { color: var(--muted); }
+@container (min-width: 46rem) {
+  .group-tasks { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 1.75rem; }
+  .task-list > h2, .page-body .task-list > h2 { font-size: 2.4rem; }
+}
 /* Bảng nợ cả nhóm: ai, bao nhiêu, nợ ai */
-.group-debts { width: 100%; margin-top: 1.75rem; border-collapse: collapse; font-size: 0.95rem; line-height: 1.35; }
+.group-debts { width: 100%; margin-top: 0.5rem; border-collapse: collapse; font-size: 0.95rem; line-height: 1.35; }
 .group-debts caption { padding-bottom: 0.35rem; color: var(--muted); font-weight: 500; text-align: left; }
 .group-debts :is(th, td) { padding: 0.6rem 0.5rem; border-top: 1px solid var(--line); overflow-wrap: anywhere; text-align: left; vertical-align: top; }
 .group-debts th { color: var(--muted); font-size: 0.875rem; font-weight: 500; }
@@ -414,10 +470,9 @@ a.message-quote:hover { color: var(--ink); }
 .group-debts td:nth-child(2) { font-weight: 700; }
 .group-debts :is(th, td):nth-child(3) { padding-left: 1rem; }
 .group-debts .is-own { background: var(--accent-soft); }
-.debt-actions { display: grid; gap: 0.5rem; margin: 1.5rem 0 0; }
+.debt-actions { display: grid; margin: 1.25rem 0 0; }
 .debt-actions .button { text-align: center; }
-.debt-clear { display: grid; margin: 0.5rem 0; color: var(--muted); }
-.debt-clear strong { color: var(--ink); font-family: var(--display); font-size: 1.7rem; font-weight: 400; }
+.debt-total { margin: 0; font-family: var(--display); font-size: 2.2rem; font-variant-numeric: lining-nums tabular-nums; line-height: 1.3; }
 .debt-sheet { padding: 1.6rem 1.5rem; border-radius: var(--radius-soft); background: var(--surface); }
 .debt-sheet .avatar { width: 3.25rem; height: 3.25rem; font-size: 1.3rem; }
 .debt-sheet-header { display: flex; gap: 0.9rem; align-items: center; padding-right: 2.5rem; }
@@ -454,9 +509,11 @@ a.message-quote:hover { color: var(--ink); }
 .debt-sheet .hint { margin: 0.9rem 0 0; text-align: center; }
 .debt-sheet .slip-note { margin: 0.5rem 0 0; color: var(--muted); }
 
-.bills-page { display: grid; grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); gap: 2rem; align-items: start; margin-top: -4rem; }
+.bills-page { display: grid; gap: 2.5rem; margin-top: -4rem; }
+.bills-overview { padding: 1.75rem; }
 .bills-page h2 { margin: 0 0 1.1rem; }
-.bills-list { padding-top: 4.75rem; }
+.bills-page:not(:has(.bills-overview)) .bills-list { padding-top: 4.75rem; }
+#bills-title { scroll-margin-top: 1.5rem; }
 .bills { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: 1.5rem; align-items: start; margin: 0; padding: 0; list-style: none; }
 .bills .slip-shadow { width: 100%; }
 .settlement-line { display: flex; flex-wrap: wrap; grid-column: 1 / -1; gap: 0.25rem 1rem; justify-content: center; align-items: center; color: var(--muted); font-size: 0.95rem; }
@@ -466,35 +523,32 @@ a.message-quote:hover { color: var(--ink); }
 .settlement-line strong { color: var(--ink); }
 .settlement-line .slip-link { color: var(--accent-strong); text-decoration: underline; cursor: pointer; }
 @media (max-width: 860px) {
-  .bills-page { grid-template-columns: minmax(0, 1fr); margin-top: -3rem; }
-  .bills-list { padding-top: 0; }
+  .bills-page { margin-top: -3rem; }
+  .bills-overview { padding: 1.1rem; }
   .new-bill { padding: 0 0.8rem; }
   .expense-position .is-second { display: none; }
   .pinned-bills { padding-inline: 0.8rem; }
   .new-bill span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .app-page dialog.slip-dialog { width: 100vw; margin-bottom: 0; padding: 0 0.5rem; }
   .app-page dialog.slip-dialog:has(.debt-sheet) { padding: 0; }
-  /* Điện thoại: một cột kín màn hình, tờ hóa đơn nhường chỗ cho một câu tóm tắt cạnh nút gửi dính ở đáy */
+  /* Điện thoại: mỗi lần một câu hỏi kín màn hình, nút Tiếp dính ở đáy */
   .app-page dialog.slip-dialog:has(.bill-form) { width: 100vw; max-height: none; height: 100dvh; margin: 0; padding: 0; border-radius: 0; }
-  #slip-dialog-content:has(.bill-form) .slip-close { z-index: 5; color: var(--muted); }
-  .slip-dialog .bill-form { display: flex; flex-direction: column; height: 100dvh; border-radius: 0; }
-  .slip-page .bill-form { display: block; }
-  .bill-entry { flex: 1; padding: 1.1rem 1rem; }
-  .slip-dialog .bill-entry { overflow-y: auto; }
-  .slip-dialog .bill-entry > * { flex: none; }
-  /* Tên form đứng yên ở đầu, để nội dung cuộn không chui xuống dưới nút đóng */
-  .slip-dialog .bill-entry h2 { position: sticky; top: -1.1rem; z-index: 4; margin: -1.1rem -1rem 0; padding: 1.1rem 1rem 0.6rem; background: var(--surface); }
-  .bill-basics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; }
-  .bill-basics > :first-child { grid-column: 1 / -1; }
-  .split-methods { grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
-  .split-methods label { padding-block: 0.55rem; }
-  .bill-form .bill-people, .bill-form:has([value="items"]:checked) .bill-people { grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; }
-  .bill-form:has([value="items"]:checked) .bill-people li:has([type="checkbox"]:checked) { grid-column: 1 / -1; }
-  .bill-joining-header .hint { display: none; }
-  .bill-print { gap: 0.5rem; padding: 0.7rem 1rem max(0.8rem, env(safe-area-inset-bottom)); }
-  .bill-print .slip-shadow { display: none; }
-  .bill-form:has([value="items"]:checked) .bill-people small { display: block; }
-  .bill-summary { display: block; font-size: 0.95rem; text-align: center; }
+  .bill-form { padding: 1rem 1rem max(1rem, env(safe-area-inset-bottom)); }
+  .slip-dialog .bill-form { height: 100dvh; border-radius: 0; }
+  .bill-steps { grid-template-columns: minmax(0, 1fr); }
+  .is-stepped .bill-step { padding: 0; border-radius: 0; background: none; }
+  .is-stepped[data-step="1"] .bill-step:not([data-bill-step="1"]), .is-stepped[data-step="2"] .bill-step:not([data-bill-step="2"]), .is-stepped[data-step="3"] .bill-step:not([data-bill-step="3"]) { display: none; }
+  .bill-form.is-stepped h2 { font-size: 1.5rem; }
+  .is-stepped .bill-step > h3 { font-size: 1.35rem; }
+  .is-stepped .bill-steps-moves { display: flex; gap: 0.6rem; }
+  .bill-steps-moves .button { flex: 1; min-height: 3.1rem; }
+  .bill-steps-moves .button[data-moves-step="1"] { flex: 2; }
+  .bill-steps-moves .button[hidden] { display: none; }
+  .bill-steps-moves .button-quiet:hover { background: var(--accent-soft); color: var(--ink); }
+  .is-stepped .is-done .step-number { font-size: 0.95rem; }
+  .is-stepped .is-done .step-number::after { content: none; }
+  .bill-step .bill-people { grid-template-columns: repeat(auto-fill, minmax(6.25rem, 1fr)); }
+  .is-stepped[data-step="3"] .bill-step { overflow-y: auto; }
   .slip-dialog .debt-sheet { padding-bottom: max(1.5rem, env(safe-area-inset-bottom)); border-radius: 26px 26px 0 0; }
 }
 
