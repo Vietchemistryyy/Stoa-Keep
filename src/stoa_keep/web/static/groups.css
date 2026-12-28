@@ -351,13 +351,8 @@ a.message-quote:hover { color: var(--ink); }
 .bill-form .bill-amount { flex: 1; width: 100%; min-width: 0; height: 4.25rem; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--ink); font-family: inherit; font-size: 3.25rem; font-variant-numeric: lining-nums tabular-nums; }
 .bill-form .bill-amount:focus { outline: none; }
 .bill-naming > input { margin-top: 0.4rem; }
-.bill-names { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.7rem; }
-.bill-names[hidden] { display: none; }
-.bill-form :is(.bill-names button, .toggles-everyone) { max-width: 100%; min-height: 2.5rem; padding: 0; overflow: hidden; border: 0; background: none; box-shadow: none; color: var(--accent-strong); font-size: 0.9375rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
-.bill-form :is(.bill-names button, .toggles-everyone):hover { text-decoration: underline; }
-.bill-form .bill-names button { padding-inline: 1rem; border-radius: 999px; background: var(--accent-soft); color: var(--ink); }
-.bill-form .bill-names button:hover { box-shadow: inset 0 0 0 1px var(--accent); text-decoration: none; }
-.bill-form .bill-names button[aria-pressed="true"] { background: var(--accent); color: var(--surface); }
+.bill-form .toggles-everyone { max-width: 100%; min-height: 2.5rem; padding: 0; overflow: hidden; border: 0; background: none; box-shadow: none; color: var(--accent-strong); font-size: 0.9375rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.bill-form .toggles-everyone:hover { text-decoration: underline; }
 .bill-sharing { display: grid; gap: 0.75rem; min-width: 0; margin: 0; padding: 0; border: 0; }
 .bill-sharing legend { float: left; }
 .bill-sharing legend + * { clear: both; }
@@ -402,45 +397,37 @@ a.message-quote:hover { color: var(--ink); }
 .bill-footer p { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.35; }
 .bill-form .bill-save { flex: none; min-height: 3rem; padding-inline: 1.6rem; }
 
-/* Việc cần làm: mỗi chiều nợ một thẻ, mỗi người một hàng một nút */
+/* Bảng ai nợ ai. Cột hẹp thì nút của mỗi hàng xuống dòng dưới */
 #group-expense-overview, .bills-overview { container-type: inline-size; }
-.group-tasks { display: grid; gap: 1.5rem; }
-.group-tasks p { margin: 0; }
-.owed-list, .group-facts { display: grid; gap: 1rem; align-content: start; min-width: 0; }
-.owed { padding: 1.25rem 1.35rem; border-radius: 20px; background: var(--field); box-shadow: inset 0 0 0 1px var(--line); }
-.owed header { display: flex; gap: 1rem; justify-content: space-between; align-items: flex-start; }
-.owed h2, .page-body .owed h2 { margin: 0; color: var(--muted); font-family: inherit; font-size: 1rem; font-weight: 500; line-height: 1.4; }
-.owed form { flex: none; margin: 0; }
-.owed button:disabled { background: none; box-shadow: none; color: var(--muted); }
-.owed-total { font-family: var(--display); font-size: 2.3rem; font-variant-numeric: lining-nums tabular-nums; line-height: 1.25; }
-.is-clear h2, .page-body .is-clear h2 { color: var(--ink); font-family: var(--display); font-size: 1.8rem; font-weight: 400; }
-.is-clear p { color: var(--muted); }
-.owed-people { margin: 0.6rem 0 0; padding: 0; list-style: none; }
-.owed-people li { display: flex; gap: 0.8rem; align-items: center; min-height: 3.5rem; }
-.owed-more .owed-people { margin: 0; }
-.owed-people .avatar { width: 2.4rem; height: 2.4rem; }
-.owed-about { flex: 1; min-width: 0; line-height: 1.35; overflow-wrap: anywhere; }
-.owed-about strong { display: block; font-weight: 600; }
-.owed-about span { color: var(--muted); font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
-.owed-about .owed-reminded { color: var(--danger); font-weight: 600; }
-.owed-people .button { flex: none; min-width: 5.75rem; text-align: center; }
-:is(.owed-more, .whole-group) summary { display: inline-block; padding: 0.6rem 0; color: var(--accent-strong); font-size: 0.9375rem; font-weight: 600; cursor: pointer; }
-.owed-more[open] summary { display: none; }
-.group-facts > .button { text-align: center; }
-.bill-again { justify-self: center; max-width: 100%; padding: 0.4rem 0; font-size: 0.9375rem; font-weight: 600; text-align: center; overflow-wrap: anywhere; }
-.next-payer { display: flex; gap: 0.8rem; align-items: center; line-height: 1.4; overflow-wrap: anywhere; }
-.next-payer .avatar { width: 2.4rem; height: 2.4rem; }
-.group-month { margin: 0 0 1rem; color: var(--muted); }
-@container (min-width: 46rem) {
-  .group-tasks { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 2.5rem; }
-}
-/* Bảng nợ cả nhóm: ai, bao nhiêu, nợ ai */
-.group-debts { width: 100%; border-collapse: collapse; font-size: 0.95rem; line-height: 1.35; }
-.group-debts :is(th, td) { padding: 0.6rem 0.5rem; border-top: 1px solid var(--line); overflow-wrap: anywhere; text-align: left; vertical-align: top; }
+.debts-overview header { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; }
+.debts-overview h2, .page-body .debts-overview h2, .page-body .bills-list h2 { margin: 0; font-family: var(--display); font-size: 1.8rem; font-weight: 400; line-height: 1.3; }
+.group-debts { width: 100%; border-collapse: collapse; line-height: 1.35; }
+.group-debts :is(th, td) { padding: 0.6rem 0.75rem 0.6rem 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; text-align: left; }
 .group-debts th { color: var(--muted); font-size: 0.875rem; font-weight: 500; }
-.group-debts :is(th, td):nth-child(2) { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
-.group-debts :is(th, td):nth-child(3) { padding-left: 1rem; }
-.group-debts .is-own td { font-weight: 700; }
+.group-debts :is(th, td):nth-child(2) { padding-right: 1.25rem; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.group-debts :is(th, td):last-child { padding-right: 0; text-align: right; }
+.group-debts .is-own td { font-weight: 650; }
+.group-debts .button { min-width: 5rem; padding-inline: 0.9rem; text-align: center; white-space: nowrap; }
+.group-debts small { display: block; color: var(--danger); font-size: 0.875rem; }
+@container (max-width: 30rem) {
+  .group-debts :is(thead, tbody) { display: block; }
+  .group-debts tr { display: grid; grid-template-columns: minmax(0, 1fr) max(6.25rem, 32%) minmax(0, 1fr); align-items: center; padding: 0.55rem 0; border-bottom: 1px solid var(--line); }
+  .group-debts :is(th, td) { padding-block: 0.15rem; border: 0; }
+  .group-debts :is(th, td):last-child { grid-column: 1 / -1; text-align: left; }
+  .group-debts td .button { margin-top: 0.35rem; }
+  .group-debts tr:not(.is-own) > :last-child { display: none; }
+}
+.more-debts summary { padding: 0.75rem 0; color: var(--accent-strong); font-weight: 600; cursor: pointer; }
+.more-debts[open] summary { display: none; }
+.more-debts thead { display: none; }
+.debts-line { display: flex; flex-wrap: wrap; gap: 0 0.75rem; align-items: center; min-height: 2.75rem; margin: 0.4rem 0 0; color: var(--muted); }
+.debts-line .link-button { min-height: 2.75rem; padding: 0; border: 0; background: none; box-shadow: none; color: var(--accent-strong); font-weight: 600; text-decoration: underline; cursor: pointer; }
+.receiving-account { display: flex; flex-wrap: wrap; gap: 0.75rem 1rem; align-items: center; margin: 1rem 0; padding: 0.9rem 1.1rem; border-radius: 16px; background: var(--accent-soft); line-height: 1.45; }
+.receiving-account strong { display: block; }
+.debt-sheet .debt-sheet-title + .hint { margin: 0.5rem 0 1.25rem; padding-inline: 0; text-align: left; }
+.receiving-account svg { flex: none; width: 1.75rem; height: 1.75rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.receiving-account p { flex: 1 1 11rem; min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.receiving-account a:not(.button) { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 600; }
 .debt-actions { display: grid; margin: 1.25rem 0 0; }
 .debt-actions .button { text-align: center; }
 .debt-total { margin: 0; font-family: var(--display); font-size: 2.2rem; font-variant-numeric: lining-nums tabular-nums; line-height: 1.3; }
@@ -480,14 +467,22 @@ a.message-quote:hover { color: var(--ink); }
 .debt-sheet .hint { margin: 0.9rem 0 0; text-align: center; }
 .debt-sheet .slip-note { margin: 0.5rem 0 0; color: var(--muted); }
 
-.bills-page { display: grid; gap: 2.5rem; margin-top: -4rem; }
-.bills-overview { padding: 1.75rem; }
-.bills-page h2 { margin: 0 0 1.1rem; }
-.bills-page:not(:has(.bills-overview)) .bills-list { padding-top: 4.75rem; }
+.bills-page { display: grid; gap: 1.5rem; margin-top: -4rem; }
+.bills-page > * { min-width: 0; padding: 1.75rem; }
+@media (min-width: 1000px) {
+  .bills-page:has(.bills-overview) { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+}
 #bills-title { scroll-margin-top: 1.5rem; }
-.bills { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: 1.5rem; align-items: start; margin: 0; padding: 0; list-style: none; }
-.bills .slip-shadow { width: 100%; }
-.bills > li:has(.settlement-line) { grid-column: 1 / -1; }
+.bills { margin: 0.5rem 0 0; padding: 0; list-style: none; }
+.bill-row { display: flex; gap: 1rem; justify-content: space-between; align-items: center; min-height: 4rem; margin-inline: -0.75rem; padding: 0.6rem 0.75rem; border-radius: 12px; color: var(--ink); line-height: 1.4; text-decoration: none; }
+.bills li + li { border-top: 1px solid var(--line); }
+.bill-row:hover { background: var(--accent-soft); color: var(--ink); }
+.bill-row > * { min-width: 0; overflow-wrap: anywhere; }
+.bill-row > :last-child { flex: none; font-variant-numeric: tabular-nums; text-align: right; }
+.bill-row :is(strong, small) { display: block; }
+.bill-row strong { font-weight: 650; }
+.bill-row small { color: var(--muted); font-size: 0.9rem; }
+.bill-row.is-settlement strong { font-weight: 500; }
 .settlement-line { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; justify-content: center; align-items: center; color: var(--muted); font-size: 0.95rem; }
 .debt-sheet .settlement-line { padding: 1.5rem 2rem 0; text-align: center; }
 .settlement-line summary { list-style: none; }
@@ -496,7 +491,7 @@ a.message-quote:hover { color: var(--ink); }
 .settlement-line .slip-link { color: var(--accent-strong); text-decoration: underline; cursor: pointer; }
 @media (max-width: 860px) {
   .bills-page { margin-top: -3rem; }
-  .bills-overview { padding: 1.1rem; }
+  .bills-page > * { padding: 1.1rem; }
   .new-bill { padding: 0 0.8rem; }
   .expense-position .is-second { display: none; }
   .pinned-bills { padding-inline: 0.8rem; }

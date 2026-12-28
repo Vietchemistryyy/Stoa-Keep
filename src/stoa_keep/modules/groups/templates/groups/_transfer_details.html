@@ -23,5 +23,5 @@
 {% elif debt.to_pay.amount_minor > 0 %}
 <p class="hint transfer-missing">{{ debt.name }} chưa thêm tài khoản nhận tiền nên chưa có mã QR.</p>
 {% elif needs_bank_account %}
-<p class="hint transfer-missing"><a href="/profile#bank-account">Thêm tài khoản nhận tiền</a> để {{ debt.name }} quét mã QR là chuyển được.</p>
+<p class="hint transfer-missing"><a href="/groups/{{ group_id }}/bank-account" data-opens-slip>Thêm tài khoản nhận tiền</a> để {{ debt.name }} quét mã QR là chuyển được.</p>
 {% endif %}

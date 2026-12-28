@@ -791,7 +791,8 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 | groups | `GET /groups/{group_id}/partials/messages/{message_id}/reaction-people` | Ai đã thả cảm xúc vào một tin (GRP-04) |
 | groups | `GET /groups/{group_id}/partials/people/{user_id}`, `POST /groups/{group_id}/partials/people/{user_id}/friend` | Thẻ cá nhân trong chat, kết bạn từ thẻ (GRP-06) |
 | groups | `GET`, `POST /groups/emoji`, `GET /groups/emoji/{emoji_id}`, `POST /groups/emoji/{emoji_id}/delete` | Danh sách, thêm, hình và xóa emoji trong kho chung |
-| groups | `GET`, `POST /groups/{group_id}/expenses`, `GET /groups/{group_id}/expenses/new`, `GET /groups/{group_id}/expenses/{group_expense_id}`, `GET`, `POST /groups/{group_id}/expenses/{group_expense_id}/edit`, `POST /groups/{group_id}/expenses/{group_expense_id}/delete` | Việc cần làm và mọi hóa đơn của nhóm, thêm, sửa, xóa (GRP-05); `new?like=` điền sẵn theo một hóa đơn cũ. HTMX mở form thì chỉ nhận phần tờ giấy |
+| groups | `GET`, `POST /groups/{group_id}/expenses`, `GET /groups/{group_id}/expenses/new`, `GET /groups/{group_id}/expenses/{group_expense_id}`, `GET`, `POST /groups/{group_id}/expenses/{group_expense_id}/edit`, `POST /groups/{group_id}/expenses/{group_expense_id}/delete` | Ai nợ ai và mọi hóa đơn của nhóm, thêm, sửa, xóa (GRP-05). HTMX mở form thì chỉ nhận phần tờ giấy |
+| groups | `GET`, `POST /groups/{group_id}/bank-account` | Thêm, đổi tài khoản nhận tiền của mình ngay từ chi tiêu nhóm (GRP-08) |
 | groups | `POST /groups/{group_id}/reminders` | Nhắc những người đang nợ mình, mỗi 24 giờ một lần (GRP-05) |
 | groups | `GET /groups/{group_id}/debts/{user_id}`, `POST /groups/{group_id}/settlements` | Mình và một người nợ nhau những gì, đánh dấu đã trả (GRP-05) |
 

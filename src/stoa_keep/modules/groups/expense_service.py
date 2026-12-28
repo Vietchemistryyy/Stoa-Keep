@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 
 from sqlalchemy import or_
-from sqlmodel import Session, col, select
+from sqlmodel import Session, col, func, select
 
 from stoa_keep.core.money import Money
 from stoa_keep.core.users import User, has_day_started, logical_today_for
@@ -353,3 +353,16 @@ def delete_expense(session: Session, user_id: int, group_id: int, expense_id: in
         record_activity(session, group, user_id, "expense_deleted", detail=_expense_label(expense))
     session.delete(expense)
     session.commit()
+
+
+def get_month_total(session: Session, user_id: int, group_id: int, today: date) -> Money:
+    """Tháng của `today` cả nhóm đã chi bao nhiêu, không tính các lần trả nợ."""
+    get_group(session, user_id, group_id)
+    total = session.exec(
+        select(func.sum(col(GroupExpense.amount_minor))).where(
+            GroupExpense.group_id == group_id,
+            col(GroupExpense.is_settlement).is_(False),
+            col(GroupExpense.spent_on) >= today.replace(day=1),
+        )
+    ).one()
+    return Money(int(total or 0), "VND")

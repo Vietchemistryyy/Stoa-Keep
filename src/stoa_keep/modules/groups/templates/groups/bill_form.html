@@ -1,6 +1,6 @@
 {# Form ghi và sửa hóa đơn, tất cả trên một màn: số tiền, tên, chia với ai. Nhóm đông thì phần giữa cuộn, nút lưu
    luôn ở đáy. Ngày trả gấp lại vì hầu hết là hôm nay. Máy chủ tính lại phần của mỗi người khi lưu. Cần biến:
-   is_in_place, people, form, bill, recent_names, today, viewer_id và các biến của _slip_page.html. #}
+   is_in_place, people, form, bill, today, viewer_id và các biến của _slip_page.html. #}
 {% extends "groups/_slip_dialog.html" if is_in_place else "groups/_slip_page.html" %}
 {% from "_field_message.html" import field_message, message_attributes %}
 {% from "_date_field.html" import date_field %}
@@ -19,9 +19,6 @@
       <label for="bill-description">Cho món gì?</label>
       <input id="bill-description" name="description" value="{{ form.description }}" maxlength="200" autocomplete="off" placeholder="Ví dụ: Cơm trưa" {{ message_attributes("bill-description", form.errors.description) }}>
       {{ field_message("bill-description", form.errors.description) }}
-      <div class="bill-names" role="group" aria-label="Tên hay dùng" hidden>
-        {% for name in (recent_names or ["Cơm trưa", "Cà phê", "Taxi"])[:3] %}<button type="button" data-bill-name="{{ name }}">{{ name }}</button>{% endfor %}
-      </div>
     </div>
     <fieldset class="bill-sharing">
       <legend>Chia với ai?</legend>

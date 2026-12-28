@@ -1,4 +1,4 @@
-"""Màn chi tiêu nhóm: nhắc người nợ, bữa sau tới lượt ai, số của tháng, tạo lại hóa đơn cũ."""
+"""Màn chi tiêu nhóm: ai nợ ai, nhắc người nợ, sổ hóa đơn, tài khoản nhận tiền."""
 
 from datetime import UTC, date, datetime, timedelta
 
@@ -6,7 +6,7 @@ import pytest
 
 from stoa_keep.core.bank_accounts import save_bank_account
 from stoa_keep.core.money import Money
-from stoa_keep.modules.groups import debts, expense_router, reminders, service, summary
+from stoa_keep.modules.groups import debts, expense_router, reminders, service
 from stoa_keep.modules.groups import expense_service as expenses
 from stoa_keep.modules.groups.pushes import reminder_pushes
 
@@ -102,72 +102,66 @@ def test_reminding_from_the_page_pushes_and_says_it_is_done(
     assert len(pushes) == 1
 
 
-# ---------- Số chung của nhóm ----------
-
-
-def test_next_payer_is_who_paid_least_for_their_share(db_session, viet, group_id, lan, minh):
-    today = date(2026, 12, 28)
-    assert summary.get_group_summary(db_session, viet.id, group_id, today).next_payer is None
-    record(db_session, viet, group_id, [viet, lan, minh], 90_000)
-    record(db_session, lan, group_id, [lan, minh], 40_000)
-    next_payer = summary.get_group_summary(db_session, viet.id, group_id, today).next_payer
-    assert next_payer.member.user_id == minh.id
-    assert (next_payer.paid, next_payer.own_share) == (Money(0, "VND"), Money(50_000, "VND"))
+# ---------- Bảng ai nợ ai, sổ hóa đơn và tài khoản nhận tiền ----------
 
 
 def test_month_total_leaves_out_other_months_and_settlements(db_session, viet, group_id, lan):
     record(db_session, viet, group_id, [viet, lan], 50_000, day=date(2026, 1, 31))
     record(db_session, viet, group_id, [viet, lan], 70_000, day=date(2026, 2, 1))
     debts.settle(db_session, lan, group_id, lan.id, viet.id, Money(60_000, "VND"))
-    result = summary.get_group_summary(db_session, viet.id, group_id, date(2026, 2, 10))
-    assert (result.month_total, result.month_bill_count) == (Money(70_000, "VND"), 1)
+    today = date(2026, 2, 10)
+    assert expenses.get_month_total(db_session, viet.id, group_id, today) == Money(70_000, "VND")
 
 
-def test_recent_names_are_unique_and_short(db_session, viet, group_id):
-    for name in ["Cà phê", "Cơm trưa", "cơm trưa", "Một cái tên dài quá để đặt lên nút bấm"]:
-        record(db_session, viet, group_id, [viet], description=name)
-    assert summary.list_recent_names(db_session, viet.id, group_id) == ["cơm trưa", "Cà phê"]
-
-
-# ---------- Trên trang ----------
-
-
-def test_each_debt_is_one_row_and_its_button_opens_the_qr_code(
+def test_own_debts_have_a_button_and_debts_of_others_do_not(
     db_session, logged_in_client, viet, group_id, lan, minh
 ):
     address = f"/groups/{group_id}/partials/expenses"
-    page = logged_in_client.get(address).text
-    assert "Xong hết rồi" in page and "Bạn cần trả" not in page
-    record(db_session, lan, group_id, [viet, lan], 60_000)
+    assert "Không ai nợ ai" in logged_in_client.get(address).text
+    record(db_session, lan, group_id, [viet, lan, minh], 60_000)
     record(db_session, viet, group_id, [viet, minh], 40_000)
-    save_bank_account(db_session, lan, "VCB", "0011002233445", "Lan")
     page = logged_in_client.get(address).text
-    assert "Bạn cần trả" in page and "Người khác nợ bạn" in page
-    assert f'aria-label="Trả, {lan.shown_name}"' in page
-    assert f'aria-label="Mình đã nhận, {minh.shown_name}"' in page
-    assert "0011002233445" not in page
-    debt = f"/groups/{group_id}/debts/{lan.id}"
-    assert f'href="{debt}"' in page
-    assert "0011002233445" in logged_in_client.get(debt).text
+    assert f'aria-label="Trả {lan.shown_name}"' in page
+    assert f'aria-label="Mình đã nhận tiền của {minh.shown_name}"' in page
+    assert page.partition("<tbody>")[2].count("<tr") == 3
+    assert page.partition("<tbody>")[2].partition("</tbody>")[0].count('class="button') == 2
 
 
-def test_old_bill_can_be_repeated_with_today_and_current_members(
-    db_session, logged_in_client, viet, group_id, lan, minh
+def test_app_does_not_say_who_should_pay_next(db_session, logged_in_client, viet, group_id, lan):
+    record(db_session, viet, group_id, [viet, lan])
+    page = logged_in_client.get(f"/groups/{group_id}/expenses").text
+    assert "tới lượt" not in page and "Tạo lại" not in page
+
+
+def test_each_bill_is_one_line_that_opens_the_whole_bill(
+    db_session, logged_in_client, viet, group_id, lan
 ):
-    old = record(db_session, lan, group_id, [viet, lan, minh], 60_000, day=date(2026, 1, 5))
-    service.remove_member(db_session, viet.id, group_id, minh.id)
-    page = logged_in_client.get(f"/groups/{group_id}/expenses/new", params={"like": old.id}).text
-    assert 'value="Cơm trưa"' in page and 'value="60.000"' in page
-    assert "05/01/2026" not in page and "5/1/2026" not in page
-    assert page.count(" checked") == 3  # chia đều, và hai người còn trong nhóm
-    assert f'action="/groups/{group_id}/expenses"' in page
+    bill = record(db_session, lan, group_id, [viet, lan], 60_000)
+    page = logged_in_client.get(f"/groups/{group_id}/expenses").text
+    line = page.partition('class="bill-row"')[2].partition("</a>")[0]
+    assert f"{lan.shown_name} trả trước" in line and "Phần của bạn 30.000" in line
+    assert f'href="/groups/{group_id}/expenses/{bill.id}"' in page
 
 
-def test_a_bill_of_another_group_cannot_be_repeated(db_session, logged_in_client, group_id, lan):
-    other_id = service.create_group(db_session, lan.id, "Nhóm khác").id
-    secret = record(db_session, lan, other_id, [lan], description="bi-mat")
-    page = logged_in_client.get(f"/groups/{group_id}/expenses/new", params={"like": secret.id})
-    assert page.status_code == 404
+def test_receiving_account_is_added_from_the_group_and_used_for_the_qr_code(
+    db_session, logged_in_client, viet, group_id, lan
+):
+    record(db_session, lan, group_id, [viet, lan], 60_000)
+    overview, address = f"/groups/{group_id}/expenses", f"/groups/{group_id}/bank-account"
+    assert "Thêm tài khoản" in logged_in_client.get(overview).text
+    form = {"bank_code": "VCB", "account_number": "12", "holder_name": "Viet"}
+    response = logged_in_client.post(address, data=form, headers={"HX-Request": "true"})
+    assert response.status_code == 400 and 'value="12"' in response.text
+    form["account_number"] = "0011002233445"
+    response = logged_in_client.post(address, data=form, headers={"HX-Request": "true"})
+    assert response.headers["HX-Trigger"] == "expense-recorded, expenses-changed"
+    page = logged_in_client.get(overview).text
+    assert "Vietcombank 0011002233445" in page and "Thêm tài khoản" not in page
+    assert "0011002233445" in logged_in_client.get(address).text
+    # Tài khoản của người mình nợ chỉ hiện sau khi bấm Trả, không nằm sẵn trong bảng
+    save_bank_account(db_session, lan, "MB", "99998888", "Lan")
+    assert "99998888" not in logged_in_client.get(overview).text
+    assert "99998888" in logged_in_client.get(f"/groups/{group_id}/debts/{lan.id}").text
 
 
 def test_date_is_folded_away_until_it_is_not_today(db_session, logged_in_client, viet, group_id):

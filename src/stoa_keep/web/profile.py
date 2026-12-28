@@ -14,9 +14,11 @@ from stoa_keep.core.appearance import Appearance, SceneThemeUnavailableError, sa
 from stoa_keep.core.auth import AuthenticatedUser, CurrentUser, DatabaseSession
 from stoa_keep.core.avatars import get_avatar
 from stoa_keep.core.bank_accounts import (
+    BankAccountInput,
     InvalidBankAccountError,
     delete_bank_account,
     get_bank_account,
+    get_bank_account_input,
     save_bank_account,
 )
 from stoa_keep.core.banks import BANKS
@@ -42,15 +44,6 @@ class CornerInput:
     day_start_hour: int
 
 
-@dataclass(frozen=True)
-class BankAccountInput:
-    """Tài khoản nhận tiền đang có trong form: đã lưu, hoặc vừa gõ mà chưa hợp lệ."""
-
-    bank_code: str = ""
-    account_number: str = ""
-    holder_name: str = ""
-
-
 router = APIRouter(prefix="/profile", tags=["profile"])
 
 
@@ -67,20 +60,12 @@ def _profile_page(
     schedule = load_schedule(session)
     themes = [theme for theme in (*SEASON_THEMES, *EVENT_THEMES) if schedule.is_enabled(theme)]
     corner = corner or CornerInput(user.own_inscription, user.day_start_hour)
-    saved_account = get_bank_account(session, user.id)
-    bank_account = typed_account or (
-        BankAccountInput(
-            saved_account.bank_code, saved_account.account_number, saved_account.holder_name
-        )
-        if saved_account
-        else BankAccountInput()
-    )
     return templates.TemplateResponse(
         request,
         "profile.html",
         {
-            "bank_account": bank_account,
-            "has_bank_account": saved_account is not None,
+            "bank_account": typed_account or get_bank_account_input(session, user.id),
+            "has_bank_account": get_bank_account(session, user.id) is not None,
             "banks": BANKS.values(),
             "corner": corner,
             "day_start_hours": sorted({*range(9), corner.day_start_hour}),

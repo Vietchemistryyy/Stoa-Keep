@@ -1,0 +1,22 @@
+{# Ba ô của tài khoản nhận tiền, dùng ở Hồ sơ và ngay trong chi tiêu nhóm. Cần biến: bank_account (BankAccountInput), banks,
+   errors. #}
+{% from "_field_message.html" import field_message, message_attributes %}
+<div class="field">
+  <label for="bank_code">Ngân hàng</label>
+  <select id="bank_code" name="bank_code" {{ message_attributes("bank_code", errors.bank_code) }}>
+    <option value="">Chọn ngân hàng</option>
+    {% for bank in banks %}<option value="{{ bank.code }}"{% if bank.code == bank_account.bank_code %} selected{% endif %}>{{ bank.name }}</option>{% endfor %}
+  </select>
+  {{ field_message("bank_code", errors.bank_code) }}
+</div>
+<div class="field">
+  <label for="account_number">Số tài khoản</label>
+  <input id="account_number" name="account_number" value="{{ bank_account.account_number }}" maxlength="30" autocomplete="off" autocapitalize="off" spellcheck="false" {{ message_attributes("account_number", errors.account_number) }}>
+  {{ field_message("account_number", errors.account_number) }}
+</div>
+<div class="field">
+  <label for="holder_name">Tên chủ tài khoản</label>
+  <input id="holder_name" name="holder_name" value="{{ bank_account.holder_name }}" maxlength="50" autocomplete="off" {{ message_attributes("holder_name", errors.holder_name, has_hint=true) }}>
+  {{ field_message("holder_name", errors.holder_name) }}
+  <span id="holder_name-hint" class="hint">Để người trả so với tên hiện trong app ngân hàng của họ. App không kiểm tra được số tài khoản, bạn hãy xem lại cho đúng.</span>
+</div>

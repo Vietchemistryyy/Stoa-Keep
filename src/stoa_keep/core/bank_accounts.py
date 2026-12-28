@@ -5,6 +5,7 @@ Mỗi người có nhiều nhất một tài khoản. Module nào cho người k
 """
 
 import re
+from dataclasses import dataclass
 
 from sqlalchemy import Column, ForeignKey, String
 from sqlmodel import Field, Session
@@ -36,6 +37,15 @@ class UserBankAccount(TimestampedModel, table=True):
     @property
     def bank(self) -> Bank:
         return BANKS[self.bank_code]
+
+
+@dataclass(frozen=True)
+class BankAccountInput:
+    """Tài khoản đang có trong form: đã lưu, hoặc vừa gõ mà chưa hợp lệ."""
+
+    bank_code: str = ""
+    account_number: str = ""
+    holder_name: str = ""
 
 
 class InvalidBankAccountError(UserError):
@@ -91,3 +101,10 @@ def get_bank_account(session: Session, user_id: int) -> UserBankAccount | None:
     if account is None or not _is_account_number(account.account_number):
         return None
     return account
+
+
+def get_bank_account_input(session: Session, user_id: int) -> BankAccountInput:
+    account = get_bank_account(session, user_id)
+    if account is None:
+        return BankAccountInput()
+    return BankAccountInput(account.bank_code, account.account_number, account.holder_name)

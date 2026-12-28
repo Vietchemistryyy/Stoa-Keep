@@ -61,8 +61,8 @@
     const note = form.querySelector("[data-difference]");
     const sentences = [];
     if (typedCount && missing.length) sentences.push(`Chưa tính ${missing.length > 3 ? `${missing.length} người` : missing.join(", ")} vì chưa có tiền.`);
-    if (difference > 0) sentences.push(`Bạn trả ít hơn tổng các món ${formatAmount(difference)}, app coi là giảm giá và chia cho mọi người.`);
-    if (difference < 0) sentences.push(`Bạn trả nhiều hơn tổng các món ${formatAmount(-difference)}, app coi là phụ phí và chia cho mọi người.`);
+    if (difference > 0) sentences.push(`Giảm giá ${formatAmount(difference)}, chia theo tiền món.`);
+    if (difference < 0) sentences.push(`Phụ phí ${formatAmount(-difference)}, chia theo tiền món.`);
     note.hidden = !sentences.length;
     note.textContent = sentences.join(" ");
   }
@@ -95,7 +95,6 @@
     form.querySelector("[data-bill-summary]").textContent = !joining.length ? "Chưa chọn ai"
       : method === "items" ? (partsTotal ? `Tổng ${formatAmount(paid)}, ${typed.length} người` : "Nhập tiền của từng người")
         : paid ? `Mỗi người ${paid % joining.length ? "khoảng " : ""}${formatAmount(shares[joining.length - 1])}` : `Chia đều ${joining.length} người`;
-    for (const name of form.querySelectorAll("[data-bill-name]")) name.setAttribute("aria-pressed", name.dataset.billName === form.elements.description.value.trim());
     const button = form.querySelector("[data-toggles-everyone]");
     if (!button) return;
     button.hidden = false;
@@ -108,13 +107,6 @@
     const choices = [...button.form.querySelectorAll("[name=participants]")];
     const isEveryoneChosen = choices.every((choice) => choice.checked);
     for (const choice of choices) choice.checked = !isEveryoneChosen;
-    showBill(button.form);
-  });
-
-  document.addEventListener("click", (event) => {
-    const button = event.target.closest("[data-bill-name]");
-    if (!button) return;
-    button.form.elements.description.value = button.dataset.billName;
     showBill(button.form);
   });
 
@@ -136,7 +128,6 @@
   htmx.onLoad((added) => {
     const form = added.matches("[data-bill-form]") ? added : added.querySelector("[data-bill-form]");
     if (!form) return;
-    form.querySelector(".bill-names").hidden = false;
     if (!form.elements.amount.value) form.elements.amount.focus();
     showBill(form);
   });
