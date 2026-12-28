@@ -81,19 +81,12 @@ def debt_context(
     }
 
 
-def _overview_context(
-    request: Request, session: Session, user: User, group_id: int
-) -> dict[str, object]:
+def _overview_context(session: Session, user: User, group_id: int) -> dict[str, object]:
     """Biến của `_group_tasks.html`: việc cần làm của mình, và những con số chung của nhóm."""
     all_debts = debts.list_debts(session, user.id, group_id)
-    # Chỉ khoản đứng đầu có sẵn mã QR; các khoản khác thì mở tấm trả tiền mới tải
-    first = next((debt for debt in all_debts if debt.to_pay.amount_minor > 0), None)
-    return_url = str(request.url_for("expenses_page", group_id=group_id))
     return {
         **debt_context(session, user, group_id, all_debts),
         "viewer_id": user.id,
-        "transfer_details": get_transfer_details(session, user, first, return_url),
-        "needs_bank_account": get_bank_account(session, user.id) is None,
         "reminder_ids": reminders.list_reminders(session, group_id, all_debts),
         "can_remind": reminders.can_remind(session, user.id, group_id),
         "summary": summary.get_group_summary(session, user.id, group_id, logical_today_for(user)),
@@ -485,7 +478,7 @@ def expenses_page(
         request,
         "groups/expenses.html",
         {
-            **_overview_context(request, session, user, group_id),
+            **_overview_context(session, user, group_id),
             "group_name": service.get_group(session, user.id, group_id).name,
             "page": expense_service.list_expenses(session, user.id, group_id, before),
             "is_older_page": bool(before),
@@ -498,5 +491,5 @@ def expense_sheet(
     request: Request, group_id: int, user: CurrentUser, session: DatabaseSession
 ) -> HTMLResponse:
     return templates.TemplateResponse(
-        request, "groups/_expense_sheet.html", _overview_context(request, session, user, group_id)
+        request, "groups/_expense_sheet.html", _overview_context(session, user, group_id)
     )

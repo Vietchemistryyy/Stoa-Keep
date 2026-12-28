@@ -1,5 +1,5 @@
 // Hóa đơn của nhóm: mở form và tấm trả tiền trong một hộp thoại ngay trên trang đang xem, và tính sẵn phần của
-// từng người, vẽ sẵn tờ hóa đơn trong lúc gõ. Không có JavaScript thì các đường dẫn đó mở trang riêng, máy chủ tính khi lưu.
+// từng người trong lúc gõ. Không có JavaScript thì các đường dẫn đó mở trang riêng, máy chủ tính khi lưu.
 (() => {
   const { datePickerAddress } = document.currentScript.dataset;
   const dialog = document.createElement("dialog");
@@ -56,37 +56,13 @@
     return parts.map((part) => part.share);
   }
 
-  // Một dòng của tờ hóa đơn, cùng dạng với _bill.html
-  function previewLine(name, amount, className = "") {
-    const line = document.createElement("li");
-    line.className = `slip-line ${className}`;
-    const [about, dots, sum] = [name, "", amount].map((text) => Object.assign(document.createElement("span"), { textContent: text }));
-    dots.className = "slip-dots";
-    sum.className = "slip-amount";
-    line.append(about, dots, sum);
-    return line;
-  }
-
-  function showPreview(form, method, paid, entries, difference) {
-    const preview = form.querySelector("[data-bill-preview]");
-    preview.hidden = false;
-    const description = form.elements.description.value.trim();
-    preview.classList.toggle("is-blank", !description && !paid);
-    preview.querySelector("[data-preview-description]").textContent = description || "Hóa đơn";
-    preview.querySelector("[data-preview-amount]").textContent = formatAmount(paid);
-    preview.querySelector("[data-preview-payment]").textContent = `Bạn trả trước ngày ${form.elements.spent_on.value}${method === "even" ? `, chia đều ${entries.length} người` : ""}`;
-    const lines = entries.map(({ name, share }) => previewLine(name, share === undefined ? "" : formatAmount(share)));
-    if (difference) lines.push(previewLine("Tiền món " + formatAmount(paid + difference), `${difference > 0 ? "giảm" : "cộng thêm"} ${formatAmount(Math.abs(difference))}`, "slip-note"));
-    preview.querySelector("[data-preview-shares]").replaceChildren(...lines);
-  }
-
   // Nói rõ app hiểu phần chênh là gì, vì gõ nhầm hay quên một người cũng tạo ra phần chênh
   function showDifference(form, typedCount, missing, difference) {
     const note = form.querySelector("[data-difference]");
     const sentences = [];
-    if (typedCount && missing.length) sentences.push(`Chưa có tiền của ${missing.length > 3 ? `${missing.length} người` : missing.join(", ")} nên chưa tính.`);
-    if (difference > 0) sentences.push(`Tiền món nhiều hơn số bạn đã trả ${formatAmount(difference)}. App coi đó là giảm giá, ai gọi nhiều được giảm nhiều.`);
-    if (difference < 0) sentences.push(`Tiền món ít hơn số bạn đã trả ${formatAmount(-difference)}. App coi đó là phí ship hay phụ phí, ai gọi nhiều trả thêm nhiều.`);
+    if (typedCount && missing.length) sentences.push(`Chưa tính ${missing.length > 3 ? `${missing.length} người` : missing.join(", ")} vì chưa có tiền.`);
+    if (difference > 0) sentences.push(`Bạn trả ít hơn tổng các món ${formatAmount(difference)}, app coi là giảm giá và chia cho mọi người.`);
+    if (difference < 0) sentences.push(`Bạn trả nhiều hơn tổng các món ${formatAmount(-difference)}, app coi là phụ phí và chia cho mọi người.`);
     note.hidden = !sentences.length;
     note.textContent = sentences.join(" ");
   }
@@ -115,18 +91,13 @@
     for (const { shareNote, share, part } of everyone) shareNote.textContent = part && share !== undefined && share !== part ? `trả ${formatAmount(share)}` : "";
 
     const difference = method === "even" || !partsTotal ? 0 : partsTotal - paid;
-    showPreview(form, method, paid, typed.length && method !== "even" ? typed : joining, difference);
     showDifference(form, method === "even" ? 0 : typed.length, joining.filter(({ part }) => !part).map(({ name }) => name), difference);
-    form.querySelector("[data-bill-summary]").textContent = !joining.length ? "Bấm vào ai để thêm người đó."
-      : method === "items" ? `${typed.length} trong ${joining.length} người đã có tiền`
-        : `${joining.length} người${paid ? `, mỗi người ${paid % joining.length ? "khoảng " : ""}${formatAmount(shares[joining.length - 1])}` : ""}`;
-    // Câu nào trả lời xong thì số thứ tự thành dấu đã xong
-    const isPaymentKnown = Boolean(form.elements.description.value.trim() && paid);
-    const isDone = [isPaymentKnown, isPaymentKnown && (method === "even" ? joining.length : typed.length)];
-    isDone.forEach((done, position) => form.querySelector(`[data-bill-step="${position + 1}"]`).classList.toggle("is-done", Boolean(done)));
+    form.querySelector("[data-bill-summary]").textContent = !joining.length ? "Chưa chọn ai"
+      : method === "items" ? (partsTotal ? `Tổng ${formatAmount(paid)}, ${typed.length} người` : "Nhập tiền của từng người")
+        : paid ? `Mỗi người ${paid % joining.length ? "khoảng " : ""}${formatAmount(shares[joining.length - 1])}` : `Chia đều ${joining.length} người`;
     for (const name of form.querySelectorAll("[data-bill-name]")) name.setAttribute("aria-pressed", name.dataset.billName === form.elements.description.value.trim());
-    showStep(form);
     const button = form.querySelector("[data-toggles-everyone]");
+    if (!button) return;
     button.hidden = false;
     button.textContent = joining.length === everyone.length ? "Bỏ chọn tất cả" : "Chọn tất cả";
   }
@@ -140,74 +111,33 @@
     showBill(button.form);
   });
 
-  // ---------- Từng câu hỏi một trên điện thoại, và bàn phím số ----------
-
-  function showStep(form) {
-    const step = Number(form.dataset.step);
-    const [back, next] = form.querySelectorAll("[data-moves-step]");
-    back.hidden = step === 1;
-    next.hidden = step === 3;
-    next.textContent = step === 1 && !form.elements.amount.value.trim() ? "Tiếp, nhập tiền từng người" : "Tiếp";
-  }
-
-  function moveStep(form, direction) {
-    const step = Number(form.dataset.step);
-    const { description, amount, split_method: method } = form.elements;
-    if (step === 1 && direction > 0) {
-      description.setCustomValidity(description.value.trim() ? "" : "Đặt tên cho hóa đơn, ví dụ Cơm trưa");
-      if (!description.reportValidity()) return;
-      if (!amount.value.trim()) method.value = "items"; // chưa biết tổng thì cộng từ tiền của từng người
-    }
-    form.dataset.step = step + direction;
-    showBill(form);
-    const title = form.querySelector(`[data-bill-step="${form.dataset.step}"] h3`);
-    title.tabIndex = -1;
-    title.focus();
-  }
-
-  function pressKey(field, key) {
-    // Đang gõ tắt như 266k thì chỉ nối chữ, còn lại thì tự thêm dấu chấm hàng nghìn
-    const isShorthand = /[^\d.\s]/.test(field.value);
-    const text = key ? field.value + key : field.value.slice(0, -1);
-    const digits = text.replace(/\D/g, "").slice(0, 10);
-    field.value = isShorthand ? text : digits && Number(digits) ? Number(digits).toLocaleString("vi-VN") : "";
-  }
-
   document.addEventListener("click", (event) => {
-    const button = event.target.closest("[data-moves-step], [data-bill-key], [data-bill-name]");
+    const button = event.target.closest("[data-bill-name]");
     if (!button) return;
-    const { form } = button;
-    if (button.matches("[data-moves-step]")) return moveStep(form, Number(button.dataset.movesStep));
-    if (button.matches("[data-bill-key]")) pressKey(form.elements.amount, button.dataset.billKey);
-    else form.elements.description.value = button.dataset.billName;
-    form.elements.description.setCustomValidity("");
-    showBill(form);
+    button.form.elements.description.value = button.dataset.billName;
+    showBill(button.form);
   });
-  // Điện thoại: Enter ở câu đầu thì sang câu sau, không gửi hóa đơn còn dở
-  document.addEventListener("keydown", (event) => {
-    if (event.key !== "Enter" || event.isComposing || !event.target.matches(".bill-form input")) return;
-    const { form } = event.target;
-    if (form.dataset.step === "3" || !form.querySelector("[data-moves-step='1']").checkVisibility()) return;
-    event.preventDefault();
-    moveStep(form, 1);
-  });
+
+  // 120000 hiện thành 120.000 ngay khi gõ. Đang gõ tắt như 120k, hay đang sửa ở giữa số, thì để nguyên
+  function groupDigits(field) {
+    if (field.selectionEnd !== field.value.length || !/^[\d.]+$/.test(field.value)) return;
+    const digits = field.value.replace(/\D/g, "").slice(0, 10);
+    field.value = Number(digits) ? Number(digits).toLocaleString("vi-VN") : digits;
+  }
 
   for (const name of ["input", "change"]) {
     document.addEventListener(name, (event) => {
       const form = event.target.closest("[data-bill-form]");
       if (!form) return;
-      form.elements.description.setCustomValidity("");
+      if (event.type === "input" && event.target.matches(".bill-amount, .bill-part")) groupDigits(event.target);
       showBill(form);
     });
   }
   htmx.onLoad((added) => {
     const form = added.matches("[data-bill-form]") ? added : added.querySelector("[data-bill-form]");
     if (!form) return;
-    form.classList.add("is-stepped");
-    for (const extra of form.querySelectorAll(".bill-names, .bill-keys")) extra.hidden = false;
-    // Màn chạm đã có bàn phím số trong form, không cần thêm bàn phím của máy che mất
-    if (matchMedia("(pointer: coarse)").matches) form.elements.amount.inputMode = "none";
-    else if (!form.elements.amount.value) form.elements.amount.focus();
+    form.querySelector(".bill-names").hidden = false;
+    if (!form.elements.amount.value) form.elements.amount.focus();
     showBill(form);
   });
 })();
