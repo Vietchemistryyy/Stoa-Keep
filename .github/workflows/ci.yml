@@ -51,7 +51,7 @@ jobs:
       !cancelled() && needs.find-tested-code.outputs.already-tested != 'true' &&
       (github.event_name == 'push' || github.event.pull_request.draft == false)
     runs-on: ubuntu-latest
-    # Job treo thì dừng sau 20 phút thay vì chờ tới mặc định 6 tiếng của GitHub. Bộ test chạy hết 7 tới 10 phút
+    # Job treo thì dừng sau 20 phút thay vì chờ tới mặc định 6 tiếng của GitHub.
     timeout-minutes: 20
     # Test chạy với Postgres thật, cùng phiên bản với production
     services:
@@ -93,8 +93,8 @@ jobs:
           uv run alembic upgrade head
           uv run alembic downgrade base
           uv run alembic upgrade head
-      - name: Test và đo độ phủ
-        run: uv run pytest --cov
+      - name: Test song song trên mọi nhân CPU và đo độ phủ
+        run: uv run pytest --cov -n auto
       - name: Hiện độ phủ trong tóm tắt của job
         if: always()
         run: |

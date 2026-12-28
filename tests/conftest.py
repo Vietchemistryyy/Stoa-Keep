@@ -4,9 +4,11 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
+from alembic.migration import MigrationContext
+from alembic.script import ScriptDirectory
 from cryptography.fernet import Fernet
 from fastapi.testclient import TestClient
-from sqlalchemy import MetaData
+from sqlalchemy import MetaData, create_engine, make_url, text
 from sqlmodel import Session
 
 from stoa_keep.core.config import get_settings
@@ -18,10 +20,26 @@ REPO_ROOT = Path(__file__).parent.parent
 @pytest.fixture(scope="session")
 def database_url(tmp_path_factory) -> str:
     """Postgres thật nếu có STOA_TEST_DATABASE_URL (CI), không thì SQLite tạm."""
-    return (
-        os.environ.get("STOA_TEST_DATABASE_URL")
-        or f"sqlite:///{tmp_path_factory.mktemp('database')}/test.db"
-    )
+    postgres_url = os.environ.get("STOA_TEST_DATABASE_URL")
+    if not postgres_url:
+        return f"sqlite:///{tmp_path_factory.mktemp('database')}/test.db"
+    worker = os.environ.get("PYTEST_XDIST_WORKER")
+    return _create_worker_database(postgres_url, worker) if worker else postgres_url
+
+
+def _create_worker_database(postgres_url: str, worker: str) -> str:
+    """Database riêng cho mỗi tiến trình khi chạy song song, để test không thấy dữ liệu của nhau."""
+    url = make_url(postgres_url)
+    worker_url = url.set(database=f"{url.database}_{worker}")
+    engine = create_engine(url, isolation_level="AUTOCOMMIT")
+    with engine.connect() as connection:
+        exists = connection.execute(
+            text("SELECT 1 FROM pg_database WHERE datname = :name"), {"name": worker_url.database}
+        ).scalar()
+        if not exists:
+            connection.execute(text(f'CREATE DATABASE "{worker_url.database}"'))
+    engine.dispose()
+    return worker_url.render_as_string(hide_password=False)
 
 
 @pytest.fixture(autouse=True)
@@ -52,16 +70,31 @@ def alembic_config() -> Config:
     return Config(REPO_ROOT / "alembic.ini")
 
 
+@pytest.fixture(scope="session")
+def database_tables() -> MetaData:
+    """Danh sách bảng để xóa dữ liệu, chỉ đọc từ database một lần vì đọc lại ở mỗi test rất chậm."""
+    return MetaData()
+
+
+@pytest.fixture(scope="session")
+def newest_revision() -> str | None:
+    return ScriptDirectory.from_config(Config(REPO_ROOT / "alembic.ini")).get_current_head()
+
+
 @pytest.fixture
-def migrated_database(alembic_config):
+def migrated_database(alembic_config, newest_revision, database_tables):
     """Database đã chạy hết migration. Sau mỗi test xóa sạch dữ liệu để các test không dính nhau."""
-    command.upgrade(alembic_config, "head")
-    yield get_engine()
     engine = get_engine()
-    metadata = MetaData()
-    metadata.reflect(engine)
-    with engine.begin() as connection:
-        for table in reversed(metadata.sorted_tables):
+    with engine.connect() as connection:
+        revision = MigrationContext.configure(connection).get_current_revision()
+    # Kiểm tra ở mỗi test, vì test migration bị lỗi giữa chừng có thể để lại database ở bản cũ
+    if revision != newest_revision:
+        command.upgrade(alembic_config, "head")
+    if not database_tables.tables:
+        database_tables.reflect(engine)
+    yield engine
+    with get_engine().begin() as connection:
+        for table in reversed(database_tables.sorted_tables):
             if table.name != "alembic_version":
                 connection.execute(table.delete())
 
