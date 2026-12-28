@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from stoa_keep.core.clock import utc_now
+from stoa_keep.core.config import get_settings
 from stoa_keep.core.users import grant_admin
 from stoa_keep.modules.expenses import service as expenses
 from stoa_keep.web.quotes import EVENING_QUOTES, MORNING_QUOTES, OPENING_QUOTES
@@ -166,6 +167,15 @@ def test_visitor_can_read_policies_from_opening_page(client, path, heading):
     assert response.status_code == 200
     assert f"<h1>{heading}</h1>" in response.text
     assert links_without_button_shape(response.text) == []
+
+
+def test_privacy_page_claims_encryption_only_when_messages_are_encrypted(client, monkeypatch):
+    assert "được mã hóa trước khi lưu" in client.get("/privacy").text
+    monkeypatch.setenv("STOA_MESSAGE_ENCRYPTION_KEY", "")
+    get_settings.cache_clear()
+    page = client.get("/privacy").text
+    assert "được mã hóa trước khi lưu" not in page
+    assert "vì app không mã hóa đầu cuối." in page
 
 
 def test_security_contact_is_public_and_not_expired(client):
