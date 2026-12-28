@@ -107,7 +107,7 @@ def victim_data(db_session, make_user):
         victim,
         group_id,
         group_expenses.SharedExpenseDraft(
-            Money(50_000, "VND"), SECRET_NOTE, victim.id, frozenset({victim.id})
+            Money(50_000, "VND"), SECRET_NOTE, frozenset({victim.id})
         ),
     )
     message = feedback.send_feedback(

@@ -223,10 +223,9 @@ def test_shared_group_exports_only_my_own_part(db_session, export, user, lan, pi
         draft = group_expenses.SharedExpenseDraft(
             Money(90_000, "VND"),
             description,
-            payer.id,
             frozenset(person.id for person in participants),
         )
-        group_expenses.record_expense(db_session, user, group_id, draft)
+        group_expenses.record_expense(db_session, payer, group_id, draft)
 
     record(user, [user, lan], "Ăn lẩu")
     record(lan, [user, lan], "Đi chợ")

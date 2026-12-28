@@ -55,7 +55,7 @@ def translate_group_errors() -> Iterator[None]:
     """
     try:
         yield
-    except service.GroupLeadRequiredError as error:
+    except (service.GroupLeadRequiredError, expense_service.ExpenseOwnerRequiredError) as error:
         raise HTTPException(status_code=403, detail=str(error)) from error
     except (
         service.GroupNotFoundError,
