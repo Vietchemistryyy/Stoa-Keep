@@ -24,5 +24,5 @@
 {% if find|trim and not people %}{% include "groups/_email_search_paused.html" %}{% endif %}
 {% if not conversations and not people %}
 <p class="hint">{{ "Không tìm thấy ai hay nhóm nào." if find|trim else "Chưa có cuộc trò chuyện nào." }}</p>
-{% if not find|trim %}<p><a href="/groups/new" class="pill">Viết tin nhắn mới</a></p>{% endif %}
+{% if in_window and not find|trim %}<p><a href="/groups/new" class="pill">Tạo nhóm</a></p>{% endif %}
 {% endif %}

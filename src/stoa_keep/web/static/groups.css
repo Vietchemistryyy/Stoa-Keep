@@ -545,7 +545,8 @@ a.message-quote:hover { color: var(--ink); }
 .people-choices { display: grid; gap: 0.15rem; }
 .people-choices:not(:has(label, p)) { display: none; }
 .people-choices label { display: flex; gap: 0.65rem; align-items: center; padding: 0.4rem 0.6rem; border-radius: 12px; cursor: pointer; }
-.people-choices label:hover, .people-choices label:has(:checked) { background: var(--accent-soft); }
+.people-choices label:hover { background: color-mix(in oklab, var(--accent-soft) 40%, transparent); }
+.people-choices label:has(:checked) { background: var(--accent-soft); }
 .people-choices .avatar { width: 2.1rem; height: 2.1rem; font-size: 0.95rem; }
 .people-choices p { margin: 0; }
 .person-label { display: grid; min-width: 0; line-height: 1.35; overflow-wrap: anywhere; }
@@ -643,10 +644,16 @@ aside .info-links .is-in-header { display: none; }
 .chat-start { gap: 0.5rem; justify-content: center; align-items: center; padding: 2rem; text-align: center; }
 .chat-start > * { margin: 0; }
 .chat-start .button { margin-top: 0.75rem; border-radius: 999px; }
-.new-conversation { display: grid; gap: 1.75rem; align-content: start; width: 100%; max-width: 34rem; padding: 1.5rem 1.25rem; overflow-y: auto; }
-.new-conversation > form { margin: 0; }
-#people-to-message:not(:has(form, p)) { display: none; }
-.is-filled { background: var(--accent-soft); }
+.new-group-link { display: inline-flex; flex: none; gap: 0.4rem; align-items: center; }
+.new-group-link svg { width: 1.2rem; height: 1.2rem; fill: none; stroke: currentcolor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* Trang tạo nhóm: danh sách người cuộn ở giữa, phần đã chọn và nút tạo luôn thấy ở dưới */
+.new-group { display: flex; flex: 1; flex-direction: column; min-height: 0; margin: 0; }
+.new-group-fields { display: grid; flex: 1; gap: 1.25rem; align-content: start; min-height: 0; padding: 1.5rem 1.25rem; overflow-y: auto; scrollbar-width: thin; }
+.new-group-fields > *, .new-group-footer > * { box-sizing: border-box; width: 100%; max-width: 34rem; margin-inline: auto; }
+.new-group .field { margin-block: 0; }
+.new-group-footer { display: grid; flex: none; gap: 0.6rem; padding: 0.9rem 1.25rem; border-top: 1px solid var(--line); }
+.new-group-footer p { margin-block: 0; }
+#chosen-people { overflow-wrap: anywhere; }
 .conversation-header { display: flex; flex: none; gap: 0.6rem; align-items: center; min-height: 4rem; padding: 0.5rem 1rem 0.5rem 1.25rem; border-bottom: 1px solid var(--line); }
 .conversation-header { --pair-size: 2.6rem; }
 .conversation-title { flex: 1; min-width: 0; }

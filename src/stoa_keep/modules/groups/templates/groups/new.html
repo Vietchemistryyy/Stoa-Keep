@@ -1,33 +1,35 @@
-{# Bắt đầu một cuộc trò chuyện: tìm một người để nhắn riêng, hoặc tạo nhóm. Cần biến: name, error và các biến
-   của _chat_list.html. #}
+{# Tạo nhóm: đặt tên và chọn người trên cùng một màn hình. Cần biến: name, name_error, person_error, các biến của
+   _people_choices.html và _chat_list.html. #}
 {% extends "groups/_chat_page.html" %}
 {% from "_field_message.html" import field_message, form_message, message_attributes %}
-{% block title %}Tin nhắn mới - Stoa Keep{% endblock %}
+{% block title %}Tạo nhóm - Stoa Keep{% endblock %}
 {% block chat_page_class %}has-conversation{% endblock %}
 {% block chat_main %}
-<section class="chat-page-main" aria-labelledby="new-conversation-title">
+<section class="chat-page-main" aria-labelledby="new-group-title">
   <header class="conversation-header">
     <a href="/groups" class="chat-window-button chat-back" aria-label="Về danh sách chat" title="Về danh sách chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></a>
-    <h2 id="new-conversation-title">Tin nhắn mới</h2>
+    <h2 id="new-group-title">Tạo nhóm</h2>
   </header>
-  <div class="new-conversation">
-    {# Không có JavaScript thì tìm ở ô tìm của danh sách #}
-    <form method="get" action="/groups" class="field" role="search">
-      <label for="person-to-message">Nhắn riêng hoặc kết bạn với</label>
-      <input type="search" id="person-to-message" name="find" maxlength="254" autocomplete="off" placeholder="Gõ email hoặc tên" hx-get="/groups/partials/people-to-message" hx-trigger="input changed delay:250ms, search" hx-target="#people-to-message" hx-sync="this:replace">
-    </form>
-    <div id="people-to-message"></div>
-    <form method="post" action="/groups" class="stacked-form" data-inline-messages data-saved-message="Đã tạo nhóm. Giờ bạn thêm mọi người vào nhé." novalidate>
+  <form method="post" action="/groups" class="new-group" data-inline-messages data-saved-message="Đã tạo nhóm." novalidate>
+    <div class="new-group-fields">
       <div class="field">
-        <label for="name">Hoặc tạo nhóm tên là</label>
-        <input id="name" name="name" value="{{ name }}" maxlength="60" autocomplete="off" {{ message_attributes("name", error, has_hint=true) }}>
-        {{ field_message("name", error) }}
-        <span id="name-hint" class="hint">Bạn sẽ là trưởng nhóm và thêm mọi người ở bước sau.</span>
+        <label for="name">Tên nhóm</label>
+        <input id="name" name="name" value="{{ name }}" maxlength="60" autocomplete="off" {{ message_attributes("name", name_error) }}>
+        {{ field_message("name", name_error) }}
       </div>
-      <button type="submit" class="button-quiet">Tạo nhóm</button>
-      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="field">
+        <label for="person">Thêm người</label>
+        <input type="search" id="person" name="person" value="{{ person }}" maxlength="254" autocomplete="off" placeholder="Tìm bằng tên hoặc email" {{ message_attributes("person", person_error) }} hx-get="/groups/partials/people-for-new-group" hx-trigger="input changed delay:250ms" hx-include="#people-choices" hx-target="#people-choices" hx-sync="this:replace">
+        {{ field_message("person", person_error) }}
+      </div>
+      <div class="people-choices" id="people-choices" role="group" aria-label="Chọn người vào nhóm">{% include "groups/_people_choices.html" %}</div>
+    </div>
+    <footer class="new-group-footer">
+      <p id="chosen-people" role="status" hidden></p>
+      <button type="submit">Tạo nhóm</button>
       {{ form_message(None) }}
-    </form>
-  </div>
+    </footer>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  </form>
 </section>
 {% endblock %}

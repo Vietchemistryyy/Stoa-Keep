@@ -768,7 +768,7 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 | schedule | `POST /schedule/events/{event_id}/occurrences/{original_date}/edit`, `.../cancel` | Sửa, bỏ riêng một lần lặp; mở form bằng `&edit={event_id}&on={original_date}` (SCH-05) |
 | schedule | `GET /schedule/partials/daily-summary?date=`, `GET /schedule/partials/daily-events?date=`, `GET`, `POST /schedule/partials/plan-tomorrow` | Mục trên trang tổng kết |
 | groups | `GET /groups`, `POST /groups`, `GET /groups/{group_id}` | Danh sách, tạo nhóm, trang của nhóm (GRP-01) |
-| groups | `GET /groups/new`, `GET /groups/partials/people-to-message?find=` | Viết tin mới: tìm người để nhắn riêng, hoặc tạo nhóm (#180) |
+| groups | `GET /groups/new`, `GET /groups/partials/people-for-new-group?person=&chosen=` | Tạo nhóm: đặt tên và chọn người trên một màn hình, bạn bè hiện sẵn (GRP-01) |
 | groups | `GET /groups/{group_id}/search?words=&before=` | Tìm tin; giải mã rồi so trong Python, mỗi lần tối đa 5.000 tin (GRP-07) |
 | groups | `GET /groups/{group_id}/photos?before=` | Ảnh đã gửi, mỗi trang 30 ảnh (GRP-07) |
 | groups | `GET /groups/avatars/{user_id}/{version}` | Ảnh đại diện của bạn bè và người cùng cuộc trò chuyện, người khác nhận 404 (ADR-0038) |
