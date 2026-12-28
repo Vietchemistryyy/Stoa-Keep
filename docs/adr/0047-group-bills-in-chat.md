@@ -1,4 +1,4 @@
-# ADR-0047: Hóa đơn nhóm nằm trong chat, số nợ tính theo từng cặp người
+# ADR-0047: Hóa đơn nhóm được ghim trong chat, số nợ tính theo từng cặp người
 
 - Trạng thái: Đề xuất
 - Ngày: 2026-12-25
@@ -12,8 +12,12 @@ chưa từng trả gì cho mình, và app không giải thích được vì sao.
 
 ## Quyết định
 
-- Ghi một khoản thì dòng báo trong cuộc trò chuyện hiện thành hóa đơn (`group_message.expense_id`). Sửa, trả hoặc
-  xóa thì dòng đó nhận số thứ tự thay đổi mới, nên trang đang mở của mọi người vẽ lại hóa đơn như với tin được sửa.
+- Ghi một khoản thì cuộc trò chuyện chỉ có một dòng báo, bấm vào mở cả hóa đơn (`group_message.expense_id`). Hóa đơn
+  được ghim dưới tên nhóm với riêng những người chưa xong phần mình, xong thì tự mất (#268). Bản đầu hiện cả tờ hóa
+  đơn trong chat: vài tin là trôi mất, mà nhiều hóa đơn thì lấn hết chỗ nói chuyện. Lần trả nợ cũng có một dòng báo,
+  mở ra thì hoàn tác được.
+- Chữ trên màn hình dùng ba từ: "trả trước" là trả cho cửa hàng, "trả lại" là trả cho người đã trả trước, "nợ" là phần
+  còn lại. Trước đó chữ "trả" dùng cho cả hai việc nên khó hiểu.
 - Hai cách chia: đều, hoặc mỗi người một số tiền. Cách sau chia số thực trả theo tỉ lệ tiền món, đồng lẻ về người bị làm
   tròn xuống nhiều nhất, nên tổng luôn đúng (ADR-0005). Tiền món được lưu lại để mở form sửa.
 - Lúc đầu có thêm cách "Tự nhập", tổng phải khớp số đã trả. Người dùng không phân biệt được với "Theo món", mà khi
@@ -43,5 +47,5 @@ chưa từng trả gì cho mình, và app không giải thích được vì sao.
 
 - Nhóm có thể cần nhiều lần chuyển hơn so với bù trừ chung.
 - Chưa ghi được lần trả một phần.
-- Khoản cũ không hiện ai đã trả, và không có hóa đơn trong cuộc trò chuyện; vẫn xem và sửa được ở trang Chi tiêu nhóm.
+- Khoản cũ không hiện ai đã trả và không được ghim; vẫn xem và sửa được ở trang Chi tiêu nhóm.
 - Lùi migration thì mất cách chia, tiền món và dấu đã trả; số tiền từng người vẫn còn, và số nợ lại bù trừ chung.

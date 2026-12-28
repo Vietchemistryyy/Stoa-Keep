@@ -144,8 +144,8 @@ class GroupMessage(TimestampedModel, table=True):
     # Tin vừa được ghim, hoặc tin mà tin này trả lời. Không có khóa ngoại: tin đó mất thì chỉ mất
     # đường dẫn và đoạn trích
     about_message_id: int | None = Field(default=None, sa_type=BigIntegerId)
-    # Khoản chi mà dòng báo này hiện thành hóa đơn, cũng không có khóa ngoại. Khoản bị xóa thì còn
-    # lại câu báo
+    # Hóa đơn hoặc lần trả nợ mà dòng báo này mở ra được, cũng không có khóa ngoại. Khoản bị xóa
+    # thì còn lại câu báo
     expense_id: int | None = Field(default=None, sa_type=BigIntegerId)
 
 

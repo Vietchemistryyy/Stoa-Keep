@@ -1,0 +1,11 @@
+{# Các hóa đơn mà người xem chưa xong phần của mình, ghim dưới tên nhóm. Xong thì tự mất. Bấm vào thì mở cả hóa đơn.
+   Cần biến: pinned_bills, group_id; thêm is_changed khi gửi kèm nội dung khác. #}
+<nav id="pinned-bills" class="pinned-bills" aria-label="Hóa đơn chưa xong"{% if not pinned_bills %} hidden{% endif %}{% if is_changed %} hx-swap-oob="true"{% endif %}>
+  {% for bill in pinned_bills %}
+  {% set waiting_count = bill.debtor_shares|length - bill.paid_count %}
+  <a href="/groups/{{ group_id }}/expenses/{{ bill.id }}" class="bill-ticket" data-opens-slip>
+    <strong>{{ bill.description }}</strong>
+    <span>{% if bill.payer_id == bill.viewer_id %}{{ waiting_count }} người chưa trả lại{% else %}Phần của bạn {{ bill.own_share.amount|money }}{% endif %}</span>
+  </a>
+  {% endfor %}
+</nav>

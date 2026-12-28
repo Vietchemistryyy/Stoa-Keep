@@ -1,4 +1,4 @@
-{# Form ghi và sửa hóa đơn. Bên trái là chỗ nhập, bên phải là tờ hóa đơn hiện dần đúng như lúc gửi vào nhóm; màn hình
+{# Form ghi và sửa hóa đơn. Bên trái là chỗ nhập, bên phải là tờ hóa đơn hiện dần đúng như lúc mọi người mở ra xem; màn hình
    nhỏ thì chỉ có chỗ nhập và nút gửi dính ở đáy. Nhóm đông thì danh sách người chia nhiều cột và tự cuộn, nút gửi luôn
    nhìn thấy. CSS ẩn ô tiền khi chia đều, group-bills.js vẽ tờ hóa đơn và tính sẵn phần của mỗi người; máy chủ tính lại
    khi lưu. Cần biến: is_in_place, people, form, bill, today, viewer_id và các biến của _slip_page.html. #}
@@ -8,17 +8,17 @@
 {% from "groups/_avatars.html" import person_avatar %}
 {% block slip %}
 {% set address = "/groups/" ~ group_id ~ "/expenses" ~ ("/" ~ bill.id ~ "/edit" if bill else "") %}
-<form method="post" action="{{ address }}" class="bill-form" data-bill-form novalidate{% if is_in_place %} hx-post="{{ address }}" hx-target="#slip-dialog-content" hx-disabled-elt="find [data-saves-bill]"{% endif %} data-saved-message="{{ 'Đã sửa hóa đơn.' if bill else 'Đã gửi hóa đơn vào nhóm.' }}">
+<form method="post" action="{{ address }}" class="bill-form" data-bill-form novalidate{% if is_in_place %} hx-post="{{ address }}" hx-target="#slip-dialog-content" hx-disabled-elt="find [data-saves-bill]"{% endif %} data-saved-message="{{ 'Đã sửa hóa đơn.' if bill else 'Đã thêm hóa đơn và báo cho nhóm.' }}">
   <div class="bill-entry">
     <h2>{{ "Sửa hóa đơn" if bill else "Hóa đơn mới" }}</h2>
     <div class="bill-basics">
       <div class="field">
-        <label for="bill-description">Trả cho việc gì</label>
+        <label for="bill-description">Tên hóa đơn</label>
         <input id="bill-description" name="description" value="{{ form.description }}" maxlength="200" autocomplete="off" placeholder="Cơm trưa" {{ message_attributes("bill-description", form.errors.description) }}>
         {{ field_message("bill-description", form.errors.description) }}
       </div>
       <div class="field">
-        <label for="bill-amount">Bạn đã trả bao nhiêu</label>
+        <label for="bill-amount">Tổng tiền bạn đã trả</label>
         <input id="bill-amount" name="amount" value="{{ form.amount }}" inputmode="text" autocomplete="off" autocapitalize="off" placeholder="266.600 hoặc 266k" {{ message_attributes("bill-amount", form.errors.amount) }}>
         {{ field_message("bill-amount", form.errors.amount) }}
       </div>
@@ -27,15 +27,15 @@
     <fieldset class="split-methods">
       <legend>Chia thế nào</legend>
       {% for method, label, meaning in [
-        ("even", "Chia đều", "Mọi người trả bằng nhau."),
-        ("items", "Mỗi người một số tiền", "Nhập tiền món của từng người. Có giảm giá hay phí ship thì app tự chia."),
+        ("even", "Chia đều", "Ai cũng trả bằng nhau."),
+        ("items", "Theo món từng người", "Nhập tiền món của mỗi người. Có giảm giá hay phí ship thì app tự chia."),
       ] %}
       <label><input type="radio" name="split_method" value="{{ method }}"{% if form.split_method == method %} checked{% endif %}><span><strong>{{ label }}</strong> {{ meaning }}</span></label>
       {% endfor %}
     </fieldset>
     <div class="bill-joining" role="group" aria-labelledby="bill-joining-title">
       <div class="bill-joining-header">
-        <span><strong id="bill-joining-title">Ai phải trả</strong> <span class="hint">Bỏ chọn người không tham gia.</span></span>
+        <span><strong id="bill-joining-title">Chia cho ai</strong> <span class="hint">Bỏ chọn người không tham gia.</span></span>
         <button type="button" data-toggles-everyone hidden></button>
       </div>
       <ul class="bill-people">
@@ -58,7 +58,7 @@
   </div>
   <div class="bill-print">
     <div class="slip-shadow" data-bill-preview hidden>
-      <section class="slip" aria-label="Hóa đơn sẽ gửi vào nhóm">
+      <section class="slip" aria-label="Xem trước hóa đơn">
         <header class="slip-header">
           <div><h3 data-preview-description></h3><p class="slip-note" data-preview-payment></p></div>
           <p class="slip-total" data-preview-amount></p>
@@ -67,11 +67,11 @@
       </section>
     </div>
     <p class="bill-summary" data-bill-summary></p>
-    <button type="submit" class="slip-button" data-saves-bill>{{ "Lưu hóa đơn" if bill else "Gửi vào nhóm" }}</button>
+    <button type="submit" class="slip-button" data-saves-bill>{{ "Lưu hóa đơn" if bill else "Thêm hóa đơn" }}</button>
     {% if bill %}
     <details class="delete-task bill-delete">
       <summary>Xóa hóa đơn này</summary>
-      <p>Mọi người sẽ không thấy hóa đơn này nữa.</p>
+      <p>Phần nợ của mọi người trong hóa đơn này cũng mất theo.</p>
       <button type="submit" form="delete-bill" class="pill is-risky">Xóa hẳn</button>
     </details>
     {% endif %}

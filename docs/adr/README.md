@@ -50,5 +50,5 @@ Tên file: số thứ tự 4 chữ số (để xếp theo thời gian) + chủ �
 | [0042](0042-on-device-translation.md) | Dịch tin bằng bộ dịch có sẵn trong trình duyệt | Chấp nhận |
 | [0045](0045-timed-mute.md) | Tắt thông báo có giờ hết, so giờ lúc gửi thay vì chạy việc đúng giờ | Đề xuất |
 | [0046](0046-people-search-by-email.md) | Tìm người bằng phần đầu của email là chính, tên hiển thị là phụ | Đề xuất |
-| [0047](0047-group-bills-in-chat.md) | Hóa đơn nhóm nằm trong chat, số nợ tính theo từng cặp người | Đề xuất |
+| [0047](0047-group-bills-in-chat.md) | Hóa đơn nhóm được ghim trong chat, số nợ tính theo từng cặp người | Đề xuất |
 | [0048](0048-one-line-expense-entry.md) | Ghi khoản chi bằng một dòng, tách bằng quy tắc thay vì AI | Đề xuất |
