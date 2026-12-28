@@ -22,6 +22,8 @@ chưa từng trả gì cho mình, và app không giải thích được vì sao.
   để hiện. Phần chênh giữa số nợ và các hóa đơn còn mở hiện thành một dòng "từ trước".
 - Sửa số tiền của một phần đã trả thì phần đó mở lại, số đã trả vẫn được trừ nên chỉ còn phải trả phần chênh. Đổi
   người trả thì mọi phần mở lại. Hoàn tác một lần trả thì các hóa đơn nó bao gồm mở lại.
+- Mọi thành viên xem được bảng ai nợ ai của cả nhóm (#250), mỗi cặp người một dòng đã trừ qua lại. Họ vốn đã thấy mọi
+  hóa đơn và ai đã trả, nên bảng không lộ thêm gì. Chỉ hai người trong cặp mới ghi được là đã trả.
 - Khoản có từ trước được đánh dấu `is_netted_in_group` và vẫn bù trừ chung cả nhóm. Nhờ vậy nâng cấp không đổi số nợ
   của ai. Giá trị mặc định trong database là `true`, để khoản do bản cũ ghi trong lúc deploy cũng được tính như cũ.
 

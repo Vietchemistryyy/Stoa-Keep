@@ -1,5 +1,5 @@
-{# Mình cần trả ai, ai cần trả mình, mỗi người một dòng bấm vào được. Dùng cho cột bên phải của cuộc trò chuyện và
-   trang Chi tiêu nhóm. Cần các biến của debt_context. #}
+{# Mình cần trả ai, ai cần trả mình, mỗi người một dòng bấm vào được; dưới là bảng ai nợ ai của cả nhóm. Dùng cho cột
+   bên phải của cuộc trò chuyện và trang Chi tiêu nhóm. Cần các biến của _overview_context. #}
 {% from "groups/_avatars.html" import person_avatar %}
 {% macro debt_rows(debts) %}
 <ul class="debt-list">
@@ -38,4 +38,19 @@
 {% endif %}
 {% if not (debts_to_pay or debts_to_receive or even_debts) %}
 <p class="debt-clear"><strong>Bạn không nợ ai</strong>Cũng không ai nợ bạn.</p>
+{% endif %}
+{% if group_debts %}
+<table class="group-debts">
+  <caption>Cả nhóm</caption>
+  <thead><tr><th scope="col">Người dùng</th><th scope="col">Tiền</th><th scope="col">Nợ ai</th></tr></thead>
+  <tbody>
+    {% for debt in group_debts %}
+    <tr{% if viewer_id in (debt.debtor_id, debt.creditor_id) %} class="is-own"{% endif %}>
+      <td>{{ "Bạn" if debt.debtor_id == viewer_id else debt.debtor_name }}</td>
+      <td>{{ debt.amount|money }}</td>
+      <td>{{ "Bạn" if debt.creditor_id == viewer_id else debt.creditor_name }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
 {% endif %}

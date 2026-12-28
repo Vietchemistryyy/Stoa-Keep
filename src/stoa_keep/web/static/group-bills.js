@@ -48,10 +48,6 @@
 
   const formatAmount = (amount) => `${amount.toLocaleString("vi-VN")} ₫`;
 
-  function splitEvenly(amount, count) {
-    return Array.from({ length: count }, (_, position) => Math.floor(amount / count) + (position < amount % count ? 1 : 0));
-  }
-
   // BigInt vì tiền nhân với tiền món vượt quá số nguyên chính xác của JavaScript
   function splitByItems(amount, items) {
     const total = items.reduce((sum, item) => sum + BigInt(item), 0n);
@@ -79,27 +75,55 @@
     line.querySelector("dd").textContent = formatAmount(Math.abs(difference));
   }
 
+  function showEvenShare(form, paid, count) {
+    const amount = Math.floor(paid / count);
+    form.querySelector("[data-even-share]").textContent = !count ? "Chưa chọn ai."
+      : paid ? `${count} người, mỗi người ${paid % count ? "khoảng " : ""}${formatAmount(amount)}` : `${count} người chia đều`;
+  }
+
+  function showEveryoneToggle(form, joiningCount, everyoneCount) {
+    const button = form.querySelector("[data-toggles-everyone]");
+    button.hidden = false;
+    button.textContent = joiningCount === everyoneCount ? "Bỏ chọn tất cả" : "Chọn tất cả";
+  }
+
   function showShares(form) {
     const method = form.elements.split_method.value;
+    const choices = [...form.querySelectorAll("[name=participants]")];
+    const chosenIds = choices.filter((choice) => choice.checked).map((choice) => choice.value);
     const people = [...form.querySelectorAll(".bill-people > li")];
-    const parts = people.map((person) => readAmount(person.querySelector(".bill-part").value) || 0);
-    const partsTotal = parts.reduce((sum, part) => sum + part, 0);
+    for (const person of people) person.hidden = !chosenIds.includes(person.dataset.person);
+    const joining = people.filter((person) => !person.hidden)
+      .map((person) => ({ person, part: readAmount(person.querySelector(".bill-part").value) || 0 }));
+    const partsTotal = joining.reduce((sum, { part }) => sum + part, 0);
     const amountField = form.elements.amount;
     // Để trống số tiền thì máy chủ lấy tổng các phần, nên chỗ trống cũng hiện số đó
     const paid = readAmount(amountField.value) || (method === "even" ? 0 : partsTotal);
     amountField.placeholder = method !== "even" && partsTotal ? formatAmount(partsTotal) : "266.600 hoặc 266k";
-    const joining = people.filter((person, position) => (method === "even" ? person.querySelector("[name=participants]").checked : parts[position]));
-    let shares = [];
-    if (paid && joining.length && method === "even") shares = splitEvenly(paid, joining.length);
-    if (paid && joining.length && method === "items") shares = splitByItems(paid, parts.filter(Boolean));
-    for (const person of people) {
-      const share = shares[joining.indexOf(person)];
-      person.querySelector("[data-share]").textContent = share === undefined ? "" : formatAmount(share);
-      person.classList.toggle("is-left-out", method === "even" && !joining.includes(person));
+    const typed = joining.filter(({ part }) => part);
+    const shares = method === "items" && paid && typed.length ? splitByItems(paid, typed.map(({ part }) => part)) : [];
+    for (const entry of joining) {
+      const share = shares[typed.indexOf(entry)];
+      entry.person.querySelector("[data-share]").textContent = share === undefined ? "" : formatAmount(share);
     }
+    const missing = joining.filter(({ part }) => !part).map(({ person }) => person.querySelector(".bill-person-name").textContent);
+    const missingNote = form.querySelector("[data-missing-parts]");
+    missingNote.hidden = method === "even" || !typed.length || !missing.length;
+    missingNote.textContent = `Chưa nhập tiền nên chưa tính: ${missing.join(", ")}.`;
+    showEvenShare(form, paid, chosenIds.length);
+    showEveryoneToggle(form, chosenIds.length, choices.length);
     showSums(form, method, paid, partsTotal);
     form.querySelector("[data-payment-summary]").textContent = `${form.elements.payer.selectedOptions[0].text} trả, ngày ${form.elements.spent_on.value}`;
   }
+
+  document.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-toggles-everyone]");
+    if (!button) return;
+    const choices = [...button.form.querySelectorAll("[name=participants]")];
+    const isEveryoneChosen = choices.every((choice) => choice.checked);
+    for (const choice of choices) choice.checked = !isEveryoneChosen;
+    showShares(button.form);
+  });
 
   for (const name of ["input", "change"]) {
     document.addEventListener(name, (event) => {

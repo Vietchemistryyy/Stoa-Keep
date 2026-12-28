@@ -1,6 +1,6 @@
-{# Form ghi và sửa hóa đơn, viết trên chính tờ hóa đơn. Ba cách chia dùng chung một danh sách người: chia đều thì chọn
-   người, hai cách kia thì gõ tiền vào ô của từng người. CSS ẩn phần không dùng, group-bills.js tính sẵn phần của mỗi
-   người; máy chủ tính lại khi lưu. Cần biến: is_in_place, people, form, bill, today, viewer_id và các biến của
+{# Form ghi và sửa hóa đơn, viết trên chính tờ hóa đơn. Cách chia nào cũng bỏ người không trả trước; theo món
+   và tự nhập thì sau đó gõ tiền cho những người còn lại. CSS ẩn phần không dùng, group-bills.js ẩn dòng của người bị
+   bỏ và tính sẵn phần của mỗi người; máy chủ tính lại khi lưu. Cần biến: is_in_place, people, form, bill, today, viewer_id và các biến của
    _slip_page.html. #}
 {% extends "groups/_slip_dialog.html" if is_in_place else "groups/_slip_page.html" %}
 {% from "_field_message.html" import field_message, message_attributes %}
@@ -38,23 +38,30 @@
     <label><input type="radio" name="split_method" value="{{ method }}"{% if form.split_method == method %} checked{% endif %}><span>{{ label }}</span></label>
     {% endfor %}
   </fieldset>
-  <p class="slip-note is-for-items">Gõ tiền món của từng người, ai không ăn thì để trống.</p>
-  <p class="slip-note is-for-exact">Gõ đúng số mỗi người phải gánh, ai không tham gia thì để trống.</p>
+  <fieldset class="bill-joining">
+    <legend>Ai phải trả? <span class="slip-note">Bấm vào tên để bỏ người không trả.</span></legend>
+    <button type="button" class="slip-link" data-toggles-everyone hidden></button>
+    {% for person in people %}
+    <label class="bill-person">
+      <input type="checkbox" name="participants" value="{{ person.user_id }}"{% if person.user_id in form.participant_ids %} checked{% endif %}>
+      {{ person_avatar(person.user_id, person.name, person.avatar_version) }}
+      <span>{{ "Bạn" if person.user_id == viewer_id else person.name }}</span>
+    </label>
+    {% endfor %}
+  </fieldset>
+  <p class="bill-even-share is-for-even" data-even-share aria-live="polite"></p>
   <ul class="bill-people">
     {% for person in people %}
     {% set name = "Bạn" if person.user_id == viewer_id else person.name %}
-    <li>
-      <label class="bill-person">
-        <input type="checkbox" name="participants" value="{{ person.user_id }}" aria-label="{{ name }} tham gia"{% if person.user_id in form.participant_ids %} checked{% endif %}>
-        {{ person_avatar(person.user_id, person.name, person.avatar_version) }}
-        <span class="bill-person-name">{{ name }}</span>
-      </label>
+    <li data-person="{{ person.user_id }}">
+      <span class="bill-person-name">{{ name }}</span>
       <output class="slip-note" data-share></output>
       <input type="hidden" name="part_owners" value="{{ person.user_id }}">
       <input name="parts" value="{{ form.part_by_person.get(person.user_id, '') }}" class="bill-part" inputmode="text" autocomplete="off" autocapitalize="off" placeholder="0" aria-label="Tiền của {{ name }}">
     </li>
     {% endfor %}
   </ul>
+  <p class="slip-note" data-missing-parts hidden></p>
   {{ field_message("bill-participants", form.errors.participants) }}
   <dl class="bill-sums" data-bill-sums hidden>
     <div class="slip-line"><dt data-parts-label>Cộng tiền món</dt><span class="slip-dots" aria-hidden="true"></span><dd data-parts-total></dd></div>

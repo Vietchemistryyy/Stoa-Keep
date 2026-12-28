@@ -74,6 +74,17 @@ class Debt:
         return self.own_total - self.their_total
 
 
+@dataclass(frozen=True)
+class GroupDebt:
+    """Một dòng của bảng nợ cả nhóm, đã trừ phần hai người nợ lại nhau."""
+
+    debtor_id: int
+    debtor_name: str
+    creditor_id: int
+    creditor_name: str
+    amount: Money
+
+
 @dataclass
 class _PairTotals:
     own_shares: list[UnpaidShare] = field(default_factory=list)
@@ -205,6 +216,45 @@ def list_debts(session: Session, user_id: int, group_id: int) -> list[Debt]:
     return sorted(
         _debts_of(session, user_id, group_id, member_ids).values(),
         key=lambda debt: (-abs(debt.to_pay.amount_minor), debt.user_id),
+    )
+
+
+def list_group_debts(session: Session, user_id: int, group_id: int) -> list[GroupDebt]:
+    """Ai trong nhóm nợ ai, mỗi cặp người nhiều nhất một dòng. Dòng của người xem đứng trước, sau đó
+    xếp theo người nợ. Mọi thành viên xem được, như với các hóa đơn (ADR-0047)."""
+    get_group(session, user_id, group_id)
+    owed: defaultdict[tuple[int, int], int] = defaultdict(int)  # (người nợ, chủ nợ)
+    for creditor_id, debtor_id, total in _sum_by_pair(
+        session,
+        col(GroupExpense.group_id) == group_id,
+        col(GroupExpense.is_netted_in_group).is_(False),
+    ):
+        owed[debtor_id, creditor_id] += total
+    for debtor_id, creditor_id, total in _netted_transfers(session, group_id):
+        owed[debtor_id, creditor_id] += total
+    left_over = {pair: total - owed.get(pair[::-1], 0) for pair, total in owed.items()}
+    # Cặp chỉ có một chiều mà số âm (trả thừa sau khi hóa đơn bị sửa) là nợ theo chiều ngược lại
+    debts = {pair: total for pair, total in left_over.items() if total > 0} | {
+        pair[::-1]: -total for pair, total in left_over.items() if total < 0
+    }
+    people = session.exec(
+        select(User).where(col(User.id).in_({person_id for pair in debts for person_id in pair}))
+    ).all()
+    names = {person.id: person.shown_name for person in people}
+    return sorted(
+        (
+            GroupDebt(
+                debtor_id, names[debtor_id], creditor_id, names[creditor_id], Money(total, "VND")
+            )
+            for (debtor_id, creditor_id), total in debts.items()
+        ),
+        key=lambda debt: (
+            user_id not in (debt.debtor_id, debt.creditor_id),
+            debt.debtor_id != user_id,
+            debt.debtor_name.casefold(),
+            debt.debtor_id,
+            -debt.amount.amount_minor,
+        ),
     )
 
 
