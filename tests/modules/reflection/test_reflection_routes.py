@@ -168,3 +168,9 @@ def test_browser_does_not_bring_back_an_older_text(logged_in_client):
     page = logged_in_client.get("/reflection")
     assert page.headers["Cache-Control"] == "no-store"
     assert 'aria-label="Suy ngẫm" autocomplete="off"' in page.text
+
+
+def test_week_shows_day_and_month_separately_so_phones_can_hide_the_month(logged_in_client):
+    page = logged_in_client.get("/reflection/2025-12-29").text
+    assert '29<span class="day-month">/12</span>' in page
+    assert '04<span class="day-month">/01</span>' in page

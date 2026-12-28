@@ -68,8 +68,9 @@
 
 /* Lời chào khắc trên đá */
 .inscription { margin: 0; color: var(--inscription, #44351d); font-family: var(--display); font-weight: 600; letter-spacing: 0.03em; line-height: 1; text-align: center; text-shadow: 0 1px 0 rgb(255 252 240 / 70%); white-space: nowrap; }
-.stone-colonnade .inscription { position: absolute; inset: calc(var(--beam) * 0.36) 0 auto; z-index: 1; height: calc(var(--beam) * 0.64); font-size: calc(var(--beam) * 0.43); line-height: calc(var(--beam) * 0.62); }
-.hero-steps .inscription { display: none; position: absolute; inset: 3px var(--gutter) auto; font-size: 1.2rem; line-height: calc(var(--steps) * 0.39 - 3px); text-align: left; }
+.stone-colonnade .inscription { position: absolute; inset: calc(var(--beam-ledge) + 3px) 0 auto; z-index: 1; font-size: 1.15rem; line-height: calc(var(--beam) - var(--beam-ledge) - 3px); }
+.is-tall .stone-colonnade .inscription { font-size: 1.6rem; }
+.hero-steps .inscription { display: none; position: absolute; inset: 3px var(--gutter) auto; font-size: 1.2rem; line-height: calc(var(--step-top) - 3px); text-align: left; }
 .page-hero:not(:has(.stone-colonnade)) .hero-steps .inscription { display: block; }
 text.inscription { fill: #f6e8c6; font-size: 31px; font-weight: 600; text-shadow: 0 -1px 1px rgb(30 25 15 / 75%); }
 /* Mở trang chủ hay trang mở đầu thì chữ hiện dần như vừa được khắc */
@@ -97,8 +98,9 @@ text.inscription { fill: #f6e8c6; font-size: 31px; font-weight: 600; text-shadow
   .page-hero:not(.is-tall) .hero-steps .inscription { display: block; font-size: 1rem; }
   .page-hero:not(.is-tall) .stone-colonnade .inscription, .is-tall .hero-steps .inscription { display: none; }
   /* Lời chào dài nhất (24 ký tự) vẫn nằm trọn trong màn hình 360px */
-  text.inscription { transform: translateX(40px); }
-  .is-centered text.inscription { font-size: 28px; transform: none; }
+  .is-tall .stone-colonnade .inscription { font-size: 0.95rem; }
+  text.inscription { font-size: 27px; transform: translateX(60px); }
+  .is-centered text.inscription { transform: none; }
   .page-hero:not(.is-tall) .hangings { grid-template-columns: 1fr; }
   .page-hero:not(.is-tall) .hangings svg:nth-child(n + 2) { display: none; }
   .particle:nth-child(n + 13) { display: none; }
@@ -132,7 +134,7 @@ text.inscription { fill: #f6e8c6; font-size: 31px; font-weight: 600; text-shadow
 [data-theme="christmas"] :is(.column, .stone-colonnade)::before, [data-theme="christmas"] .hero-steps { --drift: radial-gradient(ellipse at 50% 0, var(--snow) 66%, transparent 69%); }
 [data-theme="christmas"] .hero-steps .inscription { top: 7px; }
 [data-theme="christmas"] .column::before { content: ""; display: block; height: 13px; background: linear-gradient(var(--snow), var(--snow)) top / 100% 5px no-repeat, var(--drift) 0 3px / 25% 9px repeat-x; }
-[data-theme="christmas"] .stone-colonnade::before { border-color: var(--snow); background: var(--drift) 0 0 / 34px 9px repeat-x, linear-gradient(var(--scene-stone) 28%, var(--scene-stone-shade) 28% 34%, var(--scene-stone) 34%); }
+[data-theme="christmas"] .stone-colonnade::before { border-color: var(--snow); background: var(--drift) 0 0 / 34px 9px repeat-x, var(--beam-stone); }
 [data-theme="christmas"] .hero-steps::before { content: ""; position: absolute; inset: 0 0 auto; height: 9px; background: var(--drift) 0 0 / 46px 9px repeat-x; }
 
 /* Mùa xuân */

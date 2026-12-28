@@ -207,3 +207,9 @@ def test_daily_review_shows_the_events_of_that_day(logged_in_client):
         assert "06:00 - 07:00" in section
         assert "Tập gym" in section
         assert f"/schedule/calendar?day={day}" in section
+
+
+def test_calendar_shows_day_and_month_separately_so_phones_can_hide_the_month(logged_in_client):
+    page = logged_in_client.get("/schedule/calendar?day=2026-12-28").text
+    assert '28<span class="day-month">/12</span>' in page
+    assert '03<span class="day-month">/01</span>' in page
