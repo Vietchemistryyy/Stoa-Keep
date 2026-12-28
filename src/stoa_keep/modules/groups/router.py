@@ -921,6 +921,22 @@ def edit_message(
     return _changes_partial(request, session, user, group_id, after)
 
 
+@router.post("/{group_id}/partials/messages/{message_id}/delete", response_class=HTMLResponse)
+def delete_message_in_place(
+    request: Request, group_id: int, message_id: int, user: CurrentUser, session: DatabaseSession
+) -> HTMLResponse:
+    """Xóa một tin rồi trả ô thu hồi để thay đúng chỗ đó, dùng được cả khi đang xem tin cũ."""
+    return templates.TemplateResponse(
+        request,
+        "groups/_message.html",
+        {
+            "group_id": group_id,
+            "message": service.delete_message(session, user.id, group_id, message_id),
+            **message_context(user),
+        },
+    )
+
+
 @router.post("/{group_id}/partials/messages/delete", response_class=HTMLResponse)
 def delete_messages(
     request: Request,

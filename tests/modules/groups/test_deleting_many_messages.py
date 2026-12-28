@@ -22,10 +22,16 @@ def group_id(db_session, viet, lan) -> int:
 
 def shown_bodies(session, viewer, group_id) -> list[str]:
     page = service.read_older_messages(session, viewer.id, group_id, 10**9)
-    return [message.body for message in page.messages if not message.is_activity]
+    return [
+        message.body
+        for message in page.messages
+        if not message.is_activity and not message.is_deleted
+    ]
 
 
-def test_chosen_messages_disappear_for_everyone(db_session, logged_in_client, viet, lan, group_id):
+def test_chosen_messages_are_recalled_for_everyone(
+    db_session, logged_in_client, viet, lan, group_id
+):
     chosen = [service.send_message(db_session, viet.id, group_id, body).id for body in "ab"]
     service.send_message(db_session, viet.id, group_id, "Ở lại")
     after = service.get_group(db_session, viet.id, group_id).last_revision
@@ -33,9 +39,11 @@ def test_chosen_messages_disappear_for_everyone(db_session, logged_in_client, vi
         f"/groups/{group_id}/partials/messages/delete",
         data={"message_ids": chosen, "after": after},
     ).text
-    assert all(f'<li id="message-{item}" hx-swap-oob="delete">' in changes for item in chosen)
+    assert all(f'<li id="message-{item}" class="message is-deleted' in changes for item in chosen)
+    assert changes.count("Tin nhắn đã thu hồi") == 2
     assert shown_bodies(db_session, lan, group_id) == ["Ở lại"]
-    assert service.list_changes(db_session, lan.id, group_id, after).deleted_ids == chosen
+    changed = service.list_changes(db_session, lan.id, group_id, after).changed_messages
+    assert [message.id for message in changed if message.is_deleted] == chosen
 
 
 def test_messages_of_others_and_of_other_groups_are_left_alone(db_session, viet, lan, group_id):

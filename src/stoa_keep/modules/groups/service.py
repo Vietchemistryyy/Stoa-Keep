@@ -569,6 +569,7 @@ class MessageView:
     is_forwarded: bool
     reactions: list[ReactionView]
     mentions_me: bool
+    is_deleted: bool  # tin đã thu hồi: chỉ còn người gửi và giờ gửi
     is_activity: bool  # dòng báo: `body_parts` là cả câu, không có gì để ghim, xóa hay thả cảm xúc
     is_about_expense: bool  # dòng báo làm số nợ của nhóm thay đổi
     bill: Bill | None  # khoản chi vừa ghi thì hiện cả hóa đơn thay cho câu báo
@@ -591,8 +592,7 @@ class MessageChanges:
     new_messages: list[MessageView]
     changed_messages: list[
         MessageView
-    ]  # tin đã có trên trang, vừa được sửa, đổi cảm xúc, ghim hoặc có thẻ xem trước
-    deleted_ids: list[int]
+    ]  # tin đã có trên trang, vừa được sửa, thu hồi, đổi cảm xúc, ghim hoặc có thẻ xem trước
     revision: int
 
 
@@ -761,6 +761,7 @@ def _message_views(
             is_forwarded=message.is_forwarded,
             reactions=reactions.get(message.id, []),
             mentions_me=user_id in mentions.get(message.id, {}),
+            is_deleted=message.deleted_at is not None,
             is_activity=message.activity is not None,
             is_about_expense=message.activity
             in (
@@ -814,7 +815,7 @@ def _message_page(
     """50 tin mới nhất trong số các tin thỏa điều kiện `limited_to`."""
     rows = session.exec(
         _select_messages(user_id, group_id)
-        .where(col(GroupMessage.deleted_at).is_(None), limited_to)
+        .where(limited_to)
         .order_by(col(GroupMessage.id).desc())
         .limit(51)
     ).all()
@@ -853,7 +854,7 @@ def read_older_messages(
 def list_changes(
     session: Session, user_id: int, group_id: int, after: int
 ) -> MessageChanges | None:
-    """Tin mới, tin bị xóa và tin có cảm xúc vừa đổi sau số thứ tự `after`; None là không có gì mới.
+    """Tin mới, tin vừa đổi hoặc bị thu hồi sau số thứ tự `after`; None là không có gì mới.
 
     Trình duyệt gọi hàm này vài giây một lần, nên khi không có gì mới chỉ đọc đúng một dòng.
     """
@@ -873,9 +874,7 @@ def list_changes(
         latest_revision = (
             last_row_revision if len(rows) == 200 else max(latest_revision, last_row_revision)
         )
-    views = _message_views(
-        session, user_id, group_id, [row for row in rows if row[0].deleted_at is None]
-    )
+    views = _message_views(session, user_id, group_id, rows)
     new_ids = {message.id for message, *_ in rows if message.created_revision > after}
     changes = MessageChanges(
         # Tin mới mà đã kịp đổi thì có số thứ tự sau, nhưng vẫn phải đứng đúng chỗ lúc gửi
@@ -883,11 +882,6 @@ def list_changes(
             (view for view in views if view.id in new_ids), key=lambda view: view.id
         ),
         changed_messages=[view for view in views if view.id not in new_ids],
-        deleted_ids=[
-            message.id
-            for message, *_ in rows
-            if message.deleted_at is not None and message.created_revision <= after
-        ],
         revision=latest_revision,
     )
     _mark_read(session, user_id, group_id, latest_revision)
@@ -1329,9 +1323,14 @@ def toggle_reaction(
 
 def delete_message(
     session: Session, user_id: int, group_id: int, message_id: int, now: datetime | None = None
-) -> None:
-    """Người gửi xóa tin của mình. Tin của người khác thì coi như không tìm thấy."""
+) -> MessageView:
+    """Người gửi xóa tin của mình, trả ô thu hồi thay chỗ tin đó. Tin của người khác thì coi như
+    không tìm thấy."""
     delete_messages(session, user_id, group_id, [message_id], now)
+    rows = session.exec(
+        _select_messages(user_id, group_id).where(GroupMessage.id == message_id)
+    ).all()
+    return _message_views(session, user_id, group_id, rows)[0]
 
 
 def delete_messages(
@@ -1341,7 +1340,7 @@ def delete_messages(
     message_ids: list[int],
     now: datetime | None = None,
 ) -> None:
-    """Người gửi xóa nhiều tin của mình một lần.
+    """Người gửi xóa nhiều tin của mình một lần; mỗi tin để lại một ô thu hồi.
 
     Tin của người khác hoặc vừa bị xóa ở nơi khác thì bỏ qua; không còn tin nào thì là không tìm
     thấy.

@@ -153,10 +153,12 @@ def test_changes_contain_only_what_happened_after_the_given_revision(
     service.delete_message(db_session, lead.id, group_id, first.id)
 
     changes = service.list_changes(db_session, member.id, group_id, revision)
-    assert [(message.body, message.is_mine) for message in changes.new_messages] == [
-        ("Tin hai", True)
+    assert [
+        (message.body, message.is_mine, message.is_deleted) for message in changes.new_messages
+    ] == [("Tin hai", True, False), ("", False, True)]
+    assert [(message.id, message.is_deleted) for message in changes.changed_messages] == [
+        (first.id, True)
     ]
-    assert changes.deleted_ids == [first.id]
     assert service.list_changes(db_session, member.id, group_id, changes.revision) is None
 
 

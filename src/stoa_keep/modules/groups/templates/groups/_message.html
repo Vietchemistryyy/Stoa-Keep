@@ -18,6 +18,16 @@
   {% if message.about_message_id %}<a href="/groups/{{ group_id }}?before={{ message.about_message_id + 1 }}#message-{{ message.about_message_id }}" data-shows-message="message-{{ message.about_message_id }}">Xem tin</a>{% endif %}
   {% if message.is_about_expense %}<a href="/groups/{{ group_id }}/expenses" data-opens-expenses>Xem số nợ</a>{% endif %}
 </li>
+{% elif message.is_deleted %}
+{# Đã thu hồi: giữ chỗ, người gửi và giờ gửi, không còn gì để thả cảm xúc hay trả lời #}
+<li id="message-{{ message.id }}" class="message is-deleted{{ ' is-mine' if message.is_mine }}" data-author="{{ message.author_id }}" data-sent-at="{{ message.sent_at.timestamp()|int }}"{% if is_changed %} hx-swap-oob="true"{% endif %}>
+  <button type="button" class="opens-person" data-opens-card="/groups/{{ group_id }}/partials/people/{{ message.author_id }}" aria-label="Xem {{ message.author_name }}">{{ person_avatar(message.author_id, message.author_name, message.author_avatar_version) }}</button>
+  <div class="message-content">
+    <p class="message-about"><strong>{{ message.author_name }}</strong>
+      <time datetime="{{ sent_at.isoformat() }}" title="{{ sent_at|time_and_date }}">{{ sent_at.strftime("%H:%M") }}</time></p>
+    <p class="message-body">Tin nhắn đã thu hồi</p>
+  </div>
+</li>
 {% else %}
 <li id="message-{{ message.id }}" class="message{{ ' is-mine' if message.is_mine }}{{ ' mentions-me' if message.mentions_me }}" data-author="{{ message.author_id }}" data-sent-at="{{ message.sent_at.timestamp()|int }}">
   <button type="button" class="opens-person" data-opens-card="/groups/{{ group_id }}/partials/people/{{ message.author_id }}" aria-label="Xem {{ message.author_name }}">{{ person_avatar(message.author_id, message.author_name, message.author_avatar_version) }}</button>
@@ -60,7 +70,7 @@
         {% if message.is_mine %}
         <details class="delete-task">
           <summary class="message-choice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4.5h4V7M7 7l.8 12.5h8.4L17 7M10.3 10.5v5.5M13.7 10.5v5.5"/></svg><span>Xóa</span></summary>
-          <form method="post" action="/groups/{{ group_id }}/messages/{{ message.id }}/delete" hx-post="/groups/{{ group_id }}/messages/{{ message.id }}/delete" hx-target="#message-{{ message.id }}" hx-swap="delete">
+          <form method="post" action="/groups/{{ group_id }}/messages/{{ message.id }}/delete" hx-post="/groups/{{ group_id }}/partials/messages/{{ message.id }}/delete" hx-target="#message-{{ message.id }}" hx-swap="outerHTML">
             <span>Xóa với mọi người?</span>
             <button type="submit" class="pill is-risky">Xóa hẳn</button>
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">

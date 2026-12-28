@@ -140,6 +140,8 @@
 .is-followed .message-body { border-radius: 19px; }
 .is-mine .message-body { border-radius: 19px 19px 6px; background: var(--button); box-shadow: none; color: var(--button-ink); }
 .is-mine.is-followed .message-body { border-radius: 19px; }
+/* Tin đã thu hồi: chỉ còn viền, để không lẫn với tin thật */
+.message.is-deleted .message-body { background: none; box-shadow: inset 0 0 0 1px var(--field-line); color: var(--muted); font-size: 0.9rem; }
 .message-quote { display: block; min-width: 0; max-width: 100%; margin: 0 0 0.2rem; padding: 0.1rem 0.3rem 0.1rem 0.6rem; overflow: hidden; border-left: 3px solid var(--bronze); color: var(--muted); font-size: 0.875rem; text-align: left; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
 a.message-quote:hover { color: var(--ink); }
 .message-quote strong { color: var(--ink); }
@@ -156,8 +158,8 @@ a.message-quote:hover { color: var(--ink); }
 .selection-bar .delete-task form { margin: 0; }
 .selection-bar:has(.delete-task[open]) [data-stops-selecting] { display: none; }
 .message-selector { flex: none; align-self: center; width: 1.35rem; height: 1.35rem; margin: 0 0.25rem; accent-color: var(--button); }
-.is-selecting .message.is-mine { cursor: pointer; }
-.is-selecting .message:not(.is-mine) { opacity: 0.45; }
+.is-selecting .message.is-mine:not(.is-deleted) { cursor: pointer; }
+.is-selecting .message:is(:not(.is-mine), .is-deleted) { opacity: 0.45; }
 .is-selecting .message:has(.message-selector:checked) :is(.message-body, .message-image) { outline: 3px solid var(--glow); outline-offset: 2px; }
 /* Chữ của tin, bản dịch và nhãn đã chỉnh sửa */
 .message-text { display: grid; justify-items: start; max-width: 100%; }

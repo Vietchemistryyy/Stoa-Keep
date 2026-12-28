@@ -18,7 +18,7 @@ htmx.onLoad((content) => {
   };
   // Tin cũ hơn được tải thêm trong lúc chọn cũng cần ô chọn
   const addSelectors = () => {
-    for (const message of list.querySelectorAll(".message.is-mine:not(:has(> .message-selector))")) {
+    for (const message of list.querySelectorAll(".message.is-mine:not(.is-deleted, :has(> .message-selector))")) {
       const selector = document.createElement("input");
       selector.type = "checkbox";
       selector.className = "message-selector";

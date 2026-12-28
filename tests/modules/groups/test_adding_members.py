@@ -81,7 +81,7 @@ def test_unshared_message_is_unreachable_in_every_way(
             action()
     service.delete_message(db_session, lead.id, group_id, old.id)
     changes = service.list_changes(db_session, newcomer.id, group_id, 0)
-    assert changes and changes.deleted_ids == []
+    assert changes and changes.changed_messages == []
 
 
 def test_nobody_is_added_when_one_of_them_cannot_be(
