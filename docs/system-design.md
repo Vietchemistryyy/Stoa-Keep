@@ -604,8 +604,11 @@ sequenceDiagram
     participant C as core/time
     participant D as PostgreSQL
 
-    B->>R: POST /expenses (amount=50000, category_id=3, note)
-    R->>S: create_expense(session, user, data)
+    B->>R: POST /expenses/partials/quick-entry (line="bún bò 50k") mỗi khi ngừng gõ
+    R-->>B: partial: app hiểu dòng này là gì
+    B->>R: POST /expenses (line="bún bò 50k")
+    R->>R: draft_from_line: số tiền, ngày, ghi chú, đoán danh mục
+    R->>S: create_expense(session, user, draft)
     S->>C: logical_today(user)
     C-->>S: 2026-12-16 (vì mới 0h30 ngày 17)
     S->>D: INSERT INTO expense ... (CHECK amount_minor > 0)
@@ -614,8 +617,9 @@ sequenceDiagram
     R-->>B: partial: một dòng mới + tổng ngày cập nhật (hx-swap-oob)
 ```
 
-Mục tiêu dưới 10 giây: form chỉ có ba ô, danh mục là các nút bấm (danh mục hay dùng nhất xếp đầu),
-bàn phím số tự bật, gửi xong form xóa trắng và giữ con trỏ ở ô số tiền để ghi tiếp.
+Mục tiêu dưới 10 giây: chỉ có một ô, trên điện thoại luôn nằm ở đáy màn hình (ADR-0048). Danh mục và ngày
+app tự hiểu, chỉ mở ra khi cần đổi. Khoản hay ghi là các nút điền sẵn. Gửi xong thì ô xóa trắng và giữ con
+trỏ để ghi tiếp.
 
 ### 6.3. Trang tổng kết cuối ngày (REV-01 đến REV-03)
 
@@ -741,7 +745,8 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 | web | `GET`, `POST /admin/accounts/{user_id}/{operation}` | Đặt lại mật khẩu, khóa, mở khóa, xóa tài khoản (CORE-08) |
 | web | `GET /export` | Tải file zip chứa dữ liệu của mình (CORE-04) |
 | web | `GET /review`, `GET /review/{date}` | Trang tổng kết, mặc định ngày logic hôm nay |
-| expenses | `GET /expenses`, `POST /expenses` | Danh sách theo tháng, ghi khoản chi |
+| expenses | `GET /expenses?month=&category=&q=`, `POST /expenses` | Sổ theo tháng, theo danh mục hoặc kết quả tìm; ghi khoản chi từ một dòng |
+| expenses | `POST /expenses/partials/quick-entry` | Xem trước dòng đang gõ |
 | expenses | `GET /expenses/{id}/edit`, `PUT /expenses/{id}`, `DELETE /expenses/{id}`, `POST /expenses/restore` | Sửa, xóa, hoàn tác xóa |
 | expenses | `GET /expenses/categories`, `POST /expenses/categories`, `PUT /expenses/categories/{id}`, `GET`, `POST /expenses/categories/{id}/delete` | Quản lý danh mục |
 | expenses | `GET /expenses/partials/daily-summary?date=` | Mục trên trang tổng kết |

@@ -433,15 +433,20 @@ def month_summary(session: Session, user_id: int, year: int, month: int) -> Mont
     first_day = date(year, month, 1)
     next_first_day = (first_day + timedelta(days=31)).replace(day=1)
     expenses = list_expenses_between(session, user_id, first_day, next_first_day)
+    return MonthSummary(
+        first_day=first_day, days=group_by_day(expenses), totals=totals_by_currency(expenses)
+    )
 
+
+def group_by_day(expenses: Iterable[Expense]) -> list[DaySummary]:
+    """`expenses` phải sắp mới nhất trước; các ngày và khoản chi trong ngày giữ thứ tự đó."""
     expenses_by_day: dict[date, list[Expense]] = defaultdict(list)
-    for expense in expenses:  # đã sắp mới nhất trước, nên mỗi ngày cũng giữ thứ tự đó
+    for expense in expenses:
         expenses_by_day[expense.spent_on].append(expense)
-    days = [
+    return [
         DaySummary(day=day, expenses=items, totals=totals_by_currency(items))
         for day, items in expenses_by_day.items()
     ]
-    return MonthSummary(first_day=first_day, days=days, totals=totals_by_currency(expenses))
 
 
 # ---------- Thống kê tháng (EXP-05) ----------
@@ -451,6 +456,7 @@ def month_summary(session: Session, user_id: int, year: int, month: int) -> Mont
 class CategoryShare:
     """`difference` so với cùng khoảng ngày của tháng trước như `MonthStatistics.difference`."""
 
+    category_id: int
     name: str
     icon: str
     total: Money
@@ -527,7 +533,12 @@ def _category_shares(
             )
             shares.append(
                 CategoryShare(
-                    category.name, category.icon, total, _percent(total, month_total), difference
+                    category.id,
+                    category.name,
+                    category.icon,
+                    total,
+                    _percent(total, month_total),
+                    difference,
                 )
             )
     return shares

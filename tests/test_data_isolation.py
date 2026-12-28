@@ -219,6 +219,7 @@ def test_other_users_records_return_404(method, path, attacker_client, victim_da
     [
         "/expenses",
         "/expenses?month=2026-12",
+        "/expenses?q=a",
         "/expenses/day/2026-12-16",
         "/expenses/categories",
         "/schedule/tasks",
@@ -246,7 +247,7 @@ def test_list_pages_do_not_show_other_users_data(path, attacker_client, victim_d
 def test_cannot_record_expense_into_other_users_category(attacker_client, victim_data, db_session):
     response = attacker_client.post(
         "/expenses",
-        data={"amount": "1.000", "category_id": str(victim_data["category"].id)},
+        data={"line": "1.000", "category_id": str(victim_data["category"].id)},
         follow_redirects=False,
     )
     assert response.status_code == 400

@@ -5,6 +5,7 @@ import pytest
 
 from stoa_keep.core.money import Money
 from stoa_keep.modules.expenses import service
+from stoa_keep.modules.expenses.ledger import search_expenses
 from stoa_keep.modules.expenses.pace_chart import build_pace_chart
 
 
@@ -114,7 +115,7 @@ def test_month_page_shows_day_groups_and_totals(logged_in_client, db_session):
     assert "Cả tháng 11" in page.text
     assert page.text.count('id="expense-') == 2
     assert 'id="day-2026-12-16"' in page.text
-    assert '<span class="ledger-date">16/12</span>' in page.text
+    assert '<span class="ledger-date">16</span>' in page.text
     assert '<span class="ledger-weekday">Thứ Tư</span>' in page.text
     assert 'href="/expenses?month=2026-11"' in page.text
     assert 'href="/expenses?month=2027-01"' in page.text
@@ -141,6 +142,61 @@ def test_day_page(logged_in_client, db_session):
     assert "Chi tiêu ngày 16/12/2026" in page.text
     assert "50.000 ₫" in page.text
     assert logged_in_client.get("/expenses/day/2026-12-32").status_code == 422
+
+
+def test_month_page_can_show_one_category(logged_in_client, db_session, make_user):
+    user = logged_in_client.user
+    food, transport, *_ = service.list_categories(db_session, user.id)
+    spend(db_session, user, food, "50.000", date(2026, 12, 16))
+    spend(db_session, user, food, "20.000", date(2026, 12, 17))
+    spend(db_session, user, transport, "31.000", date(2026, 12, 16))
+
+    page = logged_in_client.get(f"/expenses?month=2026-12&category={food.id}").text
+    assert page.count('id="expense-') == 2
+    assert re.search(r"2 khoản, tổng\s+<strong>70.000 ₫</strong>", page)
+    # Tổng tháng vẫn là của mọi danh mục
+    assert "101.000 ₫" in page
+
+    other_food = service.list_categories(db_session, make_user("other@example.com").id)[0]
+    assert logged_in_client.get(f"/expenses?category={other_food.id}").status_code == 404
+
+
+# ---------- Tìm khoản cũ ----------
+
+
+def test_search_looks_at_every_month_with_or_without_accents(db_session, user, food):
+    transport = service.list_categories(db_session, user.id)[1]
+    for note, category, day in [
+        ("Bún bò", food, date(2026, 10, 2)),
+        ("Bún chả", food, date(2026, 12, 5)),
+        ("Đổ xăng", transport, date(2026, 12, 6)),
+        (None, transport, date(2026, 12, 7)),
+    ]:
+        draft = service.ExpenseDraft(category.id, Money(10_000, "VND"), note, day)
+        service.create_expense(db_session, user, draft)
+
+    def found(query):
+        days = search_expenses(db_session, user.id, query).days
+        return [expense.note for day in days for expense in day.expenses]
+
+    assert found("bun") == ["Bún chả", "Bún bò"]
+    assert found("BÚN  BÒ") == ["Bún bò"]
+    assert found("bùn") == []
+    assert found("di lai") == [None, "Đổ xăng"]  # tên danh mục
+    assert found("  ") == []
+
+
+def test_search_totals_include_results_beyond_the_limit(db_session, user, food):
+    for day in (1, 2, 3):
+        spend(db_session, user, food, "10.000", date(2026, 12, day))
+    ledger = search_expenses(db_session, user.id, "ăn uống", limit=2)
+    assert (len(ledger.days), ledger.count, ledger.totals) == (2, 3, [Money(30_000, "VND")])
+
+
+def test_search_only_finds_own_expenses(db_session, user, food, make_user):
+    spend(db_session, user, food, "10.000", date(2026, 12, 1))
+    other = make_user("other@example.com")
+    assert search_expenses(db_session, other.id, "ăn uống").count == 0
 
 
 # ---------- Thống kê tháng ----------

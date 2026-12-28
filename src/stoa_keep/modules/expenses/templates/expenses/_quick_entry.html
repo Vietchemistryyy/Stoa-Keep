@@ -1,0 +1,42 @@
+{# Ô gõ một dòng: "bún bò 45k hôm qua". Cần biến: form, errors, categories, frequent_expenses, today.
+   Không có JavaScript thì chỉ thiếu phần xem trước; khoản hay ghi là link điền sẵn vào ô. #}
+{% from "_field_message.html" import field_message, form_message, message_attributes %}
+{% from "_date_field.html" import date_field %}
+{% from "expenses/_category_icon.html" import category_icon %}
+<form method="post" action="/expenses" class="quick-entry" aria-label="Ghi khoản chi" data-inline-messages data-in-place data-saves-expense data-saved-message="Đã ghi khoản chi.">
+  <div class="quick-entry-line">
+    <label for="line" class="visually-hidden">Khoản chi, ví dụ: bún bò 45k</label>
+    <input id="line" name="line" value="{{ form.line or '' }}" maxlength="500" autocomplete="off" enterkeyhint="done" placeholder="Ví dụ: bún bò 45k hôm qua" required {{ message_attributes("line", errors.line) }}>
+    <button type="submit"><span>Ghi</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+  </div>
+  {{ field_message("line", errors.line) }}
+  <div class="quick-entry-preview" aria-live="polite" hx-post="/expenses/partials/quick-entry" hx-include="closest form" hx-sync="this:replace"
+       hx-trigger="input from:closest form delay:200ms, change from:closest form delay:50ms, preview"></div>
+  <details class="quick-entry-choices"{% if errors.category or errors.spent_on %} open{% endif %}>
+    <summary class="pill">Đổi danh mục hoặc ngày</summary>
+    <fieldset class="category-choices" aria-describedby="category-message">
+      <legend>Danh mục</legend>
+      <label class="category-choice">
+        <input type="radio" name="category_id" value=""{% if not form.category_id %} checked{% endif %}>
+        {{ category_icon("tag") }}
+        <span class="choice-name">Tự đoán</span>
+      </label>
+      {% for category in categories %}
+      <label class="category-choice">
+        <input type="radio" name="category_id" value="{{ category.id }}"{% if form.category_id == category.id|string %} checked{% endif %}>
+        {{ category_icon(category.icon) }}
+        <span class="choice-name">{{ category.name }}</span>
+      </label>
+      {% endfor %}
+      {{ field_message("category", errors.category) }}
+    </fieldset>
+    {{ date_field("spent_on", "Ngày khác", form.spent_on or "", today, errors.spent_on) }}
+  </details>
+  <ul class="frequent-expenses" id="frequent-expenses" data-live aria-label="Khoản hay ghi">
+    {% for item in frequent_expenses %}
+    <li><a href="/expenses?line={{ item.line|urlencode }}" class="pill" data-fills-line="{{ item.line }}" title="Điền {{ item.note }}, {{ item.amount|money }}">{{ category_icon(item.icon) }}{{ item.note }} <strong>{{ item.amount|short_money }}</strong></a></li>
+    {% endfor %}
+  </ul>
+  {{ form_message(errors.form) }}
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+</form>

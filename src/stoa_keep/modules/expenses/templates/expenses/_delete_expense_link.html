@@ -1,0 +1,7 @@
+{# Nút xóa một khoản chi. Không có JavaScript thì mở trang hỏi lại; in-place.js xóa luôn rồi cho hoàn
+   tác bằng dữ liệu trong data-undo. #}
+{% macro delete_expense_link(expense, amount, category_name, class) -%}
+<a href="/expenses/{{ expense.id }}/delete" class="{{ class }}" title="Xóa" aria-label="Xóa {{ category_name }} {{ amount|money }}"
+   data-deleted-message="Đã xóa {{ category_name }}, {{ amount|money }}."
+   data-undo='{{ {"amount": amount|amount, "currency": amount.currency, "category_id": expense.category_id, "note": expense.note or "", "spent_on": expense.spent_on|date, "created_at": expense.created_at.isoformat()}|tojson }}'>{{ caller() }}</a>
+{%- endmacro %}

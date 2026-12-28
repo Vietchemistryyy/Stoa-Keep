@@ -8,7 +8,7 @@ các trang này để mở ngay tại chỗ.
 from datetime import date, datetime, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Form, HTTPException, Request
+from fastapi import APIRouter, Form, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from pydantic import ValidationError
 from sqlmodel import Session
@@ -19,9 +19,14 @@ from stoa_keep.core.money import Money, MoneyError, format_amount
 from stoa_keep.core.users import User, has_day_started, logical_today_for
 from stoa_keep.core.vietnamese_dates import format_date, parse_date
 from stoa_keep.modules.expenses import service
-from stoa_keep.modules.expenses.colonnade import build_colonnade
+from stoa_keep.modules.expenses.ledger import month_ledger, search_expenses
 from stoa_keep.modules.expenses.models import Expense, ExpenseCategory
 from stoa_keep.modules.expenses.pace_chart import build_pace_chart
+from stoa_keep.modules.expenses.quick_entry import (
+    QuickEntryError,
+    draft_from_line,
+    frequent_expenses,
+)
 from stoa_keep.modules.expenses.schemas import NOTE_MAX_LENGTH, CategoryInput
 from stoa_keep.modules.expenses.templating import templates
 
@@ -258,11 +263,14 @@ def _expenses_page(
     session: Session,
     user: User,
     month: date | None = None,
+    category_id: int | None = None,
+    query: str = "",
     form: dict[str, str] | None = None,
     errors: dict[str, str] | None = None,
     status: int = 200,
 ) -> HTMLResponse:
     today = logical_today_for(user)
+    query = query.strip()
     month = month or today.replace(day=1)
     summary = service.month_summary(session, user.id, month.year, month.month)
     previous = service.month_summary(
@@ -272,28 +280,34 @@ def _expenses_page(
     statistics = service.month_statistics(
         summary, previous, categories, user.default_currency, today
     )
+    categories_by_id = {category.id: category for category in categories}
+    if category_id is not None and category_id not in categories_by_id:
+        raise HTTPException(status_code=404)
     return templates.TemplateResponse(
         request,
         "expenses/index.html",
         {
             "today": today,
             "categories": [category for category in categories if not category.is_archived],
-            "categories_by_id": {category.id: category for category in categories},
+            "categories_by_id": categories_by_id,
             "summary": summary,
             "previous": previous,
             "statistics": statistics,
             "chart": build_pace_chart(
                 statistics, day_count=(summary.next_month - summary.first_day).days
             ),
-            "columns": build_colonnade(
-                statistics.shares, [item for item in categories if not item.is_archived]
-            ),
+            "ledger": search_expenses(session, user.id, query)
+            if query
+            else month_ledger(summary, category_id),
+            "query": query,
+            "chosen_category": categories_by_id.get(category_id) if category_id else None,
+            "frequent_expenses": frequent_expenses(session, user, today),
             "today_totals": service.spending_between(
                 session, user, today, today + timedelta(days=1)
             ),
             "zero": Money.zero(user.default_currency),
             "expense_money": service.expense_money,
-            "form": form or {"spent_on": format_date(today)},
+            "form": form or {},
             "errors": errors or {},
         },
         status_code=status,
@@ -302,10 +316,18 @@ def _expenses_page(
 
 @router.get("", response_class=HTMLResponse)
 def expenses_page(
-    request: Request, user: CurrentUser, session: DatabaseSession, month: str | None = None
+    request: Request,
+    user: CurrentUser,
+    session: DatabaseSession,
+    month: str | None = None,
+    category: int | None = None,
+    q: Annotated[str, Query(max_length=100)] = "",
+    line: Annotated[str, Query(max_length=NOTE_MAX_LENGTH)] = "",
 ) -> HTMLResponse:
-    """Form ghi nhanh và danh sách khoản chi của một tháng, nhóm theo ngày, có tổng."""
-    return _expenses_page(request, session, user, _parse_month(month, logical_today_for(user)))
+    """Ô gõ nhanh và sổ của một tháng. `category` chỉ xem một danh mục, `q` tìm ở mọi tháng, `line`
+    điền sẵn một khoản hay ghi vào ô gõ."""
+    first_day = _parse_month(month, logical_today_for(user))
+    return _expenses_page(request, session, user, first_day, category, q, form={"line": line})
 
 
 def _day_expenses(
@@ -341,20 +363,76 @@ def daily_summary(
     return _day_expenses(request, session, user, date, "expenses/_daily_summary.html")
 
 
+def _draft_from_line_form(
+    session: Session, user: User, form: dict[str, str]
+) -> service.ExpenseDraft:
+    """Đọc dòng gõ, cùng danh mục và ngày nếu người dùng tự chọn; gom lỗi của mọi ô."""
+    errors = {}
+    day: date | None = None
+    if len(form["line"]) > NOTE_MAX_LENGTH:
+        errors["line"] = f"Dòng này dài quá {NOTE_MAX_LENGTH} ký tự."
+    if form["category_id"] and not form["category_id"].isdigit():
+        errors["category"] = "Hãy chọn một danh mục."
+    try:
+        day = parse_date(form["spent_on"]) if form["spent_on"] else None
+    except ValueError:
+        errors["spent_on"] = "Ngày chưa đúng. Viết theo kiểu 22/12/2026."
+    if errors:
+        raise ExpenseFormError(errors)
+    try:
+        return draft_from_line(
+            session, user, form["line"], int(form["category_id"] or 0) or None, day
+        )
+    except QuickEntryError as error:
+        raise ExpenseFormError({"line": f"{error}."}) from error
+
+
+@router.post("/partials/quick-entry", response_class=HTMLResponse)
+def quick_entry_preview(
+    request: Request,
+    user: CurrentUser,
+    session: DatabaseSession,
+    line: Annotated[str, Form()] = "",
+    category_id: Annotated[str, Form()] = "",
+    spent_on: Annotated[str, Form()] = "",
+) -> HTMLResponse:
+    """Dòng đang gõ sẽ được ghi thành gì. Là POST để ghi chú không nằm trên đường dẫn."""
+    draft: service.ExpenseDraft | None = None
+    problem = ""
+    if line.strip():
+        form = {"line": line, "category_id": category_id, "spent_on": spent_on}
+        try:
+            draft = _draft_from_line_form(session, user, form)
+        except ExpenseFormError as error:
+            problem = next(iter(error.errors.values()))
+    categories = _categories_by_id(session, user.id)
+    if draft and draft.category_id not in categories:
+        raise HTTPException(status_code=404)
+    return templates.TemplateResponse(
+        request,
+        "expenses/_quick_entry_preview.html",
+        {
+            "draft": draft,
+            "problem": problem,
+            "category": categories[draft.category_id] if draft else None,
+            "today": logical_today_for(user),
+        },
+    )
+
+
 @router.post("")
 def create_expense(
     request: Request,
     user: CurrentUser,
     session: DatabaseSession,
-    amount: Annotated[str, Form()] = "",
+    line: Annotated[str, Form()] = "",
     category_id: Annotated[str, Form()] = "",
-    note: Annotated[str, Form()] = "",
     spent_on: Annotated[str, Form()] = "",
 ) -> Response:
-    form = {"amount": amount, "category_id": category_id, "note": note, "spent_on": spent_on}
+    """Ghi khoản chi từ một dòng gõ. Bỏ trống `category_id` hay `spent_on` thì app tự hiểu."""
+    form = {"line": line, "category_id": category_id, "spent_on": spent_on}
     try:
-        draft = _draft_from_form(user.default_currency, form)
-        service.create_expense(session, user, draft)
+        service.create_expense(session, user, _draft_from_line_form(session, user, form))
     except (ExpenseFormError, service.ExpenseError) as error:
         errors = _expense_form_errors(error)
         return _expenses_page(request, session, user, form=form, errors=errors, status=400)
@@ -420,6 +498,7 @@ def _edit_page(
                 "spent_on": format_date(expense.spent_on),
             },
             "money": money,
+            "category_name": _categories_by_id(session, user.id)[expense.category_id].name,
             "errors": errors or {},
         },
         status_code=status,

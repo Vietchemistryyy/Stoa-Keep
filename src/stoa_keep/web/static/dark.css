@@ -45,7 +45,7 @@
   --inscription: #f3e6c6;
 }
 .app-page .scene-cloud { opacity: 0.3; }
-.app-page :is(.theme-ground, .scene-drawing) { opacity: 0.82; }
+.app-page .theme-ground { opacity: 0.82; }
 .app-page .inscription { text-shadow: 0 1px 2px rgb(0 0 0 / 70%); }
 .app-page .page-sun circle:first-child { opacity: 0.38; }
 /* Hai chủ đề này đã vẽ sẵn trăng của mình */

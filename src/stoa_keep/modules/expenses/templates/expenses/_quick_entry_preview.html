@@ -1,0 +1,13 @@
+{# Dòng đang gõ sẽ được ghi thành gì. Cần biến: draft (None nếu chưa hiểu), problem, category, today. #}
+{% from "expenses/_category_icon.html" import category_icon %}
+{% if draft %}
+{{ category_icon(category.icon) }}
+<p>
+  <strong>{{ draft.note or category.name }}, {{ draft.amount|money }}</strong>
+  <span>{{ category.name }}, {% set days_ago = (today - draft.spent_on).days %}
+    {%- if days_ago == 0 %}hôm nay{% elif days_ago == 1 %}hôm qua {{ draft.spent_on.strftime("%d/%m") }}
+    {%- else %}{{ draft.spent_on|weekday }} {{ draft.spent_on.strftime("%d/%m") if draft.spent_on.year == today.year else draft.spent_on|date }}{% endif %}</span>
+</p>
+{% elif problem %}
+<p><span>{{ problem }}</span></p>
+{% endif %}

@@ -44,10 +44,10 @@ Mức ưu tiên dùng **MoSCoW**: *Must* (thiếu thì không ra mắt), *Should
 
 | Mã | Yêu cầu | Ưu tiên |
 |---|---|---|
-| EXP-01 | Ghi một khoản chi trong dưới 10 giây trên điện thoại: số tiền, danh mục, ghi chú (tùy chọn); ngày mặc định là "hôm nay" theo ngày logic (xem `CORE-03`) | Must |
+| EXP-01 | Ghi một khoản chi trong dưới 10 giây trên điện thoại bằng một dòng như `bún bò 45k hôm qua`: app tự hiểu số tiền, ngày, ghi chú và đoán danh mục, cho xem trước và đổi được trước khi ghi (ADR-0048). Khoản hay ghi bấm là điền sẵn; ngày mặc định là "hôm nay" theo ngày logic (xem `CORE-03`) | Must |
 | EXP-02 | Sửa, xóa khoản chi ngay trên danh sách, không rời trang; xóa xong hoàn tác được trong 10 giây (không có JavaScript thì hỏi xác nhận trước) | Must |
 | EXP-03 | Có sẵn bộ danh mục khi tạo user: không đổi tên hay xóa được, chỉ ẩn được với riêng mình; "Khác" luôn ở cuối và không ẩn được. Mỗi danh mục có một hình và màu đi kèm. Người dùng thêm danh mục riêng, chọn hình, đổi tên, ẩn và xóa được danh mục mình thêm. Xóa danh mục còn khoản chi thì phải chọn danh mục nhận chúng; khoản chi không bao giờ bị xóa theo | Must |
-| EXP-04 | Danh sách khoản chi theo ngày và theo tháng, có tổng | Must |
+| EXP-04 | Danh sách khoản chi theo ngày và theo tháng, có tổng; xem riêng một danh mục trong tháng, tìm khoản cũ ở mọi tháng, gõ không dấu cũng ra | Must |
 | EXP-05 | Thống kê tháng theo danh mục (tổng và tỷ lệ), so sánh với tháng trước | Should |
 | EXP-06 | Ngân sách tháng cho từng danh mục, cảnh báo khi vượt 80% và 100% | Could |
 | EXP-07 | Tiền tệ khác VND (ghi đúng loại tiền, chưa quy đổi) | Could |

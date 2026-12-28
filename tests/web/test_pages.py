@@ -102,7 +102,7 @@ def test_inner_pages_have_no_underlined_links(logged_in_client, db_session, make
     category = expenses.create_category(db_session, logged_in_client.user.id, "Thú cưng")
     logged_in_client.post(
         "/expenses",
-        data={"amount": "50k", "category_id": category.id, "spent_on": "22/12/2026"},
+        data={"line": "50k", "category_id": category.id, "spent_on": "22/12/2026"},
     )
     for path in (
         "/",
