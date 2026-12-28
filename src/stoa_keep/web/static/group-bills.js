@@ -1,5 +1,5 @@
 // Hóa đơn của nhóm: mở form và tấm trả tiền trong một hộp thoại ngay trên trang đang xem, và tính sẵn phần của
-// từng người trong lúc gõ. Không có JavaScript thì các đường dẫn đó mở trang riêng, máy chủ tính khi lưu.
+// từng người, vẽ sẵn tờ hóa đơn trong lúc gõ. Không có JavaScript thì các đường dẫn đó mở trang riêng, máy chủ tính khi lưu.
 (() => {
   const { datePickerAddress } = document.currentScript.dataset;
   const dialog = document.createElement("dialog");
@@ -48,6 +48,10 @@
 
   const formatAmount = (amount) => `${amount.toLocaleString("vi-VN")} ₫`;
 
+  function splitEvenly(amount, count) {
+    return Array.from({ length: count }, (_, position) => Math.floor(amount / count) + (position < amount % count ? 1 : 0));
+  }
+
   // BigInt vì tiền nhân với tiền món vượt quá số nguyên chính xác của JavaScript
   function splitByItems(amount, items) {
     const total = items.reduce((sum, item) => sum + BigInt(item), 0n);
@@ -61,59 +65,73 @@
     return parts.map((part) => part.share);
   }
 
-  function showSums(form, method, paid, partsTotal) {
-    const sums = form.querySelector("[data-bill-sums]");
-    sums.hidden = method === "even" || !partsTotal;
-    if (sums.hidden) return;
-    form.querySelector("[data-parts-label]").textContent = method === "items" ? "Cộng tiền món" : "Cộng các phần";
-    form.querySelector("[data-parts-total]").textContent = formatAmount(partsTotal);
-    const line = form.querySelector("[data-difference]");
-    const difference = partsTotal - paid;
-    line.hidden = !difference;
-    const [less, more] = method === "items" ? ["Phụ thu", "Được giảm"] : ["Còn thiếu", "Đang thừa"];
-    line.querySelector("dt").textContent = difference > 0 ? more : less;
-    line.querySelector("dd").textContent = formatAmount(Math.abs(difference));
+  // Một dòng của tờ hóa đơn, cùng dạng với _bill.html
+  function previewLine(name, amount, className = "") {
+    const line = document.createElement("li");
+    line.className = `slip-line ${className}`;
+    const [about, dots, sum] = [name, "", amount].map((text) => Object.assign(document.createElement("span"), { textContent: text }));
+    dots.className = "slip-dots";
+    sum.className = "slip-amount";
+    line.append(about, dots, sum);
+    return line;
   }
 
-  function showEvenShare(form, paid, count) {
-    const amount = Math.floor(paid / count);
-    form.querySelector("[data-even-share]").textContent = !count ? "Chưa chọn ai."
-      : paid ? `${count} người, mỗi người ${paid % count ? "khoảng " : ""}${formatAmount(amount)}` : `${count} người chia đều`;
+  function showPreview(form, method, paid, entries, difference) {
+    const preview = form.querySelector("[data-bill-preview]");
+    preview.hidden = false;
+    const description = form.elements.description.value.trim();
+    preview.classList.toggle("is-blank", !description && !paid);
+    preview.querySelector("[data-preview-description]").textContent = description || "Hóa đơn";
+    preview.querySelector("[data-preview-amount]").textContent = formatAmount(paid);
+    preview.querySelector("[data-preview-payment]").textContent = `${form.elements.payer.selectedOptions[0].text} trả ngày ${form.elements.spent_on.value}${method === "even" ? `, chia đều ${entries.length} người` : ""}`;
+    const lines = entries.map(({ name, share }) => previewLine(name, share === undefined ? "" : formatAmount(share)));
+    if (difference) lines.push(previewLine("Tiền món " + formatAmount(paid + difference), `${difference > 0 ? "giảm" : "phụ thu"} ${formatAmount(Math.abs(difference))}`, "slip-note"));
+    preview.querySelector("[data-preview-shares]").replaceChildren(...lines);
   }
 
-  function showEveryoneToggle(form, joiningCount, everyoneCount) {
-    const button = form.querySelector("[data-toggles-everyone]");
-    button.hidden = false;
-    button.textContent = joiningCount === everyoneCount ? "Bỏ chọn tất cả" : "Chọn tất cả";
+  // Nói rõ app hiểu phần chênh là gì, vì gõ nhầm hay quên một người cũng tạo ra phần chênh
+  function showDifference(form, typedCount, missing, difference) {
+    const note = form.querySelector("[data-difference]");
+    const sentences = [];
+    if (typedCount && missing.length) sentences.push(`Chưa có tiền của ${missing.length > 3 ? `${missing.length} người` : missing.join(", ")} nên chưa tính.`);
+    if (difference > 0) sentences.push(`Cộng lại nhiều hơn số đã trả ${formatAmount(difference)}. App coi là giảm giá, ai gọi món nhiều hơn thì được giảm nhiều hơn.`);
+    if (difference < 0) sentences.push(`Cộng lại ít hơn số đã trả ${formatAmount(-difference)}. App coi là phụ thu như phí ship, ai gọi món nhiều hơn thì gánh nhiều hơn.`);
+    note.hidden = !sentences.length;
+    note.textContent = sentences.join(" ");
   }
 
-  function showShares(form) {
+  function showBill(form) {
     const method = form.elements.split_method.value;
-    const choices = [...form.querySelectorAll("[name=participants]")];
-    const chosenIds = choices.filter((choice) => choice.checked).map((choice) => choice.value);
-    const people = [...form.querySelectorAll(".bill-people > li")];
-    for (const person of people) person.hidden = !chosenIds.includes(person.dataset.person);
-    const joining = people.filter((person) => !person.hidden)
-      .map((person) => ({ person, part: readAmount(person.querySelector(".bill-part").value) || 0 }));
-    const partsTotal = joining.reduce((sum, { part }) => sum + part, 0);
+    const everyone = [...form.querySelectorAll(".bill-people > li")].map((person) => ({
+      shareNote: person.querySelector("[data-share]"),
+      isJoining: person.querySelector("[name=participants]").checked,
+      name: person.querySelector(".bill-person-name").textContent,
+      part: readAmount(person.querySelector(".bill-part").value) || 0,
+    }));
+    const joining = everyone.filter((person) => person.isJoining);
+    const typed = joining.filter((person) => person.part);
+    const partsTotal = typed.reduce((sum, { part }) => sum + part, 0);
     const amountField = form.elements.amount;
     // Để trống số tiền thì máy chủ lấy tổng các phần, nên chỗ trống cũng hiện số đó
     const paid = readAmount(amountField.value) || (method === "even" ? 0 : partsTotal);
     amountField.placeholder = method !== "even" && partsTotal ? formatAmount(partsTotal) : "266.600 hoặc 266k";
-    const typed = joining.filter(({ part }) => part);
-    const shares = method === "items" && paid && typed.length ? splitByItems(paid, typed.map(({ part }) => part)) : [];
-    for (const entry of joining) {
-      const share = shares[typed.indexOf(entry)];
-      entry.person.querySelector("[data-share]").textContent = share === undefined ? "" : formatAmount(share);
-    }
-    const missing = joining.filter(({ part }) => !part).map(({ person }) => person.querySelector(".bill-person-name").textContent);
-    const missingNote = form.querySelector("[data-missing-parts]");
-    missingNote.hidden = method === "even" || !typed.length || !missing.length;
-    missingNote.textContent = `Chưa nhập tiền nên chưa tính: ${missing.join(", ")}.`;
-    showEvenShare(form, paid, chosenIds.length);
-    showEveryoneToggle(form, chosenIds.length, choices.length);
-    showSums(form, method, paid, partsTotal);
-    form.querySelector("[data-payment-summary]").textContent = `${form.elements.payer.selectedOptions[0].text} trả, ngày ${form.elements.spent_on.value}`;
+
+    const counted = method === "even" ? joining : typed;
+    let shares = [];
+    if (paid && counted.length) shares = method === "even" ? splitEvenly(paid, counted.length) : splitByItems(paid, typed.map(({ part }) => part));
+    counted.forEach((person, position) => { person.share = shares[position]; });
+
+    for (const { shareNote, share, part } of everyone) shareNote.textContent = part && share !== undefined && share !== part ? `trả ${formatAmount(share)}` : "";
+
+    const difference = method === "even" || !partsTotal ? 0 : partsTotal - paid;
+    showPreview(form, method, paid, joining, difference);
+    showDifference(form, method === "even" ? 0 : typed.length, joining.filter(({ part }) => !part).map(({ name }) => name), difference);
+    form.querySelector("[data-bill-summary]").textContent = !joining.length ? "Chưa chọn ai"
+      : method === "items" ? `${typed.length} trong ${joining.length} người đã có tiền`
+        : `${joining.length} người${paid ? `, mỗi người ${paid % joining.length ? "khoảng " : ""}${formatAmount(shares[joining.length - 1])}` : " chia đều"}`;
+    const button = form.querySelector("[data-toggles-everyone]");
+    button.hidden = false;
+    button.textContent = joining.length === everyone.length ? "Bỏ chọn tất cả" : "Chọn tất cả";
   }
 
   document.addEventListener("click", (event) => {
@@ -122,14 +140,17 @@
     const choices = [...button.form.querySelectorAll("[name=participants]")];
     const isEveryoneChosen = choices.every((choice) => choice.checked);
     for (const choice of choices) choice.checked = !isEveryoneChosen;
-    showShares(button.form);
+    showBill(button.form);
   });
 
   for (const name of ["input", "change"]) {
     document.addEventListener(name, (event) => {
       const form = event.target.closest("[data-bill-form]");
-      if (form) showShares(form);
+      if (form) showBill(form);
     });
   }
-  htmx.onLoad((added) => { for (const form of added.querySelectorAll("[data-bill-form]")) showShares(form); });
+  htmx.onLoad((added) => {
+    const form = added.matches("[data-bill-form]") ? added : added.querySelector("[data-bill-form]");
+    if (form) showBill(form);
+  });
 })();

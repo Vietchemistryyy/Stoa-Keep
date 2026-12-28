@@ -129,10 +129,6 @@ def _blank_form(user: User, members: list[service.GroupMember]) -> BillForm:
 
 
 def _form_from_bill(bill: Bill) -> BillForm:
-    parts = {
-        share.user_id: share.item if bill.split_method == "items" else share.amount
-        for share in bill.shares
-    }
     return BillForm(
         amount=format_amount(bill.amount),
         description=bill.description,
@@ -142,7 +138,7 @@ def _form_from_bill(bill: Bill) -> BillForm:
         participant_ids=[share.user_id for share in bill.shares],
         part_by_person={}
         if bill.split_method == "even"
-        else {user_id: format_amount(part) for user_id, part in parts.items() if part},
+        else {share.user_id: format_amount(share.item) for share in bill.shares},
     )
 
 

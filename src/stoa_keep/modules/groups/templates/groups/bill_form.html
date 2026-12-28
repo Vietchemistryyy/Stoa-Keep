@@ -1,85 +1,93 @@
-{# Form ghi và sửa hóa đơn, viết trên chính tờ hóa đơn. Cách chia nào cũng bỏ người không trả trước; theo món
-   và tự nhập thì sau đó gõ tiền cho những người còn lại. CSS ẩn phần không dùng, group-bills.js ẩn dòng của người bị
-   bỏ và tính sẵn phần của mỗi người; máy chủ tính lại khi lưu. Cần biến: is_in_place, people, form, bill, today, viewer_id và các biến của
-   _slip_page.html. #}
+{# Form ghi và sửa hóa đơn. Bên trái là chỗ nhập, bên phải là tờ hóa đơn hiện dần đúng như lúc gửi vào nhóm; màn hình
+   nhỏ thì chỉ có chỗ nhập và nút gửi dính ở đáy. Nhóm đông thì danh sách người chia nhiều cột và tự cuộn, nút gửi luôn
+   nhìn thấy. CSS ẩn ô tiền khi chia đều, group-bills.js vẽ tờ hóa đơn và tính sẵn phần của mỗi người; máy chủ tính lại
+   khi lưu. Cần biến: is_in_place, people, form, bill, today, viewer_id và các biến của _slip_page.html. #}
 {% extends "groups/_slip_dialog.html" if is_in_place else "groups/_slip_page.html" %}
 {% from "_field_message.html" import field_message, message_attributes %}
 {% from "_date_field.html" import date_field %}
 {% from "groups/_avatars.html" import person_avatar %}
 {% block slip %}
 {% set address = "/groups/" ~ group_id ~ "/expenses" ~ ("/" ~ bill.id ~ "/edit" if bill else "") %}
-<div class="slip-shadow">
-<form method="post" action="{{ address }}" class="slip bill-form" data-bill-form novalidate{% if is_in_place %} hx-post="{{ address }}" hx-target="#slip-dialog-content" hx-disabled-elt="find [data-saves-bill]"{% endif %} data-saved-message="{{ 'Đã sửa hóa đơn.' if bill else 'Đã gửi hóa đơn vào nhóm.' }}">
-  <h2 class="slip-title">{{ "Sửa hóa đơn" if bill else "Hóa đơn mới" }}</h2>
-  <div class="field">
-    <label for="bill-description">Trả cho việc gì</label>
-    <input id="bill-description" name="description" value="{{ form.description }}" maxlength="200" autocomplete="off" placeholder="Cơm trưa" {{ message_attributes("bill-description", form.errors.description) }}>
-    {{ field_message("bill-description", form.errors.description) }}
-  </div>
-  <div class="field bill-amount">
-    <label for="bill-amount">Số tiền đã trả</label>
-    <input id="bill-amount" name="amount" value="{{ form.amount }}" inputmode="text" autocomplete="off" autocapitalize="off" placeholder="266.600 hoặc 266k" {{ message_attributes("bill-amount", form.errors.amount) }}>
-    {{ field_message("bill-amount", form.errors.amount) }}
-  </div>
-  <details class="bill-payment"{% if form.payer_id != viewer_id or form.errors.payer or form.errors.spent_on %} open{% endif %}>
-    <summary><span data-payment-summary>{{ "Bạn" if form.payer_id == viewer_id else people|selectattr("user_id", "equalto", form.payer_id)|map(attribute="name")|first }} trả, ngày {{ form.spent_on }}</span> <span class="slip-link">Đổi</span></summary>
-    <div class="field">
-      <label for="bill-payer">Người trả</label>
-      <select id="bill-payer" name="payer" {{ message_attributes("bill-payer", form.errors.payer) }}>
-        {% for person in people %}<option value="{{ person.user_id }}"{% if person.user_id == form.payer_id %} selected{% endif %}>{{ "Bạn" if person.user_id == viewer_id else person.name }}</option>{% endfor %}
-      </select>
-      {{ field_message("bill-payer", form.errors.payer) }}
+<form method="post" action="{{ address }}" class="bill-form" data-bill-form novalidate{% if is_in_place %} hx-post="{{ address }}" hx-target="#slip-dialog-content" hx-disabled-elt="find [data-saves-bill]"{% endif %} data-saved-message="{{ 'Đã sửa hóa đơn.' if bill else 'Đã gửi hóa đơn vào nhóm.' }}">
+  <div class="bill-entry">
+    <h2>{{ "Sửa hóa đơn" if bill else "Hóa đơn mới" }}</h2>
+    <div class="bill-basics">
+      <div class="field">
+        <label for="bill-description">Trả cho việc gì</label>
+        <input id="bill-description" name="description" value="{{ form.description }}" maxlength="200" autocomplete="off" placeholder="Cơm trưa" {{ message_attributes("bill-description", form.errors.description) }}>
+        {{ field_message("bill-description", form.errors.description) }}
+      </div>
+      <div class="field">
+        <label for="bill-amount">Số tiền đã trả</label>
+        <input id="bill-amount" name="amount" value="{{ form.amount }}" inputmode="text" autocomplete="off" autocapitalize="off" placeholder="266.600 hoặc 266k" {{ message_attributes("bill-amount", form.errors.amount) }}>
+        {{ field_message("bill-amount", form.errors.amount) }}
+      </div>
+      <div class="field">
+        <label for="bill-payer">Người đã trả</label>
+        <select id="bill-payer" name="payer" {{ message_attributes("bill-payer", form.errors.payer) }}>
+          {% for person in people %}<option value="{{ person.user_id }}"{% if person.user_id == form.payer_id %} selected{% endif %}>{{ "Bạn" if person.user_id == viewer_id else person.name }}</option>{% endfor %}
+        </select>
+        {{ field_message("bill-payer", form.errors.payer) }}
+      </div>
+      {{ date_field("spent_on", "Ngày", form.spent_on, today, form.errors.spent_on, prefix="bill-") }}
     </div>
-    {{ date_field("spent_on", "Ngày", form.spent_on, today, form.errors.spent_on, prefix="bill-") }}
-  </details>
-  <fieldset class="split-methods">
-    <legend>Cách chia</legend>
-    {% for method, label in [("even", "Chia đều"), ("items", "Theo món"), ("exact", "Tự nhập")] %}
-    <label><input type="radio" name="split_method" value="{{ method }}"{% if form.split_method == method %} checked{% endif %}><span>{{ label }}</span></label>
-    {% endfor %}
-  </fieldset>
-  <fieldset class="bill-joining">
-    <legend>Ai phải trả? <span class="slip-note">Bấm vào tên để bỏ người không trả.</span></legend>
-    <button type="button" class="slip-link" data-toggles-everyone hidden></button>
-    {% for person in people %}
-    <label class="bill-person">
-      <input type="checkbox" name="participants" value="{{ person.user_id }}"{% if person.user_id in form.participant_ids %} checked{% endif %}>
-      {{ person_avatar(person.user_id, person.name, person.avatar_version) }}
-      <span>{{ "Bạn" if person.user_id == viewer_id else person.name }}</span>
-    </label>
-    {% endfor %}
-  </fieldset>
-  <p class="bill-even-share is-for-even" data-even-share aria-live="polite"></p>
-  <ul class="bill-people">
-    {% for person in people %}
-    {% set name = "Bạn" if person.user_id == viewer_id else person.name %}
-    <li data-person="{{ person.user_id }}">
-      <span class="bill-person-name">{{ name }}</span>
-      <output class="slip-note" data-share></output>
-      <input type="hidden" name="part_owners" value="{{ person.user_id }}">
-      <input name="parts" value="{{ form.part_by_person.get(person.user_id, '') }}" class="bill-part" inputmode="text" autocomplete="off" autocapitalize="off" placeholder="0" aria-label="Tiền của {{ name }}">
-    </li>
-    {% endfor %}
-  </ul>
-  <p class="slip-note" data-missing-parts hidden></p>
-  {{ field_message("bill-participants", form.errors.participants) }}
-  <dl class="bill-sums" data-bill-sums hidden>
-    <div class="slip-line"><dt data-parts-label>Cộng tiền món</dt><span class="slip-dots" aria-hidden="true"></span><dd data-parts-total></dd></div>
-    <div class="slip-line" data-difference><dt></dt><span class="slip-dots" aria-hidden="true"></span><dd></dd></div>
-  </dl>
-  <p class="slip-note is-for-items">Phần giảm giá hay phụ thu tự chia theo tiền món của từng người.</p>
-  <button type="submit" class="slip-button" data-saves-bill>{{ "Lưu hóa đơn" if bill else "Gửi vào nhóm" }}</button>
+    <fieldset class="split-methods">
+      <legend>Chia thế nào</legend>
+      {% for method, label, meaning in [
+        ("even", "Chia đều", "Mọi người trả bằng nhau."),
+        ("items", "Mỗi người một số tiền", "Nhập tiền món của từng người. Có giảm giá hay phí ship thì app tự chia."),
+      ] %}
+      <label><input type="radio" name="split_method" value="{{ method }}"{% if form.split_method == method %} checked{% endif %}><span><strong>{{ label }}</strong> {{ meaning }}</span></label>
+      {% endfor %}
+    </fieldset>
+    <div class="bill-joining" role="group" aria-labelledby="bill-joining-title">
+      <div class="bill-joining-header">
+        <span><strong id="bill-joining-title">Ai phải trả</strong> <span class="hint">Bỏ chọn người không tham gia.</span></span>
+        <button type="button" data-toggles-everyone hidden></button>
+      </div>
+      <ul class="bill-people">
+        {% for person in people %}
+        {% set name = "Bạn" if person.user_id == viewer_id else person.name %}
+        <li>
+          <label class="bill-person">
+            <input type="checkbox" name="participants" value="{{ person.user_id }}"{% if person.user_id in form.participant_ids %} checked{% endif %}>
+            {{ person_avatar(person.user_id, person.name, person.avatar_version) }}
+            <span class="bill-person-about"><span class="bill-person-name">{{ name }}</span><small data-share></small></span>
+          </label>
+          <input type="hidden" name="part_owners" value="{{ person.user_id }}">
+          <input name="parts" value="{{ form.part_by_person.get(person.user_id, '') }}" class="bill-part" inputmode="text" autocomplete="off" autocapitalize="off" placeholder="0" aria-label="Tiền của {{ name }}">
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {{ field_message("bill-participants", form.errors.participants) }}
+    <p class="bill-difference" data-difference aria-live="polite" hidden></p>
+  </div>
+  <div class="bill-print">
+    <div class="slip-shadow" data-bill-preview hidden>
+      <section class="slip" aria-label="Hóa đơn sẽ gửi vào nhóm">
+        <header class="slip-header">
+          <div><h3 data-preview-description></h3><p class="slip-note" data-preview-payment></p></div>
+          <p class="slip-total" data-preview-amount></p>
+        </header>
+        <ul class="slip-lines" data-preview-shares></ul>
+      </section>
+    </div>
+    <p class="bill-summary" data-bill-summary></p>
+    <button type="submit" class="slip-button" data-saves-bill>{{ "Lưu hóa đơn" if bill else "Gửi vào nhóm" }}</button>
+    {% if bill %}
+    <details class="delete-task bill-delete">
+      <summary>Xóa hóa đơn này</summary>
+      <p>Mọi người sẽ không thấy hóa đơn này nữa.</p>
+      <button type="submit" form="delete-bill" class="pill is-risky">Xóa hẳn</button>
+    </details>
+    {% endif %}
+  </div>
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 </form>
-</div>
 {% if bill %}
-<details class="delete-task slip-delete">
-  <summary class="slip-link">Xóa hóa đơn này</summary>
-  <form method="post" action="/groups/{{ group_id }}/expenses/{{ bill.id }}/delete"{% if is_in_place %} hx-post="/groups/{{ group_id }}/expenses/{{ bill.id }}/delete" hx-swap="none"{% endif %} data-saved-message="Đã xóa, số nợ đã được tính lại.">
-    <span>Mọi người sẽ không thấy hóa đơn này nữa.</span>
-    <button type="submit" class="pill is-risky">Xóa hẳn</button>
-    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-  </form>
-</details>
+<form id="delete-bill" method="post" action="/groups/{{ group_id }}/expenses/{{ bill.id }}/delete"{% if is_in_place %} hx-post="/groups/{{ group_id }}/expenses/{{ bill.id }}/delete" hx-swap="none"{% endif %} data-saved-message="Đã xóa, số nợ đã được tính lại.">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+</form>
 {% endif %}
 {% endblock %}

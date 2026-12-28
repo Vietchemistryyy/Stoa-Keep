@@ -7,7 +7,7 @@ from collections import defaultdict
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from datetime import date
-from typing import Literal, cast
+from typing import Literal
 
 from sqlmodel import Session, col, select
 
@@ -15,7 +15,9 @@ from stoa_keep.core.money import Money, sum_money
 from stoa_keep.core.users import User
 from stoa_keep.modules.groups.models import GroupExpense, GroupExpenseShare, GroupMembership
 
-type SplitMethod = Literal["even", "items", "exact"]
+# Khoản ghi trước #261 có thể còn lưu "exact": tiền từng người cộng lại đúng bằng số đã trả. Đó là
+# trường hợp riêng của "items" không có phần chênh, nên đọc ra như nhau
+type SplitMethod = Literal["even", "items"]
 
 
 def split_evenly(amount: Money, participant_ids: list[int]) -> dict[int, int]:
@@ -50,7 +52,7 @@ class BillShare:
     user_id: int
     name: str
     amount: Money
-    item: Money | None  # tiền món trước khi giảm giá, chỉ có khi chia theo món
+    item: Money  # tiền món trước khi giảm giá; không có phần chênh thì bằng `amount`
     is_paid: bool
 
 
@@ -98,7 +100,7 @@ class Bill:
 
     @property
     def item_total(self) -> Money:
-        return sum_money([share.item for share in self.shares if share.item], self.amount.currency)
+        return sum_money([share.item for share in self.shares], self.amount.currency)
 
 
 def find_lead_id(session: Session, group_id: int) -> int | None:
@@ -129,7 +131,9 @@ def _list_shares(
                 user_id=person.id,
                 name=person.shown_name,
                 amount=Money(share.amount_minor, currency),
-                item=Money(share.item_minor, currency) if share.item_minor is not None else None,
+                item=Money(
+                    share.amount_minor if share.item_minor is None else share.item_minor, currency
+                ),
                 # Phần 0 đồng, ví dụ chia 2 đồng cho 3 người, thì không có gì để trả
                 is_paid=share.settled_at is not None or share.amount_minor == 0,
             )
@@ -159,7 +163,7 @@ def list_bills(
             payer_id=payer.id,
             payer_name=payer.shown_name,
             spent_on=expense.spent_on,
-            split_method=cast(SplitMethod, expense.split_method),
+            split_method="even" if expense.split_method == "even" else "items",
             is_settlement=expense.is_settlement,
             is_netted_in_group=expense.is_netted_in_group,
             can_change=is_lead or viewer_id in (expense.user_id, expense.recorded_by),

@@ -14,8 +14,11 @@ chưa từng trả gì cho mình, và app không giải thích được vì sao.
 
 - Ghi một khoản thì dòng báo trong cuộc trò chuyện hiện thành hóa đơn (`group_message.expense_id`). Sửa, trả hoặc
   xóa thì dòng đó nhận số thứ tự thay đổi mới, nên trang đang mở của mọi người vẽ lại hóa đơn như với tin được sửa.
-- Ba cách chia: đều, theo món, tự nhập. Theo món thì chia số thực trả theo tỉ lệ tiền món, đồng lẻ về người bị làm
+- Hai cách chia: đều, hoặc mỗi người một số tiền. Cách sau chia số thực trả theo tỉ lệ tiền món, đồng lẻ về người bị làm
   tròn xuống nhiều nhất, nên tổng luôn đúng (ADR-0005). Tiền món được lưu lại để mở form sửa.
+- Lúc đầu có thêm cách "Tự nhập", tổng phải khớp số đã trả. Người dùng không phân biệt được với "Theo món", mà khi
+  tổng khớp thì hai cách cho cùng kết quả, nên bỏ (#261). Khoản đã lưu là `exact` được đọc như tiền từng người. Đổi
+  lại, tổng không khớp không còn bị từ chối; form nói rõ phần chênh được coi là giảm giá hay phụ thu.
 - Số nợ tính riêng giữa hai người. Trả một người thì trừ luôn phần họ đang nợ lại, hoặc chọn trả đủ, không trừ. Số
   tiền phải khớp với số tính lại trong lúc khóa nhóm, như ADR-0018.
 - Số nợ vẫn chỉ cộng từ phần chia. `settled_at` và `settlement_id` ghi hóa đơn nào đã được lần trả nào bao gồm, chỉ

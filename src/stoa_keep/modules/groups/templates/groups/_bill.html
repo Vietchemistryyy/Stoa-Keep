@@ -1,5 +1,6 @@
 {# Tờ hóa đơn trong cuộc trò chuyện và trong danh sách. Người còn phải trả thấy phần của mình trước; người trả tiền
-   thấy còn chờ bao nhiêu. Cần biến: bill (Bill), group_id, shows_day (có ghi ngày chi hay không). #}
+   thấy còn chờ bao nhiêu. Cần biến: bill (Bill), group_id, shows_day (nằm trong danh sách: có ghi ngày
+   chi, và các phần để gấp lại cho những tờ cạnh nhau cao gần bằng nhau). #}
 {% set is_payer = bill.payer_id == bill.viewer_id %}
 {% set owes = bill.own_share and not is_payer and not bill.own_share.is_paid and not bill.is_netted_in_group %}
 {% macro share_row(share, name, is_own=false) %}
@@ -15,7 +16,7 @@
   <header class="slip-header">
     <div>
       <h3>{{ bill.description }}</h3>
-      <p class="slip-note">{{ "Bạn" if is_payer else bill.payer_name }} trả{% if shows_day %} ngày {{ bill.spent_on|date }}{% endif %}, {{ {"even": "chia đều " ~ bill.shares|length ~ " người", "items": "chia theo món", "exact": "chia theo số tự nhập"}[bill.split_method] }}</p>
+      <p class="slip-note">{{ "Bạn" if is_payer else bill.payer_name }} trả{% if shows_day %} ngày {{ bill.spent_on|date }}{% endif %}, {{ "chia đều " ~ bill.shares|length ~ " người" if bill.split_method == "even" else "mỗi người một số tiền" }}</p>
     </div>
     <p class="slip-total">{{ bill.amount|money }}</p>
   </header>
@@ -25,7 +26,7 @@
   {% elif is_payer and bill.waiting_amount.amount_minor and not bill.is_netted_in_group %}
   <p class="slip-line is-waiting"><span>Còn chờ {{ bill.debtor_shares|length - bill.paid_count }} người</span><span class="slip-dots" aria-hidden="true"></span><span class="slip-amount">{{ bill.waiting_amount|money }}</span></p>
   {% endif %}
-  <details class="slip-people"{% if owes and bill.shares|length <= 8 %} open{% endif %}>
+  <details class="slip-people"{% if owes and not shows_day and bill.shares|length <= 8 %} open{% endif %}>
     <summary>{% if bill.is_netted_in_group %}Phần của từng người{% elif bill.debtor_shares %}{{ bill.paid_count }} trong {{ bill.debtor_shares|length }} người đã trả{% else %}Không ai phải trả lại{% endif %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></summary>
     <ul class="slip-lines">
       {% for share in bill.shares if share.user_id != bill.viewer_id or is_payer %}

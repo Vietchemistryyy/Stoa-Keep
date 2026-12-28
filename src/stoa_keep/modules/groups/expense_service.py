@@ -57,7 +57,7 @@ class SharedExpenseDraft:
     participant_ids: frozenset[int]
     spent_on: date | None = None  # None: ngày logic hôm nay của người ghi
     split_method: SplitMethod = "even"
-    # Tiền món ("items") hoặc phần phải gánh ("exact") của từng người tham gia; chia đều thì trống
+    # Tiền món của từng người tham gia; chia đều thì trống
     parts: Mapping[int, Money] = field(default_factory=dict)
 
 
@@ -96,14 +96,6 @@ def _check_parts(draft: SharedExpenseDraft) -> None:
         not 0 < part.amount_minor <= 1_000_000_000 for part in draft.parts.values()
     ):
         raise ExpenseNotRecordedError("participants", "Mỗi người tối đa 1 tỷ đồng")
-    total = sum(part.amount_minor for part in draft.parts.values())
-    if draft.split_method == "exact" and total != draft.amount.amount_minor:
-        difference = Money(abs(draft.amount.amount_minor - total), draft.amount.currency)
-        raise ExpenseNotRecordedError(
-            "participants",
-            f"Cộng các phần còn {'thiếu' if total < draft.amount.amount_minor else 'thừa'} "
-            f"{difference} so với số tiền đã trả",
-        )
 
 
 def _split(draft: SharedExpenseDraft, ordered_ids: list[int]) -> dict[int, int]:
@@ -111,8 +103,9 @@ def _split(draft: SharedExpenseDraft, ordered_ids: list[int]) -> dict[int, int]:
     participant_ids = [user_id for user_id in ordered_ids if user_id in draft.participant_ids]
     if draft.split_method == "even":
         return split_evenly(draft.amount, participant_ids)
-    parts = {user_id: draft.parts[user_id].amount_minor for user_id in participant_ids}
-    return split_by_items(draft.amount, parts) if draft.split_method == "items" else parts
+    return split_by_items(
+        draft.amount, {user_id: draft.parts[user_id].amount_minor for user_id in participant_ids}
+    )
 
 
 def _expense_label(expense: GroupExpense) -> str:
