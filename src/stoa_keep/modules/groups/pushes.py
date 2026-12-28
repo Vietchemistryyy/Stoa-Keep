@@ -157,8 +157,6 @@ def expense_pushes(
                 if user_id == payer.id
                 else f"{payer.shown_name} đã trả bạn {total}"
             )
-        elif user_id == payer.id:
-            body = f"{actor.shown_name} ghi khoản bạn trả: {expense.description}, {total}"
         else:
             share = Money(shares[user_id], expense.currency)
             body = f"{expense.description}: {payer.shown_name} trả {total}, phần của bạn {share}"

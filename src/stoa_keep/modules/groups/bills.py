@@ -13,7 +13,7 @@ from sqlmodel import Session, col, select
 
 from stoa_keep.core.money import Money, sum_money
 from stoa_keep.core.users import User
-from stoa_keep.modules.groups.models import GroupExpense, GroupExpenseShare, GroupMembership
+from stoa_keep.modules.groups.models import GroupExpense, GroupExpenseShare
 
 # Khoản ghi trước #261 có thể còn lưu "exact": tiền từng người cộng lại đúng bằng số đã trả. Đó là
 # trường hợp riêng của "items" không có phần chênh, nên đọc ra như nhau
@@ -70,7 +70,7 @@ class Bill:
     split_method: SplitMethod
     is_settlement: bool
     is_netted_in_group: bool  # ghi trước ADR-0047: không theo dõi được ai đã trả
-    can_change: bool
+    can_change: bool  # hóa đơn: người đã trả. Lần trả nợ: cả hai bên
     own_share: BillShare | None  # None: người xem không có phần trong hóa đơn
     shares: list[BillShare]
 
@@ -101,16 +101,6 @@ class Bill:
     @property
     def item_total(self) -> Money:
         return sum_money([share.item for share in self.shares], self.amount.currency)
-
-
-def find_lead_id(session: Session, group_id: int) -> int | None:
-    """Trưởng nhóm; chưa trao vai trò cho ai thì là người vào sớm nhất (ADR-0030)."""
-    return session.exec(
-        select(GroupMembership.user_id)
-        .where(GroupMembership.group_id == group_id)
-        .order_by(col(GroupMembership.is_lead).desc(), col(GroupMembership.id))
-        .limit(1)
-    ).first()
 
 
 def _list_shares(
@@ -153,7 +143,6 @@ def list_bills(
         .where(col(GroupExpense.id).in_(expense_ids), GroupExpense.group_id == group_id)
     ).all()
     shares = _list_shares(session, [expense for expense, _ in rows])
-    is_lead = find_lead_id(session, group_id) == viewer_id
     return {
         expense.id: Bill(
             id=expense.id,
@@ -166,7 +155,11 @@ def list_bills(
             split_method="even" if expense.split_method == "even" else "items",
             is_settlement=expense.is_settlement,
             is_netted_in_group=expense.is_netted_in_group,
-            can_change=is_lead or viewer_id in (expense.user_id, expense.recorded_by),
+            can_change=viewer_id == expense.user_id
+            or (
+                expense.is_settlement
+                and any(share.user_id == viewer_id for share in shares[expense.id])
+            ),
             own_share=next(
                 (share for share in shares[expense.id] if share.user_id == viewer_id), None
             ),

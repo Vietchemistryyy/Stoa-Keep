@@ -104,17 +104,12 @@ def test_expense_tells_each_person_their_own_share(db_session, make_user, binh, 
     outsider = make_user("minh@example.com")
     service.add_members(db_session, binh.id, group_id, [outsider.id], None)
     draft = expense_service.SharedExpenseDraft(
-        Money(300_000, "VND"), "Ăn tối", binh.id, frozenset({binh.id, lan.id})
+        Money(300_000, "VND"), "Ăn tối", frozenset({binh.id, lan.id})
     )
     expense = expense_service.record_expense(db_session, binh, group_id, draft)
     [(recipient_ids, push)] = expense_pushes(db_session, binh, expense)
     assert recipient_ids == [lan.id]
     assert push.body == "Ăn tối: binh trả 300.000 ₫, phần của bạn 150.000 ₫"
-
-    # Ghi hộ: người trả tiền cũng được biết
-    expense = expense_service.record_expense(db_session, lan, group_id, draft)
-    [(recipient_ids, push)] = expense_pushes(db_session, lan, expense)
-    assert (recipient_ids, push.body) == ([binh.id], "lan ghi khoản bạn trả: Ăn tối, 300.000 ₫")
 
 
 @pytest.mark.parametrize(
@@ -123,7 +118,7 @@ def test_expense_tells_each_person_their_own_share(db_session, make_user, binh, 
 )
 def test_settlement_tells_the_other_side(db_session, binh, lan, group_id, actor_name, body):
     draft = expense_service.SharedExpenseDraft(
-        Money(300_000, "VND"), "Ăn tối", binh.id, frozenset({binh.id, lan.id})
+        Money(300_000, "VND"), "Ăn tối", frozenset({binh.id, lan.id})
     )
     expense_service.record_expense(db_session, binh, group_id, draft)
     actor, other = (lan, binh) if actor_name == "lan" else (binh, lan)
@@ -141,7 +136,7 @@ def test_expenses_and_settlements_push_from_the_page_and_the_conversation(
     viet = logged_in_client.user
     group_id = service.create_group(db_session, viet.id, "Nhà mình").id
     service.add_members(db_session, viet.id, group_id, [lan.id], shared_days=None)
-    expense = {"description": "Ăn tối", "payer": viet.id, "participants": [viet.id, lan.id]}
+    expense = {"description": "Ăn tối", "participants": [viet.id, lan.id]}
     address = f"/groups/{group_id}/"
     logged_in_client.post(f"{address}expenses", data=expense | {"amount": "nhiều"}, headers=headers)
     assert pushes == []  # khoản lỗi thì không báo ai

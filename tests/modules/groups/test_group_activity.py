@@ -117,7 +117,6 @@ def test_shared_expenses_and_settlements_are_announced(db_session, lead, lan, gr
     draft = SharedExpenseDraft(
         Money(100_000, "VND"),
         "Ăn lẩu",
-        lead.id,
         frozenset({lead.id, lan.id}),
         date(2026, 12, 1),
     )

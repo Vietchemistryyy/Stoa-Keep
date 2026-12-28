@@ -16,7 +16,6 @@ from stoa_keep.modules.groups.activity import record_activity
 from stoa_keep.modules.groups.bills import (
     Bill,
     SplitMethod,
-    find_lead_id,
     list_bills,
     split_by_items,
     split_evenly,
@@ -29,7 +28,6 @@ from stoa_keep.modules.groups.models import (
 )
 from stoa_keep.modules.groups.service import (
     GroupError,
-    GroupLeadRequiredError,
     announce_bill_changes,
     get_group,
     list_members,
@@ -39,6 +37,10 @@ from stoa_keep.modules.groups.service import (
 class GroupExpenseNotFoundError(GroupError):
     def __init__(self) -> None:
         super().__init__("Không tìm thấy khoản chi này")
+
+
+class ExpenseOwnerRequiredError(GroupError):
+    """Người xem thấy khoản này nhưng không phải tiền của họ. Trưởng nhóm cũng không sửa hộ được."""
 
 
 class ExpenseNotRecordedError(GroupError):
@@ -51,9 +53,10 @@ class ExpenseNotRecordedError(GroupError):
 
 @dataclass(frozen=True)
 class SharedExpenseDraft:
+    """Một khoản mà chính người ghi đã trả cho cả nhóm."""
+
     amount: Money
     description: str
-    payer_id: int
     participant_ids: frozenset[int]
     spent_on: date | None = None  # None: ngày logic hôm nay của người ghi
     split_method: SplitMethod = "even"
@@ -72,7 +75,7 @@ def _clean_description(draft: SharedExpenseDraft) -> str:
 
 
 def _check_draft(draft: SharedExpenseDraft, allowed_ids: set[int]) -> None:
-    """`allowed_ids` là những người trả hoặc tham gia được khoản này."""
+    """`allowed_ids` là những người tham gia được khoản này."""
     if draft.amount.currency != "VND":
         raise ExpenseNotRecordedError("amount", "Chi tiêu nhóm mới chỉ dùng tiền đồng")
     if draft.amount.amount_minor > 1_000_000_000:
@@ -81,8 +84,6 @@ def _check_draft(draft: SharedExpenseDraft, allowed_ids: set[int]) -> None:
         raise ExpenseNotRecordedError("description", "Bạn chưa viết khoản này là gì")
     if len(_clean_description(draft)) > 200:
         raise ExpenseNotRecordedError("description", "Nội dung dài quá, tối đa 200 ký tự")
-    if draft.payer_id not in allowed_ids:
-        raise ExpenseNotRecordedError("payer", "Hãy chọn người trả đang ở trong nhóm")
     if not draft.participant_ids:
         raise ExpenseNotRecordedError("participants", "Hãy chọn ít nhất một người tham gia")
     if not draft.participant_ids <= allowed_ids:
@@ -124,14 +125,14 @@ def record_expense(
     draft: SharedExpenseDraft,
     now: datetime | None = None,
 ) -> GroupExpense:
-    """Thành viên nào cũng ghi được, kể cả ghi hộ khoản người khác trả. Hóa đơn hiện trong chat."""
+    """Ai trả thì người đó ghi, nên không ai tạo được món nợ giữa hai người khác."""
     group = get_group(session, user.id, group_id, for_update=True)
     member_ids = [member.user_id for member in list_members(session, user.id, group_id)]
     _check_draft(draft, set(member_ids))
     spent_on = draft.spent_on or logical_today_for(user, now)
     _check_day(user, spent_on, now)
     expense = GroupExpense(
-        user_id=draft.payer_id,
+        user_id=user.id,
         group_id=group_id,
         recorded_by=user.id,
         amount_minor=draft.amount.amount_minor,
@@ -190,7 +191,7 @@ def edit_expense(
     draft: SharedExpenseDraft,
     now: datetime | None = None,
 ) -> GroupExpense:
-    """Người ghi, người trả hoặc trưởng nhóm sửa được. Lần trả nợ thì không sửa, chỉ hoàn tác.
+    """Chỉ người đã trả hóa đơn sửa được. Lần trả nợ thì không sửa, chỉ hoàn tác.
 
     Người đã rời nhóm mà có trong khoản này thì vẫn giữ lại được.
     """
@@ -213,10 +214,6 @@ def edit_expense(
     spent_on = draft.spent_on or expense.spent_on
     if spent_on != expense.spent_on:
         _check_day(user, spent_on, now)
-    if draft.payer_id != expense.user_id:
-        for share in old_shares:  # ai đã trả là trả cho người trước, không phải người này
-            share.settled_at = share.settlement_id = None
-    expense.user_id = draft.payer_id
     expense.amount_minor = draft.amount.amount_minor
     expense.description = _clean_description(draft)
     expense.spent_on = spent_on
@@ -235,15 +232,20 @@ def edit_expense(
 def _get_changeable_expense(
     session: Session, user_id: int, group_id: int, expense_id: int
 ) -> tuple[UserGroup, GroupExpense]:
-    """Khóa nhóm, rồi lấy khoản mà người này được sửa và xóa."""
+    """Khóa nhóm, rồi lấy khoản mà người này được sửa và xóa: hóa đơn họ đã trả, hoặc lần trả nợ mà
+    họ là một trong hai bên."""
     group = get_group(session, user_id, group_id, for_update=True)
     expense = session.exec(
         select(GroupExpense).where(GroupExpense.id == expense_id, GroupExpense.group_id == group_id)
     ).first()
     if expense is None:
         raise GroupExpenseNotFoundError
-    if user_id not in (expense.user_id, expense.recorded_by, find_lead_id(session, group_id)):
-        raise GroupLeadRequiredError
+    if not list_bills(session, user_id, group_id, [expense_id])[expense_id].can_change:
+        raise ExpenseOwnerRequiredError(
+            "Chỉ hai người trong lần trả này mới hoàn tác được"
+            if expense.is_settlement
+            else "Chỉ người đã trả hóa đơn này mới sửa hoặc xóa được"
+        )
     return group, expense
 
 
@@ -254,7 +256,7 @@ def get_changeable_bill(session: Session, user_id: int, group_id: int, expense_i
     if bill is None or bill.is_settlement:
         raise GroupExpenseNotFoundError
     if not bill.can_change:
-        raise GroupLeadRequiredError
+        raise ExpenseOwnerRequiredError("Chỉ người đã trả hóa đơn này mới sửa hoặc xóa được")
     return bill
 
 
@@ -280,7 +282,7 @@ def list_expenses(
 
 
 def delete_expense(session: Session, user_id: int, group_id: int, expense_id: int) -> None:
-    """Người ghi, người trả hoặc trưởng nhóm xóa được. Xóa một lần trả nợ thì món nợ trở lại, và các
+    """Xóa hóa đơn mình đã trả, hoặc hoàn tác một lần trả nợ của mình: món nợ trở lại, và các
     hóa đơn nó đã trả lại thành chưa trả."""
     group, expense = _get_changeable_expense(session, user_id, group_id, expense_id)
     reopened = session.exec(
