@@ -26,6 +26,7 @@ def ask(client, group_id):
 def test_alert_shows_the_latest_unread_message_until_it_is_read(
     db_session, logged_in_client, binh, group_id
 ):
+    logged_in_client.post("/notifications/choices", data={"shows_preview": "true"})
     assert "binh vừa thêm bạn vào nhóm" in ask(logged_in_client, group_id).text
     service.send_message(db_session, binh.id, group_id, "Tin cũ")
     service.send_message(db_session, binh.id, group_id, "<b>Tối nay ăn gì?</b>")
@@ -60,7 +61,7 @@ def test_paused_user_gets_no_alert(db_session, logged_in_client, binh, group_id)
     assert new_message_alert(db_session, logged_in_client.user, group_id) is None
 
 
-def test_alert_hides_content_and_sound_when_the_user_chose_so(
+def test_alert_hides_content_by_default_and_sound_when_the_user_chose_so(
     db_session, logged_in_client, binh, group_id
 ):
     service.send_message(db_session, binh.id, group_id, "Chuyện riêng")
@@ -68,7 +69,7 @@ def test_alert_hides_content_and_sound_when_the_user_chose_so(
     logged_in_client.post("/notifications/choices", data={})
     alert = ask(logged_in_client, group_id).text
     assert "Chuyện riêng" not in alert
-    assert "Có tin nhắn mới" in alert
+    assert "binh vừa nhắn tin" in alert
     assert "data-plays-sound" not in alert
 
 

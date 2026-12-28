@@ -29,7 +29,7 @@
   <form method="post" action="/notifications/choices" class="notification-choices" data-saved-message="Đã lưu cài đặt thông báo." hx-post="/notifications/choices" hx-trigger="change" hx-swap="none">
     <label><input type="checkbox" name="plays_sound" value="true"{% if user.plays_notification_sound %} checked{% endif %}> Kêu khi có thông báo</label>
     <label><input type="checkbox" name="shows_preview" value="true"{% if user.shows_message_preview %} checked{% endif %}> Hiện nội dung tin trong thông báo</label>
-    <p class="hint">Hay chia sẻ màn hình thì nên bỏ ô này: thông báo chỉ còn tên nhóm hoặc tên người nhắn.</p>
+    <p class="hint">Không chọn thì thông báo chỉ nói ai vừa nhắn hoặc nhóm nào có tin, để người bên cạnh không đọc được.</p>
     <noscript><button type="submit" class="button-quiet">Lưu</button></noscript>
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
   </form>

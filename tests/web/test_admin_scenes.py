@@ -9,7 +9,7 @@ from stoa_keep.core.scene_schedule import load_schedule
 from stoa_keep.core.scene_themes import EVENT_THEMES
 from stoa_keep.core.users import grant_admin
 from stoa_keep.main import create_app
-from stoa_keep.web import admin_scenes, scene
+from stoa_keep.web import admin, admin_scenes, scene
 
 ADMIN_POSTS = (
     "/admin/scenes/themes/halloween",
@@ -21,7 +21,7 @@ ADMIN_POSTS = (
 
 @pytest.fixture(autouse=True)
 def fixed_today(monkeypatch):
-    for module in (scene, admin_scenes):
+    for module in (scene, admin, admin_scenes):
         monkeypatch.setattr(module, "today_in_vietnam", lambda: date(2026, 12, 22))
 
 
