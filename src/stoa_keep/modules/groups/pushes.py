@@ -153,19 +153,22 @@ def expense_pushes(
             continue
         if expense.is_settlement:
             body = (
-                f"{actor.shown_name} đã nhận {total} bạn trả"
+                f"{actor.shown_name} đã nhận lại {total} từ bạn"
                 if user_id == payer.id
-                else f"{payer.shown_name} đã trả bạn {total}"
+                else f"{payer.shown_name} đã trả lại bạn {total}"
             )
         else:
             share = Money(shares[user_id], expense.currency)
-            body = f"{expense.description}: {payer.shown_name} trả {total}, phần của bạn {share}"
+            body = (
+                f"{payer.shown_name} đã trả trước {total} cho {expense.description}, "
+                f"phần của bạn {share}"
+            )
         push = PushMessage(
             key=f"group-{group.id}-expenses",
             title=group.name,
             body=body,
-            discreet_body="Có khoản chi chung mới liên quan tới bạn",
-            path=f"/groups/{group.id}/expenses",
+            discreet_body="Có hóa đơn nhóm liên quan tới bạn",
+            path=f"/groups/{group.id}/expenses/{expense.id}",
             is_on_bell=False,
         )
         pushes.append(([user_id], push))

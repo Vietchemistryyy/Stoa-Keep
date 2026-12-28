@@ -124,9 +124,9 @@ def test_shared_expenses_and_settlements_are_announced(db_session, lead, lan, gr
     debts.settle(db_session, lan, group_id, lan.id, lead.id, Money(50_000, "VND"))
     expense_service.delete_expense(db_session, lead.id, group_id, expense.id)
     assert sentences(db_session, lead, group_id)[2:] == [
-        "Bạn đã ghi khoản chi Ăn lẩu, 100.000 ₫",
-        "lan đã trả bạn 50.000 ₫",
-        "Bạn đã xóa khoản chi Ăn lẩu, 100.000 ₫",
+        "Bạn đã thêm hóa đơn Ăn lẩu, 100.000 ₫",
+        "lan đã trả lại bạn 50.000 ₫",
+        "Bạn đã xóa hóa đơn Ăn lẩu, 100.000 ₫",
     ]
 
 

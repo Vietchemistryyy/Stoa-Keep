@@ -71,9 +71,9 @@
     preview.classList.toggle("is-blank", !description && !paid);
     preview.querySelector("[data-preview-description]").textContent = description || "Hóa đơn";
     preview.querySelector("[data-preview-amount]").textContent = formatAmount(paid);
-    preview.querySelector("[data-preview-payment]").textContent = `Bạn trả ngày ${form.elements.spent_on.value}${method === "even" ? `, chia đều ${entries.length} người` : ""}`;
+    preview.querySelector("[data-preview-payment]").textContent = `Bạn trả trước ngày ${form.elements.spent_on.value}${method === "even" ? `, chia đều ${entries.length} người` : ""}`;
     const lines = entries.map(({ name, share }) => previewLine(name, share === undefined ? "" : formatAmount(share)));
-    if (difference) lines.push(previewLine("Tiền món " + formatAmount(paid + difference), `${difference > 0 ? "giảm" : "phụ thu"} ${formatAmount(Math.abs(difference))}`, "slip-note"));
+    if (difference) lines.push(previewLine("Tiền món " + formatAmount(paid + difference), `${difference > 0 ? "giảm" : "cộng thêm"} ${formatAmount(Math.abs(difference))}`, "slip-note"));
     preview.querySelector("[data-preview-shares]").replaceChildren(...lines);
   }
 
@@ -82,8 +82,8 @@
     const note = form.querySelector("[data-difference]");
     const sentences = [];
     if (typedCount && missing.length) sentences.push(`Chưa có tiền của ${missing.length > 3 ? `${missing.length} người` : missing.join(", ")} nên chưa tính.`);
-    if (difference > 0) sentences.push(`Cộng lại nhiều hơn số đã trả ${formatAmount(difference)}. App coi là giảm giá, ai gọi món nhiều hơn thì được giảm nhiều hơn.`);
-    if (difference < 0) sentences.push(`Cộng lại ít hơn số đã trả ${formatAmount(-difference)}. App coi là phụ thu như phí ship, ai gọi món nhiều hơn thì gánh nhiều hơn.`);
+    if (difference > 0) sentences.push(`Tiền món nhiều hơn số bạn đã trả ${formatAmount(difference)}. App coi đó là giảm giá, ai gọi nhiều được giảm nhiều.`);
+    if (difference < 0) sentences.push(`Tiền món ít hơn số bạn đã trả ${formatAmount(-difference)}. App coi đó là phí ship hay phụ phí, ai gọi nhiều trả thêm nhiều.`);
     note.hidden = !sentences.length;
     note.textContent = sentences.join(" ");
   }

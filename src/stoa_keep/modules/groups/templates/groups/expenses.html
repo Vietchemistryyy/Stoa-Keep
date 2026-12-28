@@ -17,26 +17,14 @@
     <ul class="bills">
       {% for bill in page.expenses %}
       {% if bill.is_settlement %}
-      <li class="settlement-line">
-        <span>{{ "Bạn" if bill.payer_id == bill.viewer_id else bill.payer_name }} đã trả {{ "bạn" if bill.own_share else bill.shares|map(attribute="name")|first or "một tài khoản đã xóa" }} <strong>{{ bill.amount|money }}</strong>, ngày {{ bill.spent_on|date }}</span>
-        {% if bill.can_change %}
-        <details class="delete-task">
-          <summary class="slip-link">Hoàn tác</summary>
-          <form method="post" action="/groups/{{ group_id }}/expenses/{{ bill.id }}/delete" hx-post="/groups/{{ group_id }}/expenses/{{ bill.id }}/delete" hx-swap="none" data-saved-message="Đã hoàn tác, số nợ đã được tính lại.">
-            <span>Khoản này sẽ trở lại chưa trả.</span>
-            <button type="submit" class="pill is-risky">Hoàn tác</button>
-            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-          </form>
-        </details>
-        {% endif %}
-      </li>
+      <li>{% include "groups/_settlement.html" %}</li>
       {% else %}
-      <li>{% with shows_day = true %}{% include "groups/_bill.html" %}{% endwith %}</li>
+      <li>{% include "groups/_bill.html" %}</li>
       {% endif %}
       {% endfor %}
     </ul>
     {% else %}
-    <p class="empty-state">Chưa có hóa đơn nào. Ai vừa trả cho cả nhóm thì thêm hóa đơn đầu tiên.</p>
+    <p class="empty-state">Chưa có hóa đơn nào. Ai vừa trả tiền cho cả nhóm thì bấm Thêm hóa đơn.</p>
     {% endif %}
     {% if page.has_older or is_older_page %}
     <p class="actions">

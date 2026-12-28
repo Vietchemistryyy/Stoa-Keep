@@ -109,12 +109,12 @@ def test_expense_tells_each_person_their_own_share(db_session, make_user, binh, 
     expense = expense_service.record_expense(db_session, binh, group_id, draft)
     [(recipient_ids, push)] = expense_pushes(db_session, binh, expense)
     assert recipient_ids == [lan.id]
-    assert push.body == "Ăn tối: binh trả 300.000 ₫, phần của bạn 150.000 ₫"
+    assert push.body == "binh đã trả trước 300.000 ₫ cho Ăn tối, phần của bạn 150.000 ₫"
 
 
 @pytest.mark.parametrize(
     ("actor_name", "body"),
-    [("lan", "lan đã trả bạn 150.000 ₫"), ("binh", "binh đã nhận 150.000 ₫ bạn trả")],
+    [("lan", "lan đã trả lại bạn 150.000 ₫"), ("binh", "binh đã nhận lại 150.000 ₫ từ bạn")],
 )
 def test_settlement_tells_the_other_side(db_session, binh, lan, group_id, actor_name, body):
     draft = expense_service.SharedExpenseDraft(
@@ -144,8 +144,8 @@ def test_expenses_and_settlements_push_from_the_page_and_the_conversation(
     debt = {"payer": lan.id, "receiver": viet.id, "amount_minor": 50_000}
     logged_in_client.post(f"{address}settlements", data=debt, headers=headers)
     assert [(recipient_ids, push.body) for recipient_ids, push in pushes] == [
-        ([lan.id], "Ăn tối: viet trả 100.000 ₫, phần của bạn 50.000 ₫"),
-        ([lan.id], "viet đã nhận 50.000 ₫ bạn trả"),
+        ([lan.id], "viet đã trả trước 100.000 ₫ cho Ăn tối, phần của bạn 50.000 ₫"),
+        ([lan.id], "viet đã nhận lại 50.000 ₫ từ bạn"),
     ]
 
 

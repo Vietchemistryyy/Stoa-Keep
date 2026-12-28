@@ -8,6 +8,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import date, datetime
 
+from sqlalchemy import or_
 from sqlmodel import Session, col, select
 
 from stoa_keep.core.money import Money
@@ -28,7 +29,6 @@ from stoa_keep.modules.groups.models import (
 )
 from stoa_keep.modules.groups.service import (
     GroupError,
-    announce_bill_changes,
     get_group,
     list_members,
 )
@@ -36,7 +36,7 @@ from stoa_keep.modules.groups.service import (
 
 class GroupExpenseNotFoundError(GroupError):
     def __init__(self) -> None:
-        super().__init__("Không tìm thấy khoản chi này")
+        super().__init__("Không tìm thấy hóa đơn này")
 
 
 class ExpenseOwnerRequiredError(GroupError):
@@ -79,13 +79,13 @@ def _check_draft(draft: SharedExpenseDraft, allowed_ids: set[int]) -> None:
     if draft.amount.currency != "VND":
         raise ExpenseNotRecordedError("amount", "Chi tiêu nhóm mới chỉ dùng tiền đồng")
     if draft.amount.amount_minor > 1_000_000_000:
-        raise ExpenseNotRecordedError("amount", "Mỗi khoản tối đa 1 tỷ đồng")
+        raise ExpenseNotRecordedError("amount", "Mỗi hóa đơn tối đa 1 tỷ đồng")
     if not _clean_description(draft):
-        raise ExpenseNotRecordedError("description", "Bạn chưa viết khoản này là gì")
+        raise ExpenseNotRecordedError("description", "Hãy đặt tên cho hóa đơn, ví dụ Cơm trưa")
     if len(_clean_description(draft)) > 200:
-        raise ExpenseNotRecordedError("description", "Nội dung dài quá, tối đa 200 ký tự")
+        raise ExpenseNotRecordedError("description", "Tên hóa đơn dài quá, tối đa 200 ký tự")
     if not draft.participant_ids:
-        raise ExpenseNotRecordedError("participants", "Hãy chọn ít nhất một người tham gia")
+        raise ExpenseNotRecordedError("participants", "Hãy chọn ít nhất một người để chia")
     if not draft.participant_ids <= allowed_ids:
         raise ExpenseNotRecordedError("participants", "Có người vừa rời nhóm. Hãy tải lại trang")
     if draft.split_method != "even":
@@ -220,9 +220,14 @@ def edit_expense(
     expense.split_method = draft.split_method
     session.add(expense)
     _save_shares(session, expense, draft, _split(draft, ordered_ids), old_shares)
-    announce_bill_changes(session, group, [expense_id])
     record_activity(
-        session, group, user.id, "expense_edited", detail=_expense_label(expense), now=now
+        session,
+        group,
+        user.id,
+        "expense_edited",
+        detail=_expense_label(expense),
+        expense_id=expense.id,
+        now=now,
     )
     session.commit()
     session.refresh(expense)
@@ -251,13 +256,45 @@ def _get_changeable_expense(
 
 def get_changeable_bill(session: Session, user_id: int, group_id: int, expense_id: int) -> Bill:
     """Hóa đơn sắp được sửa. Không thấy thì báo lỗi, không có quyền sửa thì cũng báo lỗi."""
-    get_group(session, user_id, group_id)
-    bill = list_bills(session, user_id, group_id, [expense_id]).get(expense_id)
-    if bill is None or bill.is_settlement:
+    bill = get_bill(session, user_id, group_id, expense_id)
+    if bill.is_settlement:
         raise GroupExpenseNotFoundError
     if not bill.can_change:
         raise ExpenseOwnerRequiredError("Chỉ người đã trả hóa đơn này mới sửa hoặc xóa được")
     return bill
+
+
+def get_bill(session: Session, user_id: int, group_id: int, expense_id: int) -> Bill:
+    """Một hóa đơn hoặc một lần trả nợ. Mọi thành viên xem được."""
+    get_group(session, user_id, group_id)
+    bill = list_bills(session, user_id, group_id, [expense_id]).get(expense_id)
+    if bill is None:
+        raise GroupExpenseNotFoundError
+    return bill
+
+
+def list_pinned_bills(session: Session, user_id: int, group_id: int) -> list[Bill]:
+    """Hóa đơn ghim ở đầu cuộc trò chuyện của riêng người này: những cái họ chưa trả lại, rồi tới
+    những cái họ đã trả trước mà còn chờ người khác. Xong phần mình thì hóa đơn tự rời chỗ ghim."""
+    get_group(session, user_id, group_id)
+    expense_ids = session.exec(
+        select(GroupExpense.id)
+        .join(GroupExpenseShare, col(GroupExpenseShare.expense_id) == col(GroupExpense.id))
+        .where(
+            GroupExpense.group_id == group_id,
+            col(GroupExpense.is_settlement).is_(False),
+            col(GroupExpense.is_netted_in_group).is_(False),
+            col(GroupExpenseShare.user_id) != col(GroupExpense.user_id),
+            col(GroupExpenseShare.settled_at).is_(None),
+            col(GroupExpenseShare.amount_minor) > 0,
+            or_(col(GroupExpense.user_id) == user_id, col(GroupExpenseShare.user_id) == user_id),
+        )
+        .distinct()
+        .order_by(col(GroupExpense.id).desc())
+        .limit(20)
+    ).all()
+    bills = list_bills(session, user_id, group_id, expense_ids)
+    return sorted(bills.values(), key=lambda bill: (bill.payer_id == user_id, -bill.id))
 
 
 def list_expenses(
@@ -285,18 +322,34 @@ def delete_expense(session: Session, user_id: int, group_id: int, expense_id: in
     """Xóa hóa đơn mình đã trả, hoặc hoàn tác một lần trả nợ của mình: món nợ trở lại, và các
     hóa đơn nó đã trả lại thành chưa trả."""
     group, expense = _get_changeable_expense(session, user_id, group_id, expense_id)
-    reopened = session.exec(
+    for share in session.exec(
         select(GroupExpenseShare).where(GroupExpenseShare.settlement_id == expense_id)
-    ).all()
-    for share in reopened:
+    ).all():
         share.settled_at = share.settlement_id = None
         session.add(share)
-    announce_bill_changes(session, group, {expense_id, *(share.expense_id for share in reopened)})
     for message in session.exec(
-        select(GroupMessage).where(GroupMessage.expense_id == expense_id)
+        select(GroupMessage)
+        .where(GroupMessage.expense_id == expense_id)
+        .order_by(col(GroupMessage.id))
     ).all():
+        # Dòng báo còn lại nhưng không mở ra được nữa, trang đang mở phải vẽ lại dòng đó
+        group.last_revision += 1
+        message.changed_revision = group.last_revision
         message.expense_id = None
         session.add(message)
-    record_activity(session, group, user_id, "expense_deleted", detail=_expense_label(expense))
+    if expense.is_settlement:
+        receiver_ids = session.exec(
+            select(GroupExpenseShare.user_id).where(GroupExpenseShare.expense_id == expense_id)
+        ).all()
+        record_activity(
+            session,
+            group,
+            user_id,
+            "payment_undone",
+            people_ids={expense.user_id, *receiver_ids} - {user_id},
+            detail=str(Money(expense.amount_minor, expense.currency)),
+        )
+    else:
+        record_activity(session, group, user_id, "expense_deleted", detail=_expense_label(expense))
     session.delete(expense)
     session.commit()

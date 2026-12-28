@@ -255,8 +255,8 @@ a.message-quote:hover { color: var(--ink); }
 .emoji-list .emoji { width: 2.25rem; height: 2.25rem; }
 .emoji-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .emoji-list details[open] { flex-basis: 100%; }
-/* Hóa đơn: tờ giấy có mép xé, giữ màu giấy ở mọi chủ đề và cả bản tối, vì nó là một vật trong cuộc trò chuyện */
-.slip, .slip-dialog { --paper: #fffaf0; --paper-ink: #2b2a25; --paper-muted: #6a6351; --paper-line: #cfc4a8; --paper-field: #b0a27c; --paper-own: #f6dfae; --paper-green: #2a6245; }
+/* Hóa đơn: tờ giấy có mép xé, giữ màu giấy ở mọi chủ đề và cả bản tối, vì nó là một vật thật */
+.slip, .slip-dialog, .bill-ticket { --paper: #fffaf0; --paper-ink: #2b2a25; --paper-muted: #6a6351; --paper-line: #cfc4a8; --paper-field: #b0a27c; --paper-own: #f6dfae; --paper-green: #2a6245; }
 .slip-shadow { width: 23.25rem; max-width: 100%; min-width: 0; filter: drop-shadow(0 2px 6px rgb(60 40 10 / 26%)); }
 /* Mép răng cưa bằng mask; clip-path bỏ sợi chỉ mờ mà mask để lại dưới các răng */
 .slip { position: relative; margin: 0; padding: 1.15rem 1.35rem 1.7rem; background: var(--paper); color: var(--paper-ink); font-variant-numeric: tabular-nums; clip-path: inset(0 0 2px 0); -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 14px 100% repeat-x; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 14px 100% repeat-x; }
@@ -296,30 +296,11 @@ a.message-quote:hover { color: var(--ink); }
 .slip-stamp { position: absolute; top: 3.15rem; right: 1.1rem; padding: 0.05rem 0.7rem; border: 3px double currentColor; border-radius: 8px; background: color-mix(in srgb, var(--paper) 82%, transparent); color: var(--paper-green); font-size: 1.05rem; font-weight: 800; line-height: 1.5; transform: rotate(-8deg); pointer-events: none; }
 .slip:has(.slip-stamp) .slip-header { padding-bottom: 1.3rem; }
 
-.bill-message { display: flex; gap: 0.6rem; align-items: flex-end; max-width: min(100%, 44rem); }
-.bill-message.is-mine { flex-direction: row-reverse; align-self: flex-end; }
-.bill-message.is-mine .opens-person { display: none; }
-.bill-message .avatar { width: 2.1rem; height: 2.1rem; font-size: 0.95rem; }
-.bill-message-content { flex: 0 1 23.25rem; min-width: 0; }
-.bill-message.is-mine .message-about { text-align: right; }
-.bill-message.is-mine .message-about strong { display: none; }
 .new-bill { display: inline-flex; gap: 0.45rem; align-items: center; height: 3rem; padding: 0 1.05rem 0 0.85rem; border-radius: 999px; background: var(--glow); color: #26312b; font-weight: 700; text-decoration: none; }
 .new-bill:hover { background: color-mix(in oklab, var(--glow) 82%, #fff); color: #26312b; }
 .new-bill svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .chat-window .new-bill { padding: 0 0.8rem; }
 .chat-window .new-bill span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-
-/* Hóa đơn mới tới thì được in ra từng nấc; vừa trả đủ thì con dấu được đóng xuống */
-@media (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion="still"]) .is-printing .slip-shadow { animation: print-slot 1.1s; }
-  :root:not([data-motion="still"]) .is-printing .slip { animation: print-paper 1.1s steps(14); }
-  :root:not([data-motion="still"]) :is(.is-changed, .is-printing) .slip-stamp { animation: press-stamp 0.45s cubic-bezier(0.5, 0, 0.9, 0.5) 0.25s backwards; }
-  :root:not([data-motion="still"]) .is-changed .slip:has(.slip-stamp) { animation: take-stamp 0.2s 0.7s; }
-}
-@keyframes print-slot { from, to { clip-path: inset(0 -1rem -1rem); } }
-@keyframes print-paper { from { transform: translateY(-100%); } }
-@keyframes press-stamp { from { opacity: 0; transform: rotate(-16deg) scale(2.6); } }
-@keyframes take-stamp { 40% { transform: translateY(3px) rotate(-0.4deg); } }
 
 /* Hộp thoại chứa form hóa đơn và tấm trả tiền. Điện thoại thì tấm nằm ở đáy màn hình */
 .app-page dialog.slip-dialog { position: fixed; width: min(27rem, 100vw - 2rem); max-width: none; margin: auto; padding: 0; overflow-y: auto; overscroll-behavior: contain; border-radius: 0; background: none; box-shadow: none; scrollbar-width: none; }
@@ -327,6 +308,9 @@ a.message-quote:hover { color: var(--ink); }
 .slip-dialog::backdrop { background: rgb(15 20 17 / 55%); }
 #slip-dialog-content { position: relative; padding: 0.25rem; }
 #slip-dialog-content:has(.debt-sheet) { padding: 0; }
+/* Chừa chỗ cho nút đóng ở góc tờ giấy */
+.slip-dialog #slip-dialog-content > .slip-shadow > .slip { padding-top: 3.4rem; }
+.slip-dialog #slip-dialog-content > .slip-shadow .slip-stamp { top: 5.4rem; }
 .slip-dialog .slip-shadow, .slip-page .slip-shadow { width: 100%; }
 .slip-page { max-width: 27rem; margin: -3rem auto 0; }
 .slip-page .debt-sheet { box-shadow: var(--shadow); }
@@ -447,8 +431,9 @@ a.message-quote:hover { color: var(--ink); }
 .debt-choices { display: grid; gap: 0.6rem; }
 .debt-choices form { margin: 0; }
 .debt-choices button { width: 100%; }
-.debt-choices .is-text { padding: 0.35rem; background: none; box-shadow: none; color: var(--accent-strong); font-size: 0.9375rem; font-weight: 500; text-decoration: underline; }
-.debt-choices .is-text:hover { background: var(--accent-soft); }
+.debt-separately summary { display: grid; place-items: center; min-height: 2.75rem; color: var(--accent-strong); font-size: 0.9375rem; font-weight: 500; text-decoration: underline; list-style: none; cursor: pointer; }
+.debt-separately summary::-webkit-details-marker { display: none; }
+.debt-separately form + form { margin-top: 0.6rem; }
 .debt-sheet .hint { margin: 0.9rem 0 0; text-align: center; }
 .debt-sheet .slip-note { margin: 0.5rem 0 0; color: var(--muted); }
 
@@ -457,7 +442,9 @@ a.message-quote:hover { color: var(--ink); }
 .bills-list { padding-top: 4.75rem; }
 .bills { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: 1.5rem; align-items: start; margin: 0; padding: 0; list-style: none; }
 .bills .slip-shadow { width: 100%; }
-.settlement-line { display: flex; flex-wrap: wrap; grid-column: 1 / -1; gap: 0.25rem 1rem; justify-content: center; align-items: center; color: var(--muted); font-size: 0.95rem; }
+.bills > li:has(.settlement-line) { grid-column: 1 / -1; }
+.settlement-line { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; justify-content: center; align-items: center; color: var(--muted); font-size: 0.95rem; }
+.debt-sheet .settlement-line { padding: 1.5rem 2rem 0; text-align: center; }
 .settlement-line summary { list-style: none; }
 .settlement-line summary::-webkit-details-marker { display: none; }
 .settlement-line strong { color: var(--ink); }
@@ -466,8 +453,9 @@ a.message-quote:hover { color: var(--ink); }
   .bills-page { grid-template-columns: minmax(0, 1fr); margin-top: -3rem; }
   .bills-list { padding-top: 0; }
   .new-bill { padding: 0 0.8rem; }
+  .expense-position .is-second { display: none; }
+  .pinned-bills { padding-inline: 0.8rem; }
   .new-bill span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .bill-message .slip { padding-inline: 1.1rem; }
   .app-page dialog.slip-dialog { width: 100vw; margin-bottom: 0; padding: 0 0.5rem; }
   .app-page dialog.slip-dialog:has(.debt-sheet) { padding: 0; }
   /* Điện thoại: một cột kín màn hình, tờ hóa đơn nhường chỗ cho một câu tóm tắt cạnh nút gửi dính ở đáy */
@@ -504,7 +492,15 @@ a.message-quote:hover { color: var(--ink); }
 .expense-position { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .expense-position strong { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .expense-position.is-owing strong { color: var(--danger); }
-.expense-position.is-owed strong { color: var(--accent-strong); }
+.expense-position.is-owed strong, .expense-position .is-second strong { color: var(--accent-strong); }
+/* Hóa đơn ghim: mỗi cái là một mẩu giấy xé, nhiều quá thì kéo ngang */
+.pinned-bills { display: flex; flex: none; gap: 0.6rem; padding: 0.55rem 1.25rem 0.5rem; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.pinned-bills[hidden] { display: none; }
+.bill-ticket { display: grid; flex: 0 0 auto; align-content: center; min-width: 9rem; max-width: 15rem; min-height: 3.1rem; padding: 0.3rem 0.9rem 0.6rem; background: var(--paper); color: var(--paper-ink); font-size: 0.875rem; line-height: 1.35; text-decoration: none; filter: drop-shadow(0 1px 2px rgb(60 40 10 / 30%)); -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 10px 100% repeat-x; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 10px 100% repeat-x; }
+.bill-ticket:hover { background: var(--paper-own); color: var(--paper-ink); }
+.bill-ticket:focus-visible { outline-offset: -3px; }
+.bill-ticket > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bill-ticket span { color: var(--paper-muted); font-variant-numeric: tabular-nums; }
 .conversation { position: relative; }
 .expense-sheet-place:empty { display: none; }
 .expense-sheet-place { position: absolute; inset: 0; z-index: 3; background: var(--surface); }

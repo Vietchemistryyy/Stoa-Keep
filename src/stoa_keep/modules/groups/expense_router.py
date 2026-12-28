@@ -62,7 +62,7 @@ class BillPerson:
 
 
 def debt_context(session: Session, user: User, group_id: int) -> dict[str, object]:
-    """Biến mà `_expense_position.html` cần: mình trả ai, ai trả mình."""
+    """Biến mà `_expense_strip.html` cần: mình nợ ai, ai nợ mình, hóa đơn nào còn ghim."""
     all_debts = debts.list_debts(session, user.id, group_id)
     to_pay = [debt for debt in all_debts if debt.to_pay.amount_minor > 0]
     to_receive = [debt for debt in all_debts if debt.to_pay.amount_minor < 0]
@@ -72,6 +72,7 @@ def debt_context(session: Session, user: User, group_id: int) -> dict[str, objec
         "debts_to_receive": to_receive,
         "even_debts": [debt for debt in all_debts if debt.to_pay.amount_minor == 0],
         "total_to_pay": sum_money([debt.to_pay for debt in to_pay], "VND"),
+        "pinned_bills": expense_service.list_pinned_bills(session, user.id, group_id),
         "total_to_receive": sum_money([-debt.to_pay for debt in to_receive], "VND"),
     }
 
@@ -278,6 +279,27 @@ def record_expense(
         return _bill_form_response(request, session, user, group_id, form, None)
     _send_expense_pushes(background, session, user, expense)
     return _finish(request, group_id)
+
+
+@router.get("/{group_id}/expenses/{group_expense_id}", response_class=HTMLResponse)
+def bill_page(
+    request: Request,
+    group_id: int,
+    group_expense_id: int,
+    user: CurrentUser,
+    session: DatabaseSession,
+) -> HTMLResponse:
+    """Cả hóa đơn, hoặc lần trả nợ kèm nút hoàn tác."""
+    return _slip_response(
+        request,
+        "groups/bill.html",
+        {
+            "bill": expense_service.get_bill(session, user.id, group_id, group_expense_id),
+            "group_id": group_id,
+            "group_name": service.get_group(session, user.id, group_id).name,
+        },
+        has_problem=False,
+    )
 
 
 @router.get("/{group_id}/expenses/{group_expense_id}/edit", response_class=HTMLResponse)

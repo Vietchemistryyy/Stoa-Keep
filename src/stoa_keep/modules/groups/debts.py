@@ -16,12 +16,7 @@ from stoa_keep.core.money import Money, sum_money
 from stoa_keep.core.users import User, logical_today_for
 from stoa_keep.modules.groups.activity import record_activity
 from stoa_keep.modules.groups.models import GroupExpense, GroupExpenseShare, UserGroup
-from stoa_keep.modules.groups.service import (
-    GroupError,
-    announce_bill_changes,
-    get_group,
-    list_members,
-)
+from stoa_keep.modules.groups.service import GroupError, get_group, list_members
 
 
 class SettlementOutdatedError(GroupError):
@@ -293,7 +288,6 @@ def settle(
         share.settled_at = now or utc_now()
         share.settlement_id = settlement.id if settlement else None
         session.add(share)
-    announce_bill_changes(session, group, {share.expense_id for share in covered})
     session.commit()
     return settlement
 
@@ -336,6 +330,7 @@ def _save_settlement(
         "debt_paid" if user.id == payer_id else "debt_received",
         people_ids=[other_id],
         detail=str(amount),
+        expense_id=settlement.id,
         now=now,
     )
     return settlement

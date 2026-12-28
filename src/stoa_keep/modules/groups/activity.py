@@ -34,6 +34,7 @@ type ActivityKind = Literal[
     "expense_added",
     "expense_edited",
     "expense_deleted",
+    "payment_undone",
     "debt_paid",
     "debt_received",
     "debts_offset",
@@ -131,17 +132,19 @@ def _sentence(line: GroupMessage, actor: str, people: str) -> str:
         case "emoji_deleted":
             return f"{actor} đã xóa emoji {detail} của nhóm"
         case "expense_added":
-            return f"{actor} đã ghi khoản chi {detail}"
+            return f"{actor} đã thêm hóa đơn {detail}"
         case "expense_edited":
-            return f"{actor} đã sửa khoản chi {detail}"
+            return f"{actor} đã sửa hóa đơn {detail}"
         case "expense_deleted":
-            return f"{actor} đã xóa khoản chi {detail}"
+            return f"{actor} đã xóa hóa đơn {detail}"
+        case "payment_undone":
+            return f"{actor} đã hoàn tác lần trả {detail} với {someone}"
         case "debt_paid":
-            return f"{actor} đã trả {someone} {detail}"
+            return f"{actor} đã trả lại {someone} {detail}"
         case "debt_received":
-            return f"{actor} đã nhận {detail} từ {someone}"
+            return f"{actor} đã nhận lại {detail} từ {someone}"
         case "debts_offset":
-            return f"{actor} và {someone} nợ nhau bằng nhau, đã trừ hết"
+            return f"{actor} và {someone} đã trừ hết nợ cho nhau"
         case _:
             raise ValueError(f"Không có loại dòng báo {line.activity}")
 

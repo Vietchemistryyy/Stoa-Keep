@@ -56,9 +56,8 @@ def bill_of(db_session, viewer, group_id, expense_id) -> bills.Bill:
     return bills.list_bills(db_session, viewer.id, group_id, [expense_id])[expense_id]
 
 
-def bills_in_chat(db_session, viewer, group_id, after=0) -> list[bills.Bill]:
-    changes = service.list_changes(db_session, viewer.id, group_id, after)
-    return [message.bill for message in changes.new_messages if message.bill]
+def pinned(db_session, viewer: User, group_id: int) -> list[int]:
+    return [bill.id for bill in expenses.list_pinned_bills(db_session, viewer.id, group_id)]
 
 
 def vnd(amount_minor: int) -> Money:
@@ -458,10 +457,10 @@ def test_expense_is_recorded_settled_and_deleted_through_the_page(
     form = {"amount": "100k", "description": "Ăn <b>lẩu</b>"}
     page = logged_in_client.post(url, data=form | {"participants": [lead.id, lan.id]})
     assert page.status_code == 200
-    assert "Ăn &lt;b&gt;lẩu" in page.text and "Còn chờ 1 người" in page.text
+    assert "Ăn &lt;b&gt;lẩu" in page.text and "1 người chưa trả lại" in page.text
 
     page = logged_in_client.get(f"/groups/{group_id}/debts/{lan.id}").text
-    assert "Mình đã nhận đủ" in page and "50.000 ₫" in page
+    assert "Mình đã nhận 50.000 ₫" in page
     payment = {"payer": lan.id, "receiver": lead.id, "amount_minor": 50_000}
     page = logged_in_client.post(f"/groups/{group_id}/settlements", data=payment)
     assert "Bạn không nợ ai" in page.text and "Đã trả đủ" in page.text
@@ -481,7 +480,7 @@ def test_form_problems_keep_what_was_typed(logged_in_client, lead, group_id, lan
     assert "Viết số tiền như" in page.text and "Ngày chưa đúng" in page.text
     assert 'value="Taxi"' in page.text
     page = logged_in_client.post(url, data=form | {"amount": "50k", "spent_on": ""})
-    assert page.status_code == 400 and "ít nhất một người tham gia" in page.text
+    assert page.status_code == 400 and "ít nhất một người để chia" in page.text
 
 
 def test_items_are_typed_edited_and_shown_again_in_the_form(
@@ -577,7 +576,7 @@ def test_conversation_shows_what_the_viewer_owes(logged_in_client, db_session, l
     expenses.record_expense(db_session, lan, group_id, draft([lead, lan], 100_000))
     for path in [f"/groups/{group_id}", f"/groups/{group_id}/partials/window"]:
         page = logged_in_client.get(path).text
-        assert f"Bạn cần trả {lan.shown_name} <strong>50.000 ₫</strong>" in page
+        assert f"Bạn nợ {lan.shown_name} <strong>50.000 ₫</strong>" in page
 
 
 def test_conversation_adds_up_what_several_people_owe(
@@ -585,7 +584,7 @@ def test_conversation_adds_up_what_several_people_owe(
 ):
     expenses.record_expense(db_session, lead, group_id, draft([lead, lan, minh], 300_000))
     page = logged_in_client.get(f"/groups/{group_id}").text
-    assert "2 người cần trả bạn <strong>200.000 ₫</strong>" in page
+    assert "2 người nợ bạn <strong>200.000 ₫</strong>" in page
 
 
 def test_direct_chat_has_no_bills(logged_in_client, db_session, lead, lan):
@@ -611,7 +610,7 @@ def test_dialog_receives_only_the_slip_and_closes_when_saved(logged_in_client, l
     assert (saved.status_code, saved.headers["HX-Trigger"]) == (204, "expense-recorded")
 
 
-def test_bill_appears_in_the_conversation_and_follows_every_change(
+def test_new_bill_is_one_line_in_the_conversation_and_opens_the_whole_bill(
     logged_in_client, db_session, lead, group_id, lan
 ):
     def changes_after(revision: int) -> str:
@@ -627,32 +626,50 @@ def test_bill_appears_in_the_conversation_and_follows_every_change(
 
     start = revision()
     expense = expenses.record_expense(db_session, lan, group_id, draft([lead, lan], 60_000))
-    assert "is-printing" in changes_after(start)
-    [bill] = bills_in_chat(db_session, lead, group_id)
-    assert (bill.id, bill.own_share.amount) == (expense.id, vnd(30_000))
-
-    recorded = revision()
-    expenses.edit_expense(db_session, lan, group_id, expense.id, draft([lead, lan], 80_000))
-    page = changes_after(recorded)
-    assert "is-changed" in page and "is-printing" not in page and "80.000 ₫" in page
-
-    edited = revision()
-    debts.settle(db_session, lead, group_id, lead.id, lan.id, vnd(40_000))
-    assert "Đã trả đủ" in changes_after(edited)
+    address = f"/groups/{group_id}/expenses/{expense.id}"
+    line = changes_after(start)
+    assert "đã thêm hóa đơn Ăn lẩu, 60.000 ₫" in line
+    assert f'href="{address}"' in line and 'class="slip"' not in line
+    page = logged_in_client.get(address, headers={"HX-Request": "true"}).text
+    assert (
+        'class="slip"' in page and f"Tính tiền với {lan.shown_name}" in page and "<html" not in page
+    )
 
     settled = revision()
+    payment = debts.settle(db_session, lead, group_id, lead.id, lan.id, vnd(30_000))
+    assert f"{address}" not in changes_after(settled)
+    page = logged_in_client.get(f"/groups/{group_id}/expenses/{payment.id}").text
+    assert "Hoàn tác" in page
+
+    undone = revision()
+    logged_in_client.post(f"/groups/{group_id}/expenses/{payment.id}/delete")
+    page = changes_after(undone)
+    assert f"Bạn đã hoàn tác lần trả 30.000 ₫ với {lan.shown_name}" in page
+    assert f"/expenses/{payment.id}" not in page  # dòng "đã trả lại" cũ không còn đường dẫn
+
+    deleted = revision()
     expenses.delete_expense(db_session, lan.id, group_id, expense.id)
-    page = changes_after(settled)
-    assert "đã ghi khoản chi Ăn lẩu" in page and "slip-stamp" not in page
-    assert bills_in_chat(db_session, lead, group_id) == []
+    assert address not in changes_after(deleted)
+    assert logged_in_client.get(address).status_code == 404
 
 
-def test_bill_that_changed_before_it_was_seen_keeps_its_place(db_session, lead, group_id, lan):
-    start = service.get_group(db_session, lead.id, group_id).last_revision
-    expenses.record_expense(db_session, lead, group_id, draft([lead, lan], 60_000))
-    debts.settle(db_session, lan, group_id, lan.id, lead.id, vnd(30_000))
-    changes = service.list_changes(db_session, lead.id, group_id, start)
-    assert [bool(message.bill) for message in changes.new_messages] == [True, False]
+def test_bills_stay_pinned_until_the_viewer_has_nothing_left_to_do(
+    logged_in_client, db_session, lead, group_id, lan, minh
+):
+    lunch = expenses.record_expense(db_session, lan, group_id, draft([lead, lan], 60_000))
+    taxi = expenses.record_expense(db_session, lead, group_id, draft([lead, minh], 40_000))
+    expenses.record_expense(db_session, lead, group_id, draft([lead], description="Một mình"))
+    assert pinned(db_session, lead, group_id) == [lunch.id, taxi.id]  # của mình trả đứng trước
+    assert pinned(db_session, lan, group_id) == [lunch.id]
+    assert pinned(db_session, minh, group_id) == [taxi.id]
+    page = logged_in_client.get(f"/groups/{group_id}").text
+    assert "Phần của bạn 30.000 ₫" in page and "1 người chưa trả lại" in page
+
+    payment = debts.settle(db_session, lead, group_id, lead.id, lan.id, vnd(30_000))
+    assert pinned(db_session, lead, group_id) == [taxi.id]
+    assert pinned(db_session, lan, group_id) == []
+    expenses.delete_expense(db_session, lan.id, group_id, payment.id)
+    assert pinned(db_session, lead, group_id) == [lunch.id, taxi.id]
 
 
 def test_only_expense_activity_refreshes_the_debts(logged_in_client, db_session, group_id, lan):
