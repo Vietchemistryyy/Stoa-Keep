@@ -6,7 +6,7 @@
 {% set field_prefix = field_prefix or "" %}
 <div class="field amount-field">
   <label for="{{ field_prefix }}amount">Số tiền</label>
-  <input id="{{ field_prefix }}amount" name="amount" value="{{ form.amount or '' }}" inputmode="decimal" autocomplete="off"
+  <input id="{{ field_prefix }}amount" name="amount" value="{{ form.amount or '' }}" inputmode="text" autocomplete="off" autocapitalize="off"
          placeholder="50.000 hoặc 50k" required {{ message_attributes(field_prefix ~ "amount", errors.amount) }}>
   {{ field_message(field_prefix ~ "amount", errors.amount) }}
 </div>

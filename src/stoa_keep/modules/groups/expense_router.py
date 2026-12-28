@@ -166,7 +166,9 @@ def _read_parts(form: BillForm) -> dict[int, Money]:
         try:
             parts[user_id] = Money.parse(text, "VND")
         except MoneyError:
-            form.errors["participants"] = f"Chưa hiểu số tiền {text[:20]}. Viết như 58k hoặc 58.000"
+            form.errors["participants"] = (
+                f"Chưa hiểu số tiền {text[:20]}. Viết như 58k, 58.000 hoặc 1tr2"
+            )
     return parts
 
 
@@ -183,7 +185,7 @@ def _draft_from_form(form: BillForm) -> expense_service.SharedExpenseDraft | Non
             else Money.parse(form.amount, "VND")
         )
     except MoneyError:
-        form.errors["amount"] = "Viết số tiền như 50000, 50.000 hoặc 50k"
+        form.errors["amount"] = "Viết số tiền như 50.000, 50k hoặc 1tr2"
     try:
         spent_on = parse_date(form.spent_on) if form.spent_on else None
     except ValueError:

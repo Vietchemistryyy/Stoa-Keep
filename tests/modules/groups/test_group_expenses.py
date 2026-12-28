@@ -494,6 +494,24 @@ def test_items_are_typed_edited_and_shown_again_in_the_form(
     assert (bill.amount, bill.own_share.amount) == (vnd(100_000), vnd(60_000))
 
 
+def test_shorthand_amounts_are_understood_in_the_bill_form(
+    logged_in_client, db_session, lead, group_id, lan
+):
+    form = {
+        "amount": "4.500k",
+        "description": "Thuê nhà",
+        "payer": lead.id,
+        "split_method": "items",
+        "participants": [lead.id, lan.id],
+        "part_owners": [lead.id, lan.id],
+        "parts": ["3.500k", "1tr"],
+    }
+    assert logged_in_client.post(f"/groups/{group_id}/expenses", data=form).status_code == 200
+    [bill] = expenses.list_expenses(db_session, lead.id, group_id).expenses
+    assert bill.amount == vnd(4_500_000)
+    assert [share.amount for share in bill.shares] == [vnd(3_500_000), vnd(1_000_000)]
+
+
 def test_money_typed_for_someone_left_out_is_not_counted(
     logged_in_client, db_session, lead, group_id, lan, minh
 ):
