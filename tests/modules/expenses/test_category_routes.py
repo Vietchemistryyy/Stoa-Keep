@@ -68,7 +68,7 @@ def test_deleting_used_category_offers_hiding_or_choosing_where_expenses_go(
     user = logged_in_client.user
     food = service.list_categories(db_session, user.id)[0]
     coffee = service.create_category(db_session, user.id, "Cà phê")
-    logged_in_client.post("/expenses", data={"amount": "50k", "category_id": str(coffee.id)})
+    logged_in_client.post("/expenses", data={"line": "50k", "category_id": str(coffee.id)})
     url = f"/expenses/categories/{coffee.id}/delete"
 
     page = logged_in_client.get(url)

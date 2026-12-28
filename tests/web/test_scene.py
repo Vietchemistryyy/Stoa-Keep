@@ -34,14 +34,6 @@ def test_every_theme_moves_with_motions_that_exist(client):
     assert used <= set(re.findall(r"@keyframes ([\w-]+)", styles))
 
 
-@pytest.mark.parametrize("key", SCENE_THEMES)
-def test_drawing_stands_beside_the_expense_columns(logged_in_client, key):
-    logged_in_client.cookies.set("stoa_scene_preview", key)
-    page = logged_in_client.get("/expenses").text
-    assert page.index('class="scene-drawing"') < page.index('id="month-colonnade"')
-    assert 'class="scene-drawing"' not in logged_in_client.get("/").text
-
-
 def test_pages_work_without_a_theme(client, db_session, make_user, monkeypatch):
     admin = grant_admin(db_session, make_user().email)
     change_scene_theme(db_session, admin, SCENE_THEMES["summer"], False)

@@ -9,10 +9,10 @@ def first_category(db_session, client):
     return service.list_categories(db_session, client.user.id)[0]
 
 
-def add_expense(client, category, amount="50.000", **fields):
+def add_expense(client, category, amount="50.000", note="", **fields):
     return client.post(
         "/expenses",
-        data={"amount": amount, "category_id": str(category.id), **fields},
+        data={"line": f"{note} {amount}", "category_id": str(category.id), **fields},
         follow_redirects=False,
     )
 
@@ -34,17 +34,25 @@ def test_record_expense_redirects_and_shows_it(logged_in_client, db_session):
 
 def test_invalid_amount_keeps_form_and_shows_error(logged_in_client, db_session):
     food = first_category(db_session, logged_in_client)
-    for bad_amount in ["abc", "0", "-5"]:
+    for bad_amount in ["abc", "0", "-5", "45"]:
         response = add_expense(logged_in_client, food, amount=bad_amount, note="giữ lại")
         assert response.status_code == 400
-        assert "Số tiền không hợp lệ" in response.text
-        assert 'value="giữ lại"' in response.text
+        assert "Chưa thấy số tiền" in response.text
+        assert f'value="giữ lại {bad_amount}"' in response.text
+    assert service.list_recent_expenses(db_session, logged_in_client.user.id) == []
+
+
+def test_empty_line_is_rejected(logged_in_client):
+    response = logged_in_client.post("/expenses", data={"line": "  "})
+    assert response.status_code == 400
+    assert 'id="line-message">Bạn chưa gõ gì. Ví dụ: bún bò 45k.</p>' in response.text
 
 
 def test_every_wrong_field_gets_its_own_message(logged_in_client):
-    response = logged_in_client.post("/expenses", data={"spent_on": "31/02/2026"})
+    data = {"line": "a" * 501, "category_id": "abc", "spent_on": "31/02/2026"}
+    response = logged_in_client.post("/expenses", data=data)
     assert response.status_code == 400
-    assert 'id="amount-message">Bạn chưa nhập số tiền.</p>' in response.text
+    assert 'id="line-message">Dòng này dài quá 500 ký tự.</p>' in response.text
     assert 'id="category-message">Hãy chọn một danh mục.</p>' in response.text
     assert 'id="spent_on-message">Ngày chưa đúng. Viết theo kiểu 22/12/2026.</p>' in response.text
 
@@ -189,3 +197,34 @@ def test_page_can_say_how_much_was_spent_today_after_saving(logged_in_client, db
     add_expense(logged_in_client, food, amount="70k")
     page = logged_in_client.get("/expenses").text
     assert 'data-saved-detail="Hôm nay đã chi 120.000 ₫."' in page
+
+
+# ---------- Gõ một dòng ----------
+
+
+def test_line_alone_is_enough_to_record_an_expense(logged_in_client, db_session):
+    response = logged_in_client.post("/expenses", data={"line": "đổ xăng 1/12/2026 60k"})
+    assert response.status_code == 200
+    [expense] = service.list_recent_expenses(db_session, logged_in_client.user.id)
+    category = service.get_category(db_session, logged_in_client.user.id, expense.category_id)
+    assert (expense.note, expense.amount_minor, category.name) == ("Đổ xăng", 60_000, "Đi lại")
+    assert expense.spent_on == date(2026, 12, 1)
+
+
+def test_preview_shows_how_the_line_is_understood(logged_in_client, db_session):
+    path = "/expenses/partials/quick-entry"
+    preview = logged_in_client.post(path, data={"line": "bún bò 45k hôm qua"}).text
+    assert "Bún bò, 45.000 ₫" in preview
+    assert "Ăn uống, hôm qua" in preview
+    assert "Chưa thấy số tiền" in logged_in_client.post(path, data={"line": "bún bò"}).text
+    assert logged_in_client.post(path, data={"line": ""}).text.strip() == ""
+    assert service.list_recent_expenses(db_session, logged_in_client.user.id) == []
+
+
+def test_frequent_expense_fills_the_line_without_javascript(logged_in_client, db_session):
+    food = first_category(db_session, logged_in_client)
+    for _ in range(2):
+        add_expense(logged_in_client, food, amount="45k", note="Cơm trưa")
+    page = logged_in_client.get("/expenses").text
+    [link] = re.findall(r'href="(/expenses\?line=[^"]*)"', page)
+    assert 'value="Cơm trưa 45.000đ"' in logged_in_client.get(link).text

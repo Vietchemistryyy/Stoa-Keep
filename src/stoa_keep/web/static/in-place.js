@@ -23,7 +23,9 @@ async function refreshLiveRegions() {
   const page = await fetchPage(location.href.split("#")[0]);
   for (const region of document.querySelectorAll("[data-live]")) {
     const update = document.adoptNode(page.getElementById(region.id));
-    update.classList.add("is-refreshed"); // số liệu cập nhật thì biểu đồ không diễn lại từ đầu
+    for (const details of update.querySelectorAll("details[id]")) {
+      details.open ||= Boolean(document.getElementById(details.id)?.open); // đang mở xem thì vẫn mở
+    }
     region.replaceWith(update);
     htmx.process(update); // phần mới có thể có ô tìm gợi ý khi gõ
     update.dispatchEvent(new CustomEvent("content-added", { bubbles: true }));
@@ -67,6 +69,10 @@ async function openDialog(link) {
 }
 
 async function deleteWithUndo(link) {
+  if (!document.querySelector("[data-live]")) {
+    location.assign(link.href); // trang riêng không có danh sách để cập nhật thì hỏi lại như thường
+    return;
+  }
   const deletedExpense = JSON.parse(link.dataset.undo);
   const message = link.dataset.deletedMessage;
   await fetchPage(link.href, { method: "POST", headers: postHeaders });
@@ -136,8 +142,11 @@ document.addEventListener("form-saved", async (event) => {
     else form.querySelector("input")?.focus({ preventScroll: true });
     // Ghi xong thì nhắc luôn hôm nay đã chi bao nhiêu, đọc từ phần số liệu vừa cập nhật
     const todayTotal = document.querySelector("[data-saved-detail]")?.dataset.savedDetail ?? "";
-    const detail = row ? todayTotal : "Khoản này nằm ở tháng khác.";
-    showNotice(savesExpense === undefined ? savedMessage : `${savedMessage} ${detail}`.trim());
+    const isWholeMonth = !new URLSearchParams(location.search).has("category") && !new URLSearchParams(location.search).has("q");
+    const detail = row || !isWholeMonth ? todayTotal : "Khoản này nằm ở tháng khác.";
+    // Ghi mới thì nói rõ đã ghi gì, vào danh mục nào, vì danh mục có thể do app đoán
+    const message = (!editedRow && row?.dataset.recorded) || savedMessage;
+    showNotice(savesExpense === undefined ? savedMessage : `${message} ${detail}`.trim());
   } catch (error) {
     console.error("Đã lưu nhưng không lấy được số liệu mới, tải lại trang", error);
     keepNotice(savedMessage);
@@ -147,7 +156,7 @@ document.addEventListener("form-saved", async (event) => {
 
 // Trên máy tính thì sẵn con trỏ ở ô số tiền; trên điện thoại sẽ làm bàn phím che mất trang
 if (matchMedia("(hover: hover) and (min-width: 861px)").matches && !document.querySelector("[aria-invalid]")) {
-  document.querySelector(".entry input")?.focus({ preventScroll: true });
+  document.querySelector(".quick-entry input")?.focus({ preventScroll: true });
 }
 
 // Trên điện thoại hàng menu cuộn ngang: đưa mục đang xem vào tầm mắt
