@@ -457,13 +457,13 @@ def test_expense_is_recorded_settled_and_deleted_through_the_page(
     form = {"amount": "100k", "description": "Ăn <b>lẩu</b>"}
     page = logged_in_client.post(url, data=form | {"participants": [lead.id, lan.id]})
     assert page.status_code == 200
-    assert "Ăn &lt;b&gt;lẩu" in page.text and "1 người chưa trả lại" in page.text
+    assert "Ăn &lt;b&gt;lẩu" in page.text and "Chờ trả lại 50.000 ₫" in page.text
 
     page = logged_in_client.get(f"/groups/{group_id}/debts/{lan.id}").text
     assert "Mình đã nhận 50.000 ₫" in page
     payment = {"payer": lan.id, "receiver": lead.id, "amount_minor": 50_000}
     page = logged_in_client.post(f"/groups/{group_id}/settlements", data=payment)
-    assert "Bạn không nợ ai" in page.text and "Đã trả đủ" in page.text
+    assert "Không ai nợ ai" in page.text and "Đã trả đủ" in page.text
     page = logged_in_client.post(f"/groups/{group_id}/settlements", data=payment)
     assert page.status_code == 400 and "Số nợ vừa thay đổi" in page.text
 
@@ -550,7 +550,6 @@ def test_debts_of_the_whole_group_are_shown_to_every_member(
     expenses.record_expense(db_session, lan, group_id, draft([lan, minh], 80_000))
     for address in ("expenses", "partials/expenses"):
         page = logged_in_client.get(f"/groups/{group_id}/{address}").text
-        assert "Xong hết rồi" in page
         table = page.partition('class="group-debts"')[2].partition("</table>")[0]
         assert minh.shown_name in table and "40.000 ₫" in table and lan.shown_name in table
 

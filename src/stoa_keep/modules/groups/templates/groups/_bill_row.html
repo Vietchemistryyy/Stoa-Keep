@@ -1,0 +1,17 @@
+{# Một dòng trong sổ: tên, ai trả trước, tổng tiền và phần của mình. Bấm vào mở cả hóa đơn, hoặc lần trả nợ để hoàn tác.
+   Cần biến: bill (Bill), group_id. #}
+{% set is_payer = bill.payer_id == bill.viewer_id %}
+{% set payer = "Bạn" if is_payer else bill.payer_name %}
+<a href="/groups/{{ group_id }}/expenses/{{ bill.id }}" class="bill-row{{ ' is-settlement' if bill.is_settlement }}" data-opens-slip>
+  <span>
+    <strong>{% if bill.is_settlement %}{{ payer }} đã trả lại {{ "bạn" if bill.own_share else bill.shares|map(attribute="name")|first or "một tài khoản đã xóa" }}{% else %}{{ bill.description }}{% endif %}</strong>
+    <small>{% if not bill.is_settlement %}{{ payer }} trả trước, {% endif %}{{ bill.spent_on|date }}</small>
+  </span>
+  <span>
+    <strong>{{ bill.amount|money }}</strong>
+    {% if bill.is_settlement %}
+    {% elif is_payer and bill.waiting_amount.amount_minor and not bill.is_netted_in_group %}<small>Chờ trả lại {{ bill.waiting_amount|money }}</small>
+    {% elif bill.is_fully_paid %}<small>Đã trả đủ</small>
+    {% elif bill.own_share and not is_payer %}<small>Phần của bạn {{ bill.own_share.amount|money }}</small>{% endif %}
+  </span>
+</a>

@@ -4,7 +4,7 @@ Form ghi, sửa và tấm trả tiền là trang riêng khi mở bằng đườn
 tờ giấy, để group-bills.js đặt vào hộp thoại ngay trên cuộc trò chuyện.
 """
 
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from datetime import date
 from typing import Annotated
 
@@ -14,12 +14,19 @@ from pydantic import BaseModel
 from sqlmodel import Session
 
 from stoa_keep.core.auth import CurrentUser, DatabaseSession
-from stoa_keep.core.bank_accounts import get_bank_account
+from stoa_keep.core.bank_accounts import (
+    BankAccountInput,
+    InvalidBankAccountError,
+    get_bank_account,
+    get_bank_account_input,
+    save_bank_account,
+)
+from stoa_keep.core.banks import BANKS
 from stoa_keep.core.money import Money, MoneyError, format_amount, sum_money
 from stoa_keep.core.push import send_push
 from stoa_keep.core.users import User, logical_today_for
 from stoa_keep.core.vietnamese_dates import format_date, parse_date
-from stoa_keep.modules.groups import debts, expense_service, reminders, service, summary
+from stoa_keep.modules.groups import debts, expense_service, reminders, service
 from stoa_keep.modules.groups.bills import Bill, SplitMethod
 from stoa_keep.modules.groups.models import GroupExpense
 from stoa_keep.modules.groups.pushes import expense_pushes, reminder_pushes
@@ -82,14 +89,14 @@ def debt_context(
 
 
 def _overview_context(session: Session, user: User, group_id: int) -> dict[str, object]:
-    """Biến của `_group_tasks.html`: việc cần làm của mình, và những con số chung của nhóm."""
+    """Biến của `_group_debts.html`: ai nợ ai, và tài khoản nhận tiền của mình."""
     all_debts = debts.list_debts(session, user.id, group_id)
     return {
         **debt_context(session, user, group_id, all_debts),
         "viewer_id": user.id,
         "reminder_ids": reminders.list_reminders(session, group_id, all_debts),
         "can_remind": reminders.can_remind(session, user.id, group_id),
-        "summary": summary.get_group_summary(session, user.id, group_id, logical_today_for(user)),
+        "own_account": get_bank_account(session, user.id),
         "group_debts": debts.list_group_debts(session, user.id, group_id),
     }
 
@@ -104,6 +111,14 @@ def _finish(request: Request, group_id: int) -> Response:
     if _is_in_place(request):
         return Response(status_code=204, headers={"HX-Trigger": "expense-recorded"})
     return RedirectResponse(f"/groups/{group_id}/expenses", status_code=303)
+
+
+def _finish_without_message(request: Request, group_id: int) -> Response:
+    """Như `_finish`, cho việc không tạo tin nào trong nhóm: phải tự bảo cột tổng lấy lại."""
+    response = _finish(request, group_id)
+    if _is_in_place(request):
+        response.headers["HX-Trigger"] = "expense-recorded, expenses-changed"
+    return response
 
 
 def _slip_response(
@@ -131,20 +146,6 @@ def _blank_form(user: User, members: list[service.GroupMember]) -> BillForm:
         split_method="even",
         participant_ids=[member.user_id for member in members],
         part_by_person={},
-    )
-
-
-def _form_like(bill: Bill, user: User, members: list[service.GroupMember]) -> BillForm:
-    """Hóa đơn mới giống `bill`, do mình trả hôm nay. Người đã rời nhóm thì bỏ ra."""
-    member_ids = {member.user_id for member in members}
-    old = _form_from_bill(bill)
-    return replace(
-        old,
-        spent_on=format_date(logical_today_for(user)),
-        participant_ids=[user_id for user_id in old.participant_ids if user_id in member_ids],
-        part_by_person={
-            user_id: part for user_id, part in old.part_by_person.items() if user_id in member_ids
-        },
     )
 
 
@@ -248,7 +249,6 @@ def _bill_form_response(
             "people": people,
             "form": form,
             "bill": bill,
-            "recent_names": summary.list_recent_names(session, user.id, group_id),
             "today": logical_today_for(user),
         },
         has_problem=bool(form.errors),
@@ -280,19 +280,9 @@ def _send_expense_pushes(
 
 @router.get("/{group_id}/expenses/new", response_class=HTMLResponse)
 def new_bill_page(
-    request: Request,
-    group_id: int,
-    user: CurrentUser,
-    session: DatabaseSession,
-    like: int | None = None,
+    request: Request, group_id: int, user: CurrentUser, session: DatabaseSession
 ) -> HTMLResponse:
-    """`?like=12` điền sẵn theo hóa đơn số 12, để ghi lại một bữa giống lần trước."""
-    members = service.list_members(session, user.id, group_id)
-    if like:
-        old = expense_service.get_bill(session, user.id, group_id, like)
-        form = _form_like(old, user, members)
-    else:
-        form = _blank_form(user, members)
+    form = _blank_form(user, service.list_members(session, user.id, group_id))
     return _bill_form_response(request, session, user, group_id, form, None)
 
 
@@ -455,11 +445,59 @@ def remind_debtors(
     reminded = reminders.remind_debtors(session, user, group_id)
     for push in reminder_pushes(session, user, group_id, reminded):
         background.add_task(send_push, *push)
-    response = _finish(request, group_id)
-    if _is_in_place(request):
-        # Không có tin mới nào trong nhóm, nên phải tự bảo cột tổng lấy lại
-        response.headers["HX-Trigger"] = "expense-recorded, expenses-changed"
-    return response
+    return _finish_without_message(request, group_id)
+
+
+# ---------- Tài khoản nhận tiền, thêm ngay tại đây thay vì phải tìm trong Hồ sơ ----------
+
+
+def _bank_account_response(
+    request: Request,
+    session: Session,
+    user: User,
+    group_id: int,
+    bank_account: BankAccountInput,
+    errors: dict[str, str],
+) -> HTMLResponse:
+    return _slip_response(
+        request,
+        "groups/bank_account.html",
+        {
+            "group_id": group_id,
+            "group_name": service.get_group(session, user.id, group_id).name,
+            "bank_account": bank_account,
+            "banks": BANKS.values(),
+            "errors": errors,
+        },
+        has_problem=bool(errors),
+    )
+
+
+@router.get("/{group_id}/bank-account", response_class=HTMLResponse)
+def bank_account_page(
+    request: Request, group_id: int, user: CurrentUser, session: DatabaseSession
+) -> HTMLResponse:
+    saved = get_bank_account_input(session, user.id)
+    return _bank_account_response(request, session, user, group_id, saved, {})
+
+
+@router.post("/{group_id}/bank-account")
+def update_bank_account(
+    request: Request,
+    group_id: int,
+    user: CurrentUser,
+    session: DatabaseSession,
+    bank_code: Annotated[str, Form()] = "",
+    account_number: Annotated[str, Form()] = "",
+    holder_name: Annotated[str, Form()] = "",
+) -> Response:
+    service.get_group(session, user.id, group_id)  # người ngoài nhận 404 trước khi lưu
+    try:
+        save_bank_account(session, user, bank_code, account_number, holder_name)
+    except InvalidBankAccountError as error:
+        typed = BankAccountInput(bank_code, account_number, holder_name)
+        return _bank_account_response(request, session, user, group_id, typed, error.messages)
+    return _finish_without_message(request, group_id)
 
 
 # ---------- Danh sách, và cột tổng trong cuộc trò chuyện ----------
@@ -482,6 +520,9 @@ def expenses_page(
             "group_name": service.get_group(session, user.id, group_id).name,
             "page": expense_service.list_expenses(session, user.id, group_id, before),
             "is_older_page": bool(before),
+            "month_total": expense_service.get_month_total(
+                session, user.id, group_id, logical_today_for(user)
+            ),
         },
     )
 

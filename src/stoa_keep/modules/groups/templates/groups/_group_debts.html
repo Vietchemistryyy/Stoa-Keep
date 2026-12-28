@@ -1,0 +1,60 @@
+{# Ai nợ ai trong nhóm. Hàng của người xem đứng trước và có nút; bấm nút mở tấm trả tiền có mã QR và cách tính. Chưa có
+   tài khoản nhận tiền thì chỗ thêm nằm trên bảng cho dễ thấy. App không gợi ý ai nên trả bữa nào. Dùng cho cột bên cuộc trò chuyện và trang Chi
+   tiêu nhóm. Cần các biến của _overview_context. #}
+{% macro debt_row(debt) %}
+{% set is_paying = debt.debtor_id == viewer_id %}
+{% set is_own = is_paying or debt.creditor_id == viewer_id %}
+<tr{% if is_own %} class="is-own"{% endif %}>
+  <td>{{ "Bạn" if is_paying else debt.debtor_name }}</td>
+  <td>{{ debt.amount|money }}</td>
+  <td>{{ "Bạn" if debt.creditor_id == viewer_id else debt.creditor_name }}{% if is_paying and debt.creditor_id in reminder_ids %}<small>Vừa nhắc bạn</small>{% endif %}</td>
+  <td>{% if is_own %}<a href="/groups/{{ group_id }}/debts/{{ debt.creditor_id if is_paying else debt.debtor_id }}" class="button{{ '' if is_paying else ' button-quiet' }}" data-opens-slip aria-label="{{ 'Trả ' ~ debt.creditor_name if is_paying else 'Mình đã nhận tiền của ' ~ debt.debtor_name }}">{{ "Trả" if is_paying else "Mình đã nhận" }}</a>{% endif %}</td>
+</tr>
+{% endmacro %}
+{% macro debt_table(debts) %}
+<table class="group-debts">
+  <thead><tr><th scope="col">Ai nợ</th><th scope="col">Số tiền</th><th scope="col">Nợ ai</th><th scope="col"><span class="visually-hidden">Việc làm được</span></th></tr></thead>
+  <tbody>{% for debt in debts %}{{ debt_row(debt) }}{% endfor %}</tbody>
+</table>
+{% endmacro %}
+{% macro qr_icon() %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.5v2.5H14zM17.5 17.5H20V20h-2.5z"/></svg>{% endmacro %}
+<div class="debts-overview">
+  <header>
+    <h2>Ai nợ ai</h2>
+    <a href="/groups/{{ group_id }}/expenses/new" class="button" data-opens-slip>Thêm hóa đơn</a>
+  </header>
+  {% if not own_account %}
+  <section class="receiving-account" aria-label="Tài khoản nhận tiền của bạn">
+    {{ qr_icon() }}
+    <p>Thêm số tài khoản để người khác quét mã QR trả bạn</p>
+    <a href="/groups/{{ group_id }}/bank-account" class="button button-quiet" data-opens-slip>Thêm tài khoản</a>
+  </section>
+  {% endif %}
+  {% if group_debts %}
+  {{ debt_table(group_debts[:10]) }}
+  {% if group_debts|length > 10 %}
+  <details class="more-debts">
+    <summary>Xem thêm {{ group_debts|length - 10 }} khoản nợ</summary>
+    {{ debt_table(group_debts[10:]) }}
+  </details>
+  {% endif %}
+  {% elif not even_debts %}
+  <p class="muted">Không ai nợ ai.</p>
+  {% endif %}
+  {% for debt in even_debts %}
+  <p class="debts-line"><span>Bạn và {{ debt.name }} nợ nhau bằng nhau.</span> <a href="/groups/{{ group_id }}/debts/{{ debt.user_id }}" data-opens-slip>Trừ hết</a></p>
+  {% endfor %}
+  {% if debts_to_receive %}
+  <form class="debts-line" method="post" action="/groups/{{ group_id }}/reminders" hx-post="/groups/{{ group_id }}/reminders" hx-swap="none" hx-disabled-elt="find button" data-saved-message="Đã nhắc. Chỉ người nợ bạn thấy lời nhắc này.">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {% if can_remind %}<button type="submit" class="link-button">Nhắc {{ debts_to_receive[0].name if debts_to_receive|length == 1 else debts_to_receive|length ~ " người" }} trả bạn</button>{% else %}<span>Hôm nay bạn đã nhắc rồi.</span>{% endif %}
+  </form>
+  {% endif %}
+  {% if own_account %}
+  <section class="receiving-account" aria-label="Tài khoản nhận tiền của bạn">
+    {{ qr_icon() }}
+    <p>Người nợ bạn quét mã QR để chuyển vào <strong>{{ own_account.bank.name }} {{ own_account.account_number }}</strong></p>
+    <a href="/groups/{{ group_id }}/bank-account" data-opens-slip aria-label="Đổi tài khoản nhận tiền">Đổi</a>
+  </section>
+  {% endif %}
+</div>

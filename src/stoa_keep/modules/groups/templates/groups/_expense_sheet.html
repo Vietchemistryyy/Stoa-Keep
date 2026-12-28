@@ -8,8 +8,8 @@
   </header>
   <div class="expense-sheet-body">
     <div id="group-expense-overview" hx-get="/groups/{{ group_id }}/partials/expenses" hx-trigger="expenses-changed from:body" hx-target="this" hx-select="#group-expense-overview" hx-swap="outerHTML">
-      {% include "groups/_group_tasks.html" %}
+      {% include "groups/_group_debts.html" %}
     </div>
-    <p class="debt-actions"><a href="/groups/{{ group_id }}/expenses#bills-title" class="button button-quiet">Xem lịch sử</a></p>
+    <p class="debt-actions"><a href="/groups/{{ group_id }}/expenses#bills-title" class="button button-quiet">Xem các hóa đơn</a></p>
   </div>
 </section>
