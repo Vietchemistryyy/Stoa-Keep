@@ -1,0 +1,40 @@
+# ADR-0047: Hóa đơn nhóm nằm trong chat, số nợ tính theo từng cặp người
+
+- Trạng thái: Đề xuất
+- Ngày: 2026-12-25
+- Thay thế một phần [ADR-0018](0018-group-expenses.md): cách chia, cách sửa và cách tính ai trả ai
+
+## Bối cảnh
+
+Người dùng nhóm thấy phần chi tiêu khó dùng. Chỉ chia đều được, trong khi hóa đơn thật thường mỗi người một món và
+có giảm giá. Ghi sai thì phải xóa rồi ghi lại. Số nợ được bù trừ chung cả nhóm, nên có người phải trả cho một người
+chưa từng trả gì cho mình, và app không giải thích được vì sao.
+
+## Quyết định
+
+- Ghi một khoản thì dòng báo trong cuộc trò chuyện hiện thành hóa đơn (`group_message.expense_id`). Sửa, trả hoặc
+  xóa thì dòng đó nhận số thứ tự thay đổi mới, nên trang đang mở của mọi người vẽ lại hóa đơn như với tin được sửa.
+- Ba cách chia: đều, theo món, tự nhập. Theo món thì chia số thực trả theo tỉ lệ tiền món, đồng lẻ về người bị làm
+  tròn xuống nhiều nhất, nên tổng luôn đúng (ADR-0005). Tiền món được lưu lại để mở form sửa.
+- Số nợ tính riêng giữa hai người. Trả một người thì trừ luôn phần họ đang nợ lại, hoặc chọn trả đủ, không trừ. Số
+  tiền phải khớp với số tính lại trong lúc khóa nhóm, như ADR-0018.
+- Số nợ vẫn chỉ cộng từ phần chia. `settled_at` và `settlement_id` ghi hóa đơn nào đã được lần trả nào bao gồm, chỉ
+  để hiện. Phần chênh giữa số nợ và các hóa đơn còn mở hiện thành một dòng "từ trước".
+- Sửa số tiền của một phần đã trả thì phần đó mở lại, số đã trả vẫn được trừ nên chỉ còn phải trả phần chênh. Đổi
+  người trả thì mọi phần mở lại. Hoàn tác một lần trả thì các hóa đơn nó bao gồm mở lại.
+- Khoản có từ trước được đánh dấu `is_netted_in_group` và vẫn bù trừ chung cả nhóm. Nhờ vậy nâng cấp không đổi số nợ
+  của ai. Giá trị mặc định trong database là `true`, để khoản do bản cũ ghi trong lúc deploy cũng được tính như cũ.
+
+## Phương án đã cân nhắc
+
+- Đổi luôn khoản cũ sang tính theo cặp: những lần đã trả theo gợi ý cũ có thể giữa hai người không có hóa đơn chung,
+  đổi sang thì sinh ra nợ vòng tròn dù mọi người đã xong.
+- Giữ bù trừ chung cả nhóm cho mọi khoản: ít lần chuyển hơn, nhưng không nói được ai đã trả hóa đơn nào.
+- Tính "đã trả" từ số dư, không lưu gì thêm: không biết lần trả thuộc về hóa đơn nào khi có nhiều hóa đơn.
+
+## Hệ quả
+
+- Nhóm có thể cần nhiều lần chuyển hơn so với bù trừ chung.
+- Chưa ghi được lần trả một phần.
+- Khoản cũ không hiện ai đã trả, và không có hóa đơn trong cuộc trò chuyện; vẫn xem và sửa được ở trang Chi tiêu nhóm.
+- Lùi migration thì mất cách chia, tiền món và dấu đã trả; số tiền từng người vẫn còn, và số nợ lại bù trừ chung.

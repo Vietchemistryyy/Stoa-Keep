@@ -3,7 +3,7 @@
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import APIRouter, BackgroundTasks, Form, HTTPException, Request
+from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import (
     FileResponse,
     HTMLResponse,
@@ -13,6 +13,7 @@ from fastapi.responses import (
 )
 
 from stoa_keep.core.auth import SESSION_COOKIE_NAME, CurrentUser, DatabaseSession
+from stoa_keep.core.config import get_settings
 from stoa_keep.core.notifications import current_change_marker, list_notifications
 from stoa_keep.core.push import (
     InvalidPushDeviceError,
@@ -21,12 +22,20 @@ from stoa_keep.core.push import (
     pause_push,
     remove_push_device,
     save_push_device,
-    send_push,
+    send_test_push,
 )
 from stoa_keep.core.sessions import record_activity
 from stoa_keep.web.templating import notifications_version, templates
 
 router = APIRouter()
+
+
+@router.get("/notifications", response_class=HTMLResponse)
+def notifications_page(request: Request, user: CurrentUser) -> HTMLResponse:
+    """Bật tắt thông báo, và tự kiểm tra vì sao máy này không nhận được."""
+    return templates.TemplateResponse(
+        request, "notifications.html", {"session_days": get_settings().session_days}
+    )
 
 
 @router.get("/partials/notifications", response_class=HTMLResponse)
@@ -86,17 +95,17 @@ def unregister_device(request: Request, user: CurrentUser, session: DatabaseSess
     remove_push_device(session, request.cookies[SESSION_COOKIE_NAME])
 
 
-@router.post("/notifications/test", status_code=204)
-def send_test_notification(user: CurrentUser, background: BackgroundTasks) -> None:
-    """Gửi thật qua dịch vụ của trình duyệt, để người dùng biết chắc thông báo tới được máy mình."""
+@router.post("/notifications/test", response_class=PlainTextResponse)
+def send_test_notification(request: Request, user: CurrentUser, session: DatabaseSession) -> str:
+    """Gửi thật qua dịch vụ của trình duyệt rồi trả kết quả cho push-notifications.js giải thích."""
     message = PushMessage(
         "test",
         "Thông báo đã bật",
         "Tin mới sẽ hiện như thế này.",
-        "/profile#notifications",
+        "/notifications",
         is_on_bell=False,
     )
-    background.add_task(send_push, [user.id], message, ignores_pause=True)
+    return send_test_push(session, request.cookies[SESSION_COOKIE_NAME], message)
 
 
 @router.post("/notifications/choices")
@@ -110,7 +119,7 @@ def save_notification_choices(
     user.shows_message_preview = shows_preview
     session.add(user)
     session.commit()
-    return RedirectResponse("/profile#notifications", status_code=303)
+    return RedirectResponse("/notifications", status_code=303)
 
 
 @router.post("/notifications/pause")
@@ -120,4 +129,4 @@ def pause_notifications(
     duration: Annotated[QuietDuration, Form()],
 ) -> RedirectResponse:
     pause_push(session, user, duration)
-    return RedirectResponse("/profile#notifications", status_code=303)
+    return RedirectResponse("/notifications", status_code=303)

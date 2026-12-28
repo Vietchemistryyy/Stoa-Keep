@@ -1,5 +1,4 @@
-// Bảng chi tiêu trong cuộc trò chuyện: mở, đóng bằng dải số nợ dưới tên nhóm, và viết lại câu "Bạn trả, chia đều
-// 3 người" khi đổi lựa chọn. HTMX tải bảng và gửi form.
+// Cột tổng chi tiêu trong cuộc trò chuyện: mở, đóng bằng dải số nợ dưới tên nhóm. HTMX tải nội dung.
 (() => {
   const findStrip = () => document.getElementById("group-expense-strip");
   const findSheet = () => document.querySelector("#group-expense-sheet .expense-sheet");
@@ -41,12 +40,4 @@
     event.stopPropagation();
     close();
   }, { capture: true });
-
-  document.addEventListener("change", (event) => {
-    const form = event.target.closest(".quick-expense");
-    if (!form) return;
-    const payer = form.elements.payer.selectedOptions[0].text;
-    const count = form.querySelectorAll("[name=participants]:checked").length;
-    form.querySelector("[data-split-summary]").textContent = `${payer} trả, chia đều ${count} người`;
-  });
 })();

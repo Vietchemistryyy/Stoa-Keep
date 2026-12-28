@@ -1,7 +1,11 @@
 """Xem ai đã thả cảm xúc, và thẻ cá nhân mở từ ảnh đại diện trong chat."""
 
-import pytest
+from io import BytesIO
 
+import pytest
+from PIL import Image
+
+from stoa_keep.core.avatars import prepare_avatar, replace_avatar
 from stoa_keep.modules.groups import conversations, friends, service
 from stoa_keep.modules.groups.person_cards import get_person_card, list_reaction_people
 
@@ -85,8 +89,38 @@ def test_card_remains_for_a_former_member_with_messages(db_session, viet, lan, g
     assert not get_person_card(db_session, viet.id, group_id, lan.id).is_member
 
 
+def test_card_remains_for_a_former_member_who_was_only_mentioned(db_session, viet, lan, group_id):
+    service.send_message(db_session, viet.id, group_id, f"@{lan.shown_name} ơi")
+    service.remove_member(db_session, viet.id, group_id, lan.id)
+    assert not get_person_card(db_session, viet.id, group_id, lan.id).is_member
+
+
 def test_card_of_someone_outside_the_group_is_not_found(logged_in_client, make_user, group_id):
     outsider = make_user("hoa@example.com")
     address = f"/groups/{group_id}/partials/people/{outsider.id}"
     assert logged_in_client.get(address).status_code == 404
     assert logged_in_client.post(f"{address}/friend").status_code == 404
+
+
+def test_person_avatar_opens_large_wherever_the_person_is_shown(
+    db_session, logged_in_client, viet, lan, group_id
+):
+    chat_id = conversations.open_direct_chat(db_session, viet.id, lan.id)
+    friends.send_friend_request(db_session, viet.id, lan.id)
+    friends.accept_friend_request(db_session, lan.id, viet.id)
+    addresses = (
+        f"/groups/{group_id}/partials/people/{lan.id}",
+        f"/groups/{chat_id}/info",
+        "/groups/friends",
+    )
+    for address in addresses:
+        assert "Xem ảnh của lan" not in logged_in_client.get(address).text, address
+
+    picture = BytesIO()
+    Image.new("RGB", (60, 60), "red").save(picture, "PNG")
+    replace_avatar(db_session, lan, prepare_avatar(picture.getvalue()))
+    db_session.commit()
+    link = f'<a href="/groups/avatars/{lan.id}/{lan.avatar_version}" class="opens-avatar"'
+    for address in addresses:
+        page = logged_in_client.get(address).text
+        assert link in page and 'data-opens-photo="Ảnh đại diện của lan"' in page, address

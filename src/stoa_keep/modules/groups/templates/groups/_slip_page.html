@@ -1,0 +1,8 @@
+{# Khung của tờ giấy mở ở trang riêng, khi không có JavaScript hoặc mở ở thẻ mới. Cần biến: group_id, group_name. #}
+{% extends "_app_layout.html" %}
+{% block title %}Chi tiêu của {{ group_name }} - Stoa Keep{% endblock %}
+{% block hero %}
+<h1>Chi tiêu nhóm</h1>
+<p class="group-breadcrumb"><a href="/groups/{{ group_id }}">Về {{ group_name }}</a> <a href="/groups/{{ group_id }}/expenses">Mọi hóa đơn</a></p>
+{% endblock %}
+{% block page %}<div class="slip-page">{% block slip %}{% endblock %}</div>{% endblock %}

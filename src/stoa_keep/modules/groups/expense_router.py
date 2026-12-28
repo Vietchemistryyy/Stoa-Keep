@@ -1,6 +1,7 @@
 """Route của chi tiêu nhóm, gắn vào router của module nên dùng chung cách đổi lỗi thành 404, 403.
 
-Mọi thao tác là form thường gửi POST rồi chuyển về trang; `hx-boost` trong template thay tại chỗ.
+Form ghi, sửa và tấm trả tiền là trang riêng khi mở bằng đường dẫn thường. HTMX mở thì chỉ trả phần
+tờ giấy, để group-bills.js đặt vào hộp thoại ngay trên cuộc trò chuyện.
 """
 
 from dataclasses import dataclass, field
@@ -9,14 +10,16 @@ from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from pydantic import BaseModel
 from sqlmodel import Session
 
 from stoa_keep.core.auth import CurrentUser, DatabaseSession
-from stoa_keep.core.money import Money, MoneyError, sum_money
+from stoa_keep.core.money import Money, MoneyError, format_amount, sum_money
 from stoa_keep.core.push import send_push
 from stoa_keep.core.users import User, logical_today_for
 from stoa_keep.core.vietnamese_dates import format_date, parse_date
-from stoa_keep.modules.groups import expense_service, service
+from stoa_keep.modules.groups import debts, expense_service, service
+from stoa_keep.modules.groups.bills import Bill, SplitMethod
 from stoa_keep.modules.groups.models import GroupExpense
 from stoa_keep.modules.groups.pushes import expense_pushes
 from stoa_keep.modules.groups.templating import templates
@@ -24,112 +27,154 @@ from stoa_keep.modules.groups.templating import templates
 router = APIRouter()
 
 
+class BillFields(BaseModel):
+    """Các ô của form hóa đơn. `part_owners` và `parts` đi theo cặp: mỗi người một ô tiền."""
+
+    amount: str = ""
+    description: str = ""
+    spent_on: str = ""
+    payer: int = 0
+    split_method: SplitMethod = "even"
+    participants: list[int] = []
+    part_owners: list[int] = []
+    parts: list[str] = []
+
+
 @dataclass(frozen=True)
-class ExpenseForm:
+class BillForm:
     """Những gì người dùng đã nhập, để hiện lại khi có ô chưa hợp lệ."""
 
     amount: str
     description: str
     spent_on: str
     payer_id: int
-    participant_ids: list[int]
+    split_method: SplitMethod
+    participant_ids: list[int]  # người được chọn khi chia đều
+    part_by_person: dict[int, str]  # chữ trong ô tiền của từng người
     errors: dict[str, str] = field(default_factory=dict)
 
 
-def balance_context(session: Session, user: User, group_id: int) -> dict[str, object]:
-    """Biến mà `_expense_position.html` cần: người đang xem còn nợ hay được nhận bao nhiêu."""
-    balances = expense_service.list_balances(session, user.id, group_id)
-    transfers = expense_service.suggest_transfers(balances)
-    own_transfers = [
-        transfer
-        for transfer in transfers
-        if user.id in (transfer.payer.user_id, transfer.receiver.user_id)
-    ]
+@dataclass(frozen=True)
+class BillPerson:
+    """Một dòng trong form. Người đã rời nhóm vẫn có mặt khi sửa hóa đơn cũ có họ."""
+
+    user_id: int
+    name: str
+    avatar_version: str | None
+
+
+def debt_context(session: Session, user: User, group_id: int) -> dict[str, object]:
+    """Biến mà `_expense_position.html` và `_debt_overview.html` cần: mình trả ai, ai trả mình."""
+    all_debts = debts.list_debts(session, user.id, group_id)
+    to_pay = [debt for debt in all_debts if debt.to_pay.amount_minor > 0]
+    to_receive = [debt for debt in all_debts if debt.to_pay.amount_minor < 0]
     return {
         "group_id": group_id,
-        "viewer_id": user.id,
-        "balances": balances,
-        "transfers": transfers,
-        "own_transfers": own_transfers,
-        "own_total": sum_money([transfer.amount for transfer in own_transfers], "VND"),
+        "debts_to_pay": to_pay,
+        "debts_to_receive": to_receive,
+        "even_debts": [debt for debt in all_debts if debt.to_pay.amount_minor == 0],
+        "total_to_pay": sum_money([debt.to_pay for debt in to_pay], "VND"),
+        "total_to_receive": sum_money([-debt.to_pay for debt in to_receive], "VND"),
     }
 
 
-def _blank_form(user: User, members: list[service.GroupMember]) -> ExpenseForm:
-    """Mặc định là khoản mình trả hôm nay, chia cho cả nhóm."""
-    return ExpenseForm(
+def _is_in_place(request: Request) -> bool:
+    """HTMX đang hỏi phần tờ giấy để đặt vào hộp thoại, không phải mở cả trang."""
+    return "HX-Request" in request.headers
+
+
+def _finish(request: Request, group_id: int) -> Response:
+    """Xong việc: hộp thoại đóng và khung chat lấy ngay tin mới; trang thường thì về danh sách."""
+    if _is_in_place(request):
+        return Response(status_code=204, headers={"HX-Trigger": "expense-recorded"})
+    return RedirectResponse(f"/groups/{group_id}/expenses", status_code=303)
+
+
+def _slip_response(
+    request: Request, template: str, context: dict[str, object], *, has_problem: bool
+) -> HTMLResponse:
+    """Tờ giấy trong hộp thoại, hoặc cả trang có tờ giấy đó. Cùng địa chỉ nên phải có `Vary`."""
+    return templates.TemplateResponse(
+        request,
+        template,
+        {**context, "is_in_place": _is_in_place(request)},
+        status_code=400 if has_problem else 200,
+        headers={"Vary": "HX-Request"},
+    )
+
+
+# ---------- Form hóa đơn ----------
+
+
+def _blank_form(user: User, members: list[service.GroupMember]) -> BillForm:
+    """Mặc định là khoản mình trả hôm nay, chia đều cho cả nhóm."""
+    return BillForm(
         amount="",
         description="",
         spent_on=format_date(logical_today_for(user)),
         payer_id=user.id,
+        split_method="even",
         participant_ids=[member.user_id for member in members],
+        part_by_person={},
     )
 
 
-def _expenses_page(
-    request: Request,
-    session: Session,
-    user: User,
-    group_id: int,
-    *,
-    form: ExpenseForm | None = None,
-    before: int | None = None,
-    settlement_error: str | None = None,
-) -> HTMLResponse:
-    group_name = service.get_group(session, user.id, group_id).name
-    members = service.list_members(session, user.id, group_id)
-    return templates.TemplateResponse(
-        request,
-        "groups/expenses.html",
-        {
-            **balance_context(session, user, group_id),
-            "group_name": group_name,
-            "members": members,
-            "page": expense_service.list_expenses(session, user.id, group_id, before),
-            "is_older_page": bool(before),
-            "today": logical_today_for(user),
-            "form": form or _blank_form(user, members),
-            "settlement_error": settlement_error,
-        },
-        status_code=400 if settlement_error or (form and form.errors) else 200,
+def _form_from_bill(bill: Bill) -> BillForm:
+    parts = {
+        share.user_id: share.item if bill.split_method == "items" else share.amount
+        for share in bill.shares
+    }
+    return BillForm(
+        amount=format_amount(bill.amount),
+        description=bill.description,
+        spent_on=format_date(bill.spent_on),
+        payer_id=bill.payer_id,
+        split_method=bill.split_method,
+        participant_ids=[share.user_id for share in bill.shares],
+        part_by_person={}
+        if bill.split_method == "even"
+        else {user_id: format_amount(part) for user_id, part in parts.items() if part},
     )
 
 
-def _expense_sheet(
-    request: Request,
-    session: Session,
-    user: User,
-    group_id: int,
-    *,
-    form: ExpenseForm | None = None,
-    settlement_error: str | None = None,
-    has_new_expense: bool = False,
-) -> HTMLResponse:
-    """Bảng chi tiêu mở trong cuộc trò chuyện. Ghi xong thì khung chat lấy ngay dòng báo mới."""
-    members = service.list_members(session, user.id, group_id)
-    return templates.TemplateResponse(
-        request,
-        "groups/_expense_sheet.html",
-        {
-            **balance_context(session, user, group_id),
-            "members": members,
-            "recent_expenses": expense_service.list_expenses(session, user.id, group_id).expenses[
-                :5
-            ],
-            "form": form or _blank_form(user, members),
-            "settlement_error": settlement_error,
-        },
-        status_code=400 if settlement_error or (form and form.errors) else 200,
-        headers={"HX-Trigger": "expense-recorded"} if has_new_expense else None,
+def _form_from_fields(fields: BillFields) -> BillForm:
+    return BillForm(
+        amount=fields.amount,
+        description=fields.description,
+        spent_on=fields.spent_on,
+        payer_id=fields.payer,
+        split_method=fields.split_method,
+        participant_ids=fields.participants,
+        # Hai danh sách dài khác nhau thì phần thừa bỏ đi: trang của mình luôn gửi đủ cặp
+        part_by_person=dict(zip(fields.part_owners, fields.parts, strict=False)),
     )
 
 
-def _draft_from_form(form: ExpenseForm) -> expense_service.SharedExpenseDraft | None:
+def _read_parts(form: BillForm) -> dict[int, Money]:
+    """Tiền của từng người; ô trống hay số 0 là người đó không tham gia."""
+    parts = {}
+    for user_id, text in form.part_by_person.items():
+        if text.strip() in ("", "0"):
+            continue
+        try:
+            parts[user_id] = Money.parse(text, "VND")
+        except MoneyError:
+            form.errors["participants"] = f"Chưa hiểu số tiền {text[:20]}. Viết như 58k hoặc 58.000"
+    return parts
+
+
+def _draft_from_form(form: BillForm) -> expense_service.SharedExpenseDraft | None:
     """Đổi chữ trong form thành số tiền và ngày; ô nào sai thì ghi vào `form.errors`."""
     amount: Money | None = None
     spent_on: date | None = None
+    parts = {} if form.split_method == "even" else _read_parts(form)
     try:
-        amount = Money.parse(form.amount, "VND")
+        # Không giảm giá thì khỏi gõ tổng: để trống là cộng các phần lại
+        amount = (
+            sum_money(parts.values(), "VND")
+            if parts and not form.amount.strip()
+            else Money.parse(form.amount, "VND")
+        )
     except MoneyError:
         form.errors["amount"] = "Viết số tiền như 50000, 50.000 hoặc 50k"
     try:
@@ -142,9 +187,61 @@ def _draft_from_form(form: ExpenseForm) -> expense_service.SharedExpenseDraft | 
         amount=amount,
         description=form.description,
         payer_id=form.payer_id,
-        participant_ids=frozenset(form.participant_ids),
+        participant_ids=frozenset(form.participant_ids if form.split_method == "even" else parts),
         spent_on=spent_on,
+        split_method=form.split_method,
+        parts=parts,
     )
+
+
+def _bill_form_response(
+    request: Request, session: Session, user: User, group_id: int, form: BillForm, bill: Bill | None
+) -> HTMLResponse:
+    """`bill` là hóa đơn đang sửa, None là ghi mới."""
+    people = [
+        BillPerson(member.user_id, member.name, member.avatar_version)
+        for member in service.list_members(session, user.id, group_id)
+    ]
+    if bill:
+        known_ids = {person.user_id for person in people}
+        former = {bill.payer_id: bill.payer_name} | {
+            share.user_id: share.name for share in bill.shares
+        }
+        people += [
+            BillPerson(user_id, name, None)
+            for user_id, name in former.items()
+            if user_id not in known_ids
+        ]
+    return _slip_response(
+        request,
+        "groups/bill_form.html",
+        {
+            "group_id": group_id,
+            "group_name": service.get_group(session, user.id, group_id).name,
+            "viewer_id": user.id,
+            "people": people,
+            "form": form,
+            "bill": bill,
+            "today": logical_today_for(user),
+        },
+        has_problem=bool(form.errors),
+    )
+
+
+def _save_from_form(
+    session: Session, user: User, group_id: int, form: BillForm, bill: Bill | None
+) -> GroupExpense | None:
+    """Ghi mới hoặc sửa. Chưa hợp lệ thì trả về None, lý do nằm trong `form.errors`."""
+    draft = _draft_from_form(form)
+    if draft is None:
+        return None
+    try:
+        if bill:
+            return expense_service.edit_expense(session, user, group_id, bill.id, draft)
+        return expense_service.record_expense(session, user, group_id, draft)
+    except expense_service.ExpenseNotRecordedError as error:
+        form.errors[error.field] = str(error)
+        return None
 
 
 def _send_expense_pushes(
@@ -154,33 +251,12 @@ def _send_expense_pushes(
         background.add_task(send_push, *push)
 
 
-def _record_from_form(
-    background: BackgroundTasks, session: Session, user: User, group_id: int, form: ExpenseForm
-) -> bool:
-    """Ghi khoản chi. Chưa hợp lệ thì trả về False, lý do nằm trong `form.errors`."""
-    service.get_group(session, user.id, group_id)  # người ngoài nhận 404 trước khi xét form
-    draft = _draft_from_form(form)
-    if draft is None:
-        return False
-    try:
-        expense = expense_service.record_expense(session, user, group_id, draft)
-    except expense_service.ExpenseNotRecordedError as error:
-        form.errors[error.field] = str(error)
-        return False
-    _send_expense_pushes(background, session, user, expense)
-    return True
-
-
-@router.get("/{group_id}/expenses", response_class=HTMLResponse)
-def expenses_page(
-    request: Request,
-    group_id: int,
-    user: CurrentUser,
-    session: DatabaseSession,
-    before: int | None = None,
+@router.get("/{group_id}/expenses/new", response_class=HTMLResponse)
+def new_bill_page(
+    request: Request, group_id: int, user: CurrentUser, session: DatabaseSession
 ) -> HTMLResponse:
-    """Số nợ, form ghi và danh sách. `?before=120` xem các khoản ghi trước khoản số 120."""
-    return _expenses_page(request, session, user, group_id, before=before)
+    form = _blank_form(user, service.list_members(session, user.id, group_id))
+    return _bill_form_response(request, session, user, group_id, form, None)
 
 
 @router.post("/{group_id}/expenses")
@@ -190,24 +266,95 @@ def record_expense(
     user: CurrentUser,
     session: DatabaseSession,
     background: BackgroundTasks,
-    amount: Annotated[str, Form()] = "",
-    description: Annotated[str, Form()] = "",
-    spent_on: Annotated[str, Form()] = "",
-    payer: Annotated[int, Form()] = 0,
-    participants: Annotated[list[int] | None, Form()] = None,
+    fields: Annotated[BillFields, Form()],
 ) -> Response:
-    form = ExpenseForm(amount, description, spent_on, payer, participants or [])
-    if _record_from_form(background, session, user, group_id, form):
-        return RedirectResponse(f"/groups/{group_id}/expenses", status_code=303)
-    return _expenses_page(request, session, user, group_id, form=form)
+    service.get_group(session, user.id, group_id)  # người ngoài nhận 404 trước khi xét form
+    form = _form_from_fields(fields)
+    expense = _save_from_form(session, user, group_id, form, None)
+    if expense is None:
+        return _bill_form_response(request, session, user, group_id, form, None)
+    _send_expense_pushes(background, session, user, expense)
+    return _finish(request, group_id)
+
+
+@router.get("/{group_id}/expenses/{group_expense_id}/edit", response_class=HTMLResponse)
+def edit_bill_page(
+    request: Request,
+    group_id: int,
+    group_expense_id: int,
+    user: CurrentUser,
+    session: DatabaseSession,
+) -> HTMLResponse:
+    bill = expense_service.get_changeable_bill(session, user.id, group_id, group_expense_id)
+    return _bill_form_response(request, session, user, group_id, _form_from_bill(bill), bill)
+
+
+@router.post("/{group_id}/expenses/{group_expense_id}/edit")
+def edit_expense(
+    request: Request,
+    group_id: int,
+    group_expense_id: int,
+    user: CurrentUser,
+    session: DatabaseSession,
+    fields: Annotated[BillFields, Form()],
+) -> Response:
+    bill = expense_service.get_changeable_bill(session, user.id, group_id, group_expense_id)
+    form = _form_from_fields(fields)
+    if _save_from_form(session, user, group_id, form, bill) is None:
+        return _bill_form_response(request, session, user, group_id, form, bill)
+    return _finish(request, group_id)
 
 
 @router.post("/{group_id}/expenses/{group_expense_id}/delete")
 def delete_expense(
-    group_id: int, group_expense_id: int, user: CurrentUser, session: DatabaseSession
-) -> RedirectResponse:
+    request: Request,
+    group_id: int,
+    group_expense_id: int,
+    user: CurrentUser,
+    session: DatabaseSession,
+) -> Response:
     expense_service.delete_expense(session, user.id, group_id, group_expense_id)
-    return RedirectResponse(f"/groups/{group_id}/expenses", status_code=303)
+    return _finish(request, group_id)
+
+
+# ---------- Trả tiền ----------
+
+
+def _debt_response(
+    request: Request,
+    session: Session,
+    user: User,
+    group_id: int,
+    person_id: int,
+    error: str | None = None,
+) -> HTMLResponse:
+    return _slip_response(
+        request,
+        "groups/debt.html",
+        {
+            "group_id": group_id,
+            "group_name": service.get_group(session, user.id, group_id).name,
+            "viewer_id": user.id,
+            "debt": next(
+                (
+                    debt
+                    for debt in debts.list_debts(session, user.id, group_id)
+                    if debt.user_id == person_id
+                ),
+                None,  # hai bên không còn gì
+            ),
+            "settlement_error": error,
+        },
+        has_problem=error is not None,
+    )
+
+
+@router.get("/{group_id}/debts/{user_id}", response_class=HTMLResponse)
+def debt_page(
+    request: Request, group_id: int, user_id: int, user: CurrentUser, session: DatabaseSession
+) -> HTMLResponse:
+    """Mình và người này nợ nhau những gì, và nút ghi là đã trả."""
+    return _debt_response(request, session, user, group_id, user_id)
 
 
 @router.post("/{group_id}/settlements")
@@ -220,63 +367,54 @@ def settle(
     payer: Annotated[int, Form()] = 0,
     receiver: Annotated[int, Form()] = 0,
     amount_minor: Annotated[int, Form()] = 0,
+    offsets_debts: Annotated[bool, Form()] = True,
 ) -> Response:
-    """Đánh dấu đã trả một dòng trong phần gợi ý ai trả ai."""
     try:
-        settlement = expense_service.settle(
-            session, user, group_id, payer, receiver, Money(amount_minor, "VND")
+        settlement = debts.settle(
+            session,
+            user,
+            group_id,
+            payer,
+            receiver,
+            Money(amount_minor, "VND"),
+            offsets_debts=offsets_debts,
         )
-    except expense_service.SettlementOutdatedError as error:
-        return _expenses_page(request, session, user, group_id, settlement_error=str(error))
-    _send_expense_pushes(background, session, user, settlement)
-    return RedirectResponse(f"/groups/{group_id}/expenses", status_code=303)
+    except debts.SettlementOutdatedError as error:
+        person_id = receiver if user.id == payer else payer
+        return _debt_response(request, session, user, group_id, person_id, str(error))
+    if settlement:
+        _send_expense_pushes(background, session, user, settlement)
+    return _finish(request, group_id)
 
 
-# ---------- Mảnh HTML cho HTMX: bảng chi tiêu trong cuộc trò chuyện ----------
+# ---------- Danh sách, và cột tổng trong cuộc trò chuyện ----------
+
+
+@router.get("/{group_id}/expenses", response_class=HTMLResponse)
+def expenses_page(
+    request: Request,
+    group_id: int,
+    user: CurrentUser,
+    session: DatabaseSession,
+    before: int | None = None,
+) -> HTMLResponse:
+    """Số nợ và mọi hóa đơn. `?before=120` xem các khoản ghi trước khoản số 120."""
+    return templates.TemplateResponse(
+        request,
+        "groups/expenses.html",
+        {
+            **debt_context(session, user, group_id),
+            "group_name": service.get_group(session, user.id, group_id).name,
+            "page": expense_service.list_expenses(session, user.id, group_id, before),
+            "is_older_page": bool(before),
+        },
+    )
 
 
 @router.get("/{group_id}/partials/expenses", response_class=HTMLResponse)
 def expense_sheet(
     request: Request, group_id: int, user: CurrentUser, session: DatabaseSession
 ) -> HTMLResponse:
-    return _expense_sheet(request, session, user, group_id)
-
-
-@router.post("/{group_id}/partials/expenses", response_class=HTMLResponse)
-def record_expense_in_place(
-    request: Request,
-    group_id: int,
-    user: CurrentUser,
-    session: DatabaseSession,
-    background: BackgroundTasks,
-    amount: Annotated[str, Form()] = "",
-    description: Annotated[str, Form()] = "",
-    payer: Annotated[int, Form()] = 0,
-    participants: Annotated[list[int] | None, Form()] = None,
-) -> HTMLResponse:
-    """Form ngắn: ngày luôn là hôm nay. Ghi cho ngày khác thì vào trang Chi tiêu nhóm."""
-    form = ExpenseForm(amount, description, "", payer, participants or [])
-    if _record_from_form(background, session, user, group_id, form):
-        return _expense_sheet(request, session, user, group_id, has_new_expense=True)
-    return _expense_sheet(request, session, user, group_id, form=form)
-
-
-@router.post("/{group_id}/partials/settlements", response_class=HTMLResponse)
-def settle_in_place(
-    request: Request,
-    group_id: int,
-    user: CurrentUser,
-    session: DatabaseSession,
-    background: BackgroundTasks,
-    payer: Annotated[int, Form()] = 0,
-    receiver: Annotated[int, Form()] = 0,
-    amount_minor: Annotated[int, Form()] = 0,
-) -> HTMLResponse:
-    try:
-        settlement = expense_service.settle(
-            session, user, group_id, payer, receiver, Money(amount_minor, "VND")
-        )
-    except expense_service.SettlementOutdatedError as error:
-        return _expense_sheet(request, session, user, group_id, settlement_error=str(error))
-    _send_expense_pushes(background, session, user, settlement)
-    return _expense_sheet(request, session, user, group_id, has_new_expense=True)
+    return templates.TemplateResponse(
+        request, "groups/_expense_sheet.html", debt_context(session, user, group_id)
+    )

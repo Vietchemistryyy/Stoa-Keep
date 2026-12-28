@@ -119,7 +119,7 @@ def _conversation_context(
     # Đọc trước danh sách người xem: ai xem chen vào giữa thì lần hỏi sau vẫn báo
     seen_progress = seen.seen_progress(session, user.id, group_id)
     return {
-        **({} if is_direct else expense_router.balance_context(session, user, group_id)),
+        **({} if is_direct else expense_router.debt_context(session, user, group_id)),
         "group_id": group_id,
         "group_name": conversations.conversation_name(session, user.id, group),
         "is_direct": is_direct,
@@ -1070,7 +1070,7 @@ def person_card(
     session: DatabaseSession,
     in_window: bool = False,
 ) -> HTMLResponse:
-    """Thẻ của một người trong cuộc trò chuyện, mở từ ảnh đại diện."""
+    """Thẻ của một người trong cuộc trò chuyện, mở từ ảnh đại diện hoặc tên được nhắc."""
     return _person_card(request, session, user, group_id, user_id, in_window)
 
 

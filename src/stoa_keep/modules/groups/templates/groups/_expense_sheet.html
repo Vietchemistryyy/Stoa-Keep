@@ -1,101 +1,18 @@
-{# Bảng chi tiêu mở ngay trong cuộc trò chuyện: ai trả ai, số dư, vài khoản mới nhất và form ghi nhanh. Mọi
-   phản hồi đều kèm dải số nợ mới. Cần biến: members, recent_expenses, form, settlement_error và các biến của
-   balance_context. #}
-{% from "_field_message.html" import field_message, message_attributes %}
-{% set others_chosen = form.payer_id != viewer_id or form.participant_ids|length != members|length %}
+{# Cột tổng mở bên cạnh các tin, hoặc đè lên khi màn hình hẹp. Tự lấy số mới khi có khoản mới, và kèm dải số nợ mới.
+   Cần các biến của debt_context. #}
 {% with is_changed = true %}{% include "groups/_expense_position.html" %}{% endwith %}
 <section class="expense-sheet" tabindex="-1" aria-labelledby="expense-sheet-title">
   <header>
     <h3 id="expense-sheet-title">Chi tiêu nhóm</h3>
-    <a href="/groups/{{ group_id }}/expenses" class="chat-window-button" aria-label="Mở trang Chi tiêu nhóm" title="Mở trang Chi tiêu nhóm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h5v5M19 5l-6 6M10 19H5v-5M5 19l6-6"/></svg></a>
     <button type="button" class="chat-window-button" data-closes-expenses aria-label="Đóng chi tiêu nhóm" title="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
   </header>
   <div class="expense-sheet-body">
-    {# Phần này tự lấy số mới khi người khác ghi khoản, còn form đang gõ dở ở dưới thì giữ nguyên #}
     <div id="group-expense-overview" hx-get="/groups/{{ group_id }}/partials/expenses" hx-trigger="expenses-changed from:body" hx-target="this" hx-select="#group-expense-overview" hx-swap="outerHTML">
-      {% if settlement_error %}<p class="field-message" role="alert">{{ settlement_error }}</p>{% endif %}
-      {% if transfers %}
-      <h4>Ai trả ai</h4>
-      <ul class="transfer-list">
-        {% for transfer in own_transfers + transfers|reject("in", own_transfers)|list %}
-        <li{% if transfer in own_transfers %} class="is-own"{% endif %}>
-          <span class="transfer-people"><strong>{{ "Bạn" if transfer.payer.user_id == viewer_id else transfer.payer.name }}</strong> trả <strong>{{ "bạn" if transfer.receiver.user_id == viewer_id else transfer.receiver.name }}</strong></span>
-          <span class="shared-amount">{{ transfer.amount|money }}</span>
-          {% if transfer in own_transfers %}
-          <form method="post" action="/groups/{{ group_id }}/settlements" hx-post="/groups/{{ group_id }}/partials/settlements" hx-disabled-elt="find button" data-saved-message="Đã ghi nhận, số nợ đã được tính lại.">
-            <input type="hidden" name="payer" value="{{ transfer.payer.user_id }}">
-            <input type="hidden" name="receiver" value="{{ transfer.receiver.user_id }}">
-            <input type="hidden" name="amount_minor" value="{{ transfer.amount.amount_minor }}">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <button type="submit" class="pill">{{ "Mình đã trả" if transfer.payer.user_id == viewer_id else "Đã nhận đủ" }}</button>
-          </form>
-          {% endif %}
-        </li>
-        {% endfor %}
-      </ul>
-      <h4>Số dư từng người</h4>
-      {% set largest = [balances|map(attribute="amount.amount_minor")|max, -(balances|map(attribute="amount.amount_minor")|min)]|max %}
-      <ul class="balance-bars">
-        {% for balance in balances %}
-        {% set amount = balance.amount.amount_minor %}
-        <li class="{{ 'is-owed' if amount > 0 else 'is-owing' if amount < 0 }}" style="--share: {{ (amount|abs / largest)|round(3) }}">
-          <span class="balance-name">{{ "Bạn" if balance.user_id == viewer_id else balance.name }}{% if not balance.is_member %} (đã rời nhóm){% endif %}</span>
-          <span class="balance-bar" aria-hidden="true"></span>
-          <span class="balance-amount">{% if amount > 0 %}nhận {{ balance.amount|money }}{% elif amount < 0 %}trả {{ (-balance.amount)|money }}{% else %}không nợ{% endif %}</span>
-        </li>
-        {% endfor %}
-      </ul>
-      {% elif recent_expenses %}
-      <p class="empty-state">Không ai nợ ai.</p>
-      {% endif %}
-      {% if recent_expenses %}
-      <h4>Vừa ghi</h4>
-      <ul class="shared-expense-list">
-        {% for expense in recent_expenses %}
-        <li>
-          <span class="shared-expense-label">
-            {% if expense.is_settlement %}
-            <strong>{{ expense.payer_name }} trả nợ {{ expense.participant_names|join(", ") }}</strong><span>{{ expense.spent_on|date }}</span>
-            {% else %}
-            <strong>{{ expense.description }}</strong><span>{{ expense.payer_name }} trả, {{ expense.spent_on|date }}</span>
-            {% endif %}
-          </span>
-          <span class="shared-expense-numbers"><span class="shared-amount">{{ expense.amount|money }}</span>
-            {% if expense.own_share and not expense.is_settlement %}<span>phần bạn {{ expense.own_share|money }}</span>{% endif %}</span>
-        </li>
-        {% endfor %}
-      </ul>
-      <p><a href="/groups/{{ group_id }}/expenses">Xem tất cả hoặc xóa khoản ghi nhầm</a></p>
-      {% else %}
-      <p class="empty-state">Chưa có khoản nào. Ai vừa trả cho cả nhóm thì ghi ở ô bên dưới, app sẽ tính ai cần trả ai.</p>
-      {% endif %}
+      {% include "groups/_debt_overview.html" %}
     </div>
+    <p class="debt-actions">
+      <a href="/groups/{{ group_id }}/expenses/new" class="button" data-opens-slip>Thêm hóa đơn</a>
+      <a href="/groups/{{ group_id }}/expenses" class="button button-quiet">Xem mọi hóa đơn</a>
+    </p>
   </div>
-  <form method="post" action="/groups/{{ group_id }}/expenses" class="quick-expense" novalidate hx-post="/groups/{{ group_id }}/partials/expenses" hx-target="#group-expense-sheet" hx-disabled-elt="find button[type=submit]" data-saved-message="Đã ghi khoản chi của nhóm.">
-    <details{% if others_chosen or form.errors.payer or form.errors.participants %} open{% endif %}>
-      <summary><span data-split-summary>{{ "Bạn trả" if form.payer_id == viewer_id else "Người khác trả" }}, chia đều {{ form.participant_ids|length }} người</span> <span class="quick-expense-change">Đổi</span></summary>
-      <label for="quick-payer">Người trả</label>
-      <select id="quick-payer" name="payer" {{ message_attributes("quick-payer", form.errors.payer) }}>
-        {% for member in members %}<option value="{{ member.user_id }}"{% if member.user_id == form.payer_id %} selected{% endif %}>{{ "Bạn" if member.user_id == viewer_id else member.name }}</option>{% endfor %}
-      </select>
-      {{ field_message("quick-payer", form.errors.payer) }}
-      <fieldset class="participant-choices" aria-describedby="quick-participants-message">
-        <legend>Chia đều cho</legend>
-        {% for member in members %}
-        <label><input type="checkbox" name="participants" value="{{ member.user_id }}"{% if member.user_id in form.participant_ids %} checked{% endif %}> <span>{{ "Bạn" if member.user_id == viewer_id else member.name }}</span></label>
-        {% endfor %}
-        {{ field_message("quick-participants", form.errors.participants) }}
-      </fieldset>
-    </details>
-    <div class="quick-expense-fields">
-      <label for="quick-amount" class="visually-hidden">Số tiền</label>
-      <input id="quick-amount" name="amount" value="{{ form.amount }}" inputmode="decimal" autocomplete="off" placeholder="50k" {{ message_attributes("quick-amount", form.errors.amount) }}>
-      <label for="quick-description" class="visually-hidden">Trả cho việc gì</label>
-      <input id="quick-description" name="description" value="{{ form.description }}" maxlength="200" autocomplete="off" placeholder="Trả cho việc gì" {{ message_attributes("quick-description", form.errors.description) }}>
-      <button type="submit">Ghi</button>
-    </div>
-    {{ field_message("quick-amount", form.errors.amount) }}
-    {{ field_message("quick-description", form.errors.description) }}
-    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-  </form>
 </section>

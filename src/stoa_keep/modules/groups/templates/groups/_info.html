@@ -2,11 +2,13 @@
    faces, group_name, is_direct, mute_status, is_favorite, members, viewer_id, is_lead, group_id, new_name, name_error, avatar_error, group_avatar_version, presence_by_user và các biến của _add_members.html. #}
 {% from "_field_message.html" import field_message, form_message, message_attributes %}
 {% from "_avatar_editor.html" import avatar_editor %}
-{% from "groups/_avatars.html" import conversation_avatar, person_avatar %}
+{% from "groups/_avatars.html" import conversation_avatar, opening_person_avatar, person_avatar %}
 {% from "groups/_presence.html" import presence_line %}
 <div class="info-summary">
   {% if group_avatar_version %}
-  <a href="/groups/{{ group_id }}/avatar/{{ group_avatar_version }}" data-opens-photo="Ảnh nhóm {{ group_name }}" aria-label="Xem ảnh nhóm" title="Xem ảnh nhóm">{{ conversation_avatar(group_id, group_avatar_version, faces, group_name, is_direct) }}</a>
+  <a href="/groups/{{ group_id }}/avatar/{{ group_avatar_version }}" data-opens-photo="Ảnh nhóm {{ group_name }}" aria-label="Xem ảnh nhóm" class="opens-avatar" title="Xem ảnh nhóm">{{ conversation_avatar(group_id, group_avatar_version, faces, group_name, is_direct) }}</a>
+  {% elif is_direct and faces %}
+  {{ opening_person_avatar(faces[0].user_id, faces[0].name, faces[0].avatar_version, presence_by_user) }}
   {% else %}
   {{ conversation_avatar(group_id, group_avatar_version, faces, group_name, is_direct, presence_by_user) }}
   {% endif %}

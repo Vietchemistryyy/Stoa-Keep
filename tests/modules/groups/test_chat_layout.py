@@ -206,3 +206,11 @@ def test_old_messages_page_links_to_the_latest_instead_of_jumping(
     page = logged_in_client.get(f"/groups/{group_id}", params={"before": message_id + 1}).text
     assert 'id="jump-to-latest"' not in page
     assert f'<a href="/groups/{group_id}" class="button button-quiet">Về tin mới nhất</a>' in page
+
+
+def test_info_column_stays_below_the_account_menu(client):
+    """Trang chat là một lớp riêng dưới đầu trang, z-index của các cột không vượt lên menu."""
+    styles = client.get("/static/groups.css").text
+    assert "\n.chat-page { position: relative; z-index: 0;" in styles
+    header = client.get("/static/style.css").text.split("\n.site-header {")[1].split("}")[0]
+    assert "z-index: 1;" in header

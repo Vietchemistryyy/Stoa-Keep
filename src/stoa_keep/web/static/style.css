@@ -169,6 +169,8 @@ select { appearance: none; padding-right: 2.9rem; background: var(--surface) var
 .app-page :is(.panel, dialog) { position: relative; padding-top: calc(clamp(1.25rem, 2.5vw, 1.75rem) + 15px); }
 .garland { position: absolute; top: 15px; right: 1.6rem; width: 11.5rem; pointer-events: none; }
 .garland + * { margin-top: 0; }
+/* Khung ghi việc mới tì lên bậc thềm cuối của cảnh đầu trang. */
+.entry { position: relative; margin-top: -4rem; }
 .panel > :first-child { margin-top: 0; }
 .panel > :last-child { margin-bottom: 0; }
 .badge { display: inline-block; padding: 0.1rem 0.55rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent-strong); font-family: system-ui, sans-serif; font-size: 0.75rem; font-weight: 600; vertical-align: middle; white-space: nowrap; }
@@ -423,16 +425,22 @@ a.module-card:hover { color: var(--ink); transform: translateY(-3px); }
 /* Hình của danh mục: nền là màu danh mục pha loãng, nét là màu đó pha đậm nên luôn đủ tương phản */
 .category-icon { display: grid; flex: none; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; background: color-mix(in oklab, var(--category) 26%, var(--surface)); color: color-mix(in oklab, var(--category) 68%, #1d1c18); }
 
+/* Hàng chọn tháng, dùng chung cho các trang có lịch */
+.month-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.month-nav h1 { margin-right: 0.5rem; font-size: clamp(1.7rem, 2.6vw, 2.1rem); }
+.month-nav a { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: color-mix(in oklab, var(--surface) 75%, transparent); color: var(--ink); }
+.month-nav a:hover { background: var(--surface); }
+
 /* Chi tiêu: ô gõ và sổ bên trái, tổng tháng và danh mục bên phải. Trên điện thoại tổng tháng lên đầu, ô gõ
    dính ở đáy màn hình. */
 .spending-page { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: 2rem clamp(2rem, 4.5vw, 4.5rem); align-items: start; width: 100%; max-width: 78rem; margin-inline: auto; }
 .spending-main { grid-area: 1 / 1; min-width: 0; }
 .month-overview { grid-area: 1 / 2; min-width: 0; }
 .page-body:has(.spending-page) { background: var(--surface); }
-.month-nav { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
-.month-nav h1 { margin: 0; font-size: 1.75rem; white-space: nowrap; }
-.month-nav a { display: grid; flex: none; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; background: var(--accent-soft); color: var(--ink); }
-.month-nav a:hover { background: color-mix(in oklab, var(--accent) 30%, var(--accent-soft)); }
+.month-overview .month-nav { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.month-overview .month-nav h1 { margin: 0; font-size: 1.75rem; white-space: nowrap; }
+.month-overview .month-nav a { display: grid; flex: none; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; background: var(--accent-soft); color: var(--ink); }
+.month-overview .month-nav a:hover { background: color-mix(in oklab, var(--accent) 30%, var(--accent-soft)); }
 .month-total { margin: 0; font-variant-numeric: tabular-nums; }
 .month-total strong { font-size: clamp(2.1rem, 3vw, 2.5rem); font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; white-space: nowrap; }
 #month-summary { margin-top: 1.25rem; }
@@ -792,12 +800,12 @@ dialog p:last-child { margin-bottom: 0; }
   .scene-list, .scene-list.is-seasons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 860px) {
+  .entry { margin-top: -3rem; }
   .landing-hero::after { background: linear-gradient(rgb(24 34 33 / 76%), rgb(24 34 33 / 68%) calc(100% - 7rem), rgb(24 34 33 / 18%) calc(100% - 4rem)); }
   .page-body:has(.spending-page) { padding-block: 1rem 0; }
   .spending-page { display: flex; flex-direction: column; gap: 0; align-items: stretch; min-height: calc(100dvh - 12rem); }
-  .month-nav { justify-content: start; }
-  .month-nav h1 { order: -1; margin-right: auto; }
-  .month-nav h1 { order: -1; margin-right: auto; }
+  .month-overview .month-nav { justify-content: start; }
+  .month-overview .month-nav h1 { order: -1; margin-right: auto; }
   #month-summary { margin-top: 0.5rem; }
   .spending-main { display: contents; } /* để ô gõ dính được suốt chiều dài của trang */
   .ledger { flex: 1; margin-top: 1.25rem; padding-bottom: 1rem; }
@@ -848,6 +856,8 @@ dialog p:last-child { margin-bottom: 0; }
   .is-tall .stone-colonnade { --column-width: 44px; --beam: 34px; justify-self: end; height: 195px; }
   .site-nav { gap: 0; justify-content: space-between; }
   .site-nav a { padding: 0.4rem; font-size: 0.95rem; }
+  .month-nav { flex-wrap: nowrap; }
+  .month-nav h1 { margin-right: auto; white-space: nowrap; }
   .expense-list li { gap: 0 0.7rem; margin: 0 -0.75rem; padding-inline: 0.75rem; }
   .expense-list .icon-actions a { width: 2.1rem; }
   /* Cả dòng là nút "Sửa"; nút xóa nằm trong form sửa */

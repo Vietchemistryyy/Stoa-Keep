@@ -1,10 +1,10 @@
 {# Bạn bè, lời mời đang chờ và người tìm thấy. in-place.js thay cả phần này sau mỗi thao tác. Cần biến:
    friendships, find, found_people, presence_by_user, error. #}
 {% from "_field_message.html" import form_message %}
-{% from "groups/_avatars.html" import person_avatar %}
+{% from "groups/_avatars.html" import opening_person_avatar %}
 {% from "groups/_presence.html" import presence_line %}
 {% macro person_label(person, avatar_version=none, presence_by_user={}) %}
-{{ person_avatar(person.id, person.name, avatar_version, presence_by_user) }}
+{{ opening_person_avatar(person.id, person.name, avatar_version, presence_by_user) }}
 <span class="member-name person-label"><strong>{{ person.name }} {{ presence_line(person.id, presence_by_user, "visually-hidden") }}</strong><span>{{ person.masked_email }}</span></span>
 {% endmacro %}
 {% macro remove_form(person, label, saved_message) %}

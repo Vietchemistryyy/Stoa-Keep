@@ -70,3 +70,6 @@
 .app-page .leftover-tasks { --tint: var(--scene-sun); }
 /* Khung thông báo ở bản tối là nền sáng chữ sẫm, nên viền báo lỗi giữ màu đỏ đậm */
 .app-page .notice.is-problem { border-color: #96352c; }
+/* Hóa đơn vẫn là tờ giấy, chỉ dịu bớt để không chói trong đêm */
+.app-page :is(.slip, .slip-dialog) { --paper: #efe6d3; --paper-line: #bfb291; --paper-own: #e4c98f; }
+.app-page .bill-form .split-methods { background: #dccfaf; }
