@@ -630,7 +630,9 @@ def test_new_bill_is_one_line_in_the_conversation_and_opens_the_whole_bill(
     assert "đã thêm hóa đơn Ăn lẩu, 60.000 ₫" in line
     assert f'href="{address}"' in line and 'class="slip"' not in line
     page = logged_in_client.get(address, headers={"HX-Request": "true"}).text
-    assert 'class="slip"' in page and f"Tính tiền với {lan.shown_name}" in page and "<html" not in page
+    assert (
+        'class="slip"' in page and f"Tính tiền với {lan.shown_name}" in page and "<html" not in page
+    )
 
     settled = revision()
     payment = debts.settle(db_session, lead, group_id, lead.id, lan.id, vnd(30_000))
