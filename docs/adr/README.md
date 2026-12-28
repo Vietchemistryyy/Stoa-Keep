@@ -52,3 +52,4 @@ Tên file: số thứ tự 4 chữ số (để xếp theo thời gian) + chủ �
 | [0046](0046-people-search-by-email.md) | Tìm người bằng phần đầu của email là chính, tên hiển thị là phụ | Đề xuất |
 | [0047](0047-group-bills-in-chat.md) | Hóa đơn nhóm được ghim trong chat, số nợ tính theo từng cặp người | Đề xuất |
 | [0048](0048-one-line-expense-entry.md) | Ghi khoản chi bằng một dòng, tách bằng quy tắc thay vì AI | Đề xuất |
+| [0049](0049-bank-transfer-details.md) | Tài khoản nhận tiền, tự tạo mã VietQR, mở app ngân hàng bằng link của VietQR | Đề xuất |

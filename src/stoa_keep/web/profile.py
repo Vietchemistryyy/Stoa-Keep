@@ -1,6 +1,7 @@
-"""Trang hồ sơ: tên và ảnh đại diện (CORE-11), giao diện tự chọn (CORE-16), góc riêng (CORE-17).
+"""Trang hồ sơ: tên và ảnh đại diện (CORE-11), giao diện tự chọn (CORE-16), góc riêng (CORE-17),
+tài khoản nhận tiền (ADR-0049).
 
-Logic nằm ở `core.profiles`, `core.appearance` và `core.own_corner`.
+Logic nằm ở `core.profiles`, `core.appearance`, `core.own_corner` và `core.bank_accounts`.
 """
 
 from dataclasses import dataclass
@@ -12,6 +13,13 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from stoa_keep.core.appearance import Appearance, SceneThemeUnavailableError, save_appearance
 from stoa_keep.core.auth import AuthenticatedUser, CurrentUser, DatabaseSession
 from stoa_keep.core.avatars import get_avatar
+from stoa_keep.core.bank_accounts import (
+    InvalidBankAccountError,
+    delete_bank_account,
+    get_bank_account,
+    save_bank_account,
+)
+from stoa_keep.core.banks import BANKS
 from stoa_keep.core.config import get_settings
 from stoa_keep.core.journey import build_journey
 from stoa_keep.core.own_corner import (
@@ -34,6 +42,15 @@ class CornerInput:
     day_start_hour: int
 
 
+@dataclass(frozen=True)
+class BankAccountInput:
+    """Tài khoản nhận tiền đang có trong form: đã lưu, hoặc vừa gõ mà chưa hợp lệ."""
+
+    bank_code: str = ""
+    account_number: str = ""
+    holder_name: str = ""
+
+
 router = APIRouter(prefix="/profile", tags=["profile"])
 
 
@@ -44,15 +61,27 @@ def _profile_page(
     errors: dict[str, str] | None = None,
     display_name: str | None = None,
     corner: CornerInput | None = None,
+    typed_account: BankAccountInput | None = None,
 ) -> HTMLResponse:
     """Có lỗi thì giữ lại những gì vừa gõ. Chủ đề admin đang tắt thì không cho chọn."""
     schedule = load_schedule(session)
     themes = [theme for theme in (*SEASON_THEMES, *EVENT_THEMES) if schedule.is_enabled(theme)]
     corner = corner or CornerInput(user.own_inscription, user.day_start_hour)
+    saved_account = get_bank_account(session, user.id)
+    bank_account = typed_account or (
+        BankAccountInput(
+            saved_account.bank_code, saved_account.account_number, saved_account.holder_name
+        )
+        if saved_account
+        else BankAccountInput()
+    )
     return templates.TemplateResponse(
         request,
         "profile.html",
         {
+            "bank_account": bank_account,
+            "has_bank_account": saved_account is not None,
+            "banks": BANKS.values(),
             "corner": corner,
             "day_start_hours": sorted({*range(9), corner.day_start_hour}),
             "journey": build_journey(session, user),
@@ -128,6 +157,30 @@ def update_own_corner(
         return RedirectResponse("/profile#own-corner", status_code=303)
     corner = CornerInput(inscription, day_start_hour)
     return _profile_page(request, session, user, errors, corner=corner)
+
+
+@router.post("/bank-account")
+def update_bank_account(
+    request: Request,
+    user: CurrentUser,
+    session: DatabaseSession,
+    bank_code: Annotated[str, Form()] = "",
+    account_number: Annotated[str, Form()] = "",
+    holder_name: Annotated[str, Form()] = "",
+) -> Response:
+    try:
+        save_bank_account(session, user, bank_code, account_number, holder_name)
+    except InvalidBankAccountError as error:
+        errors = {field: f"{message}." for field, message in error.messages.items()}
+        typed_account = BankAccountInput(bank_code, account_number, holder_name)
+        return _profile_page(request, session, user, errors, typed_account=typed_account)
+    return RedirectResponse("/profile#bank-account", status_code=303)
+
+
+@router.post("/bank-account/delete")
+def remove_bank_account(user: CurrentUser, session: DatabaseSession) -> RedirectResponse:
+    delete_bank_account(session, user)
+    return RedirectResponse("/profile#bank-account", status_code=303)
 
 
 @router.post("/activity-status")
