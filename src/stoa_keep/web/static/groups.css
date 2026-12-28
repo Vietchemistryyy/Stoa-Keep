@@ -414,8 +414,8 @@ a.message-quote:hover { color: var(--ink); }
 .first-task-amount { font-family: var(--display); font-size: 2.6rem; font-variant-numeric: lining-nums tabular-nums; line-height: 1.2; }
 .first-task-reason { color: var(--muted); font-size: 0.9375rem; }
 .first-task .transfer-missing { margin-bottom: 1rem; color: var(--muted); }
-.first-task .transfer-details { grid-template-columns: 8.25rem minmax(0, 1fr); gap: 0.6rem 0.9rem; }
-.first-task .transfer-number { font-size: 1.05rem; }
+.first-task .transfer-details { grid-template-columns: 7.75rem minmax(0, 1fr); gap: 0.6rem 0.9rem; }
+.first-task .transfer-number { font-size: 1rem; }
 .first-task .transfer-account .pill { padding-inline: 0.7rem; }
 .first-task .transfer-details .pill { background: #f4ecda; color: #26312b; }
 .first-task-actions { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; align-items: center; }
@@ -435,6 +435,7 @@ a.message-quote:hover { color: var(--ink); }
 .task-about > div { display: grid; flex: 1 1 9rem; min-width: 0; line-height: 1.4; overflow-wrap: anywhere; }
 .task-about > div > span { color: var(--muted); font-size: 0.875rem; }
 .task-about form { margin: 0; }
+.task-about button:disabled { background: var(--accent-soft); color: var(--muted); }
 .group-tasks .task-reminded, .task-about > div > .task-reminded { color: var(--danger); font-size: 0.875rem; font-weight: 600; }
 .first-task .task-reminded { color: var(--glow); }
 .task-faces { display: flex; }

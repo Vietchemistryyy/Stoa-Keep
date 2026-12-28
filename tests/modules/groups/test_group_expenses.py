@@ -550,7 +550,7 @@ def test_debts_of_the_whole_group_are_shown_to_every_member(
     expenses.record_expense(db_session, lan, group_id, draft([lan, minh], 80_000))
     for address in ("expenses", "partials/expenses"):
         page = logged_in_client.get(f"/groups/{group_id}/{address}").text
-        assert "Bạn không nợ ai" in page
+        assert "Xong hết rồi" in page
         table = page.partition('class="group-debts"')[2].partition("</table>")[0]
         assert minh.shown_name in table and "40.000 ₫" in table and lan.shown_name in table
 

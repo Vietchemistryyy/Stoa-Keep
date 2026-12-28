@@ -20,8 +20,8 @@
     await htmx.ajax("GET", link.href, { target: content, swap: "innerHTML" });
   });
   // Mở khi có nội dung mới, kể cả khi một nút ngoài hộp thoại bị từ chối vì số nợ vừa đổi
-  content.addEventListener("htmx:afterSwap", (event) => {
-    if (event.target !== content || !content.childElementCount) return;
+  document.body.addEventListener("htmx:afterSwap", (event) => {
+    if (event.detail.target !== content || !content.childElementCount) return;
     if (!dialog.open) dialog.showModal();
     dialog.scrollTop = 0;
     // Trang chat không nạp sẵn lịch chọn ngày. Nạp xong thì nó tự gắn vào form đang mở
