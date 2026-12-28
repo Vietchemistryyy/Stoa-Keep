@@ -144,7 +144,7 @@ def test_each_debt_is_one_row_and_its_button_opens_the_qr_code(
     page = logged_in_client.get(address).text
     assert "Bạn cần trả" in page and "Người khác nợ bạn" in page
     assert f'aria-label="Trả, {lan.shown_name}"' in page
-    assert f'aria-label="Nhận, {minh.shown_name}"' in page
+    assert f'aria-label="Mình đã nhận, {minh.shown_name}"' in page
     assert "0011002233445" not in page
     debt = f"/groups/{group_id}/debts/{lan.id}"
     assert f'href="{debt}"' in page

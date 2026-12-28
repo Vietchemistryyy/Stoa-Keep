@@ -36,7 +36,7 @@
         <button type="submit" class="button button-quiet"{% if not can_remind %} disabled{% endif %}>{{ ("Nhắc" if debts_to_receive|length == 1 else "Nhắc cả " ~ debts_to_receive|length) if can_remind else "Đã nhắc" }}</button>
       </form>
     </header>
-    {{ people_list(debts_to_receive, "Nhận") }}
+    {{ people_list(debts_to_receive, "Mình đã nhận") }}
   </section>
   {% endif %}
   {% if even_debts %}
