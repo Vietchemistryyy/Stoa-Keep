@@ -60,6 +60,10 @@ def test_settings(database_url, monkeypatch):
     get_engine.cache_clear()
     get_database_slots.cache_clear()
     yield
+    # Đóng kết nối ngay, không đợi Python dọn rác: chạy song song thì kết nối cũ dồn lại sẽ vượt mức
+    # tối đa của Postgres
+    if get_engine.cache_info().currsize:
+        get_engine().dispose()
     get_settings.cache_clear()
     get_engine.cache_clear()
     get_database_slots.cache_clear()
