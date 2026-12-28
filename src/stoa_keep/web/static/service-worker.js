@@ -38,6 +38,7 @@ async function deliver(message) {
     icon: "/static/app-icon-192.png",
     tag: message.key,
     renotify: true,
+    requireInteraction: true, // ở lại tới khi bấm, đóng hoặc đã đọc. Firefox, Safari và điện thoại bỏ qua
     silent: !message.playsSound || Boolean(isShown || hasPlayed),
     data: { key: message.key, path: message.path, isOnBell: message.isOnBell },
   });
