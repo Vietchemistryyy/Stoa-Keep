@@ -4,11 +4,14 @@
 {% from "_field_message.html" import field_message, message_attributes %}
 {% from "groups/_message_text.html" import message_text %}
 {% include "groups/_pinned_messages.html" %}
-<div class="message-scroll" role="log" tabindex="0" aria-label="Các tin nhắn">
-  <ol class="message-list" id="message-list">
-    <li class="no-messages">{{ "Chưa có tin nào. Hãy nhắn câu đầu tiên." if is_direct else "Chưa có tin nào. Hãy chào cả nhóm một câu." }}</li>
-    {% include "groups/_messages.html" %}
-  </ol>
+<div class="message-area">
+  {% include "groups/_chat_scene.html" %}
+  <div class="message-scroll" role="log" tabindex="0" aria-label="Các tin nhắn">
+    <ol class="message-list" id="message-list">
+      <li class="no-messages">{{ "Chưa có tin nào. Hãy nhắn câu đầu tiên." if is_direct else "Chưa có tin nào. Hãy chào cả nhóm một câu." }}</li>
+      {% include "groups/_messages.html" %}
+    </ol>
+  </div>
 </div>
 {% if is_older_page %}
 <p class="back-to-latest"><a href="/groups/{{ group_id }}" class="button button-quiet">Về tin mới nhất</a></p>

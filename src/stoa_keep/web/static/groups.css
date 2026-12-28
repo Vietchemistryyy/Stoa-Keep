@@ -25,6 +25,20 @@
 .group-breadcrumb { margin: 0.35rem 0 0; }
 .group-breadcrumb a { margin-right: 0.6rem; color: var(--ink); }
 .conversation { display: flex; flex: 1; flex-direction: column; gap: 0.75rem; min-height: 0; padding: 0.75rem 1.25rem 1rem; }
+/* Cảnh của chủ đề nằm sau các tin, tràn hết lề của .conversation. isolation giữ cảnh ở trên nền của khung chat */
+.conversation { isolation: isolate; }
+.message-area { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.chat-scene { position: absolute; inset: -0.75rem -1.25rem 0; z-index: -1; overflow: hidden; background: var(--scene-sky); pointer-events: none; }
+/* Lớp phủ cùng màu khung chat làm dịu cả cảnh, để tên, giờ gửi và dòng báo nằm thẳng trên nền vẫn đọc được */
+.chat-scene::after { content: ""; position: absolute; inset: 0; background: var(--surface); opacity: 0.55; }
+.chat-scene > svg { position: absolute; inset: auto 0 0; width: 100%; height: 13rem; overflow: visible; }
+.chat-scene .particle { --particle-strength: 1; }
+.chat-scene .particle:nth-child(n + 17) { display: none; }
+/* Chữ không có bong bóng thì có nền mờ riêng, để đọc được cả khi hình của cảnh hay hạt bay nằm ngay phía sau */
+:is(.message-day, .message-activity, .message-about, .message-forwarded, .message-edited, .message-translation, .no-messages, .message-quote) { background: color-mix(in oklab, var(--surface) 80%, transparent); }
+:is(.message-day, .message-activity, .no-messages) { padding: 0.1rem 0.7rem; border-radius: 999px; }
+:is(.message-about, .message-forwarded, .message-edited) { width: fit-content; border-radius: 999px; }
+.message-activity { border-radius: 14px; }
 /* position: chữ ẩn cho trình đọc màn hình nằm trong khung cuộn, không kéo dài cả trang */
 .message-scroll { position: relative; flex: 1; min-height: 0; margin: 0 -0.75rem; padding: 0 0.75rem; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 /* Không chiếm chỗ: nút nổi trên mép dưới của khung cuộn. Lề âm bù khoảng cách của .conversation */
@@ -141,7 +155,7 @@
 .is-mine .message-body { border-radius: 19px 19px 6px; background: var(--button); box-shadow: none; color: var(--button-ink); }
 .is-mine.is-followed .message-body { border-radius: 19px; }
 /* Tin đã thu hồi: chỉ còn viền, để không lẫn với tin thật */
-.message.is-deleted .message-body { background: none; box-shadow: inset 0 0 0 1px var(--field-line); color: var(--muted); font-size: 0.9rem; }
+.message.is-deleted .message-body { background: color-mix(in oklab, var(--surface) 80%, transparent); box-shadow: inset 0 0 0 1px var(--field-line); color: var(--muted); font-size: 0.9rem; }
 .message-quote { display: block; min-width: 0; max-width: 100%; margin: 0 0 0.2rem; padding: 0.1rem 0.3rem 0.1rem 0.6rem; overflow: hidden; border-left: 3px solid var(--bronze); color: var(--muted); font-size: 0.875rem; text-align: left; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
 a.message-quote:hover { color: var(--ink); }
 .message-quote strong { color: var(--ink); }
@@ -240,7 +254,7 @@ a.message-quote:hover { color: var(--ink); }
 .message-seen { position: absolute; bottom: 0; left: 2.4rem; }
 .is-mine .message-seen { right: 2.4rem; left: auto; }
 .message:has(.seen-by) { position: relative; padding-bottom: 1.6rem; }
-.seen-by { display: flex; align-items: center; height: 1.6rem; padding: 0 0.3rem; border: 0; border-radius: 999px; background: none; color: var(--muted); font-size: 0.8125rem; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; }
+.seen-by { display: flex; align-items: center; height: 1.6rem; padding: 0 0.3rem; border: 0; border-radius: 999px; background: color-mix(in oklab, var(--surface) 80%, transparent); color: var(--muted); font-size: 0.8125rem; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; }
 .seen-by:hover { background: var(--accent-soft); color: var(--ink); }
 .seen-by .avatar { width: 1.15rem; height: 1.15rem; box-shadow: 0 0 0 1.5px var(--surface); font-size: 0.65rem; }
 .seen-by .person-avatar + .person-avatar { margin-left: -0.25rem; }
@@ -750,6 +764,7 @@ aside .info-links .is-in-header { display: none; }
   .page-body:has(.has-conversation) { padding: 0; }
   :root:has(.chat-page.has-conversation) { overflow: hidden; }
   .chat-page.has-conversation { position: fixed; inset: var(--visible-top, 0) 0 auto; z-index: 3; height: var(--visible-height, 100dvh); min-height: 0; margin: 0; border-radius: 0; box-shadow: none; }
+  .chat-page .chat-scene { inset: -0.5rem -0.75rem 0; }
   .chat-page .conversation { padding: 0.5rem 0.75rem max(0.75rem, env(safe-area-inset-bottom)); }
   .chat-page .message-form { column-gap: 0.25rem; }
   .conversation-header { min-height: 3.75rem; padding: max(0.4rem, env(safe-area-inset-top)) 0.5rem 0.4rem; }

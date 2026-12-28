@@ -1,0 +1,12 @@
+{# Cảnh động của chủ đề đang hiện, nằm sau các tin: cùng trời, đồi, hình vẽ và hạt bay với phần đầu trang. Màu đã pha
+   nhạt trong groups.css để chữ nằm thẳng trên nền vẫn đọc được. Chỉ để trang trí. #}
+{% if scene_theme %}{% import "scenes/" ~ scene_theme.key ~ ".html" as drawing %}{% endif %}
+<div class="chat-scene" aria-hidden="true">
+  <svg viewBox="0 330 1366 270" preserveAspectRatio="xMidYMax slice">
+    {% if drawing and drawing.sky %}<g class="theme-sky" transform="translate(-110 50)">{{ drawing.sky() }}</g>{% endif %}
+    <path class="scene-hill-far" d="M0 514Q210 430 450 508T900 490T1366 470V600H0z"/>
+    <path class="scene-hill-near" d="M0 570Q300 510 640 566T1366 544V600H0z"/>
+    {% if drawing %}<g class="theme-ground">{{ drawing.ground() }}</g>{% else %}<g class="scene-tree"><path d="M560 566q-16-44 0-92 16 48 0 92zM592 568q-12-32 0-66 12 34 0 66zM820 560q-14-40 0-82 14 42 0 82z"/></g>{% endif %}
+  </svg>
+  {% include "_scene_particles.html" %}
+</div>
