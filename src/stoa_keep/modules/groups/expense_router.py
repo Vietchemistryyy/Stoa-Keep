@@ -4,7 +4,7 @@ Form ghi, sửa và tấm trả tiền là trang riêng khi mở bằng đườn
 tờ giấy, để group-bills.js đặt vào hộp thoại ngay trên cuộc trò chuyện.
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
 from typing import Annotated
 
@@ -19,10 +19,10 @@ from stoa_keep.core.money import Money, MoneyError, format_amount, sum_money
 from stoa_keep.core.push import send_push
 from stoa_keep.core.users import User, logical_today_for
 from stoa_keep.core.vietnamese_dates import format_date, parse_date
-from stoa_keep.modules.groups import debts, expense_service, service
+from stoa_keep.modules.groups import debts, expense_service, reminders, service, summary
 from stoa_keep.modules.groups.bills import Bill, SplitMethod
 from stoa_keep.modules.groups.models import GroupExpense
-from stoa_keep.modules.groups.pushes import expense_pushes
+from stoa_keep.modules.groups.pushes import expense_pushes, reminder_pushes
 from stoa_keep.modules.groups.templating import templates
 from stoa_keep.modules.groups.transfers import get_transfer_details
 
@@ -63,9 +63,11 @@ class BillPerson:
     avatar_version: str | None
 
 
-def debt_context(session: Session, user: User, group_id: int) -> dict[str, object]:
+def debt_context(
+    session: Session, user: User, group_id: int, all_debts: list[debts.Debt] | None = None
+) -> dict[str, object]:
     """Biến mà `_expense_strip.html` cần: mình nợ ai, ai nợ mình, hóa đơn nào còn ghim."""
-    all_debts = debts.list_debts(session, user.id, group_id)
+    all_debts = all_debts or debts.list_debts(session, user.id, group_id)
     to_pay = [debt for debt in all_debts if debt.to_pay.amount_minor > 0]
     to_receive = [debt for debt in all_debts if debt.to_pay.amount_minor < 0]
     return {
@@ -79,11 +81,22 @@ def debt_context(session: Session, user: User, group_id: int) -> dict[str, objec
     }
 
 
-def _overview_context(session: Session, user: User, group_id: int) -> dict[str, object]:
-    """Biến của `_debt_overview.html`: số nợ của mình và bảng nợ cả nhóm."""
+def _overview_context(
+    request: Request, session: Session, user: User, group_id: int
+) -> dict[str, object]:
+    """Biến của `_group_tasks.html`: việc cần làm của mình, và những con số chung của nhóm."""
+    all_debts = debts.list_debts(session, user.id, group_id)
+    # Chỉ khoản đứng đầu có sẵn mã QR; các khoản khác thì mở tấm trả tiền mới tải
+    first = next((debt for debt in all_debts if debt.to_pay.amount_minor > 0), None)
+    return_url = str(request.url_for("expenses_page", group_id=group_id))
     return {
-        **debt_context(session, user, group_id),
+        **debt_context(session, user, group_id, all_debts),
         "viewer_id": user.id,
+        "transfer_details": get_transfer_details(session, user, first, return_url),
+        "needs_bank_account": get_bank_account(session, user.id) is None,
+        "reminder_ids": reminders.list_reminders(session, group_id, all_debts),
+        "can_remind": reminders.can_remind(session, user.id, group_id),
+        "summary": summary.get_group_summary(session, user.id, group_id, logical_today_for(user)),
         "group_debts": debts.list_group_debts(session, user.id, group_id),
     }
 
@@ -125,6 +138,20 @@ def _blank_form(user: User, members: list[service.GroupMember]) -> BillForm:
         split_method="even",
         participant_ids=[member.user_id for member in members],
         part_by_person={},
+    )
+
+
+def _form_like(bill: Bill, user: User, members: list[service.GroupMember]) -> BillForm:
+    """Hóa đơn mới giống `bill`, do mình trả hôm nay. Người đã rời nhóm thì bỏ ra."""
+    member_ids = {member.user_id for member in members}
+    old = _form_from_bill(bill)
+    return replace(
+        old,
+        spent_on=format_date(logical_today_for(user)),
+        participant_ids=[user_id for user_id in old.participant_ids if user_id in member_ids],
+        part_by_person={
+            user_id: part for user_id, part in old.part_by_person.items() if user_id in member_ids
+        },
     )
 
 
@@ -228,6 +255,7 @@ def _bill_form_response(
             "people": people,
             "form": form,
             "bill": bill,
+            "recent_names": summary.list_recent_names(session, user.id, group_id),
             "today": logical_today_for(user),
         },
         has_problem=bool(form.errors),
@@ -259,9 +287,19 @@ def _send_expense_pushes(
 
 @router.get("/{group_id}/expenses/new", response_class=HTMLResponse)
 def new_bill_page(
-    request: Request, group_id: int, user: CurrentUser, session: DatabaseSession
+    request: Request,
+    group_id: int,
+    user: CurrentUser,
+    session: DatabaseSession,
+    like: int | None = None,
 ) -> HTMLResponse:
-    form = _blank_form(user, service.list_members(session, user.id, group_id))
+    """`?like=12` điền sẵn theo hóa đơn số 12, để ghi lại một bữa giống lần trước."""
+    members = service.list_members(session, user.id, group_id)
+    if like:
+        old = expense_service.get_bill(session, user.id, group_id, like)
+        form = _form_like(old, user, members)
+    else:
+        form = _blank_form(user, members)
     return _bill_form_response(request, session, user, group_id, form, None)
 
 
@@ -413,6 +451,24 @@ def settle(
     return _finish(request, group_id)
 
 
+@router.post("/{group_id}/reminders")
+def remind_debtors(
+    request: Request,
+    group_id: int,
+    user: CurrentUser,
+    session: DatabaseSession,
+    background: BackgroundTasks,
+) -> Response:
+    reminded = reminders.remind_debtors(session, user, group_id)
+    for push in reminder_pushes(session, user, group_id, reminded):
+        background.add_task(send_push, *push)
+    response = _finish(request, group_id)
+    if _is_in_place(request):
+        # Không có tin mới nào trong nhóm, nên phải tự bảo cột tổng lấy lại
+        response.headers["HX-Trigger"] = "expense-recorded, expenses-changed"
+    return response
+
+
 # ---------- Danh sách, và cột tổng trong cuộc trò chuyện ----------
 
 
@@ -429,7 +485,7 @@ def expenses_page(
         request,
         "groups/expenses.html",
         {
-            **_overview_context(session, user, group_id),
+            **_overview_context(request, session, user, group_id),
             "group_name": service.get_group(session, user.id, group_id).name,
             "page": expense_service.list_expenses(session, user.id, group_id, before),
             "is_older_page": bool(before),
@@ -442,5 +498,5 @@ def expense_sheet(
     request: Request, group_id: int, user: CurrentUser, session: DatabaseSession
 ) -> HTMLResponse:
     return templates.TemplateResponse(
-        request, "groups/_expense_sheet.html", _overview_context(session, user, group_id)
+        request, "groups/_expense_sheet.html", _overview_context(request, session, user, group_id)
     )

@@ -1,0 +1,12 @@
+{# Nút ghi là đã trả. Số tiền gửi kèm để máy chủ biết người bấm đã thấy đúng số hiện tại.
+   hx-select và hx-swap ghi rõ vì nút có thể nằm trong vùng tự làm mới, nơi đã đặt hai giá trị khác. #}
+{% macro settle_button(payer_id, receiver_id, amount, label, is_in_place, offsets=true, class="button") %}
+<form method="post" action="/groups/{{ group_id }}/settlements"{% if is_in_place %} hx-post="/groups/{{ group_id }}/settlements" hx-target="#slip-dialog-content" hx-select="unset" hx-swap="innerHTML" hx-disabled-elt="find button"{% endif %} data-saved-message="Đã ghi nhận.">
+  <input type="hidden" name="payer" value="{{ payer_id }}">
+  <input type="hidden" name="receiver" value="{{ receiver_id }}">
+  <input type="hidden" name="amount_minor" value="{{ amount.amount_minor }}">
+  <input type="hidden" name="offsets_debts" value="{{ 'true' if offsets else 'false' }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <button type="submit" class="{{ class }}">{{ label }}</button>
+</form>
+{% endmacro %}

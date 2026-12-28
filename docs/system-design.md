@@ -351,6 +351,8 @@ Các cột `created_at`, `updated_at` có ở mọi bảng nhưng không vẽ đ
 **`user_group`, `group_membership`, `group_message`** (thử nghiệm, [ADR-0016](adr/0016-shared-group-data.md))
 - Dữ liệu dùng chung: quyền đọc theo `group_membership`, không theo `user_id` của dòng.
 - `group_membership.muted_until` là lúc hết tắt thông báo, `is_muted` là tắt tới khi tự bật lại (ADR-0045).
+- `group_membership.debts_reminded_at` là lần gần nhất người này nhắc những người nợ mình trong nhóm; 24 giờ sau mới nhắc
+  lại được (ADR-0047).
 - `group_membership.last_opened_at` là lần gần nhất mở cuộc trò chuyện, để máy tính mở lại đúng cuộc đó (ADR-0038).
 - Ai đã xem tin tính từ `last_read_revision` của người đã có `last_opened_at`, không có bảng riêng (ADR-0039).
 - `group_message.deleted_at` có giá trị thì nội dung đã xóa hẳn, dòng chỉ còn để hiện ô "Tin nhắn đã thu hồi".
@@ -789,7 +791,8 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 | groups | `GET /groups/{group_id}/partials/messages/{message_id}/reaction-people` | Ai đã thả cảm xúc vào một tin (GRP-04) |
 | groups | `GET /groups/{group_id}/partials/people/{user_id}`, `POST /groups/{group_id}/partials/people/{user_id}/friend` | Thẻ cá nhân trong chat, kết bạn từ thẻ (GRP-06) |
 | groups | `GET`, `POST /groups/emoji`, `GET /groups/emoji/{emoji_id}`, `POST /groups/emoji/{emoji_id}/delete` | Danh sách, thêm, hình và xóa emoji trong kho chung |
-| groups | `GET`, `POST /groups/{group_id}/expenses`, `GET /groups/{group_id}/expenses/new`, `GET /groups/{group_id}/expenses/{group_expense_id}`, `GET`, `POST /groups/{group_id}/expenses/{group_expense_id}/edit`, `POST /groups/{group_id}/expenses/{group_expense_id}/delete` | Mọi hóa đơn của nhóm, thêm, sửa, xóa (GRP-05). HTMX mở form thì chỉ nhận phần tờ giấy |
+| groups | `GET`, `POST /groups/{group_id}/expenses`, `GET /groups/{group_id}/expenses/new`, `GET /groups/{group_id}/expenses/{group_expense_id}`, `GET`, `POST /groups/{group_id}/expenses/{group_expense_id}/edit`, `POST /groups/{group_id}/expenses/{group_expense_id}/delete` | Việc cần làm và mọi hóa đơn của nhóm, thêm, sửa, xóa (GRP-05); `new?like=` điền sẵn theo một hóa đơn cũ. HTMX mở form thì chỉ nhận phần tờ giấy |
+| groups | `POST /groups/{group_id}/reminders` | Nhắc những người đang nợ mình, mỗi 24 giờ một lần (GRP-05) |
 | groups | `GET /groups/{group_id}/debts/{user_id}`, `POST /groups/{group_id}/settlements` | Mình và một người nợ nhau những gì, đánh dấu đã trả (GRP-05) |
 
 Dùng `PUT`, `DELETE` qua HTMX (`hx-put`, `hx-delete`) dù form HTML thuần chỉ có `GET`, `POST`: route

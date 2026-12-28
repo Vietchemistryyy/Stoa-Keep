@@ -2,16 +2,7 @@
    is_in_place, các biến của _transfer_details.html, debt (Debt, None là hai bên không còn gì), settlement_error, viewer_id và các biến của _slip_page.html. #}
 {% extends "groups/_slip_dialog.html" if is_in_place else "groups/_slip_page.html" %}
 {% from "groups/_avatars.html" import person_avatar %}
-{% macro settle_button(payer_id, receiver_id, amount, label, offsets=true, class="button") %}
-<form method="post" action="/groups/{{ group_id }}/settlements"{% if is_in_place %} hx-post="/groups/{{ group_id }}/settlements" hx-target="#slip-dialog-content" hx-disabled-elt="find button"{% endif %} data-saved-message="Đã ghi nhận.">
-  <input type="hidden" name="payer" value="{{ payer_id }}">
-  <input type="hidden" name="receiver" value="{{ receiver_id }}">
-  <input type="hidden" name="amount_minor" value="{{ amount.amount_minor }}">
-  <input type="hidden" name="offsets_debts" value="{{ 'true' if offsets else 'false' }}">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-  <button type="submit" class="{{ class }}">{{ label }}</button>
-</form>
-{% endmacro %}
+{% from "groups/_settle_button.html" import settle_button with context %}
 {% block slip %}
 <section class="debt-sheet" aria-labelledby="debt-title">
   {% if settlement_error %}<p class="field-message" role="alert">{{ settlement_error }}</p>{% endif %}
@@ -42,15 +33,15 @@
   </ul>
   {% include "groups/_transfer_details.html" %}
   <div class="debt-choices">
-    {% if is_even %}{{ settle_button(viewer_id, debt.user_id, debt.to_pay, "Trừ hết cho nhau") }}
-    {% elif is_paying %}{{ settle_button(viewer_id, debt.user_id, amount, "Mình đã chuyển " ~ amount|money) }}
-    {% else %}{{ settle_button(debt.user_id, viewer_id, amount, "Mình đã nhận " ~ amount|money) }}{% endif %}
+    {% if is_even %}{{ settle_button(viewer_id, debt.user_id, debt.to_pay, "Trừ hết cho nhau", is_in_place) }}
+    {% elif is_paying %}{{ settle_button(viewer_id, debt.user_id, amount, "Mình đã chuyển " ~ amount|money, is_in_place) }}
+    {% else %}{{ settle_button(debt.user_id, viewer_id, amount, "Mình đã nhận " ~ amount|money, is_in_place) }}{% endif %}
     {# Ít khi cần nên gấp lại, để bình thường chỉ có một nút #}
     {% if debt.own_total.amount_minor and debt.their_total.amount_minor %}
     <details class="debt-separately">
       <summary>Không trừ, trả riêng từng bên</summary>
-      {{ settle_button(viewer_id, debt.user_id, debt.own_total, "Mình đã chuyển đủ " ~ debt.own_total|money, offsets=false, class="button button-quiet") }}
-      {{ settle_button(debt.user_id, viewer_id, debt.their_total, "Mình đã nhận đủ " ~ debt.their_total|money, offsets=false, class="button button-quiet") }}
+      {{ settle_button(viewer_id, debt.user_id, debt.own_total, "Mình đã chuyển đủ " ~ debt.own_total|money, is_in_place, offsets=false, class="button button-quiet") }}
+      {{ settle_button(debt.user_id, viewer_id, debt.their_total, "Mình đã nhận đủ " ~ debt.their_total|money, is_in_place, offsets=false, class="button button-quiet") }}
     </details>
     {% endif %}
   </div>

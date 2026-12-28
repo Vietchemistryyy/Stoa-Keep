@@ -11,7 +11,7 @@ from datetime import datetime
 from sqlalchemy import ColumnElement, or_
 from sqlmodel import Session, col, func, select
 
-from stoa_keep.core.clock import utc_now
+from stoa_keep.core.clock import as_utc, utc_now
 from stoa_keep.core.money import Money, sum_money
 from stoa_keep.core.users import User, logical_today_for
 from stoa_keep.modules.groups.activity import record_activity
@@ -32,6 +32,7 @@ class UnpaidShare:
     expense_id: int
     description: str
     amount: Money
+    recorded_at: datetime
 
 
 @dataclass(frozen=True)
@@ -183,7 +184,11 @@ def _collect_pairs(session: Session, viewer_id: int, group_id: int) -> dict[int,
         .order_by(col(GroupExpense.id))
     ).all():
         unpaid = UnpaidShare(
-            share.id, expense.id, expense.description, Money(share.amount_minor, expense.currency)
+            share.id,
+            expense.id,
+            expense.description,
+            Money(share.amount_minor, expense.currency),
+            as_utc(expense.created_at),
         )
         if share.user_id == viewer_id:
             pairs[expense.user_id].own_shares.append(unpaid)

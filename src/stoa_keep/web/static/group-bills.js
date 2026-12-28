@@ -18,8 +18,11 @@
     event.preventDefault();
     content.replaceChildren();
     await htmx.ajax("GET", link.href, { target: content, swap: "innerHTML" });
-    if (!content.childElementCount || dialog.open) return; // tải không được, hoặc bấm hai lần
-    dialog.showModal();
+  });
+  // Mở khi có nội dung mới, kể cả khi một nút ngoài hộp thoại bị từ chối vì số nợ vừa đổi
+  document.body.addEventListener("htmx:afterSwap", (event) => {
+    if (event.detail.target !== content || !content.childElementCount) return;
+    if (!dialog.open) dialog.showModal();
     dialog.scrollTop = 0;
     // Trang chat không nạp sẵn lịch chọn ngày. Nạp xong thì nó tự gắn vào form đang mở
     if (content.querySelector("[data-date-picker]") && typeof setUpDatePicker === "undefined") {
@@ -34,7 +37,7 @@
 
   // ---------- Tính sẵn phần của từng người, cùng cách với bills.py ----------
 
-  const formatAmount = (amount) => `${amount.toLocaleString("vi-VN")} ₫`;
+  const formatAmount = (amount) => `${amount.toLocaleString("vi-VN")}\u00a0₫`;
 
   function splitEvenly(amount, count) {
     return Array.from({ length: count }, (_, position) => Math.floor(amount / count) + (position < amount % count ? 1 : 0));
@@ -102,7 +105,7 @@
     const amountField = form.elements.amount;
     // Để trống số tiền thì máy chủ lấy tổng các phần, nên chỗ trống cũng hiện số đó
     const paid = readAmount(amountField.value) || (method === "even" ? 0 : partsTotal);
-    amountField.placeholder = method !== "even" && partsTotal ? formatAmount(partsTotal) : "266.600 hoặc 266k";
+    amountField.placeholder = method !== "even" && partsTotal ? partsTotal.toLocaleString("vi-VN") : "0";
 
     const counted = method === "even" ? joining : typed;
     let shares = [];
@@ -112,11 +115,17 @@
     for (const { shareNote, share, part } of everyone) shareNote.textContent = part && share !== undefined && share !== part ? `trả ${formatAmount(share)}` : "";
 
     const difference = method === "even" || !partsTotal ? 0 : partsTotal - paid;
-    showPreview(form, method, paid, joining, difference);
+    showPreview(form, method, paid, typed.length && method !== "even" ? typed : joining, difference);
     showDifference(form, method === "even" ? 0 : typed.length, joining.filter(({ part }) => !part).map(({ name }) => name), difference);
-    form.querySelector("[data-bill-summary]").textContent = !joining.length ? "Chưa chọn ai"
+    form.querySelector("[data-bill-summary]").textContent = !joining.length ? "Bấm vào ai để thêm người đó."
       : method === "items" ? `${typed.length} trong ${joining.length} người đã có tiền`
-        : `${joining.length} người${paid ? `, mỗi người ${paid % joining.length ? "khoảng " : ""}${formatAmount(shares[joining.length - 1])}` : " chia đều"}`;
+        : `${joining.length} người${paid ? `, mỗi người ${paid % joining.length ? "khoảng " : ""}${formatAmount(shares[joining.length - 1])}` : ""}`;
+    // Câu nào trả lời xong thì số thứ tự thành dấu đã xong
+    const isPaymentKnown = Boolean(form.elements.description.value.trim() && paid);
+    const isDone = [isPaymentKnown, isPaymentKnown && (method === "even" ? joining.length : typed.length)];
+    isDone.forEach((done, position) => form.querySelector(`[data-bill-step="${position + 1}"]`).classList.toggle("is-done", Boolean(done)));
+    for (const name of form.querySelectorAll("[data-bill-name]")) name.setAttribute("aria-pressed", name.dataset.billName === form.elements.description.value.trim());
+    showStep(form);
     const button = form.querySelector("[data-toggles-everyone]");
     button.hidden = false;
     button.textContent = joining.length === everyone.length ? "Bỏ chọn tất cả" : "Chọn tất cả";
@@ -131,14 +140,74 @@
     showBill(button.form);
   });
 
+  // ---------- Từng câu hỏi một trên điện thoại, và bàn phím số ----------
+
+  function showStep(form) {
+    const step = Number(form.dataset.step);
+    const [back, next] = form.querySelectorAll("[data-moves-step]");
+    back.hidden = step === 1;
+    next.hidden = step === 3;
+    next.textContent = step === 1 && !form.elements.amount.value.trim() ? "Tiếp, nhập tiền từng người" : "Tiếp";
+  }
+
+  function moveStep(form, direction) {
+    const step = Number(form.dataset.step);
+    const { description, amount, split_method: method } = form.elements;
+    if (step === 1 && direction > 0) {
+      description.setCustomValidity(description.value.trim() ? "" : "Đặt tên cho hóa đơn, ví dụ Cơm trưa");
+      if (!description.reportValidity()) return;
+      if (!amount.value.trim()) method.value = "items"; // chưa biết tổng thì cộng từ tiền của từng người
+    }
+    form.dataset.step = step + direction;
+    showBill(form);
+    const title = form.querySelector(`[data-bill-step="${form.dataset.step}"] h3`);
+    title.tabIndex = -1;
+    title.focus();
+  }
+
+  function pressKey(field, key) {
+    // Đang gõ tắt như 266k thì chỉ nối chữ, còn lại thì tự thêm dấu chấm hàng nghìn
+    const isShorthand = /[^\d.\s]/.test(field.value);
+    const text = key ? field.value + key : field.value.slice(0, -1);
+    const digits = text.replace(/\D/g, "").slice(0, 10);
+    field.value = isShorthand ? text : digits && Number(digits) ? Number(digits).toLocaleString("vi-VN") : "";
+  }
+
+  document.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-moves-step], [data-bill-key], [data-bill-name]");
+    if (!button) return;
+    const { form } = button;
+    if (button.matches("[data-moves-step]")) return moveStep(form, Number(button.dataset.movesStep));
+    if (button.matches("[data-bill-key]")) pressKey(form.elements.amount, button.dataset.billKey);
+    else form.elements.description.value = button.dataset.billName;
+    form.elements.description.setCustomValidity("");
+    showBill(form);
+  });
+  // Điện thoại: Enter ở câu đầu thì sang câu sau, không gửi hóa đơn còn dở
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" || event.isComposing || !event.target.matches(".bill-form input")) return;
+    const { form } = event.target;
+    if (form.dataset.step === "3" || !form.querySelector("[data-moves-step='1']").checkVisibility()) return;
+    event.preventDefault();
+    moveStep(form, 1);
+  });
+
   for (const name of ["input", "change"]) {
     document.addEventListener(name, (event) => {
       const form = event.target.closest("[data-bill-form]");
-      if (form) showBill(form);
+      if (!form) return;
+      form.elements.description.setCustomValidity("");
+      showBill(form);
     });
   }
   htmx.onLoad((added) => {
     const form = added.matches("[data-bill-form]") ? added : added.querySelector("[data-bill-form]");
-    if (form) showBill(form);
+    if (!form) return;
+    form.classList.add("is-stepped");
+    for (const extra of form.querySelectorAll(".bill-names, .bill-keys")) extra.hidden = false;
+    // Màn chạm đã có bàn phím số trong form, không cần thêm bàn phím của máy che mất
+    if (matchMedia("(pointer: coarse)").matches) form.elements.amount.inputMode = "none";
+    else if (!form.elements.amount.value) form.elements.amount.focus();
+    showBill(form);
   });
 })();

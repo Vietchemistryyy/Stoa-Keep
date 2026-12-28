@@ -107,6 +107,8 @@ class GroupMembership(TimestampedModel, table=True):
     )
     # Lần gần nhất người này mở cuộc trò chuyện, để trang Chat mở lại đúng cuộc đó trên máy tính
     last_opened_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
+    # Lần gần nhất người này nhắc những người đang nợ mình trong nhóm (ADR-0047)
+    debts_reminded_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
 
 
 class GroupMessage(TimestampedModel, table=True):
