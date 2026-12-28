@@ -162,6 +162,10 @@ dùng khóa khác. App báo `STOA_MESSAGE_ENCRYPTION_KEY phải là 32 byte` và
 Merge PR vào `main`. Khi CI trên `main` xanh, job `deploy-staging` tự đưa đúng bản đó lên `staging`. Không có bước
 nào khác, và không có gì lên `production`.
 
+Code sau khi merge giống hệt code PR đã test xanh thì CI bỏ qua job `test`, bản mới lên nhanh hơn nhiều. Muốn được vậy
+thì bấm **Update branch** ở PR và đợi CI xanh trước khi merge. Khác dù một file, hoặc PR test xong đã quá 14 ngày, thì
+CI chạy lại đủ test.
+
 Workflow chỉ xanh khi `/health?revision=<commit>` xác nhận app đang chạy đúng commit vừa deploy. Nếu đỏ thì GitHub
 gửi email, Render vẫn giữ bản cũ đang chạy; lý do nằm ở **Logs** của service trên Render.
 
