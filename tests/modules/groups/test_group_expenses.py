@@ -66,13 +66,13 @@ def vnd(amount_minor: int) -> Money:
     return Money(amount_minor, "VND")
 
 
-def items_draft(payer: User, items: dict[int, int], amount_minor: int, method="items"):
+def items_draft(payer: User, items: dict[int, int], amount_minor: int):
     return expenses.SharedExpenseDraft(
         vnd(amount_minor),
         "Cơm trưa",
         payer.id,
         frozenset(items),
-        split_method=method,
+        split_method="items",
         parts={user_id: vnd(item) for user_id, item in items.items()},
     )
 
@@ -116,7 +116,7 @@ def test_expense_is_split_between_participants_only(db_session, lead, group_id, 
     assert (bill.payer_name, bill.own_share) == (lan.shown_name, None)
 
 
-def test_items_and_exact_parts_are_kept_for_editing(db_session, lead, group_id, lan):
+def test_typed_amounts_are_kept_for_editing(db_session, lead, group_id, lan):
     items = {lead.id: 60_000, lan.id: 40_000}
     expense = expenses.record_expense(db_session, lan, group_id, items_draft(lan, items, 80_000))
     bill = bill_of(db_session, lead, group_id, expense.id)
@@ -125,19 +125,27 @@ def test_items_and_exact_parts_are_kept_for_editing(db_session, lead, group_id, 
         (vnd(32_000), vnd(40_000)),
     ]
     assert bill.item_total == vnd(100_000)
-    exact = items_draft(lan, {lead.id: 10_000, lan.id: 70_000}, 80_000, "exact")
-    expense = expenses.record_expense(db_session, lan, group_id, exact)
+
+
+def test_bill_saved_as_exact_amounts_is_still_shown_and_edited(
+    logged_in_client, db_session, lead, group_id, lan
+):
+    """Bản trước #261 có cách chia "Tự nhập", lưu là "exact" và không có tiền món."""
+    items = {lead.id: 10_000, lan.id: 70_000}
+    expense = expenses.record_expense(db_session, lan, group_id, items_draft(lan, items, 80_000))
+    expense.split_method = "exact"
+    for share in db_session.exec(select(GroupExpenseShare)).all():
+        share.item_minor = None
+    db_session.commit()
+    debts.settle(db_session, lead, group_id, lead.id, lan.id, vnd(10_000))
     bill = bill_of(db_session, lead, group_id, expense.id)
     assert [share.amount.amount_minor for share in bill.shares] == [10_000, 70_000]
+    assert bill.item_total == bill.amount
 
-
-def test_exact_parts_must_add_up_to_the_amount(db_session, lead, group_id, lan):
-    parts = {lead.id: 10_000, lan.id: 60_000}
-    with pytest.raises(expenses.ExpenseNotRecordedError, match=r"thiếu 10\.000") as error:
-        expenses.record_expense(
-            db_session, lead, group_id, items_draft(lan, parts, 80_000, "exact")
-        )
-    assert error.value.field == "participants"
+    page = logged_in_client.get(f"/groups/{group_id}/expenses/{expense.id}/edit").text
+    assert 'value="items" checked' in page and 'value="70.000"' in page
+    expenses.edit_expense(db_session, lead, group_id, expense.id, items_draft(lan, items, 80_000))
+    assert bill_of(db_session, lead, group_id, expense.id).own_share.is_paid
 
 
 def test_expense_without_date_uses_the_logical_day(db_session, lead, group_id):
@@ -493,7 +501,7 @@ def test_money_typed_for_someone_left_out_is_not_counted(
         "amount": "",
         "description": "Cơm trưa",
         "payer": lead.id,
-        "split_method": "exact",
+        "split_method": "items",
         "participants": [lead.id, lan.id],
         "part_owners": [lead.id, lan.id, minh.id],
         "parts": ["10k", "20k", "chưa rõ"],

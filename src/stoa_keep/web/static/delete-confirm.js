@@ -17,7 +17,7 @@
       question.querySelector("form [type=submit]").after(cancel);
     }
     cancel.focus({ preventScroll: true });
-    question.querySelector("form").scrollIntoView({ block: "nearest" });
+    cancel.scrollIntoView({ block: "nearest" });
   }, true);
 
   document.addEventListener("click", (event) => {

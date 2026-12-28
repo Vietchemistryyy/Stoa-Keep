@@ -361,7 +361,8 @@ class GroupExpense(TimestampedModel, table=True):
     description: str = Field(max_length=200, nullable=False)
     spent_on: date = Field(nullable=False)
     is_settlement: bool = Field(default=False, nullable=False)
-    # Một `SplitMethod` của bills.py, để mở lại form sửa đúng cách chia đã dùng
+    # Một `SplitMethod` của bills.py, để mở lại form sửa đúng cách chia đã dùng. Khoản ghi trước
+    # #261 có thể là "exact"
     split_method: str = Field(
         default="even", max_length=10, nullable=False, sa_column_kwargs={"server_default": "even"}
     )

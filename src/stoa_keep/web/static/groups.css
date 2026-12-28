@@ -334,55 +334,78 @@ a.message-quote:hover { color: var(--ink); }
 .slip-close:hover { background: rgb(120 100 60 / 16%); color: var(--paper-ink); }
 .slip-close svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 #slip-dialog-content:has(.debt-sheet) .slip-close { color: var(--muted); }
-.slip-delete { margin: 0.75rem 0 0; padding: 0.6rem 1rem; border-radius: 12px; background: var(--surface); }
-.slip-delete summary { list-style: none; }
-.slip-delete .slip-link { color: var(--danger); font-weight: 600; cursor: pointer; }
-
-.bill-form { display: grid; gap: 0.85rem; }
-.slip .slip-title, .page-body .slip .slip-title { margin: 0; padding-right: 3rem; color: var(--paper-ink); font-family: var(--display); font-size: 1.7rem; font-weight: 400; }
-.bill-form .field > label { padding: 0; font-size: 0.9rem; }
-.bill-form .field > .field-message { padding: 0; }
-.bill-form .field-message { margin: 0; color: #96352c; }
-.bill-form :is(input:not([type="radio"], [type="checkbox"]), select) { border-color: var(--paper-field); background-color: #fffdf8; color: var(--paper-ink); }
-.bill-form select { --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2333312a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
-.bill-form ::placeholder { color: #8b8370; }
-.bill-amount input { height: 3.25rem; font-size: 1.4rem; font-weight: 700; }
-.bill-amount input::placeholder { font-weight: 400; }
-.bill-payment summary { display: flex; justify-content: space-between; align-items: center; min-height: 2.25rem; list-style: none; cursor: pointer; }
-.bill-payment[open] { display: grid; gap: 0.6rem; }
-.bill-payment .field { margin-top: 0.4rem; }
-.split-methods { display: grid; grid-template-columns: repeat(3, 1fr); min-width: 0; margin: 0; padding: 0.25rem; border: 0; border-radius: 999px; background: #e9dec4; }
-.split-methods legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.split-methods label { position: relative; display: grid; }
-.split-methods input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.split-methods span { display: grid; place-items: center; min-height: 2.35rem; border-radius: 999px; font-size: 0.95rem; }
-.split-methods :checked + span { background: var(--paper); box-shadow: 0 1px 4px rgb(60 40 10 / 22%); font-weight: 700; }
-.split-methods :focus-visible + span { outline: 3px solid var(--paper-green); outline-offset: 1px; }
-.bill-joining { display: flex; flex-wrap: wrap; gap: 0.4rem; min-width: 0; margin: 0; padding: 0; border: 0; }
-.bill-joining legend { padding: 0 0 0.4rem; font-size: 0.9rem; }
-.slip .bill-joining .slip-link { order: 1; min-height: 2.75rem; margin: 0; padding: 0 0.4rem; border: 0; background: none; font-family: inherit; }
-.slip .bill-joining .slip-link[hidden] { display: none; }
-.bill-person { position: relative; display: inline-flex; gap: 0.45rem; align-items: center; min-width: 0; min-height: 2.75rem; padding: 0 0.85rem 0 0.4rem; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--paper-line); color: var(--paper-muted); line-height: 1.3; overflow-wrap: anywhere; cursor: pointer; }
-.bill-person input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+/* Form hóa đơn: bên trái nhập, bên phải tờ hóa đơn chui ra từ khe máy in. Cả form vừa trong màn hình; nhóm đông thì chỉ
+   danh sách người và các dòng của tờ hóa đơn tự cuộn, nên nút gửi luôn ở trước mắt */
+.app-page dialog.slip-dialog:has(.bill-form) { width: min(66rem, 100vw - 3rem); max-height: calc(100dvh - 3rem); overflow: hidden; border-radius: var(--radius-soft); }
+#slip-dialog-content:has(.bill-form) { padding: 0; }
+.slip-page:has(.bill-form) { max-width: 66rem; }
+.bill-form { display: grid; grid-template-columns: minmax(0, 1fr) 23rem; overflow: hidden; border-radius: var(--radius-soft); background: var(--surface); }
+.slip-dialog .bill-form { height: min(46rem, 100dvh - 3rem); }
+.bill-entry { display: flex; flex-direction: column; gap: 1rem; min-width: 0; min-height: 0; padding: 1.5rem 1.75rem; }
+.slip-page .bill-form { box-shadow: var(--shadow); }
+.slip-page .bill-print .slip-lines { max-height: 24rem; }
+.slip-page .bill-print .slip-button { margin-top: 0; }
+/* Màn hình thấp: cả bên trái cuộn chung, để danh sách người không bị ép còn một hai hàng */
+@media (min-width: 861px) and (max-height: 820px) {
+  .slip-dialog .bill-entry { overflow-y: auto; }
+  .slip-dialog .bill-entry > * { flex: none; }
+}
+.bill-entry h2, .page-body .bill-entry h2 { margin: 0; font-family: var(--display); font-size: 1.8rem; font-weight: 400; line-height: 1.2; }
+.bill-basics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.8rem 1rem; align-items: start; }
+.bill-entry .field > :is(label, .field-message) { padding-inline: 0; font-size: 0.9rem; }
+.bill-entry fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.bill-entry legend { padding: 0 0 0.35rem; font-size: 0.9rem; font-weight: 600; }
+.bill-entry .field-message { margin: 0; }
+#bill-amount { font-weight: 700; }
+#bill-amount::placeholder { font-weight: 400; }
+.split-methods { display: grid; grid-template-columns: 2fr 3fr; gap: 0.6rem; }
+.split-methods label { display: flex; gap: 0.65rem; padding: 0.7rem 0.9rem; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--field-line); color: var(--muted); font-size: 0.9rem; line-height: 1.4; cursor: pointer; }
+.split-methods label:hover { background: color-mix(in oklab, var(--accent-soft) 45%, transparent); }
+.split-methods label:has(:checked) { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); color: var(--ink); }
+.split-methods label:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+.split-methods input { flex: none; width: 1.15rem; height: 1.15rem; margin: 0.1rem 0 0; accent-color: var(--accent); }
+.split-methods strong { display: block; color: var(--ink); font-size: 1rem; }
+.bill-joining { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.bill-joining-header { display: flex; gap: 0 1rem; justify-content: space-between; align-items: center; font-size: 0.9rem; }
+.bill-joining-header strong { margin-right: 0.35rem; font-weight: 600; }
+.bill-joining-header button { flex: none; min-height: 2.75rem; padding: 0 0.25rem; border: 0; background: none; color: var(--accent-strong); font-size: 0.9rem; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.bill-joining-header button:hover { background: none; color: var(--ink); }
+.bill-people { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.35rem; align-content: start; min-height: 0; margin: 0; padding: 0; overflow-y: auto; list-style: none; scrollbar-width: thin; }
+.bill-people li { display: flex; gap: 0.5rem; align-items: center; min-width: 0; min-height: 3rem; padding: 0 0.4rem 0 0.7rem; border-radius: 12px; background: color-mix(in oklab, var(--accent-soft) 55%, transparent); }
+.bill-person { display: flex; flex: 1; gap: 0.55rem; align-items: center; min-width: 0; min-height: 2.75rem; cursor: pointer; }
+.bill-person input { flex: none; width: 1.15rem; height: 1.15rem; margin: 0; accent-color: var(--accent); }
 .bill-person .avatar { width: 1.9rem; height: 1.9rem; font-size: 0.85rem; }
-.bill-person:has(:checked) { background: var(--paper-own); box-shadow: none; color: var(--paper-ink); }
-.bill-person:not(:has(:checked)) { text-decoration: line-through; }
-.bill-person:not(:has(:checked)) .person-avatar { opacity: 0.45; }
-.bill-person:has(:focus-visible) { outline: 3px solid var(--paper-green); outline-offset: 1px; }
-.bill-even-share { margin: 0; font-weight: 700; }
-.bill-people { margin: 0; padding: 0; list-style: none; }
-.bill-people li { display: flex; gap: 0.6rem; align-items: center; min-height: 3rem; }
-.bill-people li[hidden] { display: none; }
-.bill-person-name { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.3; }
-.bill-people output { white-space: nowrap; }
-.bill-form .bill-people .bill-part { flex: none; width: 6.25rem; height: 2.75rem; font-weight: 700; text-align: right; }
-.bill-form [data-missing-parts] { margin: 0; }
-.bill-form:has([value="even"]:checked) :is(.bill-people, .is-for-items),
-.bill-form:has([value="items"]:checked) .is-for-even,
-.bill-form:has([value="exact"]:checked) :is(.is-for-items, .is-for-even) { display: none; }
-.bill-sums { margin: 0; padding-top: 0.6rem; border-top: 2px dashed var(--paper-line); }
-.bill-sums[hidden], .bill-sums [hidden] { display: none; }
-.bill-sums dd { margin: 0; }
+.bill-person-name { display: -webkit-box; min-width: 0; overflow: hidden; overflow-wrap: anywhere; line-height: 1.25; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.bill-person-about { min-width: 0; }
+.bill-person-about small { display: none; color: var(--muted); font-size: 0.8125rem; }
+.bill-people li:not(:has([type="checkbox"]:checked)) { background: none; color: var(--muted); }
+.bill-people li:not(:has([type="checkbox"]:checked)) .person-avatar { opacity: 0.45; }
+.bill-people .bill-part { flex: none; width: 6.5rem; height: 2.4rem; padding-inline: 0.7rem; background: var(--field); font-weight: 700; text-align: right; }
+.bill-form:has([value="even"]:checked) .bill-part, .bill-people li:not(:has([type="checkbox"]:checked)) .bill-part { display: none; }
+/* Nhập tiền thì cần ô rộng hơn, và người không phải trả lùi xuống cuối danh sách */
+.bill-form:has([value="items"]:checked) .bill-people { grid-template-columns: repeat(auto-fill, minmax(min(100%, 16.5rem), 1fr)); }
+.bill-form:has([value="items"]:checked) .bill-people li:not(:has([type="checkbox"]:checked)) { order: 1; }
+.bill-difference { margin: 0; padding: 0.6rem 0.9rem; border-radius: 12px; background: color-mix(in oklab, var(--glow) 30%, var(--surface)); color: var(--ink); font-size: 0.9rem; line-height: 1.45; }
+.bill-print { display: flex; flex-direction: column; gap: 1rem; min-height: 0; padding: 4rem 1.75rem 1.5rem; background: #2c4a3e; color: #f4ecda; }
+.bill-print .slip-shadow { position: relative; display: flex; flex-direction: column; width: 100%; min-height: 0; }
+.bill-print .slip-shadow[hidden] { display: none; }
+/* Khe máy in */
+.bill-print .slip-shadow::before { content: ""; position: absolute; top: -0.45rem; right: -0.6rem; left: -0.6rem; height: 0.75rem; border-radius: 999px; background: #14241d; }
+.bill-print .slip { display: flex; flex-direction: column; min-height: 0; }
+.bill-print .slip-lines { min-height: 0; margin-top: 0.5rem; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--paper-line) transparent; }
+.bill-print .slip-line.slip-note { margin-top: 0.3rem; white-space: nowrap; }
+.bill-print .is-blank :is(h3, .slip-total) { color: var(--paper-muted); }
+.bill-print .slip-button { flex: none; min-height: 3.1rem; margin-top: auto; background: var(--glow); color: #26312b; font-size: 1.05rem; }
+.bill-print .slip-button:hover { background: color-mix(in oklab, var(--glow) 82%, #fff); color: #26312b; }
+.bill-print :focus-visible { outline-color: #f4ecda; }
+.bill-summary { display: none; margin: 0; }
+.bill-delete summary { min-height: 2.25rem; color: #f4ecda; font-size: 0.9rem; text-align: center; text-decoration: underline; list-style: none; cursor: pointer; }
+.bill-delete p { margin: 0 0 0.5rem; font-size: 0.9rem; }
+.bill-delete[open] { text-align: center; }
+.bill-delete .pill { margin: 0 0.2rem; }
+.bill-delete summary::-webkit-details-marker { display: none; }
+#slip-dialog-content:has(.bill-form) .slip-close { color: #f4ecda; }
+#slip-dialog-content:has(.bill-form) .slip-close:hover { background: rgb(255 255 255 / 14%); }
 
 /* Ai nợ ai: tổng bằng chữ lớn, dưới là từng người */
 .debt-side + .debt-side { margin-top: 1.75rem; }
@@ -436,7 +459,7 @@ a.message-quote:hover { color: var(--ink); }
 .bills .slip-shadow { width: 100%; }
 .settlement-line { display: flex; flex-wrap: wrap; grid-column: 1 / -1; gap: 0.25rem 1rem; justify-content: center; align-items: center; color: var(--muted); font-size: 0.95rem; }
 .settlement-line summary { list-style: none; }
-.settlement-line summary::-webkit-details-marker, .slip-delete summary::-webkit-details-marker { display: none; }
+.settlement-line summary::-webkit-details-marker { display: none; }
 .settlement-line strong { color: var(--ink); }
 .settlement-line .slip-link { color: var(--accent-strong); text-decoration: underline; cursor: pointer; }
 @media (max-width: 860px) {
@@ -447,6 +470,26 @@ a.message-quote:hover { color: var(--ink); }
   .bill-message .slip { padding-inline: 1.1rem; }
   .app-page dialog.slip-dialog { width: 100vw; margin-bottom: 0; padding: 0 0.5rem; }
   .app-page dialog.slip-dialog:has(.debt-sheet) { padding: 0; }
+  /* Điện thoại: một cột kín màn hình, tờ hóa đơn nhường chỗ cho một câu tóm tắt cạnh nút gửi dính ở đáy */
+  .app-page dialog.slip-dialog:has(.bill-form) { width: 100vw; max-height: none; height: 100dvh; margin: 0; padding: 0; border-radius: 0; }
+  #slip-dialog-content:has(.bill-form) .slip-close { z-index: 5; color: var(--muted); }
+  .slip-dialog .bill-form { display: flex; flex-direction: column; height: 100dvh; border-radius: 0; }
+  .slip-page .bill-form { display: block; }
+  .bill-entry { flex: 1; padding: 1.1rem 1rem; }
+  .slip-dialog .bill-entry { overflow-y: auto; }
+  .slip-dialog .bill-entry > * { flex: none; }
+  /* Tên form đứng yên ở đầu, để nội dung cuộn không chui xuống dưới nút đóng */
+  .slip-dialog .bill-entry h2 { position: sticky; top: -1.1rem; z-index: 4; margin: -1.1rem -1rem 0; padding: 1.1rem 1rem 0.6rem; background: var(--surface); }
+  .bill-basics { gap: 0.7rem; }
+  .split-methods { grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
+  .split-methods label { padding-block: 0.55rem; }
+  .bill-form .bill-people, .bill-form:has([value="items"]:checked) .bill-people { grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; }
+  .bill-form:has([value="items"]:checked) .bill-people li:has([type="checkbox"]:checked) { grid-column: 1 / -1; }
+  .bill-joining-header .hint { display: none; }
+  .bill-print { gap: 0.5rem; padding: 0.7rem 1rem max(0.8rem, env(safe-area-inset-bottom)); }
+  .bill-print .slip-shadow { display: none; }
+  .bill-form:has([value="items"]:checked) .bill-people small { display: block; }
+  .bill-summary { display: block; font-size: 0.95rem; text-align: center; }
   .slip-dialog .debt-sheet { padding-bottom: max(1.5rem, env(safe-area-inset-bottom)); border-radius: 26px 26px 0 0; }
 }
 
