@@ -1,0 +1,106 @@
+{# Trang Thông báo. push-notifications.js đặt trạng thái của trình duyệt này lên thẻ <html>, CSS chỉ hiện phần có
+   data-push-state khớp; nút "Kiểm tra" điền kết quả vào các dòng data-push-step. #}
+{% extends "_app_layout.html" %}
+{% set user = request.state.user %}
+{% block title %}Thông báo - Stoa Keep{% endblock %}
+{% block page %}
+<div class="notification-page">
+<section class="panel" aria-labelledby="notifications-title">
+  {% include "_garland.html" %}
+  <h1 id="notifications-title">Thông báo</h1>
+  <p class="muted">Tin nhắn mới, khoản chi chung và góp ý đã xử lý sẽ bật ra ngay trên màn hình, kể cả khi bạn đã đóng Stoa Keep.</p>
+  <div class="push-status" data-push-state="off">
+    <p><strong>Máy này chưa bật thông báo.</strong><span data-push-lost-only> Trước đây đã bật nhưng trình duyệt vừa tự ngừng.</span></p>
+    <button type="button" data-push-enable>Bật trên máy này</button>
+    <p class="hint">Trình duyệt sẽ hỏi quyền, bạn chọn "Cho phép". Mỗi máy và mỗi trình duyệt phải bật một lần.</p>
+  </div>
+  <div class="push-status is-on" data-push-state="on">
+    <p><strong>Đang bật trên máy này.</strong></p>
+    <div class="form-buttons">
+      <button type="button" data-push-check>Gửi thử và kiểm tra</button>
+      <button type="button" class="button-quiet" data-push-disable>Tắt trên máy này</button>
+    </div>
+    <div data-push-report role="status" hidden>
+      <ol class="push-steps">
+        {% for name, label in [("service", "Dịch vụ của trình duyệt nhận tin từ Stoa Keep"), ("arrival", "Tin tới máy này")] %}
+        <li data-push-step="{{ name }}"><span>{{ label }}: <strong data-step-result></strong></span><span class="hint" data-step-problem></span></li>
+        {% endfor %}
+      </ol>
+      <div data-push-help hidden>
+        <p>Bạn có thấy thông báo "Thông báo đã bật" hiện ra không? Không thấy thì chính máy đang chặn:</p>
+        <details data-help-for="windows"><summary>Windows</summary><p>Mở Cài đặt, Hệ thống, Thông báo. Tắt "Không làm phiền", bật thông báo và bật cho trình duyệt đang dùng trong danh sách bên dưới.</p></details>
+        <details data-help-for="mac"><summary>Máy Mac</summary><p>Mở Cài đặt hệ thống, Thông báo, chọn trình duyệt đang dùng rồi bật "Cho phép thông báo". Xem cả mục Tập trung có đang bật không.</p></details>
+        <details data-help-for="android"><summary>Android</summary><p>Mở Cài đặt, Thông báo, chọn trình duyệt rồi bật cho Stoa Keep. Máy hay báo trễ thì vào phần Pin của trình duyệt, chọn "Không hạn chế".</p></details>
+        <details data-help-for="apple-mobile"><summary>iPhone, iPad</summary><p>Mở Cài đặt, Thông báo, chọn Stoa Keep rồi bật "Cho phép thông báo". Xem cả chế độ Tập trung có đang bật không.</p></details>
+      </div>
+    </div>
+  </div>
+  <div class="push-status" data-push-state="denied">
+    <p><strong>Trình duyệt đang chặn thông báo của trang này.</strong></p>
+    <ol>
+      <li>Bấm biểu tượng bên trái địa chỉ trang.</li>
+      <li>Tìm mục Thông báo, chọn Cho phép.</li>
+      <li>Tải lại trang này.</li>
+    </ol>
+    <p class="hint">Cửa sổ ẩn danh luôn bị chặn, hãy dùng cửa sổ thường.</p>
+  </div>
+  <div class="push-status" data-push-state="needs-install">
+    <p><strong>iPhone và iPad cần thêm Stoa Keep vào màn hình chính.</strong></p>
+    <ol>
+      <li>Mở trang này bằng Safari, bấm nút Chia sẻ.</li>
+      <li>Chọn "Thêm vào MH chính".</li>
+      <li>Mở Stoa Keep từ màn hình chính, đăng nhập rồi vào lại mục Thông báo để bật.</li>
+    </ol>
+    <p class="hint">Cần iOS 16.4 trở lên.</p>
+  </div>
+  <div class="push-status" data-push-state="in-app">
+    <p><strong>Bạn đang mở trang bên trong Zalo, Facebook hoặc một ứng dụng khác.</strong></p>
+    <p>Bấm nút ba chấm ở góc màn hình, chọn mở bằng trình duyệt, rồi vào lại mục này.</p>
+  </div>
+  <div class="push-status" data-push-state="unsupported">
+    <p><strong>Trình duyệt này không nhận được thông báo ngoài trang.</strong></p>
+    <p>Hãy dùng Chrome, Edge, Firefox hoặc Safari bản mới. Bạn vẫn thấy số trên chuông và trên tiêu đề thẻ.</p>
+  </div>
+</section>
+
+<section class="panel" aria-labelledby="notification-choices-title">
+  <h2 id="notification-choices-title">Cách báo</h2>
+  <form method="post" action="/notifications/choices" class="notification-choices" data-saved-message="Đã lưu cài đặt thông báo." hx-post="/notifications/choices" hx-trigger="change" hx-swap="none">
+    <label><input type="checkbox" name="plays_sound" value="true"{% if user.plays_notification_sound %} checked{% endif %}> Kêu khi có thông báo</label>
+    <label><input type="checkbox" name="shows_preview" value="true"{% if user.shows_message_preview %} checked{% endif %}> Hiện nội dung tin trong thông báo</label>
+    <p class="hint">Không chọn thì thông báo chỉ nói ai vừa nhắn hoặc nhóm nào có tin, để người bên cạnh không đọc được.</p>
+    <noscript><button type="submit" class="button-quiet">Lưu</button></noscript>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  </form>
+
+  <form method="post" action="/notifications/pause" class="notification-pause" data-saved-message="{{ 'Đã bật lại thông báo.' if notifications_are_paused(user) else 'Đã tạm im thông báo trên mọi máy.' }}" id="notification-pause" hx-boost="true" hx-target="this" hx-select="#notification-pause" hx-swap="outerHTML" hx-push-url="false">
+    {% set paused_until = notifications_paused_until(user) %}
+    <p role="status">{% if notifications_are_paused(user) %}<strong>Đang tạm im tới {{ paused_until|time_and_date if paused_until else "khi bạn bật lại" }}.</strong> Tin vẫn được đếm trên chuông.{% else %}Cần tập trung? Tạm im trên mọi máy của bạn:{% endif %}</p>
+    <div class="form-buttons">
+      {% if notifications_are_paused(user) %}
+      <button type="submit" name="duration" value="none" class="button-quiet">Bật lại ngay</button>
+      {% else %}
+      <button type="submit" name="duration" value="quarter_hour" class="button-quiet">15 phút</button>
+      <button type="submit" name="duration" value="hour" class="button-quiet">1 giờ</button>
+      <button type="submit" name="duration" value="eight_hours" class="button-quiet">8 giờ</button>
+      <button type="submit" name="duration" value="day" class="button-quiet">24 giờ</button>
+      <button type="submit" name="duration" value="morning" class="button-quiet">Tới 8 giờ sáng</button>
+      <button type="submit" name="duration" value="forever" class="button-quiet">Đến khi tôi bật lại</button>
+      {% endif %}
+    </div>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  </form>
+</section>
+
+<section class="panel" aria-labelledby="notification-reasons-title">
+  <h2 id="notification-reasons-title">Đã bật mà vẫn không thấy báo?</h2>
+  <ul class="notification-reasons">
+    <li>Bạn đang tạm im{% if notifications_are_paused(user) %} (đúng là <strong>đang tạm im</strong>, xem phần trên){% endif %}.</li>
+    <li>Cuộc trò chuyện đó đã tắt thông báo: hình chuông ở đầu cuộc trò chuyện có gạch chéo. Khi đó chỉ còn báo lúc có người nhắc tên bạn.</li>
+    <li>Trên máy tính, trình duyệt đã tắt hẳn. Tin sẽ báo khi mở lại trình duyệt, trong vòng một ngày.</li>
+    <li>Bạn đã đăng xuất, hoặc hơn {{ session_days }} ngày chưa mở Stoa Keep trên máy đó.</li>
+    <li>Bạn đang mở đúng cuộc trò chuyện đó. Tin hiện ngay trong khung chat nên không báo thêm.</li>
+  </ul>
+</section>
+</div>
+{% endblock %}

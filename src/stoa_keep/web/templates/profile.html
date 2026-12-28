@@ -44,7 +44,11 @@
     </form>
   </div>
   {% endif %}
-  {% include "_notification_settings.html" %}
+  <section class="data-export" id="notifications" aria-labelledby="notifications-title">
+    <h2 id="notifications-title">Thông báo</h2>
+    <p class="muted">Bật tắt, chọn cách báo, tạm im và kiểm tra vì sao máy này chưa nhận được.</p>
+    <a href="/notifications" class="button button-quiet">Mở cài đặt thông báo</a>
+  </section>
   <section class="data-export" id="activity-status" aria-labelledby="activity-status-title">
     <h2 id="activity-status-title">Trạng thái hoạt động</h2>
     <form method="post" action="/profile/activity-status" class="notification-choices" data-saved-message="Đã lưu trạng thái hoạt động." hx-post="/profile/activity-status" hx-trigger="change" hx-swap="none">
