@@ -6,6 +6,7 @@
 // - "closed": cửa sổ riêng vừa đóng.
 // - "replaced": một trang vừa mở cửa sổ mới vì không gọi lại được cửa sổ cũ, cửa sổ cũ tự đóng.
 // - "read": vừa đọc tin trong cửa sổ riêng, chuông ở các trang khác cần hỏi lại.
+// - "find-chat-page": cửa sổ riêng tìm thẻ đang mở trang Chat, thẻ đó đáp "chat-page-found".
 (() => {
   // Trạng thái nhớ theo thẻ trình duyệt, chỉ gồm đường dẫn chứ không có nội dung tin
   const remember = (address, isOpen) => sessionStorage.setItem("chat-window", JSON.stringify({ address, isOpen }));
@@ -29,6 +30,11 @@
   channel.addEventListener("message", ({ data }) => {
     if (data === "read") document.dispatchEvent(new Event("notifications-stale"));
   });
+  // Danh sách chat hoặc một cuộc trò chuyện, không tính các trang có form như tạo nhóm hay thêm hóa đơn
+  function isChatPage(address) {
+    return /^\/groups(\/\d+)?$/.test(address.pathname);
+  }
+
   // Điện thoại không có cửa sổ riêng
   if (matchMedia("(min-width: 861px) and (pointer: fine)").matches) {
     for (const button of document.querySelectorAll("[data-detaches-chat]")) button.hidden = false;
@@ -39,6 +45,17 @@
   if (shrinkLink) {
     shrinkLink.hidden = false;
     shrinkLink.addEventListener("click", () => remember(shrinkLink.dataset.shrinksChat, true));
+  }
+
+  // Trình duyệt không cho cửa sổ riêng chuyển sang thẻ do người dùng tự mở. Thẻ đó tự đổi tên để dễ nhận ra.
+  if (isChatPage(location)) {
+    const title = document.title.replace(/^\(\d+\+?\) /, ""); // số tin chưa đọc do notifications.js thêm vào
+    channel.addEventListener("message", ({ data }) => {
+      if (data !== "find-chat-page") return;
+      channel.postMessage("chat-page-found");
+      document.title = "Chat ở đây - Stoa Keep";
+      addEventListener("focus", () => { document.title = title; }, { once: true });
+    });
   }
 
   const chatWindow = document.getElementById("chat-window");
@@ -55,6 +72,9 @@
   const fillsScreen = matchMedia("(max-width: 860px)"); // khớp với groups.css
   let address = null; // nội dung đang có trong khung
   let wantsFocus = false;
+  let lastTab = null; // thẻ mở gần nhất từ cửa sổ riêng
+  let isSearching = false; // đang hỏi các thẻ khác xem có trang Chat không
+  let foundChatPage = false;
 
   // Script của các trang khác nghe sự kiện HTMX trên cả document, ví dụ để bỏ nút "Hoàn tác" sau một thao
   // tác mới. Chuyện trong khung chat không liên quan tới chúng, trừ lỗi và việc hết phiên đăng nhập.
@@ -189,13 +209,56 @@
       if (event.origin === location.origin && event.data.chatAddress) load(event.data.chatAddress);
     });
     document.addEventListener("notifications-stale", () => channel.postMessage("read"));
-    // Trang Chat, tạo nhóm hay tin cũ mở ở thẻ khác; cửa sổ này luôn chỉ có khung chat
-    document.addEventListener("click", (event) => {
-      const link = event.target.closest("a[href]:not([hx-get])");
-      if (link) link.target = "_blank";
-    }, { capture: true });
+    channel.addEventListener("message", ({ data }) => { if (data === "chat-page-found") foundChatPage = true; });
+    // Trang Chat, tạo nhóm hay tin cũ mở ở thẻ khác; cửa sổ này luôn chỉ có khung chat. Nghe ở window để các script
+    // khác nhận cú bấm trước.
+    addEventListener("click", (event) => {
+      const link = event.target.closest("a[href]:not([hx-get], [download])");
+      if (!link || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      link.target = "_blank";
+      if (link.origin !== location.origin) return;
+      event.preventDefault();
+      showInTab(link);
+    });
     const remembered = JSON.parse(sessionStorage.getItem("chat-window"))?.address;
     if (remembered && remembered !== groupList) load(remembered);
+  }
+
+  // Dùng lại thẻ đang có trang Chat: thẻ đã mở ra cửa sổ này, rồi tới thẻ mở từ đây lần trước. Không có thì mới mở
+  // thẻ mới, nên bấm bao nhiêu lần cũng chỉ có một thẻ.
+  async function showInTab(link) {
+    if (isSearching) return;
+    const openTab = [window.opener, lastTab].find((tab) => canShow(tab, link));
+    if (openTab) {
+      // Từ danh sách chat thì chỉ cần quay lại trang Chat, đang ở cuộc trò chuyện nào giữ nguyên cuộc đó
+      if (openTab.location.href !== link.href && link.pathname !== "/groups") openTab.location.assign(link.href);
+      // Chrome không cho focus() đưa thẻ đã mở ra cửa sổ này lên, nhưng cho mở lại một thẻ theo tên
+      openTab.name ||= `stoa-keep-${Date.now()}`;
+      window.open("", openTab.name)?.focus();
+      return;
+    }
+    if (isChatPage(link)) {
+      isSearching = true;
+      foundChatPage = false;
+      channel.postMessage("find-chat-page");
+      await new Promise((resolve) => { setTimeout(resolve, 200); });
+      isSearching = false;
+      if (foundChatPage) return showNotice("Trang Chat đang mở sẵn. Hãy bấm sang thẻ có tên \"Chat ở đây\" trên trình duyệt.");
+    }
+    lastTab = window.open(link.href, "_blank");
+    if (!lastTab) showNotice("Trình duyệt đang chặn thẻ mới. Hãy cho phép cửa sổ bật lên cho trang này rồi thử lại.");
+  }
+
+  // Thẻ đang ở mục khác thì không lấy lại, để khỏi mất thứ đang làm dở ở đó
+  function canShow(tab, link) {
+    if (!tab || tab.closed) return false;
+    try {
+      const isLoading = tab.location.href === "about:blank";
+      return isLoading || tab.location.href === link.href || isChatPage(tab.location) && isChatPage(link);
+    } catch (error) {
+      if (error.name === "SecurityError") return false; // thẻ đã sang trang web khác
+      throw error;
+    }
   }
 
   // Sang trang khác thì khung vẫn mở như cũ. Trên điện thoại khung che cả trang nên không tự mở.
