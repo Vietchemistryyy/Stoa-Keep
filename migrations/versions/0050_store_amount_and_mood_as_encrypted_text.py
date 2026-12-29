@@ -5,8 +5,8 @@ migrate` mã hóa ở lần khởi động sau.
 
 Bỏ hai ràng buộc CHECK vì database không so được chuỗi đã mã hóa; `EncryptedInteger` kiểm tra thay.
 
-Revision ID: 0048
-Revises: 0046
+Revision ID: 0050
+Revises: 0049
 Create Date: 2026-12-29 10:30:00
 
 """
@@ -18,8 +18,8 @@ from alembic import op
 
 from stoa_keep.core.encryption import UNREADABLE_TEXT, EncryptedText
 
-revision: str = "0048"
-down_revision: str | Sequence[str] | None = "0046"
+revision: str = "0050"
+down_revision: str | Sequence[str] | None = "0049"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
