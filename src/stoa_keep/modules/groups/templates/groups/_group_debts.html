@@ -54,7 +54,7 @@
   <section class="receiving-account" aria-label="Tài khoản nhận tiền của bạn">
     {{ qr_icon() }}
     <p>Người nợ bạn quét mã QR để chuyển vào <strong>{{ own_account.bank.name }} {{ own_account.account_number }}</strong></p>
-    <a href="/groups/{{ group_id }}/bank-account" data-opens-slip aria-label="Đổi tài khoản nhận tiền">Đổi</a>
+    <a href="/groups/{{ group_id }}/bank-account" data-opens-slip aria-label="Xem mã QR hoặc đổi tài khoản nhận tiền">Xem mã</a>
   </section>
   {% endif %}
 </div>

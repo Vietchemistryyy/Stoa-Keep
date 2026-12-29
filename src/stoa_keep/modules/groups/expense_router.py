@@ -19,6 +19,7 @@ from stoa_keep.core.bank_accounts import (
     InvalidBankAccountError,
     get_bank_account,
     get_bank_account_input,
+    make_account_qr,
     save_bank_account,
 )
 from stoa_keep.core.banks import BANKS
@@ -466,6 +467,7 @@ def _bank_account_response(
             "group_id": group_id,
             "group_name": service.get_group(session, user.id, group_id).name,
             "bank_account": bank_account,
+            "account_qr": make_account_qr(bank_account),
             "banks": BANKS.values(),
             "errors": errors,
         },
