@@ -142,8 +142,8 @@ App báo Google chưa xác nhận được thì tìm `Google` trong **Logs** c�
 
 ### 9. Mã hóa tin nhắn
 
-Chưa làm mục này thì tin nhắn nằm dạng chữ thường trong database (ADR-0031). **Mất khóa là mất mọi tin nhắn và ảnh
-đã mã hóa**, không ai lấy lại được, nên phải cất bản sao trước rồi mới dùng.
+Khóa này mã hóa tin nhắn, ảnh trong chat (ADR-0031), nhật ký, ghi chú chi tiêu, việc cần làm và lịch (ADR-0050). Chưa
+làm mục này thì chúng nằm dạng chữ thường trong database. **Mất khóa là mất mọi thứ đã mã hóa**, không ai lấy lại được, nên phải cất bản sao trước rồi mới dùng.
 
 1. Bản app có tính năng này phải đang chạy: đợi deploy xong rồi mới thêm khóa.
 2. Tạo khóa trên máy mình: `openssl rand -base64 32`. Khóa là dòng 44 ký tự, kết thúc bằng dấu `=`.
@@ -194,8 +194,11 @@ unset STOA_DATABASE_URL
 Lùi migration thì xóa luôn dữ liệu của bảng, cột mà nó thêm (ví dụ `0013` xóa hết ảnh đại diện), nên sao lưu trước.
 Làm rollback code trước rồi mới lùi migration: bản mới mà khởi động lại thì nó chạy lại migration đó.
 
-Quay lại bản trước ADR-0031 khi đã bật mã hóa thì tin nhắn hiện thành chuỗi `encrypted:v1:...`. Tin không mất, đưa bản
-mới lên lại là đọc được.
+Quay lại bản trước ADR-0031 (tin nhắn) hoặc ADR-0050 (nhật ký, chi tiêu, lịch) khi đã bật mã hóa thì nội dung hiện thành
+chuỗi `encrypted:v1:...`. Đừng sửa các ô đó. Nội dung không mất, đưa bản mới lên lại là đọc được.
+
+Lùi migration `0046` thì đặt thêm `STOA_MESSAGE_ENCRYPTION_KEY` đúng như trên Render trước khi chạy lệnh, để trả dữ liệu về
+chữ thường. Thiếu khóa thì lệnh dừng và không đổi gì.
 
 ## Sao lưu và khôi phục
 
@@ -222,7 +225,7 @@ unset RESTORE_URL
 
 4. Khởi động lại service trên Render (**Resume**, hoặc **Manual Deploy**) để app chạy các migration còn thiếu, rồi
    đăng nhập và xem khoản chi gần nhất.
-   Tin nhắn trong bản sao lưu chỉ đọc được khi service có đúng `STOA_MESSAGE_ENCRYPTION_KEY` của lúc sao lưu.
+   Tin nhắn, nhật ký, ghi chú và lịch trong bản sao lưu chỉ đọc được khi service có đúng `STOA_MESSAGE_ENCRYPTION_KEY` của lúc sao lưu.
 5. Xóa file `.dump` khỏi máy. Thử trên `staging` thì đó là dữ liệu thật, nên xong thì nạp lại dữ liệu thử.
 
 ## Giới hạn của gói miễn phí

@@ -169,12 +169,15 @@ def test_visitor_can_read_policies_from_opening_page(client, path, heading):
     assert links_without_button_shape(response.text) == []
 
 
-def test_privacy_page_claims_encryption_only_when_messages_are_encrypted(client, monkeypatch):
-    assert "được mã hóa trước khi lưu" in client.get("/privacy").text
+def test_privacy_page_claims_encryption_only_when_a_key_is_set(client, monkeypatch):
+    page = client.get("/privacy").text
+    assert "được mã hóa trước khi lưu" in page
+    assert "tên sự kiện được mã hóa như tin nhắn" in page
     monkeypatch.setenv("STOA_MESSAGE_ENCRYPTION_KEY", "")
     get_settings.cache_clear()
     page = client.get("/privacy").text
     assert "được mã hóa trước khi lưu" not in page
+    assert "được mã hóa như tin nhắn" not in page
     assert "vì app không mã hóa đầu cuối." in page
 
 

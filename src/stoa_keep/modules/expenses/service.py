@@ -143,7 +143,15 @@ def _ensure_name_is_free(
 
     So sánh trong Python bằng `casefold()` vì `lower()` của SQLite không xử lý chữ có dấu.
     Một user chỉ có vài chục danh mục nên đọc hết lên là đủ nhanh.
+
+    Khóa danh mục "Khác" tới khi commit, để hai yêu cầu gửi cùng lúc phải lần lượt kiểm tra. Tên
+    được mã hóa nên không dùng ràng buộc UNIQUE thay cho việc này được.
     """
+    session.exec(
+        select(ExpenseCategory.id)
+        .where(ExpenseCategory.user_id == user_id, col(ExpenseCategory.is_fallback))
+        .with_for_update()
+    ).all()
     query = select(ExpenseCategory.id, ExpenseCategory.name).where(
         ExpenseCategory.user_id == user_id
     )

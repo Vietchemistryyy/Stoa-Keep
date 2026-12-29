@@ -8,6 +8,13 @@ from alembic.script import ScriptDirectory
 from stoa_keep.core.db import get_engine
 
 
+def is_schema_current(config: Config) -> bool:
+    """Database đã đúng phiên bản bảng của bản app này, tức là không phải lần đầu bản này chạy."""
+    with get_engine().connect() as connection:
+        current = MigrationContext.configure(connection).get_current_revision()
+    return current == ScriptDirectory.from_config(config).get_current_head()
+
+
 def upgrade_schema(config: Config) -> bool:
     """Chạy migration tới bản mới nhất. Trả về False và không làm gì khi database mới hơn app.
 

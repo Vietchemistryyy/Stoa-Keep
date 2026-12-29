@@ -236,7 +236,7 @@ erDiagram
     expense_category {
         bigint id PK
         bigint user_id FK
-        text name "UNIQUE theo user"
+        text name "đã mã hóa, service giữ không trùng"
         smallint sort_order
         boolean is_archived
         boolean is_builtin "có sẵn, không đổi tên hay xóa được"
@@ -250,13 +250,13 @@ erDiagram
         bigint amount_minor "CHECK lớn hơn 0, đơn vị nhỏ nhất"
         char3 currency
         date spent_on "ngày logic"
-        text note
+        text note "đã mã hóa (ADR-0050)"
     }
     reflection_entry {
         bigint id PK
         bigint user_id FK
         date entry_date "UNIQUE theo user"
-        text did_well
+        text did_well "bốn ô chữ đều đã mã hóa"
         text could_improve
         text do_differently
         text free_text
@@ -266,7 +266,8 @@ erDiagram
     schedule_task {
         bigint id PK
         bigint user_id FK
-        text title
+        text title "đã mã hóa, cả ghi chú"
+        text note
         text status "todo, done, cancelled"
         date due_on "hạn chót, có thể trống"
         date planned_for "ngày định làm, có thể trống"
@@ -289,7 +290,7 @@ erDiagram
     schedule_event {
         bigint id PK
         bigint user_id FK
-        text title
+        text title "đã mã hóa"
         timestamptz starts_at "sự kiện có giờ"
         timestamptz ends_at
         date start_date "sự kiện cả ngày"
@@ -303,7 +304,7 @@ erDiagram
         bigint event_id FK
         date original_date "UNIQUE theo event"
         boolean is_cancelled
-        text title "tên riêng của lần này"
+        text title "tên riêng của lần này, đã mã hóa"
         timestamptz starts_at
         timestamptz ends_at
         date start_date

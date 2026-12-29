@@ -84,13 +84,6 @@ def test_other_users_category_is_not_found(db_session, make_user):
     assert service.get_category(db_session, owner.id, category.id).name == category.name
 
 
-def test_database_enforces_unique_name_per_user(db_session, make_user):
-    user = make_user()
-    db_session.add(ExpenseCategory(user_id=user.id, name="Ăn uống"))
-    with pytest.raises(IntegrityError):
-        db_session.commit()
-
-
 def spend(db_session, user, category):
     return service.create_expense(
         db_session, user, service.ExpenseDraft(category.id, Money(50_000, "VND"))
