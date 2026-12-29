@@ -36,7 +36,7 @@
 .chat-scene .particle:nth-child(n + 17) { display: none; }
 /* Chữ không có bong bóng thì có nền mờ riêng, để đọc được cả khi hình của cảnh hay hạt bay nằm ngay phía sau */
 :is(.message-day, .message-activity, .message-about, .message-forwarded, .message-edited, .message-translation, .no-messages, .message-quote) { background: color-mix(in oklab, var(--surface) 80%, transparent); }
-:is(.message-day, .message-activity, .no-messages) { padding: 0.1rem 0.7rem; border-radius: 999px; }
+:is(.message-day, .message-activity, .no-messages) { padding: 0.3rem 0.95rem; border-radius: 999px; }
 :is(.message-about, .message-forwarded, .message-edited) { width: fit-content; border-radius: 999px; }
 .message-activity { border-radius: 14px; }
 /* position: chữ ẩn cho trình đọc màn hình nằm trong khung cuộn, không kéo dài cả trang */
@@ -53,7 +53,7 @@
 .no-messages:not(:only-child) { display: none; }
 .older-messages { align-self: center; }
 .message-activity { align-self: center; max-width: 85%; color: var(--muted); font-size: 0.85rem; text-align: center; overflow-wrap: anywhere; }
-.message-activity + .message-activity { margin-top: -0.6rem; }
+.message-activity + .message-activity { margin-top: -0.45rem; }
 .message-activity time { margin-right: 0.3rem; font-size: 0.78rem; font-variant-numeric: tabular-nums; }
 .message-activity a { color: var(--accent-strong); font-weight: 600; white-space: nowrap; }
 .message { display: flex; gap: 0.6rem; align-items: flex-end; max-width: min(88%, 44rem); }
@@ -63,7 +63,7 @@
 .message-day[hidden] { display: none; }
 .message-content { min-width: 0; }
 .is-mine .message-content { display: grid; justify-items: end; }
-.message-about { margin: 0 0 0.15rem; padding: 0 0.3rem; font-size: 0.9rem; }
+.message-about { margin: 0 0 0.25rem; padding: 0.1rem 0.6rem; font-size: 0.9rem; }
 .message-about time { margin-left: 0.35rem; color: var(--muted); font-size: 0.82rem; }
 .message-content { position: relative; outline: none; }
 .message-tools { position: absolute; top: var(--tools-top, -2.4rem); left: 0; z-index: 1; display: flex; align-items: center; padding: 0.2rem; border-radius: 14px; background: var(--field); box-shadow: 0 0 0 1px var(--line), 0 6px 16px rgb(60 46 22 / 18%); opacity: 0; pointer-events: none; transition: opacity 0.12s; }
@@ -156,7 +156,7 @@
 .is-mine.is-followed .message-body { border-radius: 19px; }
 /* Tin đã thu hồi: chỉ còn viền, để không lẫn với tin thật */
 .message.is-deleted .message-body { background: color-mix(in oklab, var(--surface) 80%, transparent); box-shadow: inset 0 0 0 1px var(--field-line); color: var(--muted); font-size: 0.9rem; }
-.message-quote { display: block; min-width: 0; max-width: 100%; margin: 0 0 0.2rem; padding: 0.1rem 0.3rem 0.1rem 0.6rem; overflow: hidden; border-left: 3px solid var(--bronze); color: var(--muted); font-size: 0.875rem; text-align: left; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+.message-quote { display: block; min-width: 0; max-width: 100%; margin: 0 0 0.2rem; padding: 0.3rem 0.7rem; overflow: hidden; border-left: 3px solid var(--bronze); color: var(--muted); font-size: 0.875rem; text-align: left; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
 a.message-quote:hover { color: var(--ink); }
 .message-quote strong { color: var(--ink); }
 .message-delete { padding: 0.15rem 0.3rem; color: var(--muted); font-size: 0.82rem; list-style: none; cursor: pointer; }
@@ -178,11 +178,11 @@ a.message-quote:hover { color: var(--ink); }
 /* Chữ của tin, bản dịch và nhãn đã chỉnh sửa */
 .message-text { display: grid; justify-items: start; max-width: 100%; }
 .is-mine .message-text { justify-items: end; }
-.message-edited { padding: 0.1rem 0.3rem 0; color: var(--muted); font-size: 0.78rem; line-height: 1.3; }
+.message-edited { padding: 0.15rem 0.6rem; color: var(--muted); font-size: 0.78rem; line-height: 1.3; }
 .message-text:has(.message-edited) ~ .reactions { margin-top: 0.2rem; }
-.message-forwarded { display: flex; gap: 0.3rem; align-items: center; margin: 0 0 0.15rem; padding: 0 0.3rem; color: var(--muted); font-size: 0.82rem; }
+.message-forwarded { display: flex; gap: 0.3rem; align-items: center; margin: 0 0 0.25rem; padding: 0.15rem 0.6rem; color: var(--muted); font-size: 0.82rem; }
 .message-forwarded svg { width: 1rem; height: 1rem; }
-.message-translation { max-width: 100%; margin: 0.25rem 0 0; padding: 0.1rem 0.6rem; border-left: 3px solid var(--accent); overflow-wrap: anywhere; text-align: left; white-space: pre-wrap; }
+.message-translation { max-width: 100%; margin: 0.25rem 0 0; padding: 0.3rem 0.8rem; border-left: 3px solid var(--accent); overflow-wrap: anywhere; text-align: left; white-space: pre-wrap; }
 .message-form[data-edits] :is(.image-picker, .new-bill, .image-preview) { visibility: hidden; }
 .message-form[data-edits] .image-preview { display: none; }
 .forward-find { width: 100%; min-height: 2.75rem; margin-top: 0.75rem; padding: 0.4rem 1rem; border: 1px solid var(--field-line); border-radius: 999px; background: var(--field); }
@@ -521,7 +521,7 @@ a.message-quote:hover { color: var(--ink); }
 /* Hóa đơn ghim: mỗi cái là một mẩu giấy xé, nhiều quá thì kéo ngang */
 .pinned-bills { display: flex; flex: none; gap: 0.6rem; padding: 0.55rem 1.25rem 0.5rem; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
 .pinned-bills[hidden] { display: none; }
-.bill-ticket { display: grid; flex: 0 0 auto; align-content: center; min-width: 9rem; max-width: 15rem; min-height: 3.1rem; padding: 0.3rem 0.9rem 0.6rem; background: var(--paper); color: var(--paper-ink); font-size: 0.875rem; line-height: 1.35; text-decoration: none; filter: drop-shadow(0 1px 2px rgb(60 40 10 / 30%)); -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 10px 100% repeat-x; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 10px 100% repeat-x; }
+.bill-ticket { display: grid; flex: 0 0 auto; align-content: center; min-width: 9rem; max-width: 15rem; min-height: 3.6rem; padding: 0.55rem 1.1rem 0.85rem; background: var(--paper); color: var(--paper-ink); font-size: 0.875rem; line-height: 1.35; text-decoration: none; filter: drop-shadow(0 1px 2px rgb(60 40 10 / 30%)); -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 10px 100% repeat-x; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 10px 100% repeat-x; }
 .bill-ticket:hover { background: var(--paper-own); color: var(--paper-ink); }
 .bill-ticket:focus-visible { outline-offset: -3px; }
 .bill-ticket > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -592,7 +592,7 @@ a.message-quote:hover { color: var(--ink); }
 .add-people form { margin-top: 1rem; }
 .group-members { display: grid; min-width: 0; }
 .page-body .group-members h2 { margin: 0; font-family: inherit; font-size: 1.05rem; font-weight: 600; }
-.group-members .pill { padding: 0.2rem 0.8rem; font-size: 0.875rem; }
+.group-members .pill { padding: 0.35rem 0.95rem; font-size: 0.875rem; }
 .group-members details[open] { flex-basis: 100%; }
 .group-members summary { width: max-content; list-style: none; }
 .leave-group { padding-top: 1.1rem; border-top: 1px solid var(--line); }
@@ -620,8 +620,10 @@ a.message-quote:hover { color: var(--ink); }
 }
 
 /* Trang Chat: ba cột phủ kín phần màn hình dưới menu, từng cột tự cuộn */
-.page-hero.chat-hero { --steps: 48px; min-height: 9.5rem; padding-bottom: 0; }
+.page-hero.chat-hero { --step-top: 19px; --steps: 48px; min-height: 9.5rem; padding-bottom: 0; }
 .page-body:has(.chat-page) { padding-inline: 0; padding-bottom: 0; }
+/* Khung chat phủ gần hết bậc thềm, không còn chỗ cho câu khắc */
+.app-page:has(.chat-page) .hero-steps .inscription { display: none; }
 /* Phần đầu trang thấp nên cây và đồi nằm ngay sau chữ của menu */
 @media (min-width: 861px) { .chat-hero .page-scene > svg { display: none; } }
 /* z-index: giữ thứ tự chồng lớp của các cột ở trong trang chat, để bảng tài khoản và thông báo ở đầu trang luôn nằm trên */

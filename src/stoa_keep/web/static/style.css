@@ -173,7 +173,7 @@ select { appearance: none; padding-right: 2.9rem; background: var(--surface) var
 .entry { position: relative; margin-top: -4rem; }
 .panel > :first-child { margin-top: 0; }
 .panel > :last-child { margin-bottom: 0; }
-.badge { display: inline-block; padding: 0.1rem 0.55rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent-strong); font-family: system-ui, sans-serif; font-size: 0.75rem; font-weight: 600; vertical-align: middle; white-space: nowrap; }
+.badge { display: inline-block; padding: 0.2rem 0.75rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent-strong); font-family: system-ui, sans-serif; font-size: 0.75rem; font-weight: 600; vertical-align: middle; white-space: nowrap; }
 .empty-state { margin: 0; color: var(--muted); }
 blockquote { margin: 0; }
 cite { font-style: italic; }
@@ -345,7 +345,7 @@ cite { font-style: italic; }
   :is([data-theme="spring"], [data-theme="halloween"]) .app-page .site-nav a[aria-current] { color: color-mix(in oklab, var(--accent-strong) 30%, var(--ink)); }
   .page-scene::after { content: ""; position: absolute; inset: 0 0 auto; height: 13rem; background: linear-gradient(color-mix(in oklab, var(--surface) 60%, transparent), color-mix(in oklab, var(--surface) 46%, transparent) 35%, color-mix(in oklab, var(--surface) 16%, transparent) 70%, transparent); }
 }
-.page-hero { --steps: 92px; --column-width: 62px; position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 3rem; align-items: end; min-height: 372px; padding: 6.5rem var(--gutter) var(--steps); background: var(--scene-sky); }
+.page-hero { --step-top: 3rem; --steps: 6.5rem; --column-width: 62px; position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 3rem; align-items: end; min-height: 372px; padding: 6.5rem var(--gutter) var(--steps); background: var(--scene-sky); }
 .page-hero.is-tall { min-height: max(68vh, 540px); min-height: max(68svh, 540px); }
 .page-hero.is-tall .page-hero-text { align-self: center; padding-bottom: 0; }
 .page-hero-text { position: relative; padding-bottom: 2rem; }
@@ -364,11 +364,12 @@ cite { font-style: italic; }
 .scene-moving .page-sun { transform-box: fill-box; transform-origin: center; animation: sun-breathe 14s ease-in-out infinite alternate; }
 @keyframes page-clouds-drift { to { transform: translateX(1190px); } }
 @keyframes sun-breathe { to { transform: scale(1.08); } }
-.hero-steps { position: absolute; inset: auto 0 0; z-index: -1; height: var(--steps); background:
+/* Bậc trên cùng cao --step-top, đủ thoáng cho câu khắc trên đá; hai bậc dưới chia nhau phần còn lại */
+.hero-steps { --step-middle: calc((var(--step-top) + var(--steps)) / 2); position: absolute; inset: auto 0 0; z-index: -1; height: var(--steps); background:
   linear-gradient(var(--step-edge), var(--step-edge)) 0 0 / 100% 3px no-repeat,
-  linear-gradient(var(--step-edge), var(--step-edge)) 0 39% / 100% 3px no-repeat,
-  linear-gradient(var(--step-edge), var(--step-edge)) 0 70% / 100% 2px no-repeat,
-  linear-gradient(var(--step-1) 39%, var(--step-2) 39% 69%, var(--step-3) 69%); }
+  linear-gradient(var(--step-edge), var(--step-edge)) 0 var(--step-top) / 100% 3px no-repeat,
+  linear-gradient(var(--step-edge), var(--step-edge)) 0 var(--step-middle) / 100% 2px no-repeat,
+  linear-gradient(var(--step-1) var(--step-top), var(--step-2) var(--step-top) var(--step-middle), var(--step-3) var(--step-middle)); }
 
 /* Cây cột: --stone là màu đá, --height là phần trăm so với cột cao nhất. Đầu cột và chân cột cao cố
    định, thân cột có rãnh. Cột quá thấp chỉ còn là một phiến đá. */
@@ -380,10 +381,11 @@ cite { font-style: italic; }
   linear-gradient(90deg, rgb(255 255 255 / 22%), transparent 45%, rgb(40 30 10 / 16%)) center / 70% 100% no-repeat,
   repeating-linear-gradient(90deg, transparent 0 9%, rgb(255 255 255 / 34%) 9% 13%, transparent 13% 17.5%) center / 70% 100% no-repeat,
   linear-gradient(var(--stone), var(--stone)) center / 70% 100% no-repeat; }
-.stone-colonnade { --beam: 38px; position: relative; display: flex; gap: clamp(0.75rem, 2.4vw, 2.25rem); height: 225px; padding: var(--beam) 18px 0; }
-.stone-colonnade::before { content: ""; position: absolute; inset: 0 0 auto; height: var(--beam); border-top: 3px solid var(--step-edge); background: linear-gradient(var(--scene-stone) 28%, var(--scene-stone-shade) 28% 34%, var(--scene-stone) 34%); }
+/* Xà cao --beam: gờ --beam-ledge ở trên, mặt đá bên dưới để khắc chữ */
+.stone-colonnade { --beam: 56px; --beam-ledge: 11px; --beam-stone: linear-gradient(var(--scene-stone) var(--beam-ledge), var(--scene-stone-shade) var(--beam-ledge) calc(var(--beam-ledge) + 3px), var(--scene-stone) calc(var(--beam-ledge) + 3px)); position: relative; display: flex; gap: clamp(0.75rem, 2.4vw, 2.25rem); height: 243px; padding: var(--beam) 18px 0; }
+.stone-colonnade::before { content: ""; position: absolute; inset: 0 0 auto; height: var(--beam); border-top: 3px solid var(--step-edge); background: var(--beam-stone); }
 .stone-colonnade .column { height: 100%; }
-.is-tall .stone-colonnade { --column-width: 76px; --beam: 58px; height: min(47vh, 390px); }
+.is-tall .stone-colonnade { --column-width: 76px; --beam: 78px; --beam-ledge: 14px; height: min(47vh, 390px); }
 
 .page-body { display: grid; gap: 1.5rem; padding: 2.25rem var(--gutter) 5rem; }
 .page-body > * { min-width: 0; }
@@ -437,6 +439,7 @@ a.module-card:hover { color: var(--ink); transform: translateY(-3px); }
 .spending-main { grid-area: 1 / 1; min-width: 0; }
 .month-overview { grid-area: 1 / 2; min-width: 0; }
 .page-body:has(.spending-page) { background: var(--surface); }
+.app-page:has(.spending-page) .page-hero { --step-top: 2.75rem; --steps: 4.5rem; min-height: 11rem; }
 .month-overview .month-nav { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
 .month-overview .month-nav h1 { margin: 0; font-size: 1.75rem; white-space: nowrap; }
 .month-overview .month-nav a { display: grid; flex: none; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; background: var(--accent-soft); color: var(--ink); }
@@ -803,7 +806,7 @@ dialog p:last-child { margin-bottom: 0; }
   .entry { margin-top: -3rem; }
   .landing-hero::after { background: linear-gradient(rgb(24 34 33 / 76%), rgb(24 34 33 / 68%) calc(100% - 7rem), rgb(24 34 33 / 18%) calc(100% - 4rem)); }
   .page-body:has(.spending-page) { padding-block: 1rem 0; }
-  .spending-page { display: flex; flex-direction: column; gap: 0; align-items: stretch; min-height: calc(100dvh - 12rem); }
+  .spending-page { display: flex; flex-direction: column; gap: 0; align-items: stretch; min-height: calc(100dvh - 13.5rem); }
   .month-overview .month-nav { justify-content: start; }
   .month-overview .month-nav h1 { order: -1; margin-right: auto; }
   #month-summary { margin-top: 0.5rem; }
@@ -825,6 +828,7 @@ dialog p:last-child { margin-bottom: 0; }
   .quick-entry:not(:has(#line:placeholder-shown)) .frequent-expenses { display: none; }
   /* Nút Chat nằm cuối hàng khoản hay ghi, không che số tiền trong sổ */
   .frequent-expenses { padding-right: calc(var(--gutter) + 3.25rem); }
+  .app-page:has(.spending-page) .page-hero { min-height: 12.5rem; }
   .app-page:has(.spending-page) .chat-toggle { right: var(--gutter); bottom: calc(max(0.9rem, env(safe-area-inset-bottom)) + 4.1rem); width: 2.6rem; height: 2.6rem; }
   /* Câu báo nằm trên ô gõ, để gõ tiếp khoản sau ngay được */
   .app-page:has(.spending-page) .notice { bottom: calc(max(0.9rem, env(safe-area-inset-bottom)) + 8.5rem); }
@@ -836,7 +840,7 @@ dialog p:last-child { margin-bottom: 0; }
   .app-page .brand img { width: 40px; height: 40px; }
   .site-nav { order: 1; grid-column: 1 / -1; }
   .focus-panel { margin-top: -12.5rem; }
-  .page-hero { --steps: 62px; min-height: 300px; padding-top: 8.25rem; }
+  .page-hero { --step-top: 2.75rem; --steps: 5rem; min-height: 300px; padding-top: 8.25rem; }
   .category-niches { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem; }
   .own-categories { --columns: 2; --gap: 0.9rem; }
 }
@@ -853,7 +857,7 @@ dialog p:last-child { margin-bottom: 0; }
   .stone-colonnade { --beam: 18px; gap: 0.5rem; height: 130px; padding-inline: 8px; }
   .page-hero:not(.is-tall) .stone-colonnade .column:nth-child(n + 3) { display: none; }
   .is-tall { grid-template-columns: minmax(0, 1fr); }
-  .is-tall .stone-colonnade { --column-width: 44px; --beam: 34px; justify-self: end; height: 195px; }
+  .is-tall .stone-colonnade { --column-width: 48px; --beam: 52px; --beam-ledge: 9px; gap: 0.9rem; justify-self: end; height: 213px; }
   .site-nav { gap: 0; justify-content: space-between; }
   .site-nav a { padding: 0.4rem; font-size: 0.95rem; }
   .month-nav { flex-wrap: nowrap; }

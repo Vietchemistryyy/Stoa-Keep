@@ -25,7 +25,7 @@
       <span class="column" aria-hidden="true"></span>
       <a href="/schedule/calendar?day={{ item.day }}" id="day-{{ item.day }}"{% if item.day == selected.day %} aria-current="date"{% endif %}>
         <span class="bay-label"><span class="bay-title">{{ "CN" if item.day.weekday() == 6 else "T" ~ (item.day.weekday() + 2) }}</span>
-          <span{% if item.day == today %} class="is-today"{% endif %}>{{ item.day.strftime("%d/%m") }}{% if item.day == today %}<span class="visually-hidden">, hôm nay</span>{% endif %}</span></span>
+          <span{% if item.day == today %} class="is-today"{% endif %}>{{ item.day.strftime("%d") }}<span class="day-month">/{{ item.day.strftime("%m") }}</span>{% if item.day == today %}<span class="visually-hidden">, hôm nay</span>{% endif %}</span></span>
         {% for occurrence in item.occurrences[:3] %}
         <span class="event-plaque{{ ' is-all-day' if not occurrence.starts_at }}"><span class="event-time">{{ occurrence.time_label(item.day) }}</span> <span class="event-title">{{ occurrence.title }}</span></span>
         {% else %}<span class="visually-hidden">chưa có sự kiện</span>{% endfor %}

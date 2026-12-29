@@ -4,7 +4,7 @@
   <div class="porch-beam"></div>
   <ol class="porch-bays" style="--bays: 7" aria-label="Các ngày trong tuần">
     {% for item in week %}
-    {% with current_day=day, title="CN" if item.day.weekday() == 6 else "T" ~ (item.day.weekday() + 2), note=item.day.strftime("%d/%m") %}{% include "reflection/_night.html" %}{% endwith %}
+    {% with current_day=day, title="CN" if item.day.weekday() == 6 else "T" ~ (item.day.weekday() + 2), has_date=true %}{% include "reflection/_night.html" %}{% endwith %}
     {% endfor %}
   </ol>
   <span class="column porch-end" aria-hidden="true"></span>
