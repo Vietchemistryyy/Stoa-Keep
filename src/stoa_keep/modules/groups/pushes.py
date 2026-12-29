@@ -180,7 +180,7 @@ def expense_pushes(
             body = (
                 f"{actor.shown_name} đã nhận lại {total} từ bạn"
                 if user_id == payer.id
-                else f"{payer.shown_name} đã trả lại bạn {total}"
+                else f"{payer.shown_name} báo đã chuyển {total}. Bạn nhận đủ chưa?"
             )
         else:
             share = Money(shares[user_id], expense.currency)
@@ -198,3 +198,24 @@ def expense_pushes(
         )
         pushes.append(([user_id], push))
     return pushes
+
+
+def corrected_payment_push(
+    session: Session, receiver: User, settlement: GroupExpense
+) -> tuple[list[int], PushMessage]:
+    """Báo người trả rằng số thực nhận khác số họ đã ghi. Bấm vào mở phần còn nợ."""
+    group = session.get_one(UserGroup, settlement.group_id)
+    received = Money(settlement.amount_minor, settlement.currency)
+    return (
+        [settlement.user_id]
+        if settlement.user_id in _listeners(session, group.id, receiver)
+        else [],
+        PushMessage(
+            key=f"group-{group.id}-expenses",
+            title=group.name,
+            body=f"{receiver.shown_name} chỉ xác nhận đã nhận {received} từ bạn",
+            discreet_body="Có người vừa xác nhận tiền bạn đã trả",
+            path=f"/groups/{group.id}/debts/{receiver.id}",
+            is_on_bell=False,
+        ),
+    )

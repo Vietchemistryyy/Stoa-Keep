@@ -1,0 +1,28 @@
+{# Người nhận xác nhận tiền đã về bao nhiêu (ADR-0053). Nhận đủ là một lần bấm, chỗ gõ số khác gấp lại cho gọn.
+   Cần biến: bill (Bill), group_id, is_in_place, typed_amount, receipt_error. #}
+{% from "_field_message.html" import field_message, message_attributes %}
+{% set address = "/groups/" ~ group_id ~ "/expenses/" ~ bill.id ~ "/receipt" %}
+{% macro receipt_attributes() %}method="post" action="{{ address }}"{% if is_in_place %} hx-post="{{ address }}" hx-target="#slip-dialog-content" hx-select="unset" hx-swap="innerHTML" hx-disabled-elt="find button"{% endif %} data-saved-message="Đã xác nhận."{% endmacro %}
+<h2 class="debt-sheet-title">{{ bill.payer_name }} báo đã chuyển cho bạn</h2>
+<p class="debt-total">{{ bill.amount|money }}</p>
+<p class="hint">Hãy xem app ngân hàng, tiền đã về đủ chưa?</p>
+<div class="debt-choices">
+  <form {{ receipt_attributes() }}>
+    <input type="hidden" name="is_full" value="true">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button type="submit">Đã nhận đủ {{ bill.amount|money }}</button>
+  </form>
+  <details class="debt-part"{% if receipt_error %} open{% endif %}>
+    <summary>Nhận số tiền khác</summary>
+    <form {{ receipt_attributes() }} novalidate>
+      <label for="received-amount">Bạn thực nhận bao nhiêu?</label>
+      <div class="debt-part-line">
+        <input id="received-amount" name="amount" value="{{ typed_amount }}" inputmode="text" autocomplete="off" autocapitalize="off" placeholder="Ví dụ: 150k" {{ message_attributes("received-amount", receipt_error) }}>
+        <button type="submit" class="button button-quiet">Xác nhận</button>
+      </div>
+      {{ field_message("received-amount", receipt_error) }}
+      <p class="hint">Thiếu thì phần còn lại vẫn là nợ. Dư thì được trừ vào lần sau.</p>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    </form>
+  </details>
+</div>

@@ -433,7 +433,7 @@ a.message-quote:hover { color: var(--ink); }
 .debts-line .link-button { min-height: 2.75rem; padding: 0; border: 0; background: none; box-shadow: none; color: var(--accent-strong); font-weight: 600; text-decoration: underline; cursor: pointer; }
 .receiving-account { display: flex; flex-wrap: wrap; gap: 0.75rem 1rem; align-items: center; margin: 1rem 0; padding: 0.9rem 1.1rem; border-radius: 16px; background: var(--accent-soft); line-height: 1.45; }
 .receiving-account strong { display: block; }
-.debt-sheet .debt-sheet-title + .hint { margin: 0.5rem 0 1.25rem; padding-inline: 0; text-align: left; }
+.debt-sheet :is(.debt-sheet-title, .debt-total) + .hint { margin: 0.5rem 0 1.25rem; padding-inline: 0; text-align: left; }
 .receiving-account svg { flex: none; width: 1.75rem; height: 1.75rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
 .receiving-account p { flex: 1 1 11rem; min-width: 0; margin: 0; overflow-wrap: anywhere; }
 .receiving-account a:not(.button) { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 600; }

@@ -114,7 +114,10 @@ def test_expense_tells_each_person_their_own_share(db_session, make_user, binh, 
 
 @pytest.mark.parametrize(
     ("actor_name", "body"),
-    [("lan", "lan đã trả lại bạn 150.000 ₫"), ("binh", "binh đã nhận lại 150.000 ₫ từ bạn")],
+    [
+        ("lan", "lan báo đã chuyển 150.000 ₫. Bạn nhận đủ chưa?"),
+        ("binh", "binh đã nhận lại 150.000 ₫ từ bạn"),
+    ],
 )
 def test_settlement_tells_the_other_side(db_session, binh, lan, group_id, actor_name, body):
     draft = expense_service.SharedExpenseDraft(

@@ -70,6 +70,7 @@ class Bill:
     split_method: SplitMethod
     is_settlement: bool
     is_netted_in_group: bool  # ghi trước ADR-0047: không theo dõi được ai đã trả
+    awaits_receipt: bool  # lần trả nợ mà người nhận chưa xác nhận số tiền (ADR-0053)
     can_change: bool  # hóa đơn: người đã trả. Lần trả nợ: cả hai bên
     own_share: BillShare | None  # None: người xem không có phần trong hóa đơn
     shares: list[BillShare]
@@ -148,6 +149,7 @@ def list_bills(
             split_method="even" if expense.split_method == "even" else "items",
             is_settlement=expense.is_settlement,
             is_netted_in_group=expense.is_netted_in_group,
+            awaits_receipt=expense.is_settlement and expense.received_confirmed_at is None,
             can_change=viewer_id == expense.user_id
             or (
                 expense.is_settlement

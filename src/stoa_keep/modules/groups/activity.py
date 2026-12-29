@@ -35,6 +35,7 @@ type ActivityKind = Literal[
     "expense_edited",
     "expense_deleted",
     "payment_undone",
+    "payment_corrected",
     "debt_paid",
     "debt_received",
     "debts_offset",
@@ -141,6 +142,8 @@ def _sentence(line: GroupMessage, actor: str, people: str) -> str:
             return f"{actor} đã xóa hóa đơn {detail}"
         case "payment_undone":
             return f"{actor} đã hoàn tác lần trả {detail} với {someone}"
+        case "payment_corrected":
+            return f"{actor} đã nhận {detail} từ {someone}"
         case "debt_paid":
             return f"{actor} đã trả lại {someone} {detail}"
         case "debt_received":
