@@ -1,5 +1,5 @@
 {# Bạn bè, lời mời đang chờ và người tìm thấy. in-place.js thay cả phần này sau mỗi thao tác. Cần biến:
-   friendships, find, found_people, presence_by_user, error. #}
+   friendships, blocked_people, find, found_people, presence_by_user, error. #}
 {% from "_field_message.html" import form_message %}
 {% from "groups/_avatars.html" import opening_person_avatar %}
 {% from "groups/_presence.html" import presence_line %}
@@ -54,6 +54,15 @@
           <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         </form>
         {{ remove_form(person, "Từ chối", "Đã từ chối lời mời.") }}
+        <details class="delete-task">
+          <summary class="pill is-risky" aria-label="Chặn {{ person.name }}">Chặn</summary>
+          <form method="post" action="/groups/friends/blocks" data-inline-messages data-in-place data-saved-message="Đã chặn {{ person.name }}.">
+            <span>Người này sẽ không mời kết bạn hay nhắn riêng cho bạn được nữa.</span>
+            <button type="submit" class="pill is-risky">Chặn</button>
+            <input type="hidden" name="user_id" value="{{ person.id }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          </form>
+        </details>
       </li>
       {% endfor %}
     </ul>
@@ -87,6 +96,20 @@
     <ul class="member-list">
       {% for person in friendships.sent %}
       <li id="person-{{ person.id }}">{{ person_label(person) }}{{ remove_form(person, "Rút lời mời", "Đã rút lời mời.") }}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% if blocked_people %}
+    <h2>Đã chặn</h2>
+    <ul class="member-list">
+      {% for person in blocked_people %}
+      <li id="person-{{ person.id }}">
+        {{ person_label(person) }}
+        <form method="post" action="/groups/friends/{{ person.id }}/unblock" data-inline-messages data-in-place data-saved-message="Đã bỏ chặn {{ person.name }}.">
+          <button type="submit" class="pill" aria-label="Bỏ chặn {{ person.name }}">Bỏ chặn</button>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        </form>
+      </li>
       {% endfor %}
     </ul>
     {% endif %}

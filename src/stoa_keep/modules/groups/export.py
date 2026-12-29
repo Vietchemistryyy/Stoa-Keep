@@ -1,7 +1,8 @@
 """Phần nhóm và chat trong file xuất dữ liệu (CORE-04), đăng ký trong main.py.
 
 Chỉ xuất những gì chính user này viết, gửi, trả hoặc có phần. Tin, ảnh và tên của thành viên khác
-không có trong file; ngoại lệ là tên cuộc chat riêng và tên bạn bè (ADR-0024, ADR-0034).
+không có trong file; ngoại lệ là tên cuộc chat riêng, tên bạn bè và tên người mình đã chặn
+(ADR-0024, ADR-0034, ADR-0051).
 """
 
 from collections.abc import Iterator
@@ -21,6 +22,7 @@ from stoa_keep.modules.groups.models import (
     GroupMembership,
     GroupMessage,
     SharedEmoji,
+    UserBlock,
 )
 
 
@@ -153,6 +155,17 @@ def _friend_rows(session: Session, user: User) -> Iterator[ExportRow]:
         )
 
 
+def _blocked_rows(session: Session, user: User) -> Iterator[ExportRow]:
+    rows = session.exec(
+        select(User, UserBlock.created_at)
+        .join(UserBlock, col(UserBlock.blocked_user_id) == col(User.id))
+        .where(UserBlock.user_id == user.id)
+        .order_by(col(UserBlock.id))
+    )
+    for person, blocked_at in rows:
+        yield person.shown_name, blocked_at
+
+
 EXPORT_TABLES = (
     ExportTable(
         name="friends",
@@ -164,6 +177,12 @@ EXPORT_TABLES = (
             "accepted_at": "Đồng ý lúc",
         },
         rows=_friend_rows,
+    ),
+    ExportTable(
+        name="blocked_people",
+        csv_name="nguoi-da-chan",
+        columns={"name": "Tên", "blocked_at": "Chặn lúc"},
+        rows=_blocked_rows,
     ),
     ExportTable(
         name="conversations",

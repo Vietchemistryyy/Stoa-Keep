@@ -8,6 +8,7 @@ from sqlmodel import Session, col, exists, or_, select
 
 from stoa_keep.core.users import User
 from stoa_keep.modules.groups import service
+from stoa_keep.modules.groups.blocks import block_status
 from stoa_keep.modules.groups.models import (
     Friendship,
     GroupMembership,
@@ -29,6 +30,7 @@ class PersonCard:
     relation: Relation
     is_member: bool  # False khi người này đã rời nhóm, chỉ còn tin cũ
     is_locked: bool  # tài khoản đang bị khóa thì không nhắn riêng hay kết bạn được
+    is_blocked: bool  # mình đã chặn người này; không cho biết khi họ chặn mình
 
 
 @dataclass(frozen=True)
@@ -93,6 +95,7 @@ def get_person_card(session: Session, viewer_id: int, group_id: int, person_id: 
         relation=_relation(session, viewer_id, person_id),
         is_member=session.exec(select(is_member)).one(),
         is_locked=person.locked_at is not None,
+        is_blocked=block_status(session, viewer_id, pair_key_for(viewer_id, person_id)) == "by_me",
     )
 
 

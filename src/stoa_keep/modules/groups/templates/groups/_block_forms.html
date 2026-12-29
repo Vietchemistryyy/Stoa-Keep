@@ -1,0 +1,20 @@
+{# Chặn và bỏ chặn một người ngay trong chat. Không có JavaScript thì làm xong sang mục Bạn bè, nơi có danh sách đã chặn. #}
+{% macro block_question(group_id, user_id, name, in_window, csrf_token) %}
+<details class="delete-task block-person">
+  <summary class="pill is-risky">Chặn</summary>
+  <form method="post" action="/groups/friends/blocks" hx-post="/groups/{{ group_id }}/partials/people/{{ user_id }}/block" hx-target="#chat-card" hx-swap="innerHTML" data-saved-message="Đã chặn {{ name }}.">
+    <span>{{ name }} sẽ không nhắn riêng hay mời kết bạn với bạn được, và không được báo là bị chặn. Trong nhóm chung hai bạn vẫn thấy tin của nhau.</span>
+    <button type="submit" class="pill is-risky">Chặn {{ name }}</button>
+    <input type="hidden" name="user_id" value="{{ user_id }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {% if in_window %}<input type="hidden" name="in_window" value="true">{% endif %}
+  </form>
+</details>
+{% endmacro %}
+{% macro unblock_form(group_id, user_id, name, in_window, csrf_token) %}
+<form method="post" action="/groups/friends/{{ user_id }}/unblock" hx-post="/groups/{{ group_id }}/partials/people/{{ user_id }}/unblock" hx-target="#chat-card" hx-swap="innerHTML" data-saved-message="Đã bỏ chặn {{ name }}.">
+  <button type="submit" class="button button-quiet">Bỏ chặn</button>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  {% if in_window %}<input type="hidden" name="in_window" value="true">{% endif %}
+</form>
+{% endmacro %}

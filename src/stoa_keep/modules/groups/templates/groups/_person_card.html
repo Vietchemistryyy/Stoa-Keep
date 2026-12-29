@@ -2,11 +2,13 @@
 {% from "groups/_avatars.html" import opening_person_avatar %}
 {% from "groups/_presence.html" import presence_line %}
 {% from "_field_message.html" import form_message %}
+{% from "groups/_block_forms.html" import block_question, unblock_form %}
 <div class="person-card">
   {{ opening_person_avatar(card.user_id, card.name, card.avatar_version, presence_by_user) }}
   <h2>{{ card.name }}</h2>
   {{ presence_line(card.user_id, presence_by_user, "person-card-presence") }}
   {% if card.relation == "self" %}<p>Đây là bạn</p>
+  {% elif card.is_blocked %}<p>Bạn đã chặn người này</p>
   {% elif not card.is_member %}<p>Đã rời nhóm</p>
   {% elif card.relation == "friend" %}<p>Bạn bè</p>
   {% elif card.relation == "received" %}<p>Đã gửi lời mời kết bạn cho bạn</p>
@@ -14,7 +16,10 @@
   {{ form_message(error) }}
   {% if card.relation == "self" %}
   <a href="/profile" class="button button-quiet">Sửa tên và ảnh</a>
-  {% elif not card.is_locked %}
+  {% elif card.is_blocked %}
+  <div class="person-card-actions">{{ unblock_form(group_id, card.user_id, card.name, in_window, csrf_token) }}</div>
+  {% else %}
+  {% if not card.is_locked %}
   <div class="person-card-actions">
     {% if not is_direct %}
     <form method="post" action="/groups/direct"{% if in_window %} hx-post="/groups/partials/direct" hx-target="#chat-window-content"{% endif %}>
@@ -30,5 +35,7 @@
     </form>
     {% endif %}
   </div>
+  {% endif %}
+  {{ block_question(group_id, card.user_id, card.name, in_window, csrf_token) }}
   {% endif %}
 </div>

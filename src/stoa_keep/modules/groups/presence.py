@@ -7,6 +7,7 @@ from sqlmodel import Session, col, or_, select
 
 from stoa_keep.core.clock import as_utc, utc_now
 from stoa_keep.core.users import User
+from stoa_keep.modules.groups.blocks import list_ids_in_blocks
 from stoa_keep.modules.groups.models import Friendship, GroupMembership
 
 
@@ -36,13 +37,15 @@ def list_presence(
 ) -> dict[int, Presence]:
     """Trạng thái theo id của bạn bè và mọi người ở cùng nhóm hoặc chat riêng với user này.
 
-    Người tự ẩn trạng thái và tài khoản bị khóa vẫn có trong kết quả nhưng không ghi gì, để trang
-    đang mở gỡ được chấm cũ. User này tự ẩn thì cũng không thấy trạng thái của ai.
+    Người tự ẩn trạng thái, tài khoản bị khóa và người có chặn giữa hai bên vẫn có trong kết quả
+    nhưng không ghi gì, để trang đang mở gỡ được chấm cũ. User này tự ẩn thì cũng không thấy trạng
+    thái của ai.
     """
     now = now or utc_now()
     viewer_shows_status = session.exec(
         select(User.shows_activity_status).where(User.id == user_id)
     ).one()
+    blocked_ids = list_ids_in_blocks(session, user_id)
     my_groups = select(GroupMembership.group_id).where(GroupMembership.user_id == user_id)
     people_in_my_groups = select(GroupMembership.user_id).where(
         col(GroupMembership.group_id).in_(my_groups)
@@ -69,7 +72,10 @@ def list_presence(
     ).all()
     return {
         person_id: describe_presence(
-            last_active_at if viewer_shows_status and is_shown else None, now
+            last_active_at
+            if viewer_shows_status and is_shown and person_id not in blocked_ids
+            else None,
+            now,
         )
         for person_id, last_active_at, is_shown in rows
     }

@@ -2,6 +2,11 @@
 // và thay nội dung. Không có JavaScript thì form vẫn gửi được, muốn thấy tin mới thì tải lại trang.
 let stopFollowing = () => {};
 htmx.onLoad((content) => {
+  // Chat riêng đang bị chặn không có ô viết, nhưng vẫn mở ở tin mới nhất
+  if (content.querySelector(".blocked-notice")) {
+    const messages = document.querySelector(".message-scroll");
+    messages.scrollTop = messages.scrollHeight;
+  }
   const form = content.querySelector("#message-form");
   if (!form) return; // không có cuộc trò chuyện, hoặc đang xem lại các tin cũ
   stopFollowing(); // thôi hỏi tin của cuộc trò chuyện trước

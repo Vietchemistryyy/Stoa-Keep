@@ -40,6 +40,7 @@ EXPORTED_AS = {
     "user_group": "conversations",
     "group_membership": "conversations",
     "friendship": "friends",
+    "user_block": "blocked_people",
     "group_message": "sent_messages",
     "group_image": "sent_messages",
     "group_avatar": "conversations",
@@ -277,6 +278,14 @@ def test_direct_chat_opened_by_someone_else_is_not_revealed(db_session, export, 
     archive = export(user)
     assert [row["name"] for row in read_json(archive)["conversations"]] == ["lan"]
     assert "tin-cua-lan" not in everything_in(archive)
+
+
+def test_only_people_i_blocked_are_exported(db_session, export, user, lan, make_user):
+    minh = make_user("minh@example.com")
+    friends.block_person(db_session, user.id, lan.id)
+    friends.block_person(db_session, minh.id, user.id)
+    archive = export(user)
+    assert [row["name"] for row in read_json(archive)["blocked_people"]] == [lan.shown_name]
 
 
 def test_friends_and_requests_are_exported_by_name_only(db_session, export, user, lan, make_user):
