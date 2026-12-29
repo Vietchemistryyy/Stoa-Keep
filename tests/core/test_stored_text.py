@@ -5,12 +5,12 @@ from datetime import UTC, date, datetime
 import pytest
 from alembic import command
 from cryptography.fernet import Fernet
-from sqlalchemy import column, table
+from sqlalchemy.exc import StatementError
 from sqlmodel import select, text
 
 from stoa_keep import cli
 from stoa_keep.core.config import get_settings
-from stoa_keep.core.encryption import UNREADABLE_TEXT, EncryptedInteger, UnreadableContentError
+from stoa_keep.core.encryption import UNREADABLE_TEXT, UnreadableContentError
 from stoa_keep.core.money import Money
 from stoa_keep.core.stored_text import encrypt_stored_text
 from stoa_keep.modules.expenses import service as expenses
@@ -97,15 +97,23 @@ def stored_texts(session) -> list[str]:
     ]
 
 
+def stored_numbers(session) -> list[str]:
+    query = "SELECT amount_minor FROM expense UNION ALL SELECT mood FROM reflection_entry"
+    return [str(value) for value in session.scalars(text(query))]
+
+
 def test_database_holds_no_personal_text_in_the_clear(db_session, make_user):
     write_everywhere(db_session, make_user())
     texts = stored_texts(db_session)
     assert len(texts) == 10
     assert not any("bí mật" in value for value in texts)
+    assert all(value.startswith("encrypted:v1:") for value in stored_numbers(db_session))
 
     db_session.expire_all()
     assert db_session.exec(select(Expense)).one().note == "Quà bí mật"
-    assert db_session.exec(select(ReflectionEntry)).one().free_text == "Một bí mật 100%"
+    assert db_session.exec(select(Expense)).one().amount_minor == 45_000
+    entry = db_session.exec(select(ReflectionEntry)).one()
+    assert (entry.free_text, entry.mood) == ("Một bí mật 100%", 4)
     assert db_session.exec(select(ScheduleTask)).one().title == "Việc bí mật"
     assert db_session.exec(select(ScheduleEventException)).one().title == "Dời hẹn bí mật"
 
@@ -125,15 +133,17 @@ def test_old_text_stays_readable_then_gets_encrypted_once(
     db_session.expire_all()
     assert db_session.exec(select(ScheduleTask)).one().title == "Việc bí mật"
 
-    assert encrypt_stored_text(db_session) == 10 + len(expenses.DEFAULT_CATEGORIES)
+    assert encrypt_stored_text(db_session) == 12 + len(expenses.DEFAULT_CATEGORIES)
     assert encrypt_stored_text(db_session) == 0
     assert not any("bí mật" in value for value in stored_texts(db_session))
+    assert all(value.startswith("encrypted:v1:") for value in stored_numbers(db_session))
     db_session.expire_all()
+    assert db_session.exec(select(Expense)).one().amount_minor == 45_000
     assert task.title == "Việc bí mật"
     assert task.updated_at == updated_at
 
 
-def test_going_back_one_version_restores_the_original_text(
+def test_going_back_to_the_unencrypted_version_restores_the_original_data(
     alembic_config, db_session, make_user, use_key, current_key
 ):
     write_everywhere(db_session, make_user())
@@ -148,6 +158,7 @@ def test_going_back_one_version_restores_the_original_text(
     try:
         command.downgrade(alembic_config, "0045")
         assert all("bí mật" in value for value in stored_texts(db_session))
+        assert sorted(stored_numbers(db_session)) == ["4", "45000"]
     finally:
         db_session.close()
         command.upgrade(alembic_config, "head")
@@ -164,12 +175,12 @@ def test_migrate_command_waits_for_the_next_start_before_encrypting_old_text(
     command.downgrade(alembic_config, "0045")
 
     assert cli.main(["migrate"]) == 0
-    assert "ô chữ cũ" not in capsys.readouterr().out
+    assert "dữ liệu cũ" not in capsys.readouterr().out
     assert all("bí mật" in value for value in stored_texts(db_session))
     db_session.close()
 
     assert cli.main(["migrate"]) == 0
-    assert "Đã mã hóa 18 ô chữ cũ khác" in capsys.readouterr().out
+    assert "Đã mã hóa 20 ô dữ liệu cũ khác" in capsys.readouterr().out
     assert not any("bí mật" in value for value in stored_texts(db_session))
 
 
@@ -206,17 +217,18 @@ def test_saving_with_the_wrong_key_explains_instead_of_crashing(logged_in_client
     assert "không đọc được nội dung đã lưu" in response.text
 
 
-def test_number_column_already_reads_what_the_next_version_will_write(
-    db_session, use_key, current_key
-):
-    encrypted = "encrypted:v1:" + Fernet(current_key).encrypt(b"45000").decode()
-    numbers = table("numbers", column("amount", EncryptedInteger()))
-    db_session.execute(text("CREATE TEMPORARY TABLE numbers (amount TEXT)"))
-    db_session.execute(text("INSERT INTO numbers VALUES (:value)"), {"value": encrypted})
-    db_session.execute(numbers.insert().values(amount=7))
-    amounts = select(numbers.c.amount)
-    assert sorted(db_session.exec(amounts).all()) == [7, 45_000]
+def test_wrong_key_reports_an_error_instead_of_a_wrong_total(db_session, logged_in_client, use_key):
+    write_everywhere(db_session, logged_in_client.user)
+    assert "45.000" in logged_in_client.get("/expenses").text
 
-    use_key("")
-    with pytest.raises(UnreadableContentError):
-        db_session.exec(amounts).all()
+    use_key(Fernet.generate_key().decode())
+    response = logged_in_client.get("/expenses", headers={"accept": "text/html"})
+    assert response.status_code == 503
+    assert "không đọc được nội dung đã lưu" in response.text
+
+
+def test_mood_outside_the_scale_is_rejected_even_without_the_service(db_session, make_user):
+    user = make_user()
+    db_session.add(ReflectionEntry(user_id=user.id, entry_date=date(2026, 12, 28), mood=6))
+    with pytest.raises(StatementError, match="ngoài khoảng"):
+        db_session.commit()

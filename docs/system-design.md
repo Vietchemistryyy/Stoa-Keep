@@ -247,7 +247,7 @@ erDiagram
         bigint id PK
         bigint user_id FK
         bigint category_id FK
-        bigint amount_minor "CHECK lớn hơn 0, đơn vị nhỏ nhất"
+        text amount_minor "số lớn hơn 0, đơn vị nhỏ nhất, đã mã hóa"
         char3 currency
         date spent_on "ngày logic"
         text note "đã mã hóa (ADR-0050)"
@@ -260,7 +260,7 @@ erDiagram
         text could_improve
         text do_differently
         text free_text
-        smallint mood "1 đến 5, có thể trống"
+        text mood "1 đến 5, có thể trống, đã mã hóa"
         integer version "khóa lạc quan"
     }
     schedule_task {

@@ -1,7 +1,7 @@
 from datetime import UTC, date, datetime
 
 import pytest
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, StatementError
 from sqlmodel import select
 
 from stoa_keep.core.money import Money
@@ -116,7 +116,7 @@ def test_list_recent_expenses_newest_first(db_session, user, food):
 # ---------- Ràng buộc trong database: đúng kể cả khi bỏ qua service ----------
 
 
-def test_database_rejects_zero_or_negative_amount(db_session, user, food):
+def test_zero_or_negative_amount_is_rejected_even_without_the_service(db_session, user, food):
     for amount in (0, -50_000):
         db_session.add(
             Expense(
@@ -127,7 +127,7 @@ def test_database_rejects_zero_or_negative_amount(db_session, user, food):
                 spent_on=date(2026, 12, 1),
             )
         )
-        with pytest.raises(IntegrityError):
+        with pytest.raises(StatementError, match="ngoài khoảng"):
             db_session.commit()
         db_session.rollback()
 

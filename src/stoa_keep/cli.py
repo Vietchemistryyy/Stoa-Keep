@@ -88,7 +88,7 @@ def migrate_command() -> int:
             print(f"Đã mã hóa {encrypted_count} tin nhắn và ảnh cũ.")
         import_all_models()
         if may_encrypt_old_text and (encrypted_count := encrypt_stored_text(session)):
-            print(f"Đã mã hóa {encrypted_count} ô chữ cũ khác.")
+            print(f"Đã mã hóa {encrypted_count} ô dữ liệu cũ khác.")
     return 0
 
 

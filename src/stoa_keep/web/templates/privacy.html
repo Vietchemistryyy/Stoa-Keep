@@ -9,7 +9,7 @@
 <h2>App lưu gì</h2>
 <ul>
   <li><strong>Tài khoản:</strong> email, mật khẩu đã băm (không ai đọc ngược lại được), tên hiển thị, ảnh đại diện, giao diện bạn chọn, lần dùng app gần nhất.</li>
-  <li><strong>Những gì bạn ghi:</strong> khoản chi và danh mục, bài suy ngẫm, việc cần làm, lịch, góp ý.{% if encrypts_messages %} Chữ trong bài suy ngẫm, ghi chú và tên danh mục chi tiêu, tên và ghi chú việc cần làm, tên sự kiện được mã hóa như tin nhắn. Số tiền, ngày giờ, mức tâm trạng và góp ý thì chưa.{% endif %}</li>
+  <li><strong>Những gì bạn ghi:</strong> khoản chi và danh mục, bài suy ngẫm, việc cần làm, lịch, góp ý.{% if encrypts_messages %} Bài suy ngẫm và mức tâm trạng, số tiền, ghi chú và tên danh mục chi tiêu, tên và ghi chú việc cần làm, tên sự kiện được mã hóa như tin nhắn. Ngày giờ và góp ý thì chưa.{% endif %}</li>
   <li><strong>Trong nhóm và chat riêng:</strong> tin nhắn, ảnh, cảm xúc, khoản chi chung và bạn đã đọc tới tin nào. Tin có link thì app lưu thêm tiêu đề và ảnh của trang đó để hiện trước.{% if encrypts_messages %} Chữ và ảnh trong tin nhắn được mã hóa trước khi lưu, khóa để riêng ngoài database, nên chỉ lấy được database thì không đọc được tin.{% endif %}</li>
   <li><strong>Kho emoji:</strong> emoji bạn thêm và việc bạn là người thêm.</li>
   <li><strong>Bạn bè:</strong> bạn đã kết bạn với ai và các lời mời đang chờ.</li>
