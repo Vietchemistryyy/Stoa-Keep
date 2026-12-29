@@ -794,7 +794,7 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 | groups | `GET`, `POST /groups/{group_id}/expenses`, `GET /groups/{group_id}/expenses/new`, `GET /groups/{group_id}/expenses/{group_expense_id}`, `GET`, `POST /groups/{group_id}/expenses/{group_expense_id}/edit`, `POST /groups/{group_id}/expenses/{group_expense_id}/delete` | Ai nợ ai và mọi hóa đơn của nhóm, thêm, sửa, xóa (GRP-05). HTMX mở form thì chỉ nhận phần tờ giấy |
 | groups | `GET`, `POST /groups/{group_id}/bank-account` | Thêm, đổi tài khoản nhận tiền của mình ngay từ chi tiêu nhóm (GRP-08) |
 | groups | `POST /groups/{group_id}/reminders` | Nhắc những người đang nợ mình, mỗi 24 giờ một lần (GRP-05) |
-| groups | `GET /groups/{group_id}/debts/{user_id}`, `POST /groups/{group_id}/settlements` | Mình và một người nợ nhau những gì, đánh dấu đã trả (GRP-05) |
+| groups | `GET /groups/{group_id}/debts/{user_id}`, `POST /groups/{group_id}/settlements` | Mình và một người nợ nhau những gì, đánh dấu đã trả đủ hoặc một phần (GRP-05) |
 
 Dùng `PUT`, `DELETE` qua HTMX (`hx-put`, `hx-delete`) dù form HTML thuần chỉ có `GET`, `POST`: route
 đúng ngữ nghĩa HTTP, và API dùng lại được nếu sau này có app mobile. Chưa có HTMX (#18) thì sửa và xóa là

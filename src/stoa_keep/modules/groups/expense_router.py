@@ -61,6 +61,10 @@ class BillForm:
     errors: dict[str, str] = field(default_factory=dict)
 
 
+class PartError(ValueError):
+    """Số trả một phần không dùng được, kèm câu hiện dưới ô nhập."""
+
+
 @dataclass(frozen=True)
 class BillPerson:
     """Một dòng trong form. Người đã rời nhóm vẫn có mặt khi sửa hóa đơn cũ có họ."""
@@ -368,6 +372,20 @@ def delete_expense(
 # ---------- Trả tiền ----------
 
 
+def _read_part(text: str, debt: debts.Debt) -> Money | None:
+    """Số trả một phần mà người dùng gõ. Để trống hoặc gõ đúng số còn nợ là trả hết."""
+    if not text.strip():
+        return None
+    try:
+        part = Money.parse(text, "VND")
+    except MoneyError:
+        raise PartError("Viết số tiền như 50.000, 50k hoặc 1tr2") from None
+    owed = max(debt.to_pay, -debt.to_pay)
+    if part > owed:
+        raise PartError(f"Chỉ còn nợ {owed}")
+    return None if part == owed else part
+
+
 def _debt_response(
     request: Request,
     session: Session,
@@ -375,10 +393,16 @@ def _debt_response(
     group_id: int,
     person_id: int,
     error: str | None = None,
+    part_text: str = "",
 ) -> HTMLResponse:
     all_debts = debts.list_debts(session, user.id, group_id)
     # None là hai bên không còn gì
     debt = next((debt for debt in all_debts if debt.user_id == person_id), None)
+    part, part_error = None, ""
+    try:
+        part = _read_part(part_text, debt) if debt else None
+    except PartError as problem:
+        part_error = str(problem)
     return_url = str(request.url_for("debt_page", group_id=group_id, user_id=person_id))
     return _slip_response(
         request,
@@ -388,20 +412,28 @@ def _debt_response(
             "group_name": service.get_group(session, user.id, group_id).name,
             "viewer_id": user.id,
             "debt": debt,
-            "transfer_details": get_transfer_details(session, user, debt, return_url),
+            "transfer_details": get_transfer_details(session, user, debt, return_url, amount=part),
             "needs_bank_account": get_bank_account(session, user.id) is None,
             "settlement_error": error,
+            "part": part,
+            "part_text": part_text,
+            "part_error": part_error,
         },
-        has_problem=error is not None,
+        has_problem=bool(error or part_error),
     )
 
 
 @router.get("/{group_id}/debts/{user_id}", response_class=HTMLResponse)
 def debt_page(
-    request: Request, group_id: int, user_id: int, user: CurrentUser, session: DatabaseSession
+    request: Request,
+    group_id: int,
+    user_id: int,
+    user: CurrentUser,
+    session: DatabaseSession,
+    part: str = "",
 ) -> HTMLResponse:
-    """Mình và người này nợ nhau những gì, và nút ghi là đã trả."""
-    return _debt_response(request, session, user, group_id, user_id)
+    """Mình và người này nợ nhau những gì, và nút ghi là đã trả. `part` là số trả một phần."""
+    return _debt_response(request, session, user, group_id, user_id, part_text=part)
 
 
 @router.post("/{group_id}/settlements")
@@ -414,6 +446,7 @@ def settle(
     payer: Annotated[int, Form()] = 0,
     receiver: Annotated[int, Form()] = 0,
     amount_minor: Annotated[int, Form()] = 0,
+    part_minor: Annotated[int | None, Form()] = None,
     offsets_debts: Annotated[bool, Form()] = True,
 ) -> Response:
     try:
@@ -424,6 +457,7 @@ def settle(
             payer,
             receiver,
             Money(amount_minor, "VND"),
+            part=None if part_minor is None else Money(part_minor, "VND"),
             offsets_debts=offsets_debts,
         )
     except debts.SettlementOutdatedError as error:

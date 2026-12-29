@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from sqlmodel import Session
 
 from stoa_keep.core.bank_accounts import get_bank_account
+from stoa_keep.core.money import Money
 from stoa_keep.core.people import without_accents
 from stoa_keep.core.users import User
 from stoa_keep.core.vietqr import BankAppLink, BankTransfer, bank_app_links, vietqr_image
@@ -27,7 +28,12 @@ def _transfer_message(payer: User) -> str:
 
 
 def get_transfer_details(
-    session: Session, payer: User, debt: Debt | None, return_url: str
+    session: Session,
+    payer: User,
+    debt: Debt | None,
+    return_url: str,
+    *,
+    amount: Money | None = None,
 ) -> TransferDetails | None:
     """`debt` phải là khoản nợ của chính `payer`. Chỉ người đang phải trả mới xem được tài khoản của
     người nhận; hết nợ thì không xem được nữa."""
@@ -37,7 +43,7 @@ def get_transfer_details(
     if account is None:
         return None
     transfer = BankTransfer(
-        account.bank, account.account_number, debt.to_pay, _transfer_message(payer)
+        account.bank, account.account_number, amount or debt.to_pay, _transfer_message(payer)
     )
     return TransferDetails(
         transfer, account.holder_name, vietqr_image(transfer), bank_app_links(transfer, return_url)

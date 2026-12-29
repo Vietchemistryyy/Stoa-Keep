@@ -5,7 +5,7 @@
   {% set waiting_count = bill.debtor_shares|length - bill.paid_count %}
   <a href="/groups/{{ group_id }}/expenses/{{ bill.id }}" class="bill-ticket" data-opens-slip>
     <strong>{{ bill.description }}</strong>
-    <span>{% if bill.payer_id == bill.viewer_id %}{{ waiting_count }} người chưa trả lại{% else %}Phần của bạn {{ bill.own_share.amount|money }}{% endif %}</span>
+    <span>{% if bill.payer_id == bill.viewer_id %}{{ waiting_count }} người chưa trả đủ{% else %}Phần của bạn {{ bill.own_share.amount|money }}{% endif %}</span>
   </a>
   {% endfor %}
 </nav>

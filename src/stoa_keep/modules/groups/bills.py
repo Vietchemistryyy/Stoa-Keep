@@ -84,13 +84,6 @@ class Bill:
         return sum(share.is_paid for share in self.debtor_shares)
 
     @property
-    def waiting_amount(self) -> Money:
-        return sum_money(
-            [share.amount for share in self.debtor_shares if not share.is_paid],
-            self.amount.currency,
-        )
-
-    @property
     def is_fully_paid(self) -> bool:
         return (
             not self.is_netted_in_group

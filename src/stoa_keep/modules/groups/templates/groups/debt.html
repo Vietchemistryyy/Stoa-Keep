@@ -1,6 +1,8 @@
 {# Tấm trả tiền: vì sao ra số này, và nút ghi là đã trả. Bên nào phải trả thì số tiền đứng tên bên đó. Cần biến:
-   is_in_place, các biến của _transfer_details.html, debt (Debt, None là hai bên không còn gì), settlement_error, viewer_id và các biến của _slip_page.html. #}
+   is_in_place, các biến của _transfer_details.html, debt (Debt, None là hai bên không còn gì), settlement_error,
+   part (số trả một phần đã chọn, None là trả hết), part_text và part_error của ô nhập số đó, viewer_id và các biến của _slip_page.html. #}
 {% extends "groups/_slip_dialog.html" if is_in_place else "groups/_slip_page.html" %}
+{% from "_field_message.html" import field_message, message_attributes %}
 {% from "groups/_avatars.html" import person_avatar %}
 {% from "groups/_settle_button.html" import settle_button with context %}
 {% block slip %}
@@ -12,6 +14,7 @@
   {% else %}
   {% set is_paying = debt.to_pay.amount_minor > 0 %}
   {% set is_even = debt.to_pay.amount_minor == 0 %}
+  {% set debtor = "Bạn" if is_paying else debt.name %}
   {% set amount = debt.to_pay if is_paying else -debt.to_pay %}
   {# Hàng cộng vào và hàng trừ đi, nhìn từ bên phải trả #}
   {% set added = debt.own_shares if is_paying or is_even else debt.their_shares %}
@@ -26,18 +29,40 @@
   </header>
   <ul class="debt-reasons">
     {% for share in added %}<li><span>{{ share.description }}</span><span>{{ share.amount|money }}</span></li>{% endfor %}
-    {% if carried.amount_minor > 0 %}<li><span>Nợ cũ</span><span>{{ carried|money }}</span></li>{% endif %}
+    {% if carried.amount_minor > 0 %}<li><span>Khoản từ trước</span><span>{{ carried|money }}</span></li>{% endif %}
     {% for share in taken %}<li><span>Trừ {{ share.description }}, {{ debt.name ~ " nợ bạn" if is_paying or is_even else "bạn nợ " ~ debt.name }}</span><span>-{{ share.amount|money }}</span></li>{% endfor %}
-    {% if carried.amount_minor < 0 %}<li><span>Trừ phần đã trả dư</span><span>-{{ (-carried)|money }}</span></li>{% endif %}
-    {% if added|length + taken|length + (1 if carried.amount_minor else 0) > 1 %}<li class="is-result"><span>{% if is_even %}Không ai phải chuyển{% else %}{{ "Bạn" if is_paying else debt.name }} chuyển{% endif %}</span><span>{{ amount|money }}</span></li>{% endif %}
+    {% if carried.amount_minor < 0 %}<li><span>Trừ phần đã trả</span><span>-{{ (-carried)|money }}</span></li>{% endif %}
+    {% if added|length + taken|length + (1 if carried.amount_minor else 0) > 1 %}<li class="is-result"><span>{% if is_even %}Không ai phải chuyển{% else %}{{ debtor }} {{ "còn nợ" if part else "chuyển" }}{% endif %}</span><span>{{ amount|money }}</span></li>{% endif %}
+    {% if part %}
+    <li class="is-result"><span>{{ debtor }} chuyển lần này</span><span>{{ part|money }}</span></li>
+    <li><span>Còn lại</span><span>{{ (amount - part)|money }}</span></li>
+    {% endif %}
   </ul>
   {% include "groups/_transfer_details.html" %}
   <div class="debt-choices">
     {% if is_even %}{{ settle_button(viewer_id, debt.user_id, debt.to_pay, "Trừ hết cho nhau", is_in_place) }}
-    {% elif is_paying %}{{ settle_button(viewer_id, debt.user_id, amount, "Mình đã chuyển " ~ amount|money, is_in_place) }}
-    {% else %}{{ settle_button(debt.user_id, viewer_id, amount, "Mình đã nhận " ~ amount|money, is_in_place) }}{% endif %}
-    {# Ít khi cần nên gấp lại, để bình thường chỉ có một nút #}
-    {% if debt.own_total.amount_minor and debt.their_total.amount_minor %}
+    {% elif is_paying %}{{ settle_button(viewer_id, debt.user_id, amount, "Mình đã chuyển " ~ (part or amount)|money, is_in_place, part) }}
+    {% else %}{{ settle_button(debt.user_id, viewer_id, amount, "Mình đã nhận " ~ (part or amount)|money, is_in_place, part) }}{% endif %}
+    {# Ít khi cần nên gấp lại, để bình thường chỉ có một nút. Chọn xong số trả một phần thì tấm vẽ lại, mã QR và nút
+       theo số đó. #}
+    {% set address = "/groups/" ~ group_id ~ "/debts/" ~ debt.user_id %}
+    {% if part %}
+    <a href="{{ address }}" class="debt-in-full" data-opens-slip>{{ "Trả" if is_paying else "Nhận" }} đủ {{ amount|money }}</a>
+    {% elif not is_even %}
+    <details class="debt-part"{% if part_error %} open{% endif %}>
+      <summary>{{ "Chỉ trả một phần" if is_paying else "Mới nhận một phần" }}</summary>
+      <form method="get" action="{{ address }}"{% if is_in_place %} hx-get="{{ address }}" hx-target="#slip-dialog-content" hx-select="unset" hx-swap="innerHTML"{% endif %} novalidate>
+        <label for="debt-part">{{ "Bạn trả" if is_paying else "Bạn nhận được" }} bao nhiêu?</label>
+        <div class="debt-part-line">
+          <input id="debt-part" name="part" value="{{ part_text }}" inputmode="text" autocomplete="off" autocapitalize="off" placeholder="Ví dụ: 200k" {{ message_attributes("debt-part", part_error) }}>
+          <button type="submit" class="button button-quiet">Tiếp</button>
+        </div>
+        {{ field_message("debt-part", part_error) }}
+      </form>
+    </details>
+    {% endif %}
+    {# Đang có phần từ trước, như khi mới trả một phần, thì không tách riêng được: không rõ phần đó thuộc bên nào #}
+    {% if debt.own_shares and debt.their_shares and not debt.carried.amount_minor and not part %}
     <details class="debt-separately">
       <summary>Không trừ, trả riêng từng bên</summary>
       {{ settle_button(viewer_id, debt.user_id, debt.own_total, "Mình đã chuyển đủ " ~ debt.own_total|money, is_in_place, offsets=false, class="button button-quiet") }}

@@ -51,6 +51,14 @@ def test_payer_sees_the_receivers_account_until_the_debt_is_paid(
     assert "0123456789" not in logged_in_client.get(address).text
 
 
+def test_qr_code_carries_the_part_being_paid(logged_in_client, db_session, lead, lan, group_id):
+    save_bank_account(db_session, lan, "VCB", "0123456789", "Hoàng Lan")
+    record(db_session, group_id, lan, [lead, lan])
+    address = f"/groups/{group_id}/debts/{lan.id}"
+    page = logged_in_client.get(address, params={"part": "20k"}).text
+    assert "am=20000&amp;" in page and "am=45000&amp;" not in page
+
+
 def test_receiver_is_not_shown_the_debtors_account(
     logged_in_client, db_session, lead, lan, group_id
 ):

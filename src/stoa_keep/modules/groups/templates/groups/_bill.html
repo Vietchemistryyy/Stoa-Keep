@@ -1,5 +1,5 @@
 {# Tờ hóa đơn trong hộp thoại và trong danh sách. Người còn phải trả thấy phần của mình trước; người trả tiền
-   thấy còn chờ bao nhiêu. Hai chữ dùng ở mọi nơi: "trả trước" là trả cho cửa hàng, "trả
+   thấy ai chưa trả đủ. Hai chữ dùng ở mọi nơi: "trả trước" là trả cho cửa hàng, "trả
    lại" là trả cho người đã trả trước. Cần biến: bill (Bill), group_id, is_open (mở sẵn phần của từng người). #}
 {% set is_payer = bill.payer_id == bill.viewer_id %}
 {% set owes = bill.own_share and not is_payer and not bill.own_share.is_paid and not bill.is_netted_in_group %}
@@ -23,11 +23,9 @@
   {% if bill.is_fully_paid %}<p class="slip-stamp">Đã trả đủ</p>{% endif %}
   {% if bill.own_share and not is_payer %}
   <ul class="slip-lines">{{ share_row(bill.own_share, "Phần của bạn", is_own=true) }}</ul>
-  {% elif is_payer and bill.waiting_amount.amount_minor and not bill.is_netted_in_group %}
-  <p class="slip-line is-waiting"><span>{{ bill.debtor_shares|length - bill.paid_count }} người chưa trả lại</span><span class="slip-dots" aria-hidden="true"></span><span class="slip-amount">{{ bill.waiting_amount|money }}</span></p>
   {% endif %}
   <details class="slip-people"{% if is_open %} open{% endif %}>
-    <summary>{% if bill.is_netted_in_group %}Phần của từng người{% elif bill.debtor_shares %}{{ bill.paid_count }} trong {{ bill.debtor_shares|length }} người đã trả lại{% else %}Không ai phải trả lại{% endif %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></summary>
+    <summary>{% if bill.is_netted_in_group %}Phần của từng người{% elif bill.debtor_shares %}{{ bill.paid_count }} trong {{ bill.debtor_shares|length }} người đã trả đủ{% else %}Không ai phải trả lại{% endif %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></summary>
     <ul class="slip-lines">
       {% for share in bill.shares if share.user_id != bill.viewer_id or is_payer %}
       {{ share_row(share, ("Bạn" if share.user_id == bill.viewer_id else share.name) ~ (" (trả trước)" if share.user_id == bill.payer_id else "")) }}

@@ -196,6 +196,47 @@ def test_settlement_clears_the_debt_once(db_session, lead, group_id, lan):
         debts.settle(db_session, lead, group_id, *payment)
 
 
+def test_part_payment_keeps_the_rest_owed_until_it_is_paid(db_session, lead, group_id, lan):
+    expense = expenses.record_expense(db_session, lead, group_id, draft([lead, lan], 1_000_000))
+    pair = (lan.id, lead.id)
+    debts.settle(db_session, lan, group_id, *pair, vnd(500_000), part=vnd(200_000))
+    assert to_pay(db_session, lan, group_id) == {lead.id: 300_000}
+    assert group_table(db_session, lead, group_id) == [(lan.id, 300_000, lead.id)]
+    assert not bill_of(db_session, lan, group_id, expense.id).is_fully_paid
+
+    with pytest.raises(debts.SettlementOutdatedError):  # bấm hai lần
+        debts.settle(db_session, lan, group_id, *pair, vnd(500_000), part=vnd(200_000))
+
+    debts.settle(db_session, lead, group_id, *pair, vnd(300_000))
+    assert to_pay(db_session, lan, group_id) == {}
+    assert bill_of(db_session, lan, group_id, expense.id).is_fully_paid
+
+
+def test_undoing_a_part_payment_brings_the_whole_debt_back(db_session, lead, group_id, lan):
+    expenses.record_expense(db_session, lead, group_id, draft([lead, lan], 100_000))
+    payment = debts.settle(
+        db_session, lan, group_id, lan.id, lead.id, vnd(50_000), part=vnd(20_000)
+    )
+    expenses.delete_expense(db_session, lead.id, group_id, payment.id)
+    [debt] = debts.list_debts(db_session, lan.id, group_id)
+    assert (debt.to_pay, debt.carried) == (vnd(50_000), vnd(0))
+
+
+def test_part_payment_counts_against_what_is_left_after_offsetting(db_session, lead, group_id, lan):
+    expenses.record_expense(db_session, lead, group_id, draft([lead, lan], 200_000))
+    expenses.record_expense(db_session, lan, group_id, draft([lead, lan], 80_000))
+    debts.settle(db_session, lan, group_id, lan.id, lead.id, vnd(60_000), part=vnd(25_000))
+    assert to_pay(db_session, lan, group_id) == {lead.id: 35_000}
+
+
+@pytest.mark.parametrize("part", [-10_000, 0, 50_000, 60_000])
+def test_part_payment_must_be_less_than_the_debt(db_session, lead, group_id, lan, part):
+    expenses.record_expense(db_session, lead, group_id, draft([lead, lan], 100_000))
+    with pytest.raises(debts.SettlementOutdatedError):
+        debts.settle(db_session, lan, group_id, lan.id, lead.id, vnd(50_000), part=vnd(part))
+    assert to_pay(db_session, lan, group_id) == {lead.id: 50_000}
+
+
 def test_settling_offsets_what_the_other_side_owes(db_session, lead, group_id, lan, minh):
     lunch = expenses.record_expense(db_session, lead, group_id, draft([lead, lan, minh], 150_000))
     coffee = expenses.record_expense(db_session, lan, group_id, draft([lead, lan], 60_000))
@@ -211,7 +252,7 @@ def test_settling_offsets_what_the_other_side_owes(db_session, lead, group_id, l
     assert to_pay(db_session, lan, group_id) == {}
     assert bill_of(db_session, lead, group_id, coffee.id).is_fully_paid
     lunch_bill = bill_of(db_session, lead, group_id, lunch.id)
-    assert (lunch_bill.paid_count, lunch_bill.waiting_amount) == (1, vnd(50_000))  # còn Minh
+    assert (lunch_bill.paid_count, len(lunch_bill.debtor_shares)) == (1, 2)  # còn Minh
 
 
 def test_settling_in_full_leaves_the_other_direction_open(db_session, lead, group_id, lan):
@@ -457,7 +498,7 @@ def test_expense_is_recorded_settled_and_deleted_through_the_page(
     form = {"amount": "100k", "description": "Ăn <b>lẩu</b>"}
     page = logged_in_client.post(url, data=form | {"participants": [lead.id, lan.id]})
     assert page.status_code == 200
-    assert "Ăn &lt;b&gt;lẩu" in page.text and "Chờ trả lại 50.000 ₫" in page.text
+    assert "Ăn &lt;b&gt;lẩu" in page.text and "1 người chưa trả đủ" in page.text
 
     page = logged_in_client.get(f"/groups/{group_id}/debts/{lan.id}").text
     assert "Mình đã nhận 50.000 ₫" in page
@@ -470,6 +511,42 @@ def test_expense_is_recorded_settled_and_deleted_through_the_page(
     for expense in expenses.list_expenses(db_session, lead.id, group_id).expenses:
         page = logged_in_client.post(f"{url}/{expense.id}/delete")
     assert "Chưa có hóa đơn nào" in page.text
+
+
+def test_part_payment_is_chosen_and_recorded_through_the_page(
+    logged_in_client, db_session, lead, group_id, lan
+):
+    expenses.record_expense(db_session, lead, group_id, draft([lead, lan], 1_000_000))
+    address = f"/groups/{group_id}/debts/{lan.id}"
+    assert "Mới nhận một phần" in logged_in_client.get(address).text
+
+    page = logged_in_client.get(address, params={"part": "200k"}).text
+    assert "Mình đã nhận 200.000 ₫" in page and "300.000 ₫" in page
+    payment = {"payer": lan.id, "receiver": lead.id, "amount_minor": 500_000, "part_minor": 200_000}
+    page = logged_in_client.post(f"/groups/{group_id}/settlements", data=payment)
+    assert page.status_code == 200
+    assert to_pay(db_session, lead, group_id) == {lan.id: -300_000}
+
+    page = logged_in_client.get(address).text
+    assert "Trừ phần đã trả" in page and "Mình đã nhận 300.000 ₫" in page
+    assert "Không trừ" not in page  # chỉ có một chiều nợ
+
+
+@pytest.mark.parametrize(
+    ("typed", "message"),
+    [
+        ("nhiều", "Viết số tiền như"),
+        ("0", "Viết số tiền như"),
+        ("60k", "Chỉ còn nợ 50.000 ₫"),
+    ],
+)
+def test_unusable_part_payment_is_explained_next_to_the_field(
+    logged_in_client, db_session, lead, group_id, lan, typed, message
+):
+    expenses.record_expense(db_session, lead, group_id, draft([lead, lan], 100_000))
+    page = logged_in_client.get(f"/groups/{group_id}/debts/{lan.id}", params={"part": typed})
+    assert page.status_code == 400
+    assert message in page.text and f'value="{typed}"' in page.text
 
 
 def test_form_problems_keep_what_was_typed(logged_in_client, lead, group_id, lan):
@@ -662,7 +739,7 @@ def test_bills_stay_pinned_until_the_viewer_has_nothing_left_to_do(
     assert pinned(db_session, lan, group_id) == [lunch.id]
     assert pinned(db_session, minh, group_id) == [taxi.id]
     page = logged_in_client.get(f"/groups/{group_id}").text
-    assert "Phần của bạn 30.000 ₫" in page and "1 người chưa trả lại" in page
+    assert "Phần của bạn 30.000 ₫" in page and "1 người chưa trả đủ" in page
 
     payment = debts.settle(db_session, lead, group_id, lead.id, lan.id, vnd(30_000))
     assert pinned(db_session, lead, group_id) == [taxi.id]
