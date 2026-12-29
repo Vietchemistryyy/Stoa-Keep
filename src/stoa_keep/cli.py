@@ -72,14 +72,23 @@ def migrate_command() -> int:
     from alembic.config import Config
 
     from stoa_keep.core.db import get_engine
-    from stoa_keep.core.schema_upgrade import upgrade_schema
+    from stoa_keep.core.schema_upgrade import is_schema_current, upgrade_schema
+    from stoa_keep.core.stored_text import encrypt_stored_text
+    from stoa_keep.modules import import_all_models
     from stoa_keep.modules.groups.stored_messages import encrypt_stored_messages
 
-    if not upgrade_schema(Config("alembic.ini")):
+    config = Config("alembic.ini")
+    # Vừa có bảng mới thì bản app trước còn đang nhận người dùng và có thể chưa giải mã được. Để tới
+    # lần khởi động sau mới đổi dữ liệu cũ, không thì họ thấy và lưu lại chuỗi đã mã hóa (ADR-0050)
+    may_encrypt_old_text = is_schema_current(config)
+    if not upgrade_schema(config):
         print("Database mới hơn bản app này, giữ nguyên và chạy tiếp.")
     with Session(get_engine()) as session:
         if encrypted_count := encrypt_stored_messages(session):
             print(f"Đã mã hóa {encrypted_count} tin nhắn và ảnh cũ.")
+        import_all_models()
+        if may_encrypt_old_text and (encrypted_count := encrypt_stored_text(session)):
+            print(f"Đã mã hóa {encrypted_count} ô chữ cũ khác.")
     return 0
 
 
@@ -89,7 +98,7 @@ def main(argv: list[str] | None = None) -> int:
     subcommands.add_parser("serve", help="chạy web server (mặc định)")
     subcommands.add_parser("create-user", help="tạo tài khoản, hỏi email và mật khẩu")
     subcommands.add_parser("grant-admin", help="nâng một tài khoản có sẵn thành admin, hỏi email")
-    subcommands.add_parser("migrate", help="chạy migration và mã hóa tin nhắn cũ")
+    subcommands.add_parser("migrate", help="chạy migration và mã hóa dữ liệu cũ")
     args = parser.parse_args(argv)
 
     if args.command == "create-user":

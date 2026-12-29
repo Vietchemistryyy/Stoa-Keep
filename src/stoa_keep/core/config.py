@@ -34,8 +34,8 @@ class Settings(BaseSettings):
     # SecretStr giấu giá trị khi in ra log: print(settings) chỉ hiện "**********"
     secret_key: SecretStr = SecretStr("dev-only-change-me")
 
-    # Mã hóa tin nhắn và ảnh trong chat trước khi lưu (ADR-0031). Chưa đặt thì lưu nguyên. Đã
-    # dùng thì không đổi được: mất khóa là không ai đọc lại được tin cũ.
+    # Mã hóa tin nhắn, ảnh trong chat (ADR-0031), nhật ký, chi tiêu và lịch (ADR-0050) trước khi
+    # lưu. Chưa đặt thì lưu nguyên. Đã dùng thì không đổi được: mất khóa là không ai đọc lại được.
     message_encryption_key: SecretStr | None = None
 
     # Tên miền mà app chấp nhận, cách nhau bằng dấu phẩy; tên khác bị trả 400. Ngoài máy local thì

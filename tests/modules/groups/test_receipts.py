@@ -184,7 +184,7 @@ def test_payments_from_before_the_upgrade_are_not_asked_about(
 ):
     viet_id, lan_id = viet.id, lan.id
     db_session.close()
-    command.downgrade(alembic_config, "0045")
+    command.downgrade(alembic_config, "0046")
     command.upgrade(alembic_config, "head")
     assert receipts.list_unconfirmed_receipts(db_session, viet_id, group_id) == []
     assert debts.list_debts(db_session, lan_id, group_id) == []
