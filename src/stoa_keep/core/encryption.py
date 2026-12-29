@@ -12,7 +12,7 @@ import logging
 from functools import lru_cache
 
 from cryptography.fernet import Fernet, InvalidToken
-from sqlalchemy import BigInteger, Dialect, Integer, LargeBinary, SmallInteger, Text
+from sqlalchemy import Dialect, LargeBinary, Text
 from sqlalchemy.exc import DontWrapMixin
 from sqlalchemy.types import TypeDecorator
 
@@ -103,24 +103,29 @@ class EncryptedBytes(TypeDecorator[bytes]):
 
 
 class EncryptedInteger(TypeDecorator[int]):
-    """Cột số sẽ được mã hóa ở bản sau; bản này chỉ mới đọc được, vẫn ghi số thường (ADR-0050).
+    """Cột số được mã hóa, nằm trong database dưới dạng chữ (ADR-0050).
 
-    Cột số không chứa được chuỗi mã hóa nên phải đổi thành cột chữ. Đổi ở bản sau thì lúc chuyển bản
-    và khi rollback, bản này vẫn đọc và ghi được cột chữ đó.
+    `minimum` và `maximum` thay cho ràng buộc CHECK, vì database không đọc được số để kiểm tra.
+    Không giải mã được thì báo lỗi thay vì trả một số sai.
     """
 
-    impl: type[Integer] = BigInteger
+    impl = Text
     cache_ok = True
 
-    def process_result_value(self, value: int | str | None, dialect: Dialect) -> int | None:
-        if not isinstance(value, str) or not value.startswith(ENCRYPTED_MARK):
-            return None if value is None else int(value)
-        content = _decrypt(value.removeprefix(ENCRYPTED_MARK).encode())
-        if content is None:
+    def __init__(self, minimum: int, maximum: int | None = None) -> None:
+        super().__init__()
+        self.minimum = minimum
+        self.maximum = maximum
+
+    def process_bind_param(self, value: int | None, dialect: Dialect) -> str | None:
+        if value is None:
+            return None
+        if value < self.minimum or (self.maximum is not None and value > self.maximum):
+            raise ValueError("Số nằm ngoài khoảng cho phép của cột")
+        return EncryptedText().process_bind_param(str(value), dialect)
+
+    def process_result_value(self, value: str | None, dialect: Dialect) -> int | None:
+        content = EncryptedText().process_result_value(value, dialect)
+        if content == UNREADABLE_TEXT:
             raise UnreadableContentError()
-        return int(content)
-
-
-class EncryptedSmallInteger(EncryptedInteger):
-    impl = SmallInteger
-    cache_ok = True
+        return None if content is None else int(content)

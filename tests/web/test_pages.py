@@ -172,7 +172,7 @@ def test_visitor_can_read_policies_from_opening_page(client, path, heading):
 def test_privacy_page_claims_encryption_only_when_a_key_is_set(client, monkeypatch):
     page = client.get("/privacy").text
     assert "được mã hóa trước khi lưu" in page
-    assert "tên sự kiện được mã hóa như tin nhắn" in page
+    assert "số tiền, ghi chú và tên danh mục chi tiêu" in page
     monkeypatch.setenv("STOA_MESSAGE_ENCRYPTION_KEY", "")
     get_settings.cache_clear()
     page = client.get("/privacy").text

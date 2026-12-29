@@ -3,7 +3,6 @@
 from datetime import date
 
 from sqlalchemy import (
-    CheckConstraint,
     ForeignKeyConstraint,
     Index,
     String,
@@ -71,7 +70,6 @@ class Expense(TimestampedModel, table=True):
 
     __tablename__ = "expense"
     __table_args__ = (
-        CheckConstraint("amount_minor > 0", name="expense_amount_minor_positive"),
         ForeignKeyConstraint(
             ["category_id", "user_id"],
             ["expense_category.id", "expense_category.user_id"],
@@ -83,7 +81,7 @@ class Expense(TimestampedModel, table=True):
     id: int = id_field()
     user_id: int = user_id_field()
     category_id: int = Field(nullable=False, sa_type=BigIntegerId)
-    amount_minor: int = Field(nullable=False, sa_type=EncryptedInteger)
+    amount_minor: int = Field(nullable=False, sa_type=EncryptedInteger(minimum=1))
     currency: str = Field(nullable=False, sa_type=String(3))
     spent_on: date = Field(nullable=False)
     note: str | None = Field(default=None, sa_type=EncryptedText)
