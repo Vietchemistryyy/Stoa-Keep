@@ -9,7 +9,7 @@
 <h2>App lưu gì</h2>
 <ul>
   <li><strong>Tài khoản:</strong> email, mật khẩu đã băm (không ai đọc ngược lại được), tên hiển thị, ảnh đại diện, giao diện bạn chọn, lần dùng app gần nhất.</li>
-  <li><strong>Những gì bạn ghi:</strong> khoản chi và danh mục, bài suy ngẫm, việc cần làm, lịch, góp ý.</li>
+  <li><strong>Những gì bạn ghi:</strong> khoản chi và danh mục, bài suy ngẫm, việc cần làm, lịch, góp ý.{% if encrypts_messages %} Chữ trong bài suy ngẫm, ghi chú và tên danh mục chi tiêu, tên và ghi chú việc cần làm, tên sự kiện được mã hóa như tin nhắn. Số tiền, ngày giờ, mức tâm trạng và góp ý thì chưa.{% endif %}</li>
   <li><strong>Trong nhóm và chat riêng:</strong> tin nhắn, ảnh, cảm xúc, khoản chi chung và bạn đã đọc tới tin nào. Tin có link thì app lưu thêm tiêu đề và ảnh của trang đó để hiện trước.{% if encrypts_messages %} Chữ và ảnh trong tin nhắn được mã hóa trước khi lưu, khóa để riêng ngoài database, nên chỉ lấy được database thì không đọc được tin.{% endif %}</li>
   <li><strong>Kho emoji:</strong> emoji bạn thêm và việc bạn là người thêm.</li>
   <li><strong>Bạn bè:</strong> bạn đã kết bạn với ai, các lời mời đang chờ và những người bạn đã chặn.</li>
@@ -34,7 +34,7 @@
   <li>Bạn đã xem tới tin nào: những người trong cùng nhóm hoặc cùng cuộc trò chuyện. Họ không thấy bạn xem lúc nào.</li>
   <li>Trạng thái hoạt động (đang hoạt động, hoặc lần dùng gần nhất trong vòng một ngày): bạn bè, và những người ở cùng nhóm hoặc cùng cuộc trò chuyện với bạn. Bạn ẩn được trạng thái này ở trang Hồ sơ.</li>
   <li>Người dùng khác tìm được bạn bằng những chữ đầu của email hoặc bằng tên, để kết bạn, mời vào nhóm hoặc nhắn tin. Họ thấy tên của bạn (chưa đặt tên thì là phần trước @ của email) và email đã che bớt, như mi***@gmail.com; phần email mà họ tự gõ đúng thì hiện ra.</li>
-  <li>Người quản trị: email, tình trạng tài khoản và góp ý bạn gửi. Trang quản trị không cho xem dữ liệu riêng của bạn. Tuy vậy, người vận hành máy chủ về kỹ thuật vẫn đọc được dữ liệu đã lưu, vì app không mã hóa đầu cuối{% if encrypts_messages %} và máy chủ giữ khóa giải mã tin nhắn{% endif %}.</li>
+  <li>Người quản trị: email, tình trạng tài khoản và góp ý bạn gửi. Trang quản trị không cho xem dữ liệu riêng của bạn. Tuy vậy, người vận hành máy chủ về kỹ thuật vẫn đọc được dữ liệu đã lưu, vì app không mã hóa đầu cuối{% if encrypts_messages %} và máy chủ giữ khóa giải mã{% endif %}.</li>
 </ul>
 
 <h2>Dịch vụ app dùng</h2>

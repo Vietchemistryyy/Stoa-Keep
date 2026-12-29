@@ -3,12 +3,10 @@
 from datetime import date
 
 from sqlalchemy import (
-    BigInteger,
     CheckConstraint,
     ForeignKeyConstraint,
     Index,
     String,
-    Text,
     UniqueConstraint,
     false,
     text,
@@ -16,6 +14,7 @@ from sqlalchemy import (
 from sqlmodel import Field
 
 from stoa_keep.core.db import BigIntegerId, TimestampedModel, id_field, user_id_field
+from stoa_keep.core.encryption import EncryptedInteger, EncryptedText
 
 
 class ExpenseCategory(TimestampedModel, table=True):
@@ -24,11 +23,13 @@ class ExpenseCategory(TimestampedModel, table=True):
     Danh mục có sẵn (`is_builtin`) không đổi tên hay xóa được, chỉ ẩn được. Riêng "Khác"
     (`is_fallback`, mỗi user đúng một) luôn đứng cuối và không ẩn được, nên khi xóa một danh mục
     luôn còn nơi để chuyển khoản chi của nó tới.
+
+    Tên được mã hóa nên database không so trùng được; service giữ cho mỗi user không có
+    hai tên giống nhau.
     """
 
     __tablename__ = "expense_category"
     __table_args__ = (
-        UniqueConstraint("user_id", "name", name="expense_category_user_id_name_key"),
         # Cho phép bảng expense trỏ khóa ngoại tới cặp (id, user_id), xem Expense bên dưới
         UniqueConstraint("id", "user_id", name="expense_category_id_user_id_key"),
         Index("expense_category_user_id_sort_order_idx", "user_id", "sort_order"),
@@ -43,7 +44,7 @@ class ExpenseCategory(TimestampedModel, table=True):
 
     id: int = id_field()
     user_id: int = user_id_field()
-    name: str = Field(max_length=50, nullable=False)
+    name: str = Field(nullable=False, sa_type=EncryptedText)
     sort_order: int = Field(default=0, nullable=False)
     is_archived: bool = Field(default=False, nullable=False)
     is_builtin: bool = Field(
@@ -82,7 +83,7 @@ class Expense(TimestampedModel, table=True):
     id: int = id_field()
     user_id: int = user_id_field()
     category_id: int = Field(nullable=False, sa_type=BigIntegerId)
-    amount_minor: int = Field(nullable=False, sa_type=BigInteger)
+    amount_minor: int = Field(nullable=False, sa_type=EncryptedInteger)
     currency: str = Field(nullable=False, sa_type=String(3))
     spent_on: date = Field(nullable=False)
-    note: str | None = Field(default=None, sa_type=Text)
+    note: str | None = Field(default=None, sa_type=EncryptedText)

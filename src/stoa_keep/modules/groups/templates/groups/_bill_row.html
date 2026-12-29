@@ -10,8 +10,8 @@
   <span>
     <strong>{{ bill.amount|money }}</strong>
     {% if bill.is_settlement %}
-    {% elif is_payer and bill.waiting_amount.amount_minor and not bill.is_netted_in_group %}<small>Chờ trả lại {{ bill.waiting_amount|money }}</small>
     {% elif bill.is_fully_paid %}<small>Đã trả đủ</small>
+    {% elif is_payer and bill.debtor_shares and not bill.is_netted_in_group %}<small>{{ bill.debtor_shares|length - bill.paid_count }} người chưa trả đủ</small>
     {% elif bill.own_share and not is_payer %}<small>Phần của bạn {{ bill.own_share.amount|money }}</small>{% endif %}
   </span>
 </a>

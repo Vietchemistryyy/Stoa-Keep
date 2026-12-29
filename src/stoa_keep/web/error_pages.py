@@ -11,6 +11,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from starlette.exceptions import HTTPException
 
+from stoa_keep.core.encryption import UnreadableContentError
 from stoa_keep.web.templating import templates
 
 
@@ -51,6 +52,10 @@ async def show_validation_error(request: Request, error: RequestValidationError)
     return await show_http_error(request, HTTPException(status_code=404))
 
 
+async def show_unreadable_content(request: Request, error: UnreadableContentError) -> Response:
+    return await show_http_error(request, HTTPException(status_code=503, detail=str(error)))
+
+
 async def show_server_error(request: Request, error: Exception) -> Response:
     """Không nêu chi tiết lỗi. Starlette ném lại lỗi sau khi trả trang, nên uvicorn vẫn ghi log.
 
@@ -70,4 +75,5 @@ async def show_server_error(request: Request, error: Exception) -> Response:
 def register_error_pages(app: FastAPI) -> None:
     app.exception_handler(HTTPException)(show_http_error)
     app.exception_handler(RequestValidationError)(show_validation_error)
+    app.exception_handler(UnreadableContentError)(show_unreadable_content)
     app.exception_handler(Exception)(show_server_error)

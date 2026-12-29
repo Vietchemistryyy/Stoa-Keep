@@ -72,7 +72,8 @@ Thêm một module:
   `X-Forwarded-*` từ IP trong `STOA_FORWARDED_ALLOW_IPS`. `/health` không bị chuyển hướng hay kiểm tra
   host, vì nơi host gọi thẳng vào container. `/docs` và `/openapi.json` chỉ có ở `development`.
 - Chữ và ảnh trong chat được mã hóa trước khi lưu bằng kiểu cột `EncryptedText`, `EncryptedBytes` trong
-  `core/encryption.py` (ADR-0031). Không tìm hay so sánh các cột đó bằng SQL được.
+  `core/encryption.py` (ADR-0031). Bài suy ngẫm, ghi chú và tên danh mục chi tiêu, việc cần làm và tên sự kiện cũng vậy
+  (ADR-0050); cột chữ riêng tư mới thì dùng `EncryptedText` ngay từ đầu. Không tìm hay so sánh các cột đó bằng SQL được.
 - Tài khoản nhận tiền (`core/bank_accounts.py`) cũng mã hóa như vậy. Hiện cho người khác thì phải kiểm tra người đó đang
   nợ tiền, như `groups/transfers.py` (ADR-0049).
 - Lỗi database trong log không kèm giá trị của câu lệnh hay dòng dữ liệu (`core/db.py`). Tự ghi log thì cũng
