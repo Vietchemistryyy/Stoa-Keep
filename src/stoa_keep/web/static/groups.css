@@ -146,6 +146,16 @@
 .person-card :is(p, .person-card-presence) { margin: 0; color: var(--muted); }
 .person-card-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: center; margin-top: 0.5rem; }
 .person-card-actions form { margin: 0; }
+/* Câu hỏi trước khi chặn, trong thẻ cá nhân và phần thông tin của chat riêng */
+.block-person { max-width: 22rem; text-align: center; }
+.block-person summary { width: max-content; margin-inline: auto; list-style: none; }
+.block-person form { justify-content: center; margin: 0; }
+.block-person form span { flex-basis: 100%; }
+.info-block { display: grid; gap: 0.6rem; justify-items: center; padding-top: 1.1rem; border-top: 1px solid var(--line); }
+/* Thay ô viết khi một trong hai người đã chặn */
+.blocked-notice { display: grid; gap: 0.6rem; justify-items: center; padding: 0.9rem; text-align: center; }
+:is(.blocked-notice, .info-block) :is(p, form) { margin: 0; }
+.conversation:has(.blocked-notice) :is(.quick-reactions, [data-reacts-to], [data-edits], [data-replies-to], [data-selects-messages], .message-choice[id^="pin-"]) { display: none; }
 @media (max-width: 860px) {
   .chat-card { inset: auto 0 0; width: 100%; max-width: 34rem; max-height: 75dvh; margin: 0 auto; padding-bottom: max(1.25rem, env(safe-area-inset-bottom)); border: 0; border-radius: 24px 24px 0 0; }
   .chat-card:popover-open::backdrop { background: rgb(20 24 20 / 45%); }
@@ -811,13 +821,13 @@ aside .info-links .is-in-header { display: none; }
 .chat-toggle svg { width: 1.8rem; height: 1.8rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .chat-toggle path:last-child { stroke-width: 2.6; }
 .chat-unread { position: absolute; top: -0.3rem; right: -0.3rem; min-width: 1.5rem; padding: 0 0.35rem; border-radius: 999px; background: var(--danger); box-shadow: 0 0 0 2px var(--surface); color: #fff; font-size: 0.8125rem; font-weight: 700; line-height: 1.5rem; }
-.chat-window-panel { width: 23.5rem; height: min(35rem, 100svh - 6rem); border-radius: 22px; background: var(--surface); box-shadow: 0 0 0 1px var(--line), 0 22px 60px rgb(60 46 22 / 40%); overflow: hidden; outline: none; }
+.chat-window-panel { container: chat-panel / size; width: 23.5rem; height: min(35rem, 100svh - 6rem); border-radius: 22px; background: var(--surface); box-shadow: 0 0 0 1px var(--line), 0 22px 60px rgb(60 46 22 / 40%); overflow: hidden; outline: none; }
 .chat-window-content { display: flex; flex-direction: column; height: 100%; }
 .chat-window-content:empty::before { content: "Đang mở..."; margin: auto; color: var(--muted); }
 .chat-window-header { --pair-size: 2.4rem; display: flex; flex: none; gap: 0.35rem; align-items: center; min-height: 3.6rem; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--line); background: var(--accent-soft); }
 .chat-window-header h2 { flex: 1; min-width: 0; margin: 0; overflow: hidden; font-family: inherit; font-size: 1.05rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .chat-window-header .conversation-title { margin-left: 0.4rem; }
-.chat-window-header h2:first-child { padding-left: 0.65rem; }
+.chat-window-header > h2:first-child { padding-left: 0.65rem; }
 .chat-window-button { display: grid; flex: none; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--accent-strong); cursor: pointer; }
 .chat-window-button:hover { background: color-mix(in oklab, var(--accent) 22%, transparent); }
 .chat-window-button svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -841,4 +851,40 @@ aside .info-links .is-in-header { display: none; }
   .chat-window-panel { inset: 0; width: auto; height: 100dvh; border-radius: 0; }
   :root:has(.chat-window-panel:not([hidden])) { overflow: hidden; }
   .shrinks-chat { display: none; }
+}
+/* Khung bị kéo nhỏ, hay bàn phím điện thoại che bớt: các tin và ô viết được giữ chỗ trước, phần ghim thu gọn dần rồi
+   nhường hẳn. Đo theo chính khung chat nên đúng cho cả cửa sổ riêng, khung ở góc trang và điện thoại */
+.chat-window .conversation-status { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-window .message-form :is(textarea, .message-editor) { max-height: min(10rem, 30cqh); }
+.chat-window .pinned-messages ul { max-height: min(12rem, 35cqh); }
+.chat-window .mention-choices { max-height: min(15rem, 45cqh); }
+@container chat-panel (max-height: 44rem) {
+  .expense-strip { min-height: 2.25rem; padding-block: 0.2rem; }
+  /* Hóa đơn ghim còn một dòng: tên rồi tới số tiền */
+  .pinned-bills { padding-block: 0.35rem 0.3rem; }
+  .bill-ticket { display: flex; gap: 0.5rem; align-items: center; max-width: 18rem; min-height: 0; padding: 0.25rem 0.8rem 0.5rem; }
+  .bill-ticket span { flex: none; }
+}
+@container chat-panel (max-height: 28rem) {
+  /* Các hóa đơn vẫn xem được trong bảng mở từ dải số nợ */
+  .pinned-bills { display: none; }
+  .chat-window-header { min-height: 3rem; padding-block: 0.1rem; }
+  .chat-window-panel > :is(.chat-window-collapse, .chat-window-detach) { top: 1.5rem; transform: translateY(-50%); }
+  .chat-window .conversation { gap: 0.4rem; padding-block: 0.4rem; }
+  .chat-window .jump-place { margin-bottom: -0.4rem; }
+  .pinned-messages summary { min-height: 2.25rem; padding-block: 0.1rem; }
+  .message-form { row-gap: 0.15rem; }
+  .image-preview canvas { max-height: 3.5rem; }
+}
+/* Chỉ còn tên, các tin và ô viết */
+@container chat-panel (max-height: 20rem) { .expense-strip, .pinned-messages { display: none; } }
+@container chat-panel (max-width: 22rem) {
+  /* Tắt báo và yêu thích còn ở trang thông tin, thêm hóa đơn còn ở trang Chi tiêu nhóm */
+  .chat-window-header :is(.mute-form, .favorite-form), .chat-window .new-bill { display: none; }
+  .chat-window .conversation { padding-inline: 0.75rem; }
+  .chat-window .message-form { column-gap: 0.25rem; }
+  .chat-window .image-picker label { width: 2.75rem; }
+  .chat-window .message-editor { padding-inline: 0.6rem 2.4rem; }
+  .chat-window .message-editor:empty::before { white-space: nowrap; }
+  .expense-strip { padding-inline: 0.75rem; }
 }

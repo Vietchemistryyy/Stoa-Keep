@@ -20,6 +20,7 @@ from stoa_keep.core.push import QuietDuration, quiet_end
 from stoa_keep.core.users import User
 from stoa_keep.modules.groups import service
 from stoa_keep.modules.groups.activity import counts_as_unread, describe_activities
+from stoa_keep.modules.groups.blocks import list_ids_in_blocks
 from stoa_keep.modules.groups.mentions import Mention, list_mentions, mentions_user
 from stoa_keep.modules.groups.models import (
     Friendship,
@@ -244,7 +245,7 @@ def find_conversations(
         if wanted in without_accents(conversation.name)
     ]
     already_listed = {item.other_user_id for item in conversations if item.other_user_id}
-    excluded_ids = {user_id, *already_listed}
+    excluded_ids = {user_id, *already_listed, *list_ids_in_blocks(session, user_id)}
     return conversations, find_people(session, user_id, query, excluded_ids)
 
 
