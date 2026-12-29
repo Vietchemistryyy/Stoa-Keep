@@ -67,6 +67,16 @@ def test_detached_window_has_only_the_chat_and_keeps_messages_unread(logged_in_c
     assert 'class="site-nav"' not in page and "data-detaches-chat" not in page
 
 
+def test_small_chat_window_gives_pinned_rows_space_to_messages(client):
+    """Cửa sổ thấp mà các dải ghim giữ nguyên chỗ thì che hết tin và đẩy ô viết ra ngoài."""
+    styles = client.get("/static/groups.css").text
+    assert ".chat-window-panel { container: chat-panel / size;" in styles
+    low_window = styles.split("@container chat-panel (max-height: 28rem) {")[1].split("\n}\n")[0]
+    assert ".pinned-bills { display: none; }" in low_window
+    lowest_window = styles.split("@container chat-panel (max-height: 20rem) {")[1].split("\n")[0]
+    assert ".expense-strip, .pinned-messages { display: none; }" in lowest_window
+
+
 def test_chat_can_be_detached_from_the_window_and_from_the_chat_page(logged_in_client, group_id):
     assert "data-detaches-chat" in logged_in_client.get("/expenses").text
     page = logged_in_client.get(f"/groups/{group_id}").text
