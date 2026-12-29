@@ -1,9 +1,10 @@
 {# Một lần trả nợ, hai bên đều hoàn tác được. Cần biến: bill (Bill), group_id. #}
 <div class="settlement-line">
-  <span>{{ "Bạn" if bill.payer_id == bill.viewer_id else bill.payer_name }} đã trả lại {{ "bạn" if bill.own_share else bill.shares|map(attribute="name")|first or "một tài khoản đã xóa" }} <strong>{{ bill.amount|money }}</strong>, ngày {{ bill.spent_on|date }}</span>
+  {# Người nhận đang được hỏi thì số tiền đã nằm ngay phía trên #}
+  {% if not (bill.awaits_receipt and bill.own_share) %}<span>{{ "Bạn" if bill.payer_id == bill.viewer_id else bill.payer_name }} đã trả lại {{ "bạn" if bill.own_share else bill.shares|map(attribute="name")|first or "một tài khoản đã xóa" }} <strong>{{ bill.amount|money }}</strong>, ngày {{ bill.spent_on|date }}{% if bill.awaits_receipt and not bill.own_share %}. Đang chờ người nhận xác nhận{% endif %}</span>{% endif %}
   {% if bill.can_change %}
   <details class="delete-task">
-    <summary class="slip-link">Hoàn tác</summary>
+    <summary class="slip-link">{{ "Chưa nhận được đồng nào" if bill.awaits_receipt and bill.own_share else "Hoàn tác" }}</summary>
     <form method="post" action="/groups/{{ group_id }}/expenses/{{ bill.id }}/delete" hx-post="/groups/{{ group_id }}/expenses/{{ bill.id }}/delete" hx-swap="none" data-saved-message="Đã hoàn tác, số nợ đã được tính lại.">
       <span>Số nợ này sẽ hiện lại.</span>
       <button type="submit" class="pill is-risky">Hoàn tác</button>

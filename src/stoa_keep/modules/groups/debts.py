@@ -329,6 +329,8 @@ def _save_settlement(
         description="Trả nợ",
         spent_on=logical_today_for(user, now),
         is_settlement=True,
+        # Người nhận tự ghi thì họ đã thấy tiền về
+        received_confirmed_at=(now or utc_now()) if user.id == receiver_id else None,
     )
     session.add(settlement)
     session.flush()  # để có settlement.id

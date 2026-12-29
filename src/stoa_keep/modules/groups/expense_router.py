@@ -27,10 +27,14 @@ from stoa_keep.core.money import Money, MoneyError, format_amount, sum_money
 from stoa_keep.core.push import send_push
 from stoa_keep.core.users import User, logical_today_for
 from stoa_keep.core.vietnamese_dates import format_date, parse_date
-from stoa_keep.modules.groups import debts, expense_service, reminders, service
+from stoa_keep.modules.groups import debts, expense_service, receipts, reminders, service
 from stoa_keep.modules.groups.bills import Bill, SplitMethod
 from stoa_keep.modules.groups.models import GroupExpense
-from stoa_keep.modules.groups.pushes import expense_pushes, reminder_pushes
+from stoa_keep.modules.groups.pushes import (
+    corrected_payment_push,
+    expense_pushes,
+    reminder_pushes,
+)
 from stoa_keep.modules.groups.templating import templates
 from stoa_keep.modules.groups.transfers import get_transfer_details
 
@@ -103,6 +107,7 @@ def _overview_context(session: Session, user: User, group_id: int) -> dict[str, 
         "can_remind": reminders.can_remind(session, user.id, group_id),
         "own_account": get_bank_account(session, user.id),
         "group_debts": debts.list_group_debts(session, user.id, group_id),
+        "unconfirmed_receipts": receipts.list_unconfirmed_receipts(session, user.id, group_id),
     }
 
 
@@ -317,7 +322,19 @@ def bill_page(
     user: CurrentUser,
     session: DatabaseSession,
 ) -> HTMLResponse:
-    """Cả hóa đơn, hoặc lần trả nợ kèm nút hoàn tác."""
+    """Cả hóa đơn, hoặc lần trả nợ kèm chỗ xác nhận đã nhận tiền và nút hoàn tác."""
+    return _bill_response(request, session, user, group_id, group_expense_id)
+
+
+def _bill_response(
+    request: Request,
+    session: Session,
+    user: User,
+    group_id: int,
+    group_expense_id: int,
+    typed_amount: str = "",
+    receipt_error: str | None = None,
+) -> HTMLResponse:
     return _slip_response(
         request,
         "groups/bill.html",
@@ -325,8 +342,10 @@ def bill_page(
             "bill": expense_service.get_bill(session, user.id, group_id, group_expense_id),
             "group_id": group_id,
             "group_name": service.get_group(session, user.id, group_id).name,
+            "typed_amount": typed_amount,
+            "receipt_error": receipt_error,
         },
-        has_problem=False,
+        has_problem=receipt_error is not None,
     )
 
 
@@ -467,6 +486,33 @@ def settle(
     if settlement:
         _send_expense_pushes(background, session, user, settlement)
     return _finish(request, group_id)
+
+
+@router.post("/{group_id}/expenses/{group_expense_id}/receipt")
+def confirm_receipt(
+    request: Request,
+    group_id: int,
+    group_expense_id: int,
+    user: CurrentUser,
+    session: DatabaseSession,
+    background: BackgroundTasks,
+    is_full: Annotated[bool, Form()] = False,
+    amount: Annotated[str, Form()] = "",
+) -> Response:
+    """Người nhận xác nhận tiền đã về: đủ như người trả báo, hoặc đúng số vừa gõ."""
+    reported = expense_service.get_bill(session, user.id, group_id, group_expense_id).amount
+    try:
+        received = None if is_full else Money.parse(amount, "VND")
+        settlement = receipts.confirm_receipt(session, user, group_id, group_expense_id, received)
+    except MoneyError:
+        error = "Viết số tiền như 50.000, 50k hoặc 1tr2"
+    except receipts.ReceiptError as problem:
+        error = str(problem)
+    else:
+        if settlement.amount_minor != reported.amount_minor:
+            background.add_task(send_push, *corrected_payment_push(session, user, settlement))
+        return _finish_without_message(request, group_id)
+    return _bill_response(request, session, user, group_id, group_expense_id, amount, error)
 
 
 @router.post("/{group_id}/reminders")

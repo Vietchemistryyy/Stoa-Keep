@@ -793,6 +793,7 @@ def _message_views(
                 "expense_edited",
                 "expense_deleted",
                 "payment_undone",
+                "payment_corrected",
                 "debt_paid",
                 "debt_received",
                 "debts_offset",

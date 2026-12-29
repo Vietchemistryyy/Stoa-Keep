@@ -372,6 +372,8 @@ class GroupExpense(TimestampedModel, table=True):
     is_netted_in_group: bool = Field(
         default=False, nullable=False, sa_column_kwargs={"server_default": true()}
     )
+    # Chỉ dùng cho lần trả nợ; trống là còn chờ người nhận xác nhận số tiền (ADR-0053)
+    received_confirmed_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
 
 
 class GroupExpenseShare(TimestampedModel, table=True):
