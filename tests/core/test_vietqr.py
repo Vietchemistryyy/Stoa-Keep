@@ -39,6 +39,13 @@ def test_text_matches_published_vietqr_samples(amount_minor, message, expected):
     assert vietqr_text(transfer(amount_minor, message)) == expected
 
 
+def test_text_without_amount_matches_published_sample():
+    """Mẫu cùng nguồn với trên, ở đó mã không có số tiền."""
+    assert vietqr_text(BankTransfer(BANKS["ACB"], "257678859")) == (
+        "00020101021138530010A0000007270123000697041601092576788590208QRIBFTTA53037045802VN6304AE9F"
+    )
+
+
 def test_image_can_be_saved_as_a_picture():
     assert vietqr_image(transfer(1_000, "x")).startswith("data:image/png;base64,")
 

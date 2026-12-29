@@ -1,0 +1,14 @@
+{# Mã QR của tài khoản đang gõ hoặc đã lưu, chỉ chủ tài khoản thấy. Cần biến: account_qr (AccountQr, None là chưa nhập đủ). #}
+{% if account_qr %}
+<div class="transfer-details">
+  <img class="transfer-qr" src="{{ account_qr.image }}" alt="Mã QR của tài khoản {{ account_qr.bank_name }} {{ account_qr.account_number }}">
+  <div class="transfer-account">
+    <p>{{ account_qr.bank_name }}</p>
+    <p class="transfer-number">{{ account_qr.account_number }}</p>
+    <a href="{{ account_qr.image }}" class="pill" download="ma-qr-nhan-tien.png" data-saves-picture>Lưu ảnh QR</a>
+  </div>
+  <p class="hint">Quét thử bằng một app ngân hàng, hiện đúng tên bạn là số tài khoản đúng. Khi có người nợ bạn, app tự thêm số tiền vào mã.</p>
+</div>
+{% else %}
+<p class="hint">Chọn ngân hàng và nhập số tài khoản, mã QR hiện ngay ở đây.</p>
+{% endif %}

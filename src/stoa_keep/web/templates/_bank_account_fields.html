@@ -1,6 +1,7 @@
 {# Ba ô của tài khoản nhận tiền, dùng ở Hồ sơ và ngay trong chi tiêu nhóm. Cần biến: bank_account (BankAccountInput), banks,
-   errors. #}
+   account_qr, errors. Gõ xong ngân hàng và số tài khoản thì HTMX lấy mã QR mới, chưa cần lưu. #}
 {% from "_field_message.html" import field_message, message_attributes %}
+<div class="account-to-scan" hx-post="/profile/partials/account-qr" hx-trigger="input delay:400ms" hx-target="find .account-qr" hx-sync="this:replace" hx-disabled-elt="unset">
 <div class="field">
   <label for="bank_code">Ngân hàng</label>
   <select id="bank_code" name="bank_code" {{ message_attributes("bank_code", errors.bank_code) }}>
@@ -13,6 +14,8 @@
   <label for="account_number">Số tài khoản</label>
   <input id="account_number" name="account_number" value="{{ bank_account.account_number }}" maxlength="30" autocomplete="off" autocapitalize="off" spellcheck="false" {{ message_attributes("account_number", errors.account_number) }}>
   {{ field_message("account_number", errors.account_number) }}
+</div>
+<div class="account-qr" aria-live="polite">{% include "_account_qr.html" %}</div>
 </div>
 <div class="field">
   <label for="holder_name">Tên chủ tài khoản</label>

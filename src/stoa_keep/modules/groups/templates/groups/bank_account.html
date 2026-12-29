@@ -5,7 +5,7 @@
 {% set address = "/groups/" ~ group_id ~ "/bank-account" %}
 <section class="debt-sheet" aria-labelledby="receiving-title">
   <h2 id="receiving-title" class="debt-sheet-title">Tài khoản nhận tiền của bạn</h2>
-  <p class="hint">Người nợ bạn sẽ thấy mã QR có sẵn số tiền. Người không nợ bạn thì không thấy.</p>
+  <p class="hint">Người nợ bạn sẽ thấy mã QR này kèm sẵn số tiền. Người không nợ bạn thì không thấy.</p>
   <form method="post" action="{{ address }}" class="stacked-form" novalidate{% if is_in_place %} hx-post="{{ address }}" hx-target="#slip-dialog-content" hx-disabled-elt="find button[type=submit]"{% endif %} data-saved-message="Đã lưu tài khoản nhận tiền.">
     {% include "_bank_account_fields.html" %}
     <button type="submit">Lưu tài khoản</button>
