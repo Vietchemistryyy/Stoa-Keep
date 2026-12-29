@@ -1,6 +1,6 @@
 {# Các tin nhắn và ô viết, dùng chung cho trang của nhóm và khung chat nhỏ. Phần bao ngoài phải có
    id="conversation". Cần biến: page, group_id, revision, emoji_choices, mention_choices, is_older_page, message,
-   message_error, replied_message (tin sắp trả lời), block_status, faces, in_window và các biến của _message.html. #}
+   message_error, replied_message (tin sắp trả lời), missed (MissedMessages hoặc None), block_status, faces, in_window và các biến của _message.html. #}
 {% from "_field_message.html" import field_message, message_attributes %}
 {% from "groups/_message_text.html" import message_text %}
 {% from "groups/_block_forms.html" import unblock_form %}
@@ -13,6 +13,10 @@
       {% include "groups/_messages.html" %}
     </ol>
   </div>
+  {% if not is_older_page and block_status == "none" %}
+  {# group-chat.js hiện nút này khi tin bị bỏ lỡ đầu tiên nằm phía trên phần đang thấy #}
+  <button type="button" class="jump-to-latest has-new-messages jump-to-missed" id="jump-to-missed"{% if missed %} data-first-id="{{ missed.first_id }}" data-count="{{ missed.count }}"{% endif %} hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg><span></span></button>
+  {% endif %}
 </div>
 {% if is_older_page %}
 <p class="back-to-latest"><a href="/groups/{{ group_id }}" class="button button-quiet">Về tin mới nhất</a></p>

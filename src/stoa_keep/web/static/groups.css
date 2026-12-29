@@ -48,6 +48,9 @@
 .jump-to-latest svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .jump-to-latest:not(.has-new-messages) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .jump-to-latest.has-new-messages { padding: 0 1.1rem 0 0.8rem; background: var(--button); color: var(--button-ink); }
+.jump-to-missed { top: 0.5rem; bottom: auto; z-index: 2; }
+.missed-line { display: flex; gap: 0.75rem; align-items: center; color: var(--danger); font-size: 0.875rem; font-weight: 600; }
+.missed-line::before, .missed-line::after { content: ""; flex: 1; height: 1px; background: currentColor; }
 .message-list { display: flex; flex-direction: column; gap: 0.9rem; justify-content: flex-end; min-height: 100%; }
 .no-messages { margin: auto; color: var(--muted); }
 .no-messages:not(:only-child) { display: none; }

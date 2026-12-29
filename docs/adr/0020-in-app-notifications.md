@@ -35,4 +35,8 @@ máy chủ và database thức chỉ để hỏi thông báo (ADR-0003, ADR-0016
   diện mới, thì module của nó phải tự lưu ai đã xem.
 - Mỗi lần mở trang tốn thêm một tới hai truy vấn nhỏ.
 - Thẻ đang bị ẩn hoặc app không mở thì không có thông báo nào; quay lại thẻ là số được cập nhật ngay.
+- Vừa mở app, hoặc quay lại sau ít nhất 5 phút, thì các cuộc trò chuyện có tin bị bỏ lỡ được gom vào một thẻ, ở lại
+  tới khi đóng hoặc đã đọc. Cuộc trò chuyện đang tắt chuông và lúc tạm im thì không nhắc.
+- Mở cuộc trò chuyện là các tin được tính đã đọc ngay, nên tin bị bỏ lỡ đầu tiên phải lấy trước lúc đó. Tải lại trang thì
+  không còn nút nhảy tới tin bị bỏ lỡ.
 - Góp ý đã đọc nhưng chưa đánh dấu xử lý vẫn còn trên chuông của admin.

@@ -1,0 +1,15 @@
+{# Thẻ báo các tin bị bỏ lỡ, message-alerts.js đặt vào góc màn hình lúc vừa vào lại app. Mỗi cuộc trò chuyện một
+   dòng, đọc xong thì dòng đó tự hết. Cần biến: missed (danh sách Notification) #}
+<section class="message-alert missed-messages" data-missed-messages aria-labelledby="missed-messages-title">
+  <header>
+    <strong id="missed-messages-title">Bạn có tin nhắn chưa đọc</strong>
+    <button type="button" class="chat-window-button" aria-label="Đóng thông báo tin chưa đọc" title="Đóng"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
+  </header>
+  {% for item in missed[:3] %}
+  <a href="{{ item.path }}" data-opens-chat data-message-alert="{{ item.key }}">
+    <span class="avatar" aria-hidden="true">{{ item.title[0]|upper }}</span>
+    <span class="message-alert-text"><strong>{{ item.title }}</strong><span>{{ item.detail }}</span></span>
+  </a>
+  {% endfor %}
+  {% if missed|length > 3 %}<a href="/groups" data-opens-chat class="more-missed">Còn {{ missed|length - 3 }} cuộc trò chuyện khác</a>{% endif %}
+</section>

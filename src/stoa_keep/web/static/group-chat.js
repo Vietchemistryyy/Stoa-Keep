@@ -30,6 +30,7 @@ htmx.onLoad((content) => {
     if (!scroller.clientHeight) return; // khung chat đang thu lại
     followsLatest = distanceToLatest() < 80;
     offerJump();
+    offerMissed();
   };
   const showMessage = (message) => {
     followsLatest = false;
@@ -53,7 +54,48 @@ htmx.onLoad((content) => {
     else scrollToLatest();
     scroller.focus({ preventScroll: true }); // nút sắp ẩn, người dùng bàn phím vẫn ở trong cuộc trò chuyện
   });
+
+  // Tin bị bỏ lỡ: tới lúc chưa mở cuộc trò chuyện, hoặc lúc trang bị ẩn, khung chat thu lại hay đang tạm dừng nhận
+  // tin. Cuộc trò chuyện vẫn mở ở tin mới nhất; nút ở trên đưa tới tin bị bỏ lỡ đầu tiên và tự ẩn khi đã thấy tin đó.
+  const missedButton = document.getElementById("jump-to-missed");
+  let wasAway = false;
+  let missed = null;
+  const offerMissed = () => {
+    const message = missed && document.getElementById(missed.id);
+    if (message && !missed.isMarked) {
+      messageList.querySelector(".missed-line")?.remove();
+      const line = document.createElement("li");
+      line.className = "missed-line";
+      line.textContent = "Tin chưa đọc";
+      message.before(line);
+      missed.isMarked = true;
+    }
+    if (message && message.offsetTop >= scroller.scrollTop) missed = null;
+    missedButton.hidden = !missed;
+    if (missed) missedButton.querySelector("span").textContent = `${missed.count > 99 ? "99+" : missed.count} tin chưa đọc`;
+  };
+  missedButton.addEventListener("click", async () => {
+    const { id } = missed;
+    missedButton.disabled = true;
+    // Bỏ lỡ nhiều hơn một trang thì tải lần lượt các trang cũ cho tới khi có tin đó
+    while (!document.getElementById(id)) {
+      const older = messageList.querySelector(".older-messages a");
+      if (!older) break;
+      await htmx.ajax("GET", older.getAttribute("hx-get"), { source: older, target: older.closest("li"), swap: "outerHTML" });
+      if (older.isConnected) break; // tải không được, thông báo lỗi chung đã hiện; bấm lại thì thử tiếp
+    }
+    missedButton.disabled = false;
+    const message = document.getElementById(id);
+    if (!message || !form.isConnected) return;
+    offerMissed();
+    showMessage(message);
+    messageList.querySelector(".missed-line").scrollIntoView({ block: "start" }); // các tin bị bỏ lỡ nằm từ đây trở xuống
+    scroller.focus({ preventScroll: true });
+  });
+
   scrollToLatest();
+  if (missedButton.dataset.firstId) missed = { id: `message-${missedButton.dataset.firstId}`, count: Number(missedButton.dataset.count) };
+  noteReadingPlace();
   // Mở lại khung chat, bàn phím điện thoại bật lên hay ô viết cao thêm thì tin mới nhất vẫn phải thấy
   scroller.addEventListener("scroll", noteReadingPlace, { passive: true });
   const heightWatcher = new ResizeObserver(() => { if (followsLatest) scrollToLatest(); });
@@ -70,7 +112,10 @@ htmx.onLoad((content) => {
   };
   const timer = setInterval(() => {
     if (!form.isConnected) return stopFollowing();
-    if (!scroller.clientHeight) return; // khung chat đang thu lại: không hỏi, nên cũng không đánh dấu đã đọc
+    if (!scroller.clientHeight) { // khung chat đang thu lại: không hỏi, nên cũng không đánh dấu đã đọc
+      wasAway = true;
+      return;
+    }
     const quietMinutes = (Date.now() - lastActivity) / 60000;
     pausedNotice.hidden = quietMinutes < pausesAfter;
     if (document.hidden || quietMinutes >= pausesAfter) return;
@@ -82,7 +127,9 @@ htmx.onLoad((content) => {
     const wasPaused = !pausedNotice.hidden;
     lastActivity = Date.now();
     pausedNotice.hidden = true;
-    if (wasPaused) check();
+    if (!wasPaused) return;
+    wasAway = true;
+    check();
   };
   const listening = new AbortController();
   stopFollowing = () => {
@@ -94,6 +141,7 @@ htmx.onLoad((content) => {
     document.addEventListener(name, noteActivity, { passive: true, capture: true, signal: listening.signal });
   }
   document.addEventListener("visibilitychange", () => {
+    if (document.hidden) wasAway = true;
     if (document.hidden || !scroller.clientHeight) return;
     noteActivity();
     check();
@@ -103,6 +151,7 @@ htmx.onLoad((content) => {
   // nhóm nữa.
   checker.addEventListener("htmx:afterRequest", (event) => {
     event.stopPropagation();
+    if (event.detail.successful) wasAway = false; // các tin bị bỏ lỡ, nếu có, vừa được thêm vào
     if (event.detail.xhr.status !== 404) return;
     if (isInWindow) document.getElementById("chat-window-back").click();
     else location.assign("/groups");
@@ -134,8 +183,14 @@ htmx.onLoad((content) => {
     if (event.detail.requestConfig.elt === checker) lastActivity = Date.now();
     document.dispatchEvent(new Event("notifications-stale")); // vừa đọc tin mới, chuông phải bớt số ngay
     document.body.dispatchEvent(new Event("conversations-changed")); // tin cuối trong danh sách đã khác
-    if (followsLatest || (event.detail.requestConfig.elt === form && !form.dataset.edits)) scrollToLatest();
-    else messagesBelow.push(...[...messageList.children].filter((line) => !knownMessages.has(line) && line.matches(".message:not(.is-mine, .is-deleted)")));
+    const newMessages = [...messageList.children].filter((line) => !knownMessages.has(line) && line.matches(".message:not(.is-mine, .is-deleted)"));
+    if (followsLatest || (event.detail.requestConfig.elt === form && !form.dataset.edits)) {
+      scrollToLatest();
+      if (wasAway && newMessages.length) missed ??= { id: newMessages[0].id, count: newMessages.length };
+      offerMissed();
+    } else {
+      messagesBelow.push(...newMessages);
+    }
     knownMessages = new Set(messageList.children); // một phản hồi có thể gây ra nhiều lần afterSwap, mỗi tin chỉ đếm một lần
     offerJump();
   });

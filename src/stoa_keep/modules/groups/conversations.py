@@ -58,6 +58,12 @@ class MuteStatus:
 
 
 @dataclass(frozen=True)
+class MissedMessages:
+    first_id: int
+    count: int
+
+
+@dataclass(frozen=True)
 class Conversation:
     id: int
     name: str
@@ -277,6 +283,24 @@ def note_opened(session: Session, user_id: int, group_id: int, now: datetime | N
     membership.last_opened_at = now or utc_now()
     session.add(membership)
     session.commit()
+
+
+def find_missed_messages(session: Session, user_id: int, group_id: int) -> MissedMessages | None:
+    """Các tin tới từ lần đọc trước. Phải gọi trước khi đánh dấu cuộc trò chuyện là đã đọc."""
+    first_id, count = session.exec(
+        select(func.min(col(GroupMessage.id)), func.count(col(GroupMessage.id)))
+        .join(GroupMembership, col(GroupMembership.group_id) == col(GroupMessage.group_id))
+        .where(
+            GroupMessage.group_id == group_id,
+            GroupMembership.user_id == user_id,
+            GroupMessage.user_id != user_id,
+            counts_as_unread(user_id),
+            col(GroupMessage.deleted_at).is_(None),
+            col(GroupMessage.created_revision) > col(GroupMembership.last_read_revision),
+            col(GroupMessage.created_revision) > col(GroupMembership.hidden_up_to_revision),
+        )
+    ).one()
+    return MissedMessages(first_id, count) if first_id else None
 
 
 def last_opened_id(session: Session, user_id: int) -> int | None:
