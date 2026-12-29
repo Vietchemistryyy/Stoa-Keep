@@ -26,6 +26,9 @@ kể cả khi đang ở thẻ khác. Nếu để thẻ bị ẩn hỏi máy ch�
   không hỏi lại được.
 - Tiếng kêu do đúng một cửa sổ phát; không cửa sổ nào phát được thì hệ điều hành kêu. Đang nhìn đúng cuộc trò chuyện
   thì không báo, trừ khi hai phút không ai đụng tới trang. Đọc ở đâu xong thì thông báo của mục đó tự đóng.
+- Thông báo ở lại trên màn hình tới khi người dùng bấm, đóng hoặc đã đọc tin (`requireInteraction`), vì có góp ý là nó
+  ẩn quá nhanh (2026-12-28). Mỗi cuộc trò chuyện chỉ giữ một thông báo. Trình duyệt không hỗ trợ thì ẩn theo cài đặt
+  của máy. Thẻ báo tin mới trong trang tự ẩn sau 20 giây.
 - Người dùng tự giảm bớt được mà không phải tắt hẳn: tạm im tới một giờ định trước trên mọi máy, tắt riêng từng cuộc
   trò chuyện, hoặc tắt tiếng. Các lựa chọn này chỉ ảnh hưởng thông báo ngoài trang, chuông vẫn đếm đủ.
   Máy chủ lọc trước khi gửi, nên nội dung bị ẩn không rời khỏi máy chủ.
