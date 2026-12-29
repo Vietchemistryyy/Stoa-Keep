@@ -287,9 +287,8 @@ a.message-quote:hover { color: var(--ink); }
 .slip-line a { color: inherit; }
 .slip-dots { flex: 1; min-width: 1rem; border-bottom: 2px dotted var(--paper-line); transform: translateY(-0.25rem); }
 .slip-amount { white-space: nowrap; }
-.slip-line:is(.is-own, .is-waiting) { font-weight: 700; }
+.slip-line.is-own { font-weight: 700; }
 .slip-line.is-own { margin: 0.6rem -0.65rem 0; padding: 0.5rem 0.65rem; border-radius: 6px; background: var(--paper-own); }
-.slip-line.is-waiting { padding-top: 0.7rem; }
 .slip-line.is-paid { color: var(--paper-muted); }
 .slip-line.is-paid .slip-amount { text-decoration: line-through; }
 .slip svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
@@ -461,8 +460,12 @@ a.message-quote:hover { color: var(--ink); }
 .debt-choices { display: grid; gap: 0.6rem; }
 .debt-choices form { margin: 0; }
 .debt-choices button { width: 100%; }
-.debt-separately summary { display: grid; place-items: center; min-height: 2.75rem; color: var(--accent-strong); font-size: 0.9375rem; font-weight: 500; text-decoration: underline; list-style: none; cursor: pointer; }
-.debt-separately summary::-webkit-details-marker { display: none; }
+:is(.debt-separately, .debt-part) summary, .debt-in-full { display: grid; place-items: center; min-height: 2.75rem; color: var(--accent-strong); font-size: 0.9375rem; font-weight: 500; text-decoration: underline; list-style: none; cursor: pointer; }
+:is(.debt-separately, .debt-part) summary::-webkit-details-marker { display: none; }
+.debt-part[open] summary { display: none; }
+.debt-part label { display: block; margin-bottom: 0.4rem; color: var(--muted); font-size: 0.9375rem; font-weight: 500; }
+.debt-part-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.6rem; }
+.debt-part .field-message { margin: 0.35rem 0 0; padding: 0; }
 .debt-separately form + form { margin-top: 0.6rem; }
 .debt-sheet .hint { margin: 0.9rem 0 0; text-align: center; }
 .debt-sheet .slip-note { margin: 0.5rem 0 0; color: var(--muted); }

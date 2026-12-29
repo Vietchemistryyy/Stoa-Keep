@@ -46,7 +46,7 @@ class Debt:
     own_shares: list[UnpaidShare]  # người xem chưa trả `person`
     their_shares: list[UnpaidShare]  # `person` chưa trả người xem
     # Phần không gắn với hóa đơn nào còn mở, dương là người xem nợ: khoản ghi trước ADR-0047, hoặc
-    # hóa đơn đã trả rồi mới bị sửa, bị xóa
+    # hóa đơn đã trả rồi mới bị sửa, bị xóa. Âm cũng là phần đã trả khi mới trả một phần
     carried: Money
 
     @property
@@ -266,10 +266,14 @@ def settle(
     receiver_id: int,
     amount: Money,
     *,
+    part: Money | None = None,
     offsets_debts: bool = True,
     now: datetime | None = None,
 ) -> GroupExpense | None:
     """Ghi rằng người nợ đã trả. Người trả hoặc người nhận bấm được.
+
+    `amount` là cả số nợ mà người bấm đang thấy, `part` là số thực trả nếu mới trả một phần. Trả một
+    phần thì các hóa đơn vẫn để chưa trả, lần trả hết phần còn lại mới đóng chúng.
 
     `offsets_debts` là trừ phần hai bên nợ lại nhau; không trừ thì các khoản của người nhận vẫn còn.
     Số tiền phải đúng bằng số tính lại trong lúc khóa nhóm, nên hai người cùng bấm thì chỉ lần đầu
@@ -283,7 +287,12 @@ def settle(
         raise SettlementOutdatedError
     if amount.amount_minor == 0 and not offsets_debts:
         raise SettlementOutdatedError
-    settlement = _save_settlement(session, user, group, payer_id, receiver_id, amount, now)
+    if part and not Money.zero("VND") < part < amount:
+        raise SettlementOutdatedError
+    settlement = _save_settlement(session, user, group, payer_id, receiver_id, part or amount, now)
+    if part:
+        session.commit()
+        return settlement
     covered = debt.own_shares + (debt.their_shares if offsets_debts else [])
     for share in session.exec(
         select(GroupExpenseShare).where(

@@ -25,6 +25,10 @@ chưa từng trả gì cho mình, và app không giải thích được vì sao.
   lại, tổng không khớp không còn bị từ chối; form nói rõ phần chênh được coi là giảm giá hay phụ thu.
 - Số nợ tính riêng giữa hai người. Trả một người thì trừ luôn phần họ đang nợ lại, hoặc chọn trả đủ, không trừ. Số
   tiền phải khớp với số tính lại trong lúc khóa nhóm, như ADR-0018.
+- Trả một phần được (#289): số thực trả nhỏ hơn số nợ, phần còn lại vẫn nợ. Lần trả này không gắn với hóa đơn nào, nên
+  các hóa đơn vẫn để chưa trả tới khi trả hết, và màn hình ghi "chưa trả đủ" thay cho số tiền còn chờ của từng hóa đơn.
+  Không tự chia số đã trả vào từng hóa đơn vì người dùng không chọn trả cho hóa đơn nào. Đã trả một phần thì không còn
+  lựa chọn trả riêng từng bên.
 - Số nợ vẫn chỉ cộng từ phần chia. `settled_at` và `settlement_id` ghi hóa đơn nào đã được lần trả nào bao gồm, chỉ
   để hiện. Phần chênh giữa số nợ và các hóa đơn còn mở hiện thành một dòng "từ trước".
 - Sửa số tiền của một phần đã trả thì phần đó mở lại, số đã trả vẫn được trừ nên chỉ còn phải trả phần chênh. Hoàn tác một lần trả thì các hóa đơn nó bao gồm mở lại.
@@ -55,6 +59,5 @@ chưa từng trả gì cho mình, và app không giải thích được vì sao.
 ## Hệ quả
 
 - Nhóm có thể cần nhiều lần chuyển hơn so với bù trừ chung.
-- Chưa ghi được lần trả một phần.
 - Khoản cũ không hiện ai đã trả và không được ghim; vẫn xem và sửa được ở trang Chi tiêu nhóm.
 - Lùi migration thì mất cách chia, tiền món và dấu đã trả; số tiền từng người vẫn còn, và số nợ lại bù trừ chung.
