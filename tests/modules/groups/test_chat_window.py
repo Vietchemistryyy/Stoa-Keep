@@ -77,6 +77,16 @@ def test_small_chat_window_gives_pinned_rows_space_to_messages(client):
     assert ".expense-strip, .pinned-messages { display: none; }" in lowest_window
 
 
+def test_detached_window_looks_for_an_open_chat_tab_before_opening_one(client):
+    """Mỗi lần bấm nút mở trang Chat mà mở một thẻ mới thì bấm liên tục ra rất nhiều thẻ."""
+    script = client.get("/static/chat-window.js").text
+    opening = script.split("async function showInTab(link) {")[1].split("\n  }\n")[0]
+    before_new_tab = opening.split("window.open(link.href")[0]
+    assert "[window.opener, lastTab]" in before_new_tab
+    assert 'window.open("", openTab.name)' in before_new_tab
+    assert 'channel.postMessage("find-chat-page")' in before_new_tab
+
+
 def test_chat_can_be_detached_from_the_window_and_from_the_chat_page(logged_in_client, group_id):
     assert "data-detaches-chat" in logged_in_client.get("/expenses").text
     page = logged_in_client.get(f"/groups/{group_id}").text
