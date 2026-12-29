@@ -6,6 +6,7 @@ from sqlalchemy import CheckConstraint, DateTime, Index, String, Text, UniqueCon
 from sqlmodel import Field
 
 from stoa_keep.core.db import BigIntegerId, TimestampedModel, id_field, user_id_field
+from stoa_keep.core.encryption import EncryptedText
 
 
 class ScheduleTask(TimestampedModel, table=True):
@@ -32,8 +33,8 @@ class ScheduleTask(TimestampedModel, table=True):
 
     id: int = id_field()
     user_id: int = user_id_field()
-    title: str = Field(max_length=200, nullable=False)
-    note: str | None = Field(default=None, sa_type=Text)
+    title: str = Field(nullable=False, sa_type=EncryptedText)
+    note: str | None = Field(default=None, sa_type=EncryptedText)
     status: str = Field(default="todo", nullable=False, sa_type=String(10))
     due_on: date | None = Field(default=None)
     planned_for: date | None = Field(default=None)
@@ -67,7 +68,7 @@ class ScheduleEvent(TimestampedModel, table=True):
 
     id: int = id_field()
     user_id: int = user_id_field()
-    title: str = Field(max_length=200, nullable=False)
+    title: str = Field(nullable=False, sa_type=EncryptedText)
     starts_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
     ends_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
     start_date: date | None = Field(default=None)
@@ -112,7 +113,7 @@ class ScheduleEventException(TimestampedModel, table=True):
     )
     original_date: date = Field(nullable=False)
     is_cancelled: bool = Field(nullable=False)
-    title: str | None = Field(default=None, max_length=200)
+    title: str | None = Field(default=None, sa_type=EncryptedText)
     starts_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
     ends_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
     start_date: date | None = Field(default=None)

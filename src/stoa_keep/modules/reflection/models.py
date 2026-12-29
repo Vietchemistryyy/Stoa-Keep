@@ -2,10 +2,11 @@
 
 from datetime import date
 
-from sqlalchemy import CheckConstraint, SmallInteger, Text, UniqueConstraint
+from sqlalchemy import CheckConstraint, UniqueConstraint
 from sqlmodel import Field
 
 from stoa_keep.core.db import TimestampedModel, id_field, user_id_field
+from stoa_keep.core.encryption import EncryptedSmallInteger, EncryptedText
 
 
 class ReflectionEntry(TimestampedModel, table=True):
@@ -24,11 +25,11 @@ class ReflectionEntry(TimestampedModel, table=True):
     id: int = id_field()
     user_id: int = user_id_field()
     entry_date: date = Field(nullable=False)
-    did_well: str = Field(default="", nullable=False, sa_type=Text)
-    could_improve: str = Field(default="", nullable=False, sa_type=Text)
-    do_differently: str = Field(default="", nullable=False, sa_type=Text)
-    free_text: str = Field(default="", nullable=False, sa_type=Text)
-    mood: int | None = Field(default=None, sa_type=SmallInteger)
+    did_well: str = Field(default="", nullable=False, sa_type=EncryptedText)
+    could_improve: str = Field(default="", nullable=False, sa_type=EncryptedText)
+    do_differently: str = Field(default="", nullable=False, sa_type=EncryptedText)
+    free_text: str = Field(default="", nullable=False, sa_type=EncryptedText)
+    mood: int | None = Field(default=None, sa_type=EncryptedSmallInteger)
     version: int = Field(default=1, nullable=False)
 
     @property

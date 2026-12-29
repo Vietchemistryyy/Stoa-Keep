@@ -12,7 +12,8 @@ import logging
 from functools import lru_cache
 
 from cryptography.fernet import Fernet, InvalidToken
-from sqlalchemy import Dialect, LargeBinary, Text
+from sqlalchemy import BigInteger, Dialect, Integer, LargeBinary, SmallInteger, Text
+from sqlalchemy.exc import DontWrapMixin
 from sqlalchemy.types import TypeDecorator
 
 from stoa_keep.core.config import get_settings
@@ -21,6 +22,17 @@ logger = logging.getLogger(__name__)
 
 # Đã nằm trong database, nên không đổi; đổi cách mã hóa thì thêm một dấu mới
 ENCRYPTED_MARK = "encrypted:v1:"
+UNREADABLE_TEXT = "[Không giải mã được nội dung này]"
+
+
+class UnreadableContentError(DontWrapMixin, Exception):
+    """Đang thiếu khóa hoặc sai khóa, làm tiếp thì trả số sai hoặc ghi đè lên nội dung thật.
+
+    `DontWrapMixin` để SQLAlchemy không bọc lỗi này thành lỗi database.
+    """
+
+    def __init__(self) -> None:
+        super().__init__("Máy chủ đang không đọc được nội dung đã lưu. Hãy thử lại sau.")
 
 
 @lru_cache
@@ -49,12 +61,15 @@ class EncryptedText(TypeDecorator[str]):
     """Cột chữ được mã hóa. Chuỗi rỗng giữ nguyên, để vẫn biết tin nào không có chữ.
 
     Không giải mã được thì đọc ra một câu thay thế, để một tin hỏng không làm cả trang báo lỗi.
+    Câu đó không được ghi ngược lại: form sửa gửi lại cả những ô người dùng không đụng tới.
     """
 
     impl = Text
     cache_ok = True
 
     def process_bind_param(self, value: str | None, dialect: Dialect) -> str | None:
+        if value == UNREADABLE_TEXT:
+            raise UnreadableContentError()
         cipher = _cipher()
         if not value or cipher is None:
             return value
@@ -64,7 +79,7 @@ class EncryptedText(TypeDecorator[str]):
         if value is None or not value.startswith(ENCRYPTED_MARK):
             return value
         content = _decrypt(value.removeprefix(ENCRYPTED_MARK).encode())
-        return "[Không giải mã được nội dung này]" if content is None else content.decode()
+        return UNREADABLE_TEXT if content is None else content.decode()
 
 
 class EncryptedBytes(TypeDecorator[bytes]):
@@ -85,3 +100,27 @@ class EncryptedBytes(TypeDecorator[bytes]):
             return value
         token = base64.urlsafe_b64encode(value.removeprefix(ENCRYPTED_MARK.encode()))
         return _decrypt(token) or b""
+
+
+class EncryptedInteger(TypeDecorator[int]):
+    """Cột số sẽ được mã hóa ở bản sau; bản này chỉ mới đọc được, vẫn ghi số thường (ADR-0050).
+
+    Cột số không chứa được chuỗi mã hóa nên phải đổi thành cột chữ. Đổi ở bản sau thì lúc chuyển bản
+    và khi rollback, bản này vẫn đọc và ghi được cột chữ đó.
+    """
+
+    impl: type[Integer] = BigInteger
+    cache_ok = True
+
+    def process_result_value(self, value: int | str | None, dialect: Dialect) -> int | None:
+        if not isinstance(value, str) or not value.startswith(ENCRYPTED_MARK):
+            return None if value is None else int(value)
+        content = _decrypt(value.removeprefix(ENCRYPTED_MARK).encode())
+        if content is None:
+            raise UnreadableContentError()
+        return int(content)
+
+
+class EncryptedSmallInteger(EncryptedInteger):
+    impl = SmallInteger
+    cache_ok = True

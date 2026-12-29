@@ -37,8 +37,19 @@ def run_migrations_online() -> None:
         context.configure(
             connection=connection, target_metadata=target_metadata, render_as_batch=True
         )
-        with context.begin_transaction():
-            context.run_migrations()
+        # SQLite đổi cột bằng cách tạo lại bảng. Đang kiểm tra khóa ngoại thì lúc bỏ bảng cũ, nó xóa
+        # luôn các dòng trỏ tới bảng đó
+        is_sqlite = connection.dialect.name == "sqlite"
+        if is_sqlite:
+            connection.exec_driver_sql("PRAGMA foreign_keys=OFF")
+            connection.commit()
+        try:
+            with context.begin_transaction():
+                context.run_migrations()
+        finally:
+            if is_sqlite:
+                connection.rollback()
+                connection.exec_driver_sql("PRAGMA foreign_keys=ON")
 
 
 if context.is_offline_mode():
