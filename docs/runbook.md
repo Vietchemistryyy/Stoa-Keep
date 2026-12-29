@@ -197,7 +197,7 @@ Làm rollback code trước rồi mới lùi migration: bản mới mà khởi �
 Quay lại bản trước ADR-0031 (tin nhắn) hoặc ADR-0050 (nhật ký, chi tiêu, lịch) khi đã bật mã hóa thì nội dung hiện thành
 chuỗi `encrypted:v1:...`. Đừng sửa các ô đó. Nội dung không mất, đưa bản mới lên lại là đọc được.
 
-Lùi migration `0046` hoặc `0048` thì đặt thêm `STOA_MESSAGE_ENCRYPTION_KEY` đúng như trên Render trước khi chạy lệnh, để trả dữ liệu về
+Lùi migration `0046` hoặc `0050` thì đặt thêm `STOA_MESSAGE_ENCRYPTION_KEY` đúng như trên Render trước khi chạy lệnh, để trả dữ liệu về
 chữ thường. Thiếu khóa thì lệnh dừng và không đổi gì.
 
 ## Sao lưu và khôi phục
