@@ -4,8 +4,9 @@ import pytest
 
 from stoa_keep.core.bank_accounts import save_bank_account
 from stoa_keep.core.money import Money
+from stoa_keep.modules.groups import debts, service
 from stoa_keep.modules.groups import expense_service as expenses
-from stoa_keep.modules.groups import service
+from stoa_keep.modules.groups.transfers import get_transfer_details
 
 
 @pytest.fixture
@@ -69,7 +70,10 @@ def test_receiver_is_not_shown_the_debtors_account(
     assert "0123456789" not in page
     assert "Thêm tài khoản nhận tiền" in page
     save_bank_account(db_session, lead, "MB", "99998888", "Việt")
-    assert "Thêm tài khoản nhận tiền" not in logged_in_client.get(address).text
+    page = logged_in_client.get(address).text
+    assert "Thêm tài khoản nhận tiền" not in page and "0123456789" not in page
+    assert "99998888" in page and "Mã QR chuyển 45.000 ₫ cho bạn" in page
+    assert "dl.vietqr.io" not in page
 
 
 def test_payer_is_told_when_the_receiver_has_no_account(
@@ -78,6 +82,15 @@ def test_payer_is_told_when_the_receiver_has_no_account(
     record(db_session, group_id, lan, [lead, lan])
     page = logged_in_client.get(f"/groups/{group_id}/debts/{lan.id}").text
     assert "chưa thêm tài khoản nhận tiền" in page and "Mình đã chuyển" in page
+
+
+def test_partial_amount_is_put_in_the_qr(db_session, lead, lan, group_id):
+    save_bank_account(db_session, lan, "VCB", "0123456789", "Hoàng Lan")
+    record(db_session, group_id, lan, [lead, lan])
+    [debt] = debts.list_debts(db_session, lead.id, group_id)
+    amount = Money(20_000, "VND")
+    details = get_transfer_details(db_session, lead, debt, "https://stoa.test/", amount)
+    assert details.transfer.amount == amount and "am=20000&" in details.app_links[0].url
 
 
 def test_long_name_still_fits_in_the_transfer_message(

@@ -15,6 +15,7 @@ from stoa_keep.core.db import BigIntegerId, TimestampedModel
 from stoa_keep.core.encryption import EncryptedText
 from stoa_keep.core.people import without_accents
 from stoa_keep.core.users import User, UserError
+from stoa_keep.core.vietqr import BankTransfer, vietqr_image
 
 
 class UserBankAccount(TimestampedModel, table=True):
@@ -48,6 +49,15 @@ class BankAccountInput:
     holder_name: str = ""
 
 
+@dataclass(frozen=True)
+class AccountQr:
+    """Mã QR của một tài khoản, chưa có số tiền."""
+
+    bank_name: str
+    account_number: str
+    image: str
+
+
 class InvalidBankAccountError(UserError):
     """`messages` ghép tên ô với lỗi của ô đó, để người dùng thấy mọi lỗi trong một lần gửi."""
 
@@ -62,11 +72,24 @@ def _is_account_number(text: str) -> bool:
     return re.fullmatch(r"[0-9A-Za-z]{4,19}", text) is not None
 
 
+def _clean_account_number(text: str) -> str:
+    return re.sub(r"[\s.-]", "", text)
+
+
+def make_account_qr(account: BankAccountInput) -> AccountQr | None:
+    """Mã của tài khoản đang gõ, kể cả chưa lưu. None khi chưa đủ ngân hàng và số tài khoản."""
+    bank = BANKS.get(account.bank_code)
+    account_number = _clean_account_number(account.account_number)
+    if bank is None or not _is_account_number(account_number):
+        return None
+    return AccountQr(bank.name, account_number, vietqr_image(BankTransfer(bank, account_number)))
+
+
 def save_bank_account(
     session: Session, user: User, bank_code: str, account_number: str, holder_name: str
 ) -> None:
     """Thêm hoặc thay tài khoản. Tên chủ được đổi thành chữ in hoa không dấu như ngân hàng hiện."""
-    account_number = re.sub(r"[\s.-]", "", account_number)
+    account_number = _clean_account_number(account_number)
     holder_name = " ".join(without_accents(holder_name.replace("\0", " ")).upper().split())
     messages: dict[str, str] = {}
     if bank_code not in BANKS:

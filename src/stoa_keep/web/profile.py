@@ -19,6 +19,7 @@ from stoa_keep.core.bank_accounts import (
     delete_bank_account,
     get_bank_account,
     get_bank_account_input,
+    make_account_qr,
     save_bank_account,
 )
 from stoa_keep.core.banks import BANKS
@@ -59,12 +60,14 @@ def _profile_page(
     """Có lỗi thì giữ lại những gì vừa gõ. Chủ đề admin đang tắt thì không cho chọn."""
     schedule = load_schedule(session)
     themes = [theme for theme in (*SEASON_THEMES, *EVENT_THEMES) if schedule.is_enabled(theme)]
+    bank_account = typed_account or get_bank_account_input(session, user.id)
     corner = corner or CornerInput(user.own_inscription, user.day_start_hour)
     return templates.TemplateResponse(
         request,
         "profile.html",
         {
-            "bank_account": typed_account or get_bank_account_input(session, user.id),
+            "bank_account": bank_account,
+            "account_qr": make_account_qr(bank_account),
             "has_bank_account": get_bank_account(session, user.id) is not None,
             "banks": BANKS.values(),
             "corner": corner,
@@ -160,6 +163,20 @@ def update_bank_account(
         typed_account = BankAccountInput(bank_code, account_number, holder_name)
         return _profile_page(request, session, user, errors, typed_account=typed_account)
     return RedirectResponse("/profile#bank-account", status_code=303)
+
+
+@router.post("/partials/account-qr", response_class=HTMLResponse)
+def account_qr(
+    request: Request,
+    _user: CurrentUser,
+    bank_code: Annotated[str, Form()] = "",
+    account_number: Annotated[str, Form()] = "",
+) -> HTMLResponse:
+    """Mã QR của tài khoản đang gõ, không lưu gì. Là POST để số tài khoản không vào nhật ký."""
+    typed = BankAccountInput(bank_code, account_number)
+    return templates.TemplateResponse(
+        request, "_account_qr.html", {"account_qr": make_account_qr(typed)}
+    )
 
 
 @router.post("/bank-account/delete")

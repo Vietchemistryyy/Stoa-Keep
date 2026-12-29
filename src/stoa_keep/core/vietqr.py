@@ -15,12 +15,15 @@ from stoa_keep.core.money import Money
 
 @dataclass(frozen=True)
 class BankTransfer:
-    """Một lần chuyển khoản. `message` là chữ không dấu, tối đa 25 ký tự theo chuẩn EMVCo."""
+    """Nơi nhận tiền, có thể kèm số tiền và nội dung. Không có số tiền thì người chuyển tự gõ.
+
+    `message` là chữ không dấu, tối đa 25 ký tự theo chuẩn EMVCo.
+    """
 
     bank: Bank
     account_number: str
-    amount: Money
-    message: str
+    amount: Money | None = None
+    message: str = ""
 
 
 @dataclass(frozen=True)
@@ -38,13 +41,14 @@ def vietqr_text(transfer: BankTransfer) -> str:
     receiver = _field("00", transfer.bank.bin) + _field("01", transfer.account_number)
     content = (
         _field("00", "01")  # phiên bản
-        + _field("01", "12")  # mã có sẵn số tiền, dùng một lần
+        # 12: mã cho một lần chuyển, có sẵn số tiền. 11: mã dùng nhiều lần
+        + _field("01", "12" if transfer.amount else "11")
         # NAPAS, chuyển tới tài khoản
         + _field("38", _field("00", "A000000727") + _field("01", receiver) + "0208QRIBFTTA")
         + _field("53", "704")  # đồng Việt Nam
-        + _field("54", str(transfer.amount.amount_minor))
+        + (_field("54", str(transfer.amount.amount_minor)) if transfer.amount else "")
         + _field("58", "VN")
-        + _field("62", _field("08", transfer.message))
+        + (_field("62", _field("08", transfer.message)) if transfer.message else "")
         + "6304"  # mã kiểm tra tính trên cả phần đầu của chính nó
     )
     return f"{content}{binascii.crc_hqx(content.encode('ascii'), 0xFFFF):04X}"
@@ -62,12 +66,9 @@ def bank_app_links(transfer: BankTransfer, return_url: str) -> list[BankAppLink]
     ngân hàng tự tra từ số tài khoản.
     """
     query = urlencode(
-        {
-            "ba": f"{transfer.account_number}@{transfer.bank.code.lower()}",
-            "am": transfer.amount.amount_minor,
-            "tn": transfer.message,
-            "url": return_url,
-        }
+        {"ba": f"{transfer.account_number}@{transfer.bank.code.lower()}"}
+        | ({"am": str(transfer.amount.amount_minor)} if transfer.amount else {})
+        | {"tn": transfer.message, "url": return_url}
     )
     return [
         BankAppLink(name, f"https://dl.vietqr.io/pay?app={app}&{query}")
