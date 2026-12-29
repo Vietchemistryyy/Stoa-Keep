@@ -25,6 +25,7 @@ from stoa_keep.core.people import Person, find_people
 from stoa_keep.core.pictures import InvalidPictureError
 from stoa_keep.core.users import User, get_user_by_email
 from stoa_keep.modules.groups.activity import describe_activities, record_activity
+from stoa_keep.modules.groups.blocks import block_status, list_ids_in_blocks
 from stoa_keep.modules.groups.images import prepare_emoji, prepare_group_image
 from stoa_keep.modules.groups.link_previews import PagePreview
 from stoa_keep.modules.groups.links import Link, first_link, split_links, without_links
@@ -108,6 +109,10 @@ class MessageNotPinnedError(GroupError):
     pass
 
 
+class DirectChatBlockedError(GroupError):
+    pass
+
+
 # ---------- Nhóm và thành viên ----------
 
 
@@ -175,9 +180,9 @@ def _clean_group_name(name: str) -> str:
 
 
 def _find_addable_users(
-    session: Session, new_user_ids: list[int], member_ids: set[int]
+    session: Session, user_id: int, new_user_ids: list[int], member_ids: set[int]
 ) -> list[User]:
-    """Các tài khoản sắp vào nhóm đang có `member_ids`, theo thứ tự đã chọn.
+    """Các tài khoản sắp được `user_id` thêm vào nhóm đang có `member_ids`, theo thứ tự đã chọn.
 
     Một người không thêm được thì báo lỗi cho cả lượt, để không ai bị bỏ sót mà không hay.
     """
@@ -190,7 +195,10 @@ def _find_addable_users(
         raise MemberNotAddedError("Người này đã ở trong nhóm")
     if len(member_ids) + len(new_users) > 30:
         raise MemberNotAddedError("Nhóm có tối đa 30 người")
+    blocked_ids = list_ids_in_blocks(session, user_id)
     for new_user in new_users:
+        if new_user.id in blocked_ids:
+            raise MemberNotAddedError(f"Bạn không thêm được {new_user.shown_name} vào nhóm")
         if _count_groups(session, new_user.id) >= 20:
             raise MemberNotAddedError(f"{new_user.shown_name} đang ở trong quá nhiều nhóm")
     return sorted(new_users, key=lambda user: new_user_ids.index(user.id))
@@ -206,7 +214,9 @@ def create_group(
     name = _clean_group_name(name)
     if _count_groups(session, user_id) >= 20:
         raise InvalidGroupNameError("Bạn đang ở trong 20 nhóm, là mức tối đa")
-    new_users = _find_addable_users(session, list(new_user_ids), {user_id}) if new_user_ids else []
+    new_users = (
+        _find_addable_users(session, user_id, list(new_user_ids), {user_id}) if new_user_ids else []
+    )
     group = UserGroup(name=name)
     session.add(group)
     session.flush()  # để có group.id
@@ -298,7 +308,9 @@ def _list_members_as_lead(session: Session, user_id: int, group_id: int) -> list
 def suggest_members(session: Session, user_id: int, group_id: int, query: str) -> list[Person]:
     """Người chưa ở trong nhóm có tên khớp với `query`; chỉ trưởng nhóm tìm được."""
     member_ids = {member.user_id for member in _list_members_as_lead(session, user_id, group_id)}
-    return find_people(session, user_id, query, excluded_ids=member_ids)
+    return find_people(
+        session, user_id, query, excluded_ids=member_ids | list_ids_in_blocks(session, user_id)
+    )
 
 
 def _hidden_up_to(session: Session, group: UserGroup, shared_since: datetime | None) -> int:
@@ -330,7 +342,9 @@ def add_members(
     members = _list_members_as_lead(session, user_id, group_id)
     if shared_days is not None and not 0 <= shared_days <= 365:
         raise MemberNotAddedError("Số ngày chia sẻ phải từ 1 tới 365")
-    new_users = _find_addable_users(session, new_user_ids, {member.user_id for member in members})
+    new_users = _find_addable_users(
+        session, user_id, new_user_ids, {member.user_id for member in members}
+    )
     if shared_days == 0:
         hidden_up_to = group.last_revision
     else:
@@ -923,6 +937,17 @@ def _is_too_fast(session: Session, user_id: int, now: datetime) -> bool:
     return sent_last_minute >= 20
 
 
+def _block_problem(session: Session, user_id: int, group: UserGroup) -> str | None:
+    """Lý do không gửi hay đổi gì được trong chat riêng này; None là không ai chặn ai.
+
+    Nhóm có đông người nên không bị ảnh hưởng (ADR-0051).
+    """
+    status = block_status(session, user_id, group.direct_key) if group.direct_key else "none"
+    if status == "by_me":
+        return "Bạn đã chặn người này. Bỏ chặn thì mới nhắn tiếp được"
+    return "Bạn không nhắn được cho người này" if status == "by_them" else None
+
+
 def _clean_body(body: str) -> str:
     # Trình duyệt gửi xuống dòng thành \r\n; Postgres không lưu được ký tự \0
     return unicodedata.normalize("NFC", body.replace("\r\n", "\n").replace("\0", "").strip())
@@ -975,6 +1000,8 @@ def send_message(
         raise MessageNotSentError(str(error)) from error
 
     group = get_group(session, user_id, group_id, for_update=True)
+    if problem := _block_problem(session, user_id, group):
+        raise MessageNotSentError(problem)
     if image and (problem := _image_storage_problem(session, user_id, len(image.content))):
         raise MessageNotSentError(problem)
     original = None
@@ -1044,6 +1071,8 @@ def edit_message(
     body = _clean_body(body)
     group = get_group(session, user_id, group_id, for_update=True)
     message = _get_own_message(session, user_id, group_id, message_id)
+    if problem := _block_problem(session, user_id, group):
+        raise MessageNotEditedError(problem)
     if message.is_forwarded:
         raise MessageNotEditedError("Tin chuyển tiếp thì không sửa được")
     if len(body) > 2000:
@@ -1109,6 +1138,8 @@ def forward_message(
     get_group(session, user_id, group_id)
     source = get_message(session, user_id, group_id, message_id)
     to_group = get_group(session, user_id, to_group_id, for_update=True)
+    if problem := _block_problem(session, user_id, to_group):
+        raise MessageNotSentError(problem)
     if _is_too_fast(session, user_id, now):
         raise MessageNotSentError("Bạn gửi hơi nhanh. Hãy chờ một phút rồi chuyển tiếp")
     image = session.exec(select(GroupImage).where(GroupImage.message_id == source.id)).first()
@@ -1279,6 +1310,8 @@ def toggle_pin(
     now = now or utc_now()
     group = get_group(session, user_id, group_id, for_update=True)
     message = get_message(session, user_id, group_id, message_id)
+    if problem := _block_problem(session, user_id, group):
+        raise MessageNotPinnedError(problem)
     if _is_too_fast(session, user_id, now):
         raise MessageNotPinnedError("Bạn thao tác hơi nhanh. Hãy chờ một phút rồi thử lại")
     if message.pinned_at is None:
@@ -1310,6 +1343,8 @@ def toggle_reaction(
     """Thả một emoji vào tin, hoặc bỏ nếu mình đã thả emoji đó. Trả tin sau khi đổi."""
     group = get_group(session, user_id, group_id, for_update=True)
     message = get_message(session, user_id, group_id, message_id)
+    if problem := _block_problem(session, user_id, group):
+        raise DirectChatBlockedError(problem)
     if all(emoji.name != emoji_name for emoji in list_emoji(session)):
         raise EmojiNotFoundError
     own_reaction = session.exec(

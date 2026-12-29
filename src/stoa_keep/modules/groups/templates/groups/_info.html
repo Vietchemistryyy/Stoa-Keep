@@ -1,9 +1,10 @@
 {# Phần thông tin của cuộc trò chuyện. Nhóm có thêm chi tiêu, thành viên và việc quản lý nhóm. Cần biến:
-   faces, group_name, is_direct, mute_status, is_favorite, members, viewer_id, is_lead, group_id, new_name, name_error, avatar_error, group_avatar_version, presence_by_user và các biến của _add_members.html. #}
+   faces, group_name, is_direct, block_status, mute_status, is_favorite, members, viewer_id, is_lead, group_id, new_name, name_error, avatar_error, group_avatar_version, presence_by_user và các biến của _add_members.html. #}
 {% from "_field_message.html" import field_message, form_message, message_attributes %}
 {% from "_avatar_editor.html" import avatar_editor %}
 {% from "groups/_avatars.html" import conversation_avatar, opening_person_avatar, person_avatar %}
 {% from "groups/_presence.html" import presence_line %}
+{% from "groups/_block_forms.html" import block_question, unblock_form %}
 <div class="info-summary">
   {% if group_avatar_version %}
   <a href="/groups/{{ group_id }}/avatar/{{ group_avatar_version }}" data-opens-photo="Ảnh nhóm {{ group_name }}" aria-label="Xem ảnh nhóm" class="opens-avatar" title="Xem ảnh nhóm">{{ conversation_avatar(group_id, group_avatar_version, faces, group_name, is_direct) }}</a>
@@ -23,6 +24,16 @@
   {% endif %}
   <li><a href="/groups/emoji"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9 10v.5M15 10v.5M8.5 14.2c1.8 2.4 5.2 2.4 7 0"/></svg>Kho emoji</a></li>
 </ul>
+{% if is_direct and faces %}
+<div class="info-block">
+  {% if block_status == "by_me" %}
+  <p>Bạn đã chặn người này</p>
+  {{ unblock_form(group_id, faces[0].user_id, group_name, false, csrf_token) }}
+  {% else %}
+  {{ block_question(group_id, faces[0].user_id, group_name, false, csrf_token) }}
+  {% endif %}
+</div>
+{% endif %}
 {% if not is_direct %}
 <div class="group-members">
 <details class="info-section"{% if name_error or avatar_error %} open{% endif %}>

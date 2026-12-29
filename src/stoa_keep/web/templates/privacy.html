@@ -12,7 +12,7 @@
   <li><strong>Những gì bạn ghi:</strong> khoản chi và danh mục, bài suy ngẫm, việc cần làm, lịch, góp ý.{% if encrypts_messages %} Chữ trong bài suy ngẫm, ghi chú và tên danh mục chi tiêu, tên và ghi chú việc cần làm, tên sự kiện được mã hóa như tin nhắn. Số tiền, ngày giờ, mức tâm trạng và góp ý thì chưa.{% endif %}</li>
   <li><strong>Trong nhóm và chat riêng:</strong> tin nhắn, ảnh, cảm xúc, khoản chi chung và bạn đã đọc tới tin nào. Tin có link thì app lưu thêm tiêu đề và ảnh của trang đó để hiện trước.{% if encrypts_messages %} Chữ và ảnh trong tin nhắn được mã hóa trước khi lưu, khóa để riêng ngoài database, nên chỉ lấy được database thì không đọc được tin.{% endif %}</li>
   <li><strong>Kho emoji:</strong> emoji bạn thêm và việc bạn là người thêm.</li>
-  <li><strong>Bạn bè:</strong> bạn đã kết bạn với ai và các lời mời đang chờ.</li>
+  <li><strong>Bạn bè:</strong> bạn đã kết bạn với ai, các lời mời đang chờ và những người bạn đã chặn.</li>
   <li><strong>Tài khoản nhận tiền:</strong> nếu bạn thêm, app lưu ngân hàng, số tài khoản và tên chủ tài khoản.{% if encrypts_messages %} Số tài khoản và tên chủ được mã hóa như tin nhắn.{% endif %}</li>
   <li><strong>Thông báo:</strong> nếu bạn bật, app lưu địa chỉ nhận thông báo của trình duyệt đó.</li>
   <li><strong>Vận hành:</strong> nhật ký máy chủ có địa chỉ IP, thời điểm và trang được mở, không gồm chữ bạn gõ vào ô tìm, để tìm lỗi và chặn dò mật khẩu. App cũng đếm số lần bạn tìm người mà không ra ai, để không ai dò được email.</li>
@@ -26,6 +26,7 @@
 <ul>
   <li>Chi tiêu, suy ngẫm, việc cần làm và lịch: chỉ bạn thấy trong app.</li>
   <li>Quan hệ bạn bè và lời mời kết bạn: chỉ hai người liên quan.</li>
+  <li>Danh sách người bạn đã chặn: chỉ bạn. Người bị chặn không được báo, nhưng có thể đoán ra vì không nhắn riêng cho bạn được nữa.</li>
   <li>Ảnh đại diện: bạn bè, và những người ở cùng nhóm hoặc cùng cuộc trò chuyện với bạn.</li>
   <li>Tin nhắn, ảnh và khoản chi chung: những người trong cùng nhóm hoặc cùng cuộc trò chuyện.</li>
   <li>Tài khoản nhận tiền: chỉ người trong nhóm đang có khoản phải trả bạn, tới khi khoản đó được ghi là đã trả.</li>

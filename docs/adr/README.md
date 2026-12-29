@@ -54,3 +54,4 @@ Tên file: số thứ tự 4 chữ số (để xếp theo thời gian) + chủ �
 | [0048](0048-one-line-expense-entry.md) | Ghi khoản chi bằng một dòng, tách bằng quy tắc thay vì AI | Đề xuất |
 | [0049](0049-bank-transfer-details.md) | Tài khoản nhận tiền, tự tạo mã VietQR, mở app ngân hàng bằng link của VietQR | Đề xuất |
 | [0050](0050-personal-data-encryption.md) | Mã hóa nhật ký, chi tiêu và lịch cá nhân, đổi dần để không gián đoạn | Đề xuất |
+| [0051](0051-blocking-people.md) | Chặn người dùng chỉ có hiệu lực giữa hai người, không đụng tới nhóm chung | Đề xuất |
