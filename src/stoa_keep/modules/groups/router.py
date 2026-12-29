@@ -160,7 +160,9 @@ def _conversation_context(
     is_direct = group.direct_key is not None
     # Đọc trước danh sách người xem: ai xem chen vào giữa thì lần hỏi sau vẫn báo
     seen_progress = seen.seen_progress(session, user.id, group_id)
+    missed = None if before else conversations.find_missed_messages(session, user.id, group_id)
     return {
+        "missed": missed,
         **({} if is_direct else expense_router.debt_context(session, user, group_id)),
         "group_id": group_id,
         "group_name": conversations.conversation_name(session, user.id, group),
@@ -778,6 +780,22 @@ def message_alert(
     return templates.TemplateResponse(
         request, "groups/_message_alert.html", {"alert": alert, "body": body_for(alert, user)}
     )
+
+
+@router.get("/partials/missed", response_class=HTMLResponse)
+def missed_messages_card(request: Request, user: CurrentUser, session: DatabaseSession) -> Response:
+    """Thẻ gom các cuộc trò chuyện có tin bị bỏ lỡ, hiện khi vừa vào lại app.
+
+    Cuộc nào không được báo tin mới (tạm im, đã tắt chuông) thì ở đây cũng không nhắc.
+    """
+    missed = [
+        item
+        for item in conversations.unread_notifications(session, user)
+        if new_message_alert(session, user, int(item.key.removeprefix("group-")))
+    ]
+    if not missed:
+        return Response(status_code=204)
+    return templates.TemplateResponse(request, "groups/_missed_messages.html", {"missed": missed})
 
 
 @router.get("/partials/list", response_class=HTMLResponse)

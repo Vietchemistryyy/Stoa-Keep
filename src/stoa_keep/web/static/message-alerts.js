@@ -33,11 +33,28 @@ function isChatOnScreen(path) {
   if (!menu || !place) return; // đang dùng mật khẩu tạm
 
   // Số tin đã biết được giữ qua các lần chuyển trang, để tin tới đúng lúc chuyển trang vẫn được báo. Lần đầu mở
-  // app thì chỉ ghi nhớ, không báo lại các tin cũ.
+  // app, hoặc quay lại sau ít nhất 5 phút, thì các tin bị bỏ lỡ được gom vào một thẻ.
   const { login } = menu.dataset;
   function recallCounts() {
     const kept = JSON.parse(sessionStorage.getItem("known-message-counts"));
     return kept?.login === login ? kept.counts : null;
+  }
+
+  let left = null; // lúc rời trang và số tin đã biết khi đó
+  let returnsUntil = 0; // vừa quay lại: chờ chuông hỏi xong số mới
+  function noteLeaving() {
+    if (document.hidden) {
+      left = { at: Date.now(), known: sessionStorage.getItem("known-message-counts") };
+    } else if (left?.known && Date.now() - left.at >= 5 * 60000) {
+      // Tin đã báo ngoài trang trong lúc đi vắng vẫn có thể bị bỏ lỡ, nên so với lúc rời đi
+      sessionStorage.setItem("known-message-counts", left.known);
+      returnsUntil = Date.now() + 15000;
+    }
+  }
+
+  function dropEmptyMissedCard() {
+    const card = place.querySelector("[data-missed-messages]");
+    if (!card?.querySelector("[data-message-alert]")) card?.remove();
   }
 
   function announceNewMessages() {
@@ -46,30 +63,49 @@ function isChatOnScreen(path) {
     for (const alert of place.querySelectorAll("[data-message-alert]")) {
       if (!counts[alert.dataset.messageAlert]) alert.remove(); // vừa đọc ở nơi khác
     }
+    dropEmptyMissedCard();
     // Thẻ đang ẩn thì để dành tới lúc quay lại, trừ khi thông báo ngoài trang đã báo rồi
     if (document.hidden && document.documentElement.dataset.push !== "on") return;
     const known = recallCounts();
     sessionStorage.setItem("known-message-counts", JSON.stringify({ login, counts }));
-    if (document.hidden || !known) return;
-    for (const item of items) {
-      const isNew = counts[item.dataset.notification] > (known[item.dataset.notification] ?? 0);
-      if (isNew && !isChatOnScreen(item.pathname)) announce(item.dataset.notification, item.pathname);
+    if (document.hidden) return;
+    const newItems = items.filter((item) => counts[item.dataset.notification] > (known?.[item.dataset.notification] ?? 0) && !isChatOnScreen(item.pathname));
+    if (!newItems.length) return;
+    if (!known || Date.now() < returnsUntil) return showMissedMessages();
+    for (const item of newItems) announce(item.dataset.notification, item.pathname);
+  }
+
+  // HTML của một thẻ; null là không có gì cần báo: đã đọc, đang tạm im hoặc đã tắt chuông
+  async function loadCard(address) {
+    try {
+      const response = await fetch(address);
+      if (response.status !== 200 || response.redirected) return null;
+      const holder = document.createElement("template");
+      holder.innerHTML = await response.text();
+      return holder.content.firstElementChild;
+    } catch {
+      return null; // mất mạng: chuông vẫn có số
     }
   }
 
+  // Người vừa vào lại có thể chưa nhìn tới, nên thẻ này ở lại tới khi được đóng hoặc đã đọc hết
+  async function showMissedMessages() {
+    const card = await loadCard("/groups/partials/missed");
+    if (!card) return;
+    place.replaceChildren(card); // các thẻ cũ cũng là tin chưa đọc, đã có trong thẻ này
+    card.addEventListener("click", (event) => {
+      const link = event.target.closest("a");
+      if (event.target.closest("button") || link?.matches(".more-missed")) return card.remove();
+      link?.remove();
+      dropEmptyMissedCard();
+    });
+  }
+
   async function announce(key, path) {
-    let html;
-    try {
-      const response = await fetch(`${path}/partials/alert`);
-      if (response.status !== 200 || response.redirected) return; // đã đọc, đang tạm im hoặc đã tắt chuông
-      html = await response.text();
-    } catch {
-      return; // mất mạng: chuông vẫn có số
-    }
-    const holder = document.createElement("template");
-    holder.innerHTML = html;
-    const alert = holder.content.querySelector("[data-message-alert]");
+    const alert = await loadCard(`${path}/partials/alert`);
+    if (!alert) return;
     place.querySelector(`[data-message-alert="${CSS.escape(key)}"]`)?.remove();
+    dropEmptyMissedCard();
     place.append(alert);
     while (place.children.length > 3) place.firstElementChild.remove();
 
@@ -88,6 +124,6 @@ function isChatOnScreen(path) {
   }
 
   document.addEventListener("notifications-updated", announceNewMessages);
-  document.addEventListener("visibilitychange", announceNewMessages);
+  document.addEventListener("visibilitychange", () => { noteLeaving(); announceNewMessages(); });
   announceNewMessages();
 })();

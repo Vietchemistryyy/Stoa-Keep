@@ -26,6 +26,11 @@
 .message-alert-text { display: grid; min-width: 0; line-height: 1.4; }
 .message-alert-text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .message-alert-text > span { display: -webkit-box; overflow: hidden; color: var(--muted); font-size: 0.9rem; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.missed-messages { display: grid; gap: 0; }
+.missed-messages header { display: flex; justify-content: space-between; align-items: center; padding-left: 0.4rem; }
+.missed-messages .more-missed { justify-content: center; color: var(--accent-strong); font-size: 0.9rem; font-weight: 600; }
+/* Điện thoại: chat chiếm cả màn hình nên thẻ sẽ che tin; đóng chat lại thì thẻ hiện tiếp nếu còn tin chưa đọc */
+@media (max-width: 860px) { :root:has(.chat-page, .chat-only-page, .chat-window-panel:not([hidden])) .missed-messages { display: none; } }
 .message-alert button svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 /* Lời mời nằm dưới khung chat (z-index 4) */
 .push-invitation { position: fixed; bottom: max(1.25rem, env(safe-area-inset-bottom)); left: max(1.25rem, env(safe-area-inset-left)); z-index: 3; width: min(22rem, 100vw - 2rem); padding: 1.1rem 1.25rem; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: 0 18px 44px rgb(60 46 22 / 32%); color: var(--ink); }
