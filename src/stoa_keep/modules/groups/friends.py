@@ -1,4 +1,4 @@
-"""Kết bạn: lời mời, đồng ý, danh sách bạn bè (ADR-0034).
+"""Kết bạn: lời mời, đồng ý, danh sách bạn bè (ADR-0034). Chặn và bỏ chặn (ADR-0051).
 
 Bạn bè chỉ để tìm nhau nhanh; nhắn riêng không cần là bạn bè (`conversations.open_direct_chat`).
 """
@@ -13,7 +13,8 @@ from stoa_keep.core.clock import utc_now
 from stoa_keep.core.notifications import Notification
 from stoa_keep.core.people import Person, find_people, list_people
 from stoa_keep.core.users import User
-from stoa_keep.modules.groups.models import Friendship, pair_key_for
+from stoa_keep.modules.groups.blocks import block_status, list_ids_in_blocks
+from stoa_keep.modules.groups.models import Friendship, UserBlock, pair_key_for
 from stoa_keep.modules.groups.person_cards import Relation
 from stoa_keep.modules.groups.service import GroupError, MemberNotFoundError
 
@@ -21,6 +22,11 @@ from stoa_keep.modules.groups.service import GroupError, MemberNotFoundError
 class FriendshipNotFoundError(GroupError):
     def __init__(self) -> None:
         super().__init__("Không tìm thấy lời mời hay người bạn này")
+
+
+class BlockNotFoundError(GroupError):
+    def __init__(self) -> None:
+        super().__init__("Bạn không chặn người này")
 
 
 class FriendRequestNotSentError(GroupError):
@@ -80,10 +86,14 @@ def list_relations(session: Session, user_id: int) -> dict[int, Relation]:
 
 
 def find_new_friends(session: Session, user_id: int, query: str) -> list[Person]:
-    """Người có email hoặc tên khớp mà chưa là bạn và chưa có lời mời nào giữa hai người."""
+    """Người có email hoặc tên khớp mà chưa là bạn, chưa có lời mời và không ai chặn ai."""
     friend_ids, received_ids, sent_ids = _other_ids(session, user_id)
+    blocked_ids = list_ids_in_blocks(session, user_id)
     return find_people(
-        session, user_id, query, excluded_ids={user_id, *friend_ids, *received_ids, *sent_ids}
+        session,
+        user_id,
+        query,
+        excluded_ids={user_id, *friend_ids, *received_ids, *sent_ids, *blocked_ids},
     )
 
 
@@ -102,6 +112,11 @@ def send_friend_request(
         )
     ).one()
     pair_key = pair_key_for(user_id, other_user_id)
+    match block_status(session, user_id, pair_key):
+        case "by_me":
+            raise FriendRequestNotSentError("Bạn đã chặn người này. Hãy bỏ chặn trước")
+        case "by_them":
+            raise FriendRequestNotSentError("Bạn không gửi được lời mời cho người này")
     existing = select(Friendship).where(Friendship.pair_key == pair_key)
     friendship = session.exec(existing).first()
     if friendship is None:
@@ -150,6 +165,46 @@ def remove_friendship(session: Session, user_id: int, other_user_id: int) -> Non
     session.commit()
     if not removed.rowcount:
         raise FriendshipNotFoundError
+
+
+def list_blocked_people(session: Session, user_id: int) -> list[Person]:
+    """Người mình đã chặn, mới nhất trước. Không cho biết ai đã chặn mình."""
+    blocked_ids = session.exec(
+        select(UserBlock.blocked_user_id)
+        .where(UserBlock.user_id == user_id)
+        .order_by(col(UserBlock.id).desc())
+    ).all()
+    return list_people(session, list(blocked_ids))
+
+
+def block_person(session: Session, user_id: int, other_user_id: int) -> None:
+    """Chặn, đồng thời bỏ quan hệ bạn bè và lời mời đang chờ. Người kia không nhận thông báo.
+
+    Đã chặn rồi thì không làm gì thêm. Tài khoản đang bị khóa cũng chặn được, vì có thể được mở lại.
+    """
+    if other_user_id == user_id or session.get(User, other_user_id) is None:
+        raise MemberNotFoundError
+    pair_key = pair_key_for(user_id, other_user_id)
+    if block_status(session, user_id, pair_key) == "by_me":
+        return
+    session.exec(delete(Friendship).where(col(Friendship.pair_key) == pair_key))
+    session.add(UserBlock(user_id=user_id, blocked_user_id=other_user_id, pair_key=pair_key))
+    try:
+        session.commit()
+    except IntegrityError:  # vừa bấm chặn ở một trang khác
+        session.rollback()
+
+
+def unblock_person(session: Session, user_id: int, other_user_id: int) -> None:
+    """Chỉ người đã chặn bỏ chặn được. Muốn là bạn bè lại thì phải mời lại."""
+    removed = session.exec(
+        delete(UserBlock).where(
+            col(UserBlock.user_id) == user_id, col(UserBlock.blocked_user_id) == other_user_id
+        )
+    )
+    session.commit()
+    if not removed.rowcount:
+        raise BlockNotFoundError
 
 
 def request_notifications(session: Session, user: User) -> list[Notification]:

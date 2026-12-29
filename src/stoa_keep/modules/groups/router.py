@@ -37,6 +37,7 @@ from stoa_keep.modules.groups import (
     seen,
     service,
 )
+from stoa_keep.modules.groups.blocks import block_status, list_ids_in_blocks
 from stoa_keep.modules.groups.link_preview_jobs import queue_link_preview
 from stoa_keep.modules.groups.page_context import chat_list_context, message_context
 from stoa_keep.modules.groups.presence import list_presence
@@ -62,8 +63,11 @@ def translate_group_errors() -> Iterator[None]:
         service.MemberNotFoundError,
         service.MessageNotFoundError,
         service.EmojiNotFoundError,
+        # Trang mở từ trước khi chặn vẫn còn nút cảm xúc: 404 thì được nhắc tải lại trang
+        service.DirectChatBlockedError,
         expense_service.GroupExpenseNotFoundError,
         friends.FriendshipNotFoundError,
+        friends.BlockNotFoundError,
     ) as error:
         raise HTTPException(status_code=404) from error
 
@@ -101,7 +105,12 @@ def _new_group_people_context(
     """Biến mà `_people_choices.html` cần khi tạo nhóm: chưa gõ gì thì gợi ý bạn bè."""
     friend_list = friends.list_friendships(session, user.id).friends
     suggestions = (
-        find_people(session, user.id, person, excluded_ids={user.id})
+        find_people(
+            session,
+            user.id,
+            person,
+            excluded_ids={user.id, *list_ids_in_blocks(session, user.id)},
+        )
         if person.strip()
         else friend_list
     )
@@ -156,6 +165,9 @@ def _conversation_context(
         "group_id": group_id,
         "group_name": conversations.conversation_name(session, user.id, group),
         "is_direct": is_direct,
+        "block_status": block_status(session, user.id, group.direct_key)
+        if group.direct_key
+        else "none",
         "member_count": len(members),
         "faces": conversations.list_faces(session, user.id, [group_id]).get(group_id, []),
         "group_avatar_version": conversations.list_group_avatar_versions(
@@ -833,6 +845,7 @@ def chat_window_conversation(
         "groups/_window_conversation.html",
         {
             **_conversation_context(session, user, group_id),
+            "in_window": True,
             "presence_by_user": list_presence(session, user.id),
         },
     )
@@ -1168,3 +1181,45 @@ def befriend_from_card(
     else:
         friend_router.queue_friend_push(background, user, user_id, is_accepted)
     return _person_card(request, session, user, group_id, user_id, in_window, error)
+
+
+def _after_block_change(
+    request: Request, session: Session, user: User, group_id: int, person_id: int, in_window: bool
+) -> Response:
+    """Trong nhóm thì trả thẻ mới. Trong chat riêng ô viết cũng đổi nên tải lại cả cuộc chat."""
+    if service.get_group(session, user.id, group_id).direct_key is None:
+        return _person_card(request, session, user, group_id, person_id, in_window)
+    if not in_window:
+        return Response(headers={"HX-Refresh": "true"})
+    conversation = chat_window_conversation(request, group_id, user, session)
+    conversation.headers["HX-Retarget"] = "#chat-window-content"
+    return conversation
+
+
+@router.post("/{group_id}/partials/people/{user_id}/block", response_class=HTMLResponse)
+def block_from_chat(
+    request: Request,
+    group_id: int,
+    user_id: int,
+    user: CurrentUser,
+    session: DatabaseSession,
+    in_window: Annotated[bool, Form()] = False,
+) -> Response:
+    """Chặn từ thẻ cá nhân hoặc từ phần thông tin của chat riêng."""
+    person_cards.get_person_card(session, user.id, group_id, user_id)
+    friends.block_person(session, user.id, user_id)
+    return _after_block_change(request, session, user, group_id, user_id, in_window)
+
+
+@router.post("/{group_id}/partials/people/{user_id}/unblock", response_class=HTMLResponse)
+def unblock_from_chat(
+    request: Request,
+    group_id: int,
+    user_id: int,
+    user: CurrentUser,
+    session: DatabaseSession,
+    in_window: Annotated[bool, Form()] = False,
+) -> Response:
+    person_cards.get_person_card(session, user.id, group_id, user_id)
+    friends.unblock_person(session, user.id, user_id)
+    return _after_block_change(request, session, user, group_id, user_id, in_window)

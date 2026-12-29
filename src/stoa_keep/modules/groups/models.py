@@ -69,6 +69,23 @@ class Friendship(TimestampedModel, table=True):
     accepted_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
 
 
+class UserBlock(TimestampedModel, table=True):
+    """`user_id` đã chặn `blocked_user_id`. Hai người chặn nhau thì có hai dòng (ADR-0051)."""
+
+    __tablename__ = "user_block"
+    __table_args__ = (
+        UniqueConstraint("pair_key", "user_id", name="user_block_pair_key_user_id_key"),
+        Index("user_block_user_id_idx", "user_id"),
+        Index("user_block_blocked_user_id_idx", "blocked_user_id"),
+    )
+
+    id: int = id_field()
+    user_id: int = user_id_field()
+    blocked_user_id: int = user_id_field()
+    # Cùng dạng với `UserGroup.direct_key` và `Friendship.pair_key`, để tìm được cả hai chiều chặn
+    pair_key: str = Field(max_length=41, nullable=False)
+
+
 class GroupMembership(TimestampedModel, table=True):
     """Một người trong một nhóm.
 
@@ -372,6 +389,8 @@ class GroupExpense(TimestampedModel, table=True):
     is_netted_in_group: bool = Field(
         default=False, nullable=False, sa_column_kwargs={"server_default": true()}
     )
+    # Chỉ dùng cho lần trả nợ; trống là còn chờ người nhận xác nhận số tiền (ADR-0053)
+    received_confirmed_at: datetime | None = Field(default=None, sa_type=DateTime(timezone=True))
 
 
 class GroupExpenseShare(TimestampedModel, table=True):

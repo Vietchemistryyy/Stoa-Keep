@@ -1,9 +1,11 @@
-{# Một hóa đơn hoặc một lần trả nợ, mở từ dòng báo, chỗ ghim hay thông báo. Cần biến: is_in_place, bill (Bill) và các biến
-   của _slip_page.html. #}
+{# Một hóa đơn hoặc một lần trả nợ, mở từ dòng báo, chỗ ghim hay thông báo. Cần biến: is_in_place, bill (Bill), typed_amount,
+   receipt_error (None là chưa có lỗi) và các biến của _slip_page.html. #}
 {% extends "groups/_slip_dialog.html" if is_in_place else "groups/_slip_page.html" %}
 {% block slip %}
 {% if bill.is_settlement %}
 <section class="debt-sheet" aria-label="Lần trả nợ">
+  {% if bill.awaits_receipt and bill.own_share %}{% include "groups/_receipt_form.html" %}
+  {% elif receipt_error %}<p class="field-message" role="alert">{{ receipt_error }}</p>{% endif %}
   {% include "groups/_settlement.html" %}
 </section>
 {% else %}

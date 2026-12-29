@@ -9,7 +9,7 @@
   </span>
   <span>
     <strong>{{ bill.amount|money }}</strong>
-    {% if bill.is_settlement %}
+    {% if bill.is_settlement %}{% if bill.awaits_receipt %}<small>{{ "Chờ bạn xác nhận" if bill.own_share else "Chờ xác nhận" }}</small>{% endif %}
     {% elif bill.is_fully_paid %}<small>Đã trả đủ</small>
     {% elif is_payer and bill.debtor_shares and not bill.is_netted_in_group %}<small>{{ bill.debtor_shares|length - bill.paid_count }} người chưa trả đủ</small>
     {% elif bill.own_share and not is_payer %}<small>Phần của bạn {{ bill.own_share.amount|money }}</small>{% endif %}

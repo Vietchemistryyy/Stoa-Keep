@@ -23,6 +23,12 @@
     <h2>Ai nợ ai</h2>
     <a href="/groups/{{ group_id }}/expenses/new" class="button" data-opens-slip>Thêm hóa đơn</a>
   </header>
+  {% for receipt in unconfirmed_receipts %}
+  <section class="receiving-account" aria-label="Chờ bạn xác nhận">
+    <p>{{ receipt.payer_name }} báo đã chuyển cho bạn <strong>{{ receipt.amount|money }}</strong></p>
+    <a href="/groups/{{ group_id }}/expenses/{{ receipt.id }}" class="button" data-opens-slip aria-label="Xác nhận tiền của {{ receipt.payer_name }}">Xác nhận</a>
+  </section>
+  {% endfor %}
   {% if not own_account %}
   <section class="receiving-account" aria-label="Tài khoản nhận tiền của bạn">
     {{ qr_icon() }}

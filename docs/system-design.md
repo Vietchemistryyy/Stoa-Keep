@@ -140,6 +140,7 @@ erDiagram
     user_group ||--o{ group_membership : "gồm"
     user ||--o{ people_search_miss : "tìm người không ra ai"
     user ||--o{ friendship : "gửi hoặc nhận lời mời"
+    user ||--o{ user_block : "chặn hoặc bị chặn"
     user_group ||--o{ group_message : "chứa"
     user ||--o{ group_message : "gửi"
     group_message ||--o| group_image : "kèm ảnh"
@@ -287,6 +288,12 @@ erDiagram
         text pair_key UK "hai id, số nhỏ trước (ADR-0034)"
         timestamptz accepted_at "trống là còn chờ đồng ý"
     }
+    user_block {
+        bigint id PK
+        bigint user_id FK "người chặn"
+        bigint blocked_user_id FK
+        text pair_key UK "duy nhất cùng user_id (ADR-0051)"
+    }
     schedule_event {
         bigint id PK
         bigint user_id FK
@@ -377,7 +384,8 @@ Các cột `created_at`, `updated_at` có ở mọi bảng nhưng không vẽ đ
   lưu sẵn; lần trả nợ là khoản có `is_settlement` ([ADR-0018](adr/0018-group-expenses.md)).
 - `group_message.expense_id` là hóa đơn hoặc lần trả nợ mà dòng báo mở ra. `group_expense_share.settlement_id` là lần
   trả đã bao gồm phần đó. Cả hai không có khóa ngoại. `group_expense.is_netted_in_group` là khoản còn tính nợ kiểu cũ
-  ([ADR-0047](adr/0047-group-bills-in-chat.md)).
+  ([ADR-0047](adr/0047-group-bills-in-chat.md)). `group_expense.received_confirmed_at` trống ở một lần trả nợ là còn chờ
+  người nhận xác nhận số tiền ([ADR-0053](adr/0053-received-payment-confirmation.md)).
 
 > **Kiến thức: partial index.** Index chỉ chứa những dòng thỏa điều kiện `WHERE`. Việc đã xong chiếm
 > phần lớn bảng theo thời gian nhưng hiếm khi được truy vấn theo hạn chót, nên bỏ chúng khỏi index
@@ -774,6 +782,8 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 | groups | `GET /groups/{group_id}/photos?before=` | Ảnh đã gửi, mỗi trang 30 ảnh (GRP-07) |
 | groups | `GET /groups/avatars/{user_id}/{version}` | Ảnh đại diện của bạn bè và người cùng cuộc trò chuyện, người khác nhận 404 (ADR-0038) |
 | groups | `GET`, `POST /groups/friends`, `POST /groups/friends/{user_id}/accept`, `POST /groups/friends/{user_id}/remove` | Bạn bè và lời mời: xem và tìm, gửi, đồng ý, từ chối hoặc rút hoặc hủy (GRP-06) |
+| groups | `POST /groups/friends/blocks`, `POST /groups/friends/{user_id}/unblock` | Chặn, bỏ chặn từ mục Bạn bè hoặc khi không có JavaScript (GRP-09) |
+| groups | `POST /groups/{group_id}/partials/people/{user_id}/block`, `.../unblock` | Chặn, bỏ chặn ngay trong chat (GRP-09) |
 | groups | `POST /groups/friends/partials/request` | Kết bạn ngay từ kết quả tìm người ở Chat (GRP-06, #218) |
 | groups | `POST /groups/{group_id}/avatar`, `GET /groups/{group_id}/avatar/{version}` | Đặt hoặc gỡ ảnh nhóm, xem ảnh nhóm; chat riêng nhận 404 (GRP-01) |
 | groups | `POST /groups/direct` | Mở chat riêng với một người (GRP-06) |
@@ -794,6 +804,7 @@ Route trả cả trang khi truy cập thường, trả partial khi có header `H
 | groups | `GET`, `POST /groups/emoji`, `GET /groups/emoji/{emoji_id}`, `POST /groups/emoji/{emoji_id}/delete` | Danh sách, thêm, hình và xóa emoji trong kho chung |
 | groups | `GET`, `POST /groups/{group_id}/expenses`, `GET /groups/{group_id}/expenses/new`, `GET /groups/{group_id}/expenses/{group_expense_id}`, `GET`, `POST /groups/{group_id}/expenses/{group_expense_id}/edit`, `POST /groups/{group_id}/expenses/{group_expense_id}/delete` | Ai nợ ai và mọi hóa đơn của nhóm, thêm, sửa, xóa (GRP-05). HTMX mở form thì chỉ nhận phần tờ giấy |
 | groups | `GET`, `POST /groups/{group_id}/bank-account` | Thêm, đổi tài khoản nhận tiền của mình ngay từ chi tiêu nhóm (GRP-08) |
+| groups | `POST /groups/{group_id}/expenses/{group_expense_id}/receipt` | Người nhận xác nhận số tiền thực nhận của một lần trả (GRP-05) |
 | groups | `POST /groups/{group_id}/reminders` | Nhắc những người đang nợ mình, mỗi 24 giờ một lần (GRP-05) |
 | groups | `GET /groups/{group_id}/debts/{user_id}`, `POST /groups/{group_id}/settlements` | Mình và một người nợ nhau những gì, đánh dấu đã trả đủ hoặc một phần (GRP-05) |
 

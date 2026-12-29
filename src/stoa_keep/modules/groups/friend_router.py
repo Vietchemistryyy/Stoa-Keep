@@ -37,6 +37,7 @@ def _friends_page(
         "groups/friends.html",
         {
             "friendships": friendships,
+            "blocked_people": friends.list_blocked_people(session, user.id),
             "find": find,
             "found_people": friends.find_new_friends(session, user.id, find),
             "is_email_search_paused": bool(find) and is_email_search_paused(session, user.id),
@@ -133,4 +134,18 @@ def remove_friendship(
 ) -> RedirectResponse:
     """Từ chối, rút lời mời hoặc hủy kết bạn."""
     friends.remove_friendship(session, user.id, user_id)
+    return RedirectResponse("/groups/friends", status_code=303)
+
+
+@router.post("/blocks")
+def block_person(
+    user: CurrentUser, session: DatabaseSession, user_id: Annotated[int, Form()]
+) -> RedirectResponse:
+    friends.block_person(session, user.id, user_id)
+    return RedirectResponse("/groups/friends", status_code=303)
+
+
+@router.post("/{user_id}/unblock")
+def unblock_person(user_id: int, user: CurrentUser, session: DatabaseSession) -> RedirectResponse:
+    friends.unblock_person(session, user.id, user_id)
     return RedirectResponse("/groups/friends", status_code=303)
